@@ -1,4 +1,4 @@
-const baseDomain = process.env.VMS_BASE_DOMAIN || "lvh.me";
+const baseDomain = process.env.VMS_BASE_DOMAIN || "localhost";
 const webBaseURL = process.env.VMS_BASE_URL || `http://${baseDomain}:3106`;
 
 export const vmsConfig = {

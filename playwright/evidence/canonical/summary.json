@@ -1,0 +1,28 @@
+{
+  "date": "2026-11-08",
+  "suite": "collections.spec.ts",
+  "command": "playwright test specs/collections.spec.ts --config playwright.config.ts --workers=1 --reporter=list",
+  "result": "passed",
+  "passed": 20,
+  "failed": 0,
+  "projects": [
+    "desktop-chromium",
+    "mobile-chromium",
+    "desktop-webkit",
+    "mobile-webkit"
+  ],
+  "contracts": [
+    "search",
+    "filters",
+    "sort",
+    "pagination",
+    "column chooser",
+    "density",
+    "multi-select",
+    "bulk download",
+    "mobile row summaries",
+    "filtered empty",
+    "first-use empty",
+    "stale data recovery"
+  ]
+}

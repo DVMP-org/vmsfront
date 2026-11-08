@@ -27,7 +27,7 @@ export default defineConfig({
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
     /* Base URL to use in actions like `await page.goto('/')`. */
-    baseURL: process.env.VMS_BASE_URL || "http://lvh.me:3106",
+    baseURL: process.env.VMS_BASE_URL || "http://localhost:3106",
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: "retain-on-failure",
     launchOptions: {
@@ -80,12 +80,12 @@ export default defineConfig({
   webServer: {
     command: "pnpm dev --hostname 0.0.0.0 --port 3106",
     cwd: "..",
-    url: "http://lvh.me:3106/auth/login",
+    url: "http://localhost:3106/auth/login",
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
     env: {
       NEXT_PUBLIC_API_URL: process.env.API_BASE_URL || "https://vmscore.to",
-      NEXT_PUBLIC_BASE_DOMAIN: process.env.VMS_BASE_DOMAIN || "lvh.me",
+      NEXT_PUBLIC_BASE_DOMAIN: process.env.VMS_BASE_DOMAIN || "localhost",
       NEXT_PUBLIC_ENFORCE_SUBSCRIPTIONS: "false",
       NEXT_TELEMETRY_DISABLED: "1",
     },
