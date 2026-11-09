@@ -216,6 +216,8 @@ export default function ResidentialFinance() {
 
   return (
     <ResidentialShell
+      moduleKey="billing"
+      moduleLabel="Residential billing"
       title="Rent & service charges"
       description="Residential charge responsibility and outstanding balances, with direct access to definitions, schedules and payment records."
       primaryAction={

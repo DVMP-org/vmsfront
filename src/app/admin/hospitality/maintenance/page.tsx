@@ -253,6 +253,8 @@ export default function HospitalityMaintenancePage() {
   return (
     <HospitalityAdminPage
       access={access}
+      moduleKey="maintenance"
+      moduleLabel="Hospitality maintenance"
       title="Room maintenance"
       description="Keep room-linked repairs visible from report through resolution so inventory state stays trustworthy."
       primaryAction={

@@ -40,6 +40,9 @@ const mocks = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({
   usePathname: () => "/admin/commercial/inventory",
 }));
+vi.mock("@/features/modules/DomainModuleBoundary", () => ({
+  DomainModuleBoundary: ({ children }: { children: ReactNode }) => children,
+}));
 vi.mock("@/store/app-store", () => ({
   useAppStore: (selector: (state: unknown) => unknown) =>
     selector({

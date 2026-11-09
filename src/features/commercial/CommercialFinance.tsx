@@ -218,6 +218,8 @@ export default function CommercialFinance() {
 
   return (
     <CommercialShell
+      moduleKey="billing"
+      moduleLabel="Commercial billing"
       title="Rent & service charges"
       description="Commercial charge assignments, responsible business Parties, balances and payment records."
       primaryAction={

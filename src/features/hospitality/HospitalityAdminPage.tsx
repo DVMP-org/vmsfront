@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { PageHeader } from "@/components/ui/PageHeader";
 import PageLoader from "@/components/ui/PageLoader";
+import { DomainModuleBoundary } from "@/features/modules/DomainModuleBoundary";
 
 import { HospitalityModuleNav } from "./HospitalityModuleNav";
 import type { useHospitalityAccess } from "./use-hospitality-access";
@@ -15,6 +16,8 @@ type HospitalityAccess = ReturnType<typeof useHospitalityAccess>;
 
 export function HospitalityAdminPage({
   access,
+  moduleKey,
+  moduleLabel,
   title,
   description,
   primaryAction,
@@ -22,6 +25,13 @@ export function HospitalityAdminPage({
   children,
 }: {
   access: HospitalityAccess;
+  moduleKey:
+    | "hospitality"
+    | "reservations"
+    | "housekeeping"
+    | "billing"
+    | "maintenance";
+  moduleLabel: string;
   title: string;
   description: string;
   primaryAction?: ReactNode;
@@ -77,10 +87,12 @@ export function HospitalityAdminPage({
         primaryAction={primaryAction}
         secondaryActions={secondaryActions}
       />
-      <div className="mt-4">
-        <HospitalityModuleNav />
-      </div>
-      <div className="mt-5 min-w-0">{children}</div>
+      <DomainModuleBoundary moduleKey={moduleKey} moduleLabel={moduleLabel}>
+        <div className="mt-4">
+          <HospitalityModuleNav />
+        </div>
+        <div className="mt-5 min-w-0">{children}</div>
+      </DomainModuleBoundary>
     </main>
   );
 }

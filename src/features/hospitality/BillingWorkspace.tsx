@@ -122,6 +122,8 @@ export function BillingWorkspace() {
   return (
     <HospitalityAdminPage
       access={access}
+      moduleKey="billing"
+      moduleLabel="Hospitality billing"
       title="Guest billing"
       description="Post room and service charges, record payments and keep the guest balance ready for check-out."
       primaryAction={

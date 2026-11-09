@@ -247,6 +247,8 @@ export default function HospitalityRoomsPage() {
   return (
     <HospitalityAdminPage
       access={access}
+      moduleKey="hospitality"
+      moduleLabel="Hospitality room inventory"
       title="Room inventory"
       description="Manage sellable rooms, capacity, rates and the operational state used by every arrival."
       primaryAction={

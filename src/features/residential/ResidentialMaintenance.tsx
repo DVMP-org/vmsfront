@@ -252,6 +252,8 @@ export default function ResidentialMaintenance() {
 
   return (
     <ResidentialShell
+      moduleKey="maintenance"
+      moduleLabel="Residential maintenance"
       title="Maintenance"
       description="Unit-linked resident issues from intake through triage, assignment, work and resolution."
       primaryAction={

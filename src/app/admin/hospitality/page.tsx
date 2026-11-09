@@ -21,6 +21,7 @@ import { hospitalityApi } from "@/features/hospitality/api";
 import { HospitalityModuleNav } from "@/features/hospitality/HospitalityModuleNav";
 import { HotelAdministrationSummary } from "@/features/hospitality/HotelAdministrationSummary";
 import { hospitalityPeopleApi } from "@/features/hospitality/people-api";
+import { DomainModuleUnavailable } from "@/features/modules/DomainModuleBoundary";
 import {
   guestName,
   interval,
@@ -123,6 +124,36 @@ function HospitalityWorkspace({
   if (!allowed("list"))
     return (
       <p role="alert">You do not have permission to view hospitality stays.</p>
+    );
+  if (propertyId && workspaceContext.isPending)
+    return <p role="status">Loading property modules…</p>;
+  if (propertyId && workspaceContext.isError)
+    return (
+      <div role="alert">
+        <p>Could not verify hospitality availability for this property.</p>
+        <Button
+          variant="outline"
+          size="sm"
+          className="mt-3"
+          onClick={() => workspaceContext.refetch()}
+        >
+          Retry property context
+        </Button>
+      </div>
+    );
+  if (
+    propertyId &&
+    workspaceContext.data &&
+    !workspaceContext.data.modules?.includes("hospitality")
+  )
+    return (
+      <main className="stay-workspace">
+        <PageHeader
+          eyebrow="Operations Hub / Hospitality"
+          title="Hotel operations"
+        />
+        <DomainModuleUnavailable moduleLabel="Hospitality operations" />
+      </main>
     );
   const stayColumns: Column<Stay>[] = [
     {

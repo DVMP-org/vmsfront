@@ -166,8 +166,7 @@ export function ResidentialVisitors() {
         const pending = (invitations.data?.items || [])
           .filter(
             (invitation) =>
-              ids.includes(invitation.id) &&
-              invitation.status === "requested",
+              ids.includes(invitation.id) && invitation.status === "requested",
           )
           .map((invitation) => invitation.id);
         if (!pending.length) {
@@ -181,6 +180,8 @@ export function ResidentialVisitors() {
 
   return (
     <ResidentialShell
+      moduleKey="access_control"
+      moduleLabel="Residential access"
       title="Visitors & access"
       description="Review visitor invitations addressed to this property and follow their access status without leaving the residential workspace."
       primaryAction={

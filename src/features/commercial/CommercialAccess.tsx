@@ -282,6 +282,8 @@ export default function CommercialAccess() {
 
   return (
     <CommercialShell
+      moduleKey="access_control"
+      moduleLabel="Commercial access"
       title="Staff & contractor access"
       description="Time-bounded operating access for employees and contractors, kept separate from business tenancy and visitor invitations."
       primaryAction={

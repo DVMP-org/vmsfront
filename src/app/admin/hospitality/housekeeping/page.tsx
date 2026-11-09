@@ -240,6 +240,8 @@ export default function HospitalityHousekeepingPage() {
   return (
     <HospitalityAdminPage
       access={access}
+      moduleKey="housekeeping"
+      moduleLabel="Housekeeping"
       title="Housekeeping"
       description="Move rooms through cleaning and inspection while keeping assignment and urgency visible to the front desk."
     >

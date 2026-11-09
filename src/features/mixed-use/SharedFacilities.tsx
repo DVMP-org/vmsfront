@@ -264,6 +264,7 @@ export function SharedFacilities() {
 
   return (
     <MixedUseShell
+      moduleKey="shared_facilities"
       title="Shared facilities"
       description="Maintain the common amenities available across residential, commercial and hospitality operations."
       primaryAction={

@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import RoomsPage from "./page";
+import type { ReactNode } from "react";
 
 const mocks = vi.hoisted(() => ({
   list: vi.fn(),
@@ -31,6 +32,9 @@ vi.mock("@/features/hospitality/api", () => ({
       setStatus: mocks.setStatus,
     },
   },
+}));
+vi.mock("@/features/modules/DomainModuleBoundary", () => ({
+  DomainModuleBoundary: ({ children }: { children: ReactNode }) => children,
 }));
 
 const room = {
@@ -80,9 +84,9 @@ describe("hospitality room inventory", () => {
     expect(
       await screen.findByRole("heading", { name: "Room inventory" }),
     ).toBeInTheDocument();
-    expect((await screen.findAllByText("Harbour Suite")).length).toBeGreaterThan(
-      0,
-    );
+    expect(
+      (await screen.findAllByText("Harbour Suite")).length,
+    ).toBeGreaterThan(0);
     expect((await screen.findAllByText("$180.00")).length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole("button", { name: "Add room" }));
@@ -95,7 +99,9 @@ describe("hospitality room inventory", () => {
     mocks.list.mockRejectedValueOnce(new Error("inventory unavailable"));
     mount();
 
-    expect(await screen.findByText("inventory unavailable")).toBeInTheDocument();
+    expect(
+      await screen.findByText("inventory unavailable"),
+    ).toBeInTheDocument();
     expect(
       screen.getAllByRole("button", { name: "Retry" }).length,
     ).toBeGreaterThan(0);

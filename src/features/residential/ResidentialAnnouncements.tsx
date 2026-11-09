@@ -218,6 +218,8 @@ export default function ResidentialAnnouncements() {
 
   return (
     <ResidentialShell
+      moduleKey="communication"
+      moduleLabel="Residential announcements"
       title="Announcements"
       description="Targeted resident communication for the selected property, including drafts, published notices and expiry."
       primaryAction={

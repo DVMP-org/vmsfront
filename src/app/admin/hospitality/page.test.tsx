@@ -80,6 +80,7 @@ beforeEach(() => {
   });
   mocks.get.mockResolvedValue(stay);
   mocks.context.mockResolvedValue({
+    modules: ["hospitality"],
     management: {
       mode: "local",
       management_required: true,
@@ -146,6 +147,7 @@ it("shows site administrators, occupants and the live arrival queue", async () =
 });
 it("shows inherited site administration provenance", async () => {
   mocks.context.mockResolvedValue({
+    modules: ["hospitality"],
     management: {
       mode: "inherited",
       management_required: false,

@@ -101,6 +101,8 @@ export default function HospitalityAvailabilityPage() {
   return (
     <HospitalityAdminPage
       access={access}
+      moduleKey="reservations"
+      moduleLabel="Hospitality reservations"
       title="Availability"
       description="Compare room inventory across arrival dates and open a guest folio without losing the operating context."
       secondaryActions={

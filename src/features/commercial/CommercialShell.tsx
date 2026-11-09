@@ -8,6 +8,7 @@ import { FacetPicker, type FacetItem } from "@/components/facets/FacetPicker";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { DomainModuleBoundary } from "@/features/modules/DomainModuleBoundary";
 import { useAdminProfile } from "@/hooks/use-admin";
 import { hasAdminPermission } from "@/lib/permissions";
 import { useAppStore } from "@/store/app-store";
@@ -38,11 +39,15 @@ export function useCommercialAccess() {
 }
 
 export function CommercialShell({
+  moduleKey = "commercial",
+  moduleLabel = "Commercial operations",
   title,
   description,
   primaryAction,
   children,
 }: {
+  moduleKey?: "commercial" | "billing" | "access_control" | "maintenance";
+  moduleLabel?: string;
   title: string;
   description: string;
   primaryAction?: ReactNode;
@@ -98,24 +103,28 @@ export function CommercialShell({
 
       {!selectedProperty ? (
         <PropertyContext contextKey={contextKey} />
-      ) : profile.isError ? (
-        <section
-          role="alert"
-          className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-danger)] bg-[var(--vms-danger-subtle)] p-5 text-sm text-[var(--vms-danger)]"
-        >
-          <p className="font-semibold">
-            Commercial permissions are unavailable.
-          </p>
-          <Button
-            className="mt-3"
-            variant="outline"
-            onClick={() => profile.refetch()}
-          >
-            Retry permissions
-          </Button>
-        </section>
       ) : (
-        children
+        <DomainModuleBoundary moduleKey={moduleKey} moduleLabel={moduleLabel}>
+          {profile.isError ? (
+            <section
+              role="alert"
+              className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-danger)] bg-[var(--vms-danger-subtle)] p-5 text-sm text-[var(--vms-danger)]"
+            >
+              <p className="font-semibold">
+                Commercial permissions are unavailable.
+              </p>
+              <Button
+                className="mt-3"
+                variant="outline"
+                onClick={() => profile.refetch()}
+              >
+                Retry permissions
+              </Button>
+            </section>
+          ) : (
+            children
+          )}
+        </DomainModuleBoundary>
       )}
     </main>
   );

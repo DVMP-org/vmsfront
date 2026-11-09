@@ -378,6 +378,7 @@ export function ExpenseAllocations() {
 
   return (
     <MixedUseShell
+      moduleKey="expense_allocation"
       title="Expense allocation"
       description="Allocate shared operating costs across residential, commercial, hospitality and common areas before consolidation into property charges."
       primaryAction={

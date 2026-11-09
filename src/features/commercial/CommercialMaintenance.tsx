@@ -263,6 +263,8 @@ export default function CommercialMaintenance() {
 
   return (
     <CommercialShell
+      moduleKey="maintenance"
+      moduleLabel="Commercial maintenance"
       title="Commercial maintenance"
       description="Space-linked commercial issues from intake through assignment, work and resolution."
       primaryAction={
