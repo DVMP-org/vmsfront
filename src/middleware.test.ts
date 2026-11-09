@@ -61,4 +61,5 @@ describe("organization routing", () => {
 
     expect(location.pathname).toBe("/setup/first-place");
   });
+
 });

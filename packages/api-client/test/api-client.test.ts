@@ -117,6 +117,45 @@ describe("@vms/api-client", () => {
     );
   });
 
+  it("keeps login errors on the auth page instead of reloading it", async () => {
+    const onUnauthorized = vi.fn();
+    const navigate = vi.fn();
+    const http = axios.create();
+    http.defaults.adapter = async (config) => {
+      throw new AxiosError(
+        "Request failed with status code 401",
+        AxiosError.ERR_BAD_REQUEST,
+        config,
+        undefined,
+        {
+          data: { message: "Email or password is incorrect." },
+          status: 401,
+          statusText: "Unauthorized",
+          headers: {},
+          config,
+        },
+      );
+    };
+    const client = createApiClient({
+      axiosInstance: http,
+      onUnauthorized,
+      navigate,
+      getLocation: () => ({
+        href: "https://vmsfront.to/auth/login",
+        origin: "https://vmsfront.to",
+        pathname: "/auth/login",
+        search: "",
+        hash: "",
+      }),
+    });
+
+    await expect(client.post("/auth/login", {})).rejects.toBeInstanceOf(
+      AxiosError,
+    );
+    expect(onUnauthorized).toHaveBeenCalledOnce();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
   it("preserves FastAPI details, field errors and custom errors", () => {
     const error = new AxiosError(
       "Request failed",

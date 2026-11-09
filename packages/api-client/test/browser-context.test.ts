@@ -69,4 +69,19 @@ describe("browser context helpers", () => {
       "http://acme.localhost:3000/select",
     );
   });
+
+  it("keeps the lvh.me local port for wildcard tenant hosts", () => {
+    const local = createSubdomainUtilities({
+      baseDomain: "lvh.me",
+      location: {
+        hostname: "lvh.me",
+        protocol: "http:",
+        port: "3106",
+      },
+    });
+
+    expect(local.buildSubdomainUrl("acme", "/plans")).toBe(
+      "http://acme.lvh.me:3106/plans",
+    );
+  });
 });

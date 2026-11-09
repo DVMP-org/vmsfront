@@ -17,7 +17,7 @@ test.describe("@canonical @permissions management and tenant boundaries", () => 
     await page.goto(`${tenant}/admin`);
     await expect(page).toHaveURL(/\/admin(?:\/properties)?\/?$/);
     await expect(
-      page.getByRole("navigation", { name: /workspace navigation|main/i }),
+      page.getByRole("heading", { name: "Property operations" }),
     ).toBeVisible();
   });
 
@@ -32,7 +32,9 @@ test.describe("@canonical @permissions management and tenant boundaries", () => 
     await workspaces.open();
     await workspaces.expectManagementVisible(false);
     await page.goto(`${tenant}/admin`);
-    await expect(page).toHaveURL(/\/organization\?reason=management-required/);
+    await expect(page).toHaveURL(
+      /\/organization\/?\?reason=management-required/,
+    );
   });
 
   test("guest workspace remains personal and excludes management controls", async ({
@@ -90,7 +92,9 @@ test.describe("@canonical @permissions management and tenant boundaries", () => 
     await page.goto(`${tenant}/organization`);
 
     await expect(page.getByRole("heading", { name: "Access Denied" })).toBeVisible();
-    await expect(page.getByText("Harbour Operations")).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: /management console/i }),
+    ).toHaveCount(0);
   });
 
   test("plugins and integrations are organization-wide admin configuration", async ({
@@ -102,12 +106,16 @@ test.describe("@canonical @permissions management and tenant boundaries", () => 
 
     await page.goto(`${tenant}/admin/plugins`);
     await expect(page.getByRole("heading", { name: "Plugins" })).toBeVisible();
-    await expect(page.getByText(/shared by all places/i).first()).toBeVisible();
+    await expect(
+      page.getByText(/organization-wide capabilities for every active place/i),
+    ).toBeVisible();
 
     await page.goto(`${tenant}/admin/integrations`);
     await expect(
       page.getByRole("heading", { name: "Integrations" }),
     ).toBeVisible();
-    await expect(page.getByText(/all places/i).first()).toBeVisible();
+    await expect(
+      page.getByText(/organization-wide connections shared by every active place/i),
+    ).toBeVisible();
   });
 });

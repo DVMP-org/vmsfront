@@ -9,6 +9,8 @@ export interface FixtureOptions {
   role?: Role;
   needsFirstSite?: boolean;
   slug?: string;
+  emptyOrganizations?: boolean;
+  loginError?: string;
   places?: Json[];
   invitations?: Json[];
   charges?: Json[];
@@ -182,15 +184,19 @@ export async function seedSession(
     {
       name: "auth-token",
       value: "e2e-token",
-      domain: `.${vmsConfig.baseDomain}`,
-      path: "/",
+      url: vmsConfig.webBaseURL,
       sameSite: "Lax",
     },
     {
       name: "selected-organization",
       value: slug,
-      domain: `.${vmsConfig.baseDomain}`,
-      path: "/",
+      url: vmsConfig.tenantURL(slug),
+      sameSite: "Lax",
+    },
+    {
+      name: "auth-token",
+      value: "e2e-token",
+      url: vmsConfig.tenantURL(slug),
       sameSite: "Lax",
     },
   ]);
@@ -226,6 +232,23 @@ export async function seedSession(
   return vmsConfig.tenantURL(slug);
 }
 
+export async function seedAuthCookie(context: BrowserContext) {
+  await context.addCookies([
+    {
+      name: "auth-token",
+      value: "e2e-token",
+      url: vmsConfig.webBaseURL,
+      sameSite: "Lax",
+    },
+    {
+      name: "auth-token",
+      value: "e2e-token",
+      url: vmsConfig.tenantURL("harbour"),
+      sameSite: "Lax",
+    },
+  ]);
+}
+
 export function makeOrganization({
   needsFirstSite = false,
   slug = "harbour",
@@ -252,6 +275,7 @@ export async function installCanonicalApi(
 ) {
   const state = {
     authenticated: false,
+    hasOrganization: !options.emptyOrganizations,
     role: options.role || ("admin" as Role),
     organization: makeOrganization({
       needsFirstSite: options.needsFirstSite ?? false,
@@ -278,6 +302,16 @@ export async function installCanonicalApi(
         : (request.postDataJSON() as Json | null);
 
     if (method === "POST" && path === "/auth/login") {
+      if (options.loginError) {
+        return route.fulfill({
+          status: 401,
+          contentType: "application/json",
+          body: JSON.stringify({
+            success: false,
+            message: options.loginError,
+          }),
+        });
+      }
       state.authenticated = true;
       await route.fulfill({
         status: 200,
@@ -333,14 +367,22 @@ export async function installCanonicalApi(
       });
     }
     if (method === "GET" && path === "/admin/me") {
-      return fulfill(route, {
-        ...admin,
-        effective_permissions:
-          state.role === "admin" ? ["*"] : ["profile.show"],
-      });
+      return fulfill(
+        route,
+        state.role === "admin"
+          ? admin
+          : {
+              ...admin,
+              role_id: null,
+              role: null,
+              roles: [],
+              role_ids: [],
+              effective_permissions: ["profile.show"],
+            },
+      );
     }
     if (method === "GET" && path === "/organizations/me") {
-      return fulfill(route, [state.organization]);
+      return fulfill(route, state.hasOrganization ? [state.organization] : []);
     }
     if (method === "GET" && path.startsWith("/organizations/check-slug/")) {
       return fulfill(route, { exists: false });
@@ -352,6 +394,7 @@ export async function installCanonicalApi(
         slug: String(payload?.slug || "e2e-organization"),
         name: String(payload?.name || "E2E Organization"),
       });
+      state.hasOrganization = true;
       return fulfill(route, state.organization);
     }
     if (method === "GET" && path === "/subscription/plans") {
@@ -468,7 +511,13 @@ export async function installCanonicalApi(
           active_checkpoint_presences: 5,
           checkpoint_events_today: 17,
         },
-        trends: [],
+        time_series: {
+          checkins: [],
+          checkouts: [],
+          residencies: [],
+          gate_passes: [],
+          visitors: [],
+        },
         generated_at: "2026-11-08T08:00:00Z",
       });
     }
@@ -522,16 +571,19 @@ export async function installCanonicalApi(
       return fulfill(route, {
         place,
         effective_use_case: "mixed_use",
-        administrators: [
-          {
-            assignment_id: "admin-e2e",
-            party,
-            role: "super_admin",
-            is_super_admin: true,
-            status: "active",
-            source: "administration",
-          },
-        ],
+        administrators:
+          state.role === "admin"
+            ? [
+                {
+                  assignment_id: "admin-e2e",
+                  party,
+                  role: "super_admin",
+                  is_super_admin: true,
+                  status: "active",
+                  source: "administration",
+                },
+              ]
+            : [],
         occupants: state.people,
       });
     }

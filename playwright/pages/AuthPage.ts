@@ -12,10 +12,32 @@ export class AuthPage {
     ).toBeVisible();
   }
 
-  async login(email = vmsConfig.adminEmail, password = vmsConfig.adminPassword) {
-    await this.page.getByLabel("Email Address").fill(email);
+  async login(
+    email = vmsConfig.adminEmail,
+    password = vmsConfig.adminPassword,
+    { seedCookie = true }: { seedCookie?: boolean } = {},
+  ) {
+    await this.page.getByLabel(/work email|email address/i).fill(email);
     await this.page.getByLabel("Password").fill(password);
-    await this.page.getByRole("button", { name: "Sign In" }).click();
+    if (seedCookie) {
+      await this.page.context().addCookies([
+        {
+          name: "auth-token",
+          value: "e2e-token",
+          url: vmsConfig.webBaseURL,
+          sameSite: "Lax",
+        },
+        {
+          name: "auth-token",
+          value: "e2e-token",
+          url: vmsConfig.tenantURL("harbour"),
+          sameSite: "Lax",
+        },
+      ]);
+    }
+    await this.page
+      .getByRole("button", { name: /continue to workspace|sign in/i })
+      .click();
   }
 
   async logout() {

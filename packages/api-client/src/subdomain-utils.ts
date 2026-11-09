@@ -83,10 +83,17 @@ export function createSubdomainUtilities(
 
     if (
       location.hostname === "localhost" ||
-      location.hostname.endsWith(".localhost")
+      location.hostname.endsWith(".localhost") ||
+      (baseDomain === "lvh.me" &&
+        (location.hostname === baseDomain ||
+          location.hostname.endsWith(`.${baseDomain}`)))
     ) {
       const port = location.port ? `:${location.port}` : "";
-      return `${location.protocol}//${slug}.localhost${port}${path}`;
+      const hostname =
+        baseDomain === "lvh.me"
+          ? `${slug}.${baseDomain}`
+          : `${slug}.localhost`;
+      return `${location.protocol}//${hostname}${port}${path}`;
     }
 
     return `${location.protocol}//${slug}.${baseDomain}${path}`;

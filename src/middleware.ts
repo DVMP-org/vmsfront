@@ -21,7 +21,14 @@ function getBaseDomainUrl(
   const protocol =
     forwardedProtocol ||
     (request ? new URL(request.url).protocol.replace(":", "") : PROTOCOL);
-  const url = new URL(`${protocol}://${BASE_DOMAIN}${pathname}`);
+  const localWildcardDomain =
+    BASE_DOMAIN === "localhost" || BASE_DOMAIN === "lvh.me";
+  const requestedPort = request ? new URL(request.url).port : "";
+  const authority =
+    localWildcardDomain && requestedPort
+      ? `${BASE_DOMAIN}:${requestedPort}`
+      : BASE_DOMAIN;
+  const url = new URL(`${protocol}://${authority}${pathname}`);
   if (search) {
     url.search = search;
   }

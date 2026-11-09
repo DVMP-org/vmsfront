@@ -12,7 +12,7 @@ test.describe("@canonical @onboarding authoritative first-run flow", () => {
   test("login → organizations → create organization → plan → first place → Workspaces", async ({
     page,
   }) => {
-    await installCanonicalApi(page);
+    await installCanonicalApi(page, { emptyOrganizations: true });
     const auth = new AuthPage(page);
     const setup = new OrganizationSetupPage(page);
     const slug = "harbour";
@@ -51,7 +51,7 @@ test.describe("@canonical @onboarding authoritative first-run flow", () => {
         page.getByRole("heading", { name: "Choose your workspace" }),
       ).toBeVisible();
       await expect(
-        page.getByRole("link", { name: /management console/i }),
+        page.getByRole("button", { name: /management console/i }),
       ).toBeVisible();
     });
   });
@@ -70,7 +70,7 @@ test.describe("@canonical @onboarding authoritative first-run flow", () => {
     await setup.expectStandaloneSetupShell();
     await expect(
       page.getByRole("link", { name: "Back to plan" }),
-    ).toHaveAttribute("href", "/plans?setup=first-workspace");
+    ).toHaveAttribute("href", "/plans/?setup=first-workspace");
   });
 
   test("retired admin setup URL redirects before management guards", async ({
@@ -115,7 +115,9 @@ test.describe("@canonical @onboarding authoritative first-run flow", () => {
 
     await page.goto(`${tenant}/admin`);
 
-    await expect(page).toHaveURL(/\/organization\?reason=management-required/);
+    await expect(page).toHaveURL(
+      /\/organization\/?\?reason=management-required/,
+    );
     await expect(
       page.getByRole("heading", { name: "Harbour Operations" }),
     ).toBeVisible();

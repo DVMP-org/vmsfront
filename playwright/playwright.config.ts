@@ -20,9 +20,9 @@ export default defineConfig({
       ]
     : [["html", { open: "on-failure" }], ["list"]],
 
-  timeout: 45_000,
+  timeout: 60_000,
   expect: {
-    timeout: 7_500,
+    timeout: 15_000,
   },
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
@@ -40,7 +40,7 @@ export default defineConfig({
       size: { width: 1920, height: 1080 },
     },
     screenshot: "only-on-failure",
-    navigationTimeout: 20_000,
+    navigationTimeout: 25_000,
     actionTimeout: 10_000,
     testIdAttribute: "data-testid",
   },

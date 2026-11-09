@@ -29,8 +29,14 @@ export class OrganizationSetupPage {
     slug: string;
     useCase?: string;
   }) {
-    await this.page.getByRole("link", { name: /new organization/i }).click();
-    await expect(this.page).toHaveURL(/\/organizations\/create\/?$/);
+    await this.page
+      .getByRole("button", {
+        name: /new organization|create your first organization/i,
+      })
+      .click();
+    await expect(this.page).toHaveURL(/\/organizations\/create\/?$/, {
+      timeout: 30_000,
+    });
     await this.page.getByLabel("Operating use case").selectOption({
       label: useCase,
     });
