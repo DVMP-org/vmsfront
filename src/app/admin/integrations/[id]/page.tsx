@@ -49,7 +49,8 @@ import {
   useSelectPaymentGateway,
   useUpdateIntegrationCredentials,
 } from "@/hooks/use-integrations";
-import { titleCase } from "@/lib/utils";
+import { formatDate, formatDateTime } from "@/lib/datetime";
+import { titleCase } from "@/lib/strings";
 
 export default function IntegrationDetailsPage() {
   const params = useParams();
@@ -447,7 +448,7 @@ export default function IntegrationDetailsPage() {
                     Last Synced
                   </p>
                   <p className="text-sm">
-                    {new Date(integration.last_synced_at).toLocaleString()}
+                    {formatDateTime(integration.last_synced_at)}
                   </p>
                 </div>
               )}
@@ -458,7 +459,7 @@ export default function IntegrationDetailsPage() {
                     Added
                   </p>
                   <p className="text-sm">
-                    {new Date(integration.created_at).toLocaleDateString()}
+                    {formatDate(integration.created_at)}
                   </p>
                 </div>
               )}
@@ -469,7 +470,7 @@ export default function IntegrationDetailsPage() {
                     Last Updated
                   </p>
                   <p className="text-sm">
-                    {new Date(integration.updated_at).toLocaleDateString()}
+                    {formatDate(integration.updated_at)}
                   </p>
                 </div>
               )}

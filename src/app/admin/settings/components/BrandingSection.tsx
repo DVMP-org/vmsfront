@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   useBrandingThemes,
   useActiveBrandingTheme,
@@ -21,6 +21,7 @@ import {
   TableRow,
 } from "@/components/ui/Table";
 import { Modal } from "@/components/ui/Modal";
+import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import {
   BrandingTheme,
   CreateBrandingThemeRequest,
@@ -63,6 +64,8 @@ const initialFormState: ThemeFormState = {
 
 export function BrandingSection() {
   const organization = useAppStore((state) => state.organization);
+  const createFormId = useId();
+  const editFormId = useId();
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
@@ -356,8 +359,32 @@ export function BrandingSection() {
         }}
         title="Create Branding Theme"
         size="lg"
+        footer={
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button
+              type="button"
+              variant="ghost"
+              className="min-h-11"
+              disabled={createTheme.isPending}
+              onClick={() => {
+                setCreateModalOpen(false);
+                setFormState(initialFormState);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              form={createFormId}
+              className="min-h-11"
+              isLoading={createTheme.isPending}
+            >
+              Create Theme
+            </Button>
+          </div>
+        }
       >
-        <form onSubmit={handleCreateTheme} className="space-y-4">
+        <form id={createFormId} onSubmit={handleCreateTheme} className="space-y-4">
           <Input
             label="Theme Name"
             placeholder="Corporate Theme"
@@ -369,12 +396,11 @@ export function BrandingSection() {
           />
 
           <div className="grid gap-4 md:grid-cols-2">
-            <div>
-              <label className="block text-sm font-medium mb-2">
-                Primary Color
-              </label>
+            <Field id={`${createFormId}-primary-color`} label="Primary color" required>
+              {(control) => (
               <div className="flex gap-2">
                 <input
+                  aria-label="Choose primary color"
                   type="color"
                   value={formState.primary_color}
                   onChange={(e) =>
@@ -383,9 +409,10 @@ export function BrandingSection() {
                       primary_color: e.target.value,
                     }))
                   }
-                  className="h-10 w-20 rounded border border-input cursor-pointer"
+                  className="h-11 w-14 shrink-0 cursor-pointer rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] p-1"
                 />
                 <Input
+                  {...control}
                   value={formState.primary_color}
                   onChange={(e) =>
                     setFormState((prev) => ({
@@ -394,17 +421,16 @@ export function BrandingSection() {
                     }))
                   }
                   placeholder="#213928"
-                  required
                 />
               </div>
-            </div>
+              )}
+            </Field>
 
-            <div>
-              <label className="block text-sm font-medium mb-2">
-                Secondary Color
-              </label>
+            <Field id={`${createFormId}-secondary-color`} label="Secondary color" required>
+              {(control) => (
               <div className="flex gap-2">
                 <input
+                  aria-label="Choose secondary color"
                   type="color"
                   value={formState.secondary_color}
                   onChange={(e) =>
@@ -413,9 +439,10 @@ export function BrandingSection() {
                       secondary_color: e.target.value,
                     }))
                   }
-                  className="h-10 w-20 rounded border border-input cursor-pointer"
+                  className="h-11 w-14 shrink-0 cursor-pointer rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] p-1"
                 />
                 <Input
+                  {...control}
                   value={formState.secondary_color}
                   onChange={(e) =>
                     setFormState((prev) => ({
@@ -424,10 +451,10 @@ export function BrandingSection() {
                     }))
                   }
                   placeholder="#64748b"
-                  required
                 />
               </div>
-            </div>
+              )}
+            </Field>
           </div>
 
           <Input
@@ -463,9 +490,10 @@ export function BrandingSection() {
             type="url"
           />
 
-          <div>
-            <label className="block text-sm font-medium mb-2">Custom CSS</label>
-            <textarea
+          <Field id={`${createFormId}-custom-css`} label="Custom CSS">
+            {(control) => (
+              <textarea
+                {...control}
               value={formState.custom_css}
               onChange={(e) =>
                 setFormState((prev) => ({
@@ -474,39 +502,25 @@ export function BrandingSection() {
                 }))
               }
               placeholder=":root { --custom-var: value; }"
-              className="w-full min-h-[100px] rounded-md border border-input bg-background px-3 py-2 text-sm font-mono focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            />
-          </div>
+                className={`${fieldControlClassName} min-h-28 resize-y font-mono`}
+              />
+            )}
+          </Field>
 
-          <div>
-            <label className="block text-sm font-medium mb-2">
-              Custom JavaScript
-            </label>
-            <textarea
+          <Field id={`${createFormId}-custom-js`} label="Custom JavaScript">
+            {(control) => (
+              <textarea
+                {...control}
               value={formState.custom_js}
               onChange={(e) =>
                 setFormState((prev) => ({ ...prev, custom_js: e.target.value }))
               }
               placeholder="console.log('Custom JS');"
-              className="w-full min-h-[100px] rounded-md border border-input bg-background px-3 py-2 text-sm font-mono focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            />
-          </div>
+                className={`${fieldControlClassName} min-h-28 resize-y font-mono`}
+              />
+            )}
+          </Field>
 
-          <div className="flex gap-3">
-            <Button type="submit" isLoading={createTheme.isPending}>
-              Create Theme
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => {
-                setCreateModalOpen(false);
-                setFormState(initialFormState);
-              }}
-            >
-              Cancel
-            </Button>
-          </div>
         </form>
       </Modal>
 
@@ -522,8 +536,33 @@ export function BrandingSection() {
         }}
         title="Edit Branding Theme"
         size="lg"
+        footer={
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button
+              type="button"
+              variant="ghost"
+              className="min-h-11"
+              disabled={updateTheme.isPending}
+              onClick={() => {
+                setEditModalOpen(false);
+                setEditingTheme(null);
+                setFormState(initialFormState);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              form={editFormId}
+              className="min-h-11"
+              isLoading={updateTheme.isPending}
+            >
+              Update Theme
+            </Button>
+          </div>
+        }
       >
-        <form onSubmit={handleUpdateTheme} className="space-y-4">
+        <form id={editFormId} onSubmit={handleUpdateTheme} className="space-y-4">
           <Input
             label="Theme Name"
             placeholder="Corporate Theme"
@@ -535,12 +574,11 @@ export function BrandingSection() {
           />
 
           <div className="grid gap-4 md:grid-cols-2">
-            <div>
-              <label className="block text-sm font-medium mb-2">
-                Primary Color
-              </label>
+            <Field id={`${editFormId}-primary-color`} label="Primary color" required>
+              {(control) => (
               <div className="flex gap-2">
                 <input
+                  aria-label="Choose primary color"
                   type="color"
                   value={formState.primary_color}
                   onChange={(e) =>
@@ -549,9 +587,10 @@ export function BrandingSection() {
                       primary_color: e.target.value,
                     }))
                   }
-                  className="h-10 w-20 rounded border border-input cursor-pointer"
+                  className="h-11 w-14 shrink-0 cursor-pointer rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] p-1"
                 />
                 <Input
+                  {...control}
                   value={formState.primary_color}
                   onChange={(e) =>
                     setFormState((prev) => ({
@@ -560,17 +599,16 @@ export function BrandingSection() {
                     }))
                   }
                   placeholder="#213928"
-                  required
                 />
               </div>
-            </div>
+              )}
+            </Field>
 
-            <div>
-              <label className="block text-sm font-medium mb-2">
-                Secondary Color
-              </label>
+            <Field id={`${editFormId}-secondary-color`} label="Secondary color" required>
+              {(control) => (
               <div className="flex gap-2">
                 <input
+                  aria-label="Choose secondary color"
                   type="color"
                   value={formState.secondary_color}
                   onChange={(e) =>
@@ -579,9 +617,10 @@ export function BrandingSection() {
                       secondary_color: e.target.value,
                     }))
                   }
-                  className="h-10 w-20 rounded border border-input cursor-pointer"
+                  className="h-11 w-14 shrink-0 cursor-pointer rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] p-1"
                 />
                 <Input
+                  {...control}
                   value={formState.secondary_color}
                   onChange={(e) =>
                     setFormState((prev) => ({
@@ -590,10 +629,10 @@ export function BrandingSection() {
                     }))
                   }
                   placeholder="#64748b"
-                  required
                 />
               </div>
-            </div>
+              )}
+            </Field>
           </div>
 
           <Input
@@ -629,9 +668,10 @@ export function BrandingSection() {
             type="url"
           />
 
-          <div>
-            <label className="block text-sm font-medium mb-2">Custom CSS</label>
-            <textarea
+          <Field id={`${editFormId}-custom-css`} label="Custom CSS">
+            {(control) => (
+              <textarea
+                {...control}
               value={formState.custom_css}
               onChange={(e) =>
                 setFormState((prev) => ({
@@ -640,40 +680,25 @@ export function BrandingSection() {
                 }))
               }
               placeholder=":root { --custom-var: value; }"
-              className="w-full min-h-[100px] rounded-md border border-input bg-background px-3 py-2 text-sm font-mono focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            />
-          </div>
+                className={`${fieldControlClassName} min-h-28 resize-y font-mono`}
+              />
+            )}
+          </Field>
 
-          <div>
-            <label className="block text-sm font-medium mb-2">
-              Custom JavaScript
-            </label>
-            <textarea
+          <Field id={`${editFormId}-custom-js`} label="Custom JavaScript">
+            {(control) => (
+              <textarea
+                {...control}
               value={formState.custom_js}
               onChange={(e) =>
                 setFormState((prev) => ({ ...prev, custom_js: e.target.value }))
               }
               placeholder="console.log('Custom JS');"
-              className="w-full min-h-[100px] rounded-md border border-input bg-background px-3 py-2 text-sm font-mono focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            />
-          </div>
+                className={`${fieldControlClassName} min-h-28 resize-y font-mono`}
+              />
+            )}
+          </Field>
 
-          <div className="flex gap-3">
-            <Button type="submit" isLoading={updateTheme.isPending}>
-              Update Theme
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => {
-                setEditModalOpen(false);
-                setEditingTheme(null);
-                setFormState(initialFormState);
-              }}
-            >
-              Cancel
-            </Button>
-          </div>
         </form>
       </Modal>
 

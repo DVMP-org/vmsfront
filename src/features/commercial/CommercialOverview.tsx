@@ -9,8 +9,6 @@ import {
   RefreshCw,
   WalletCards,
 } from "lucide-react";
-import { format } from "date-fns/format";
-
 import { Button } from "@/components/ui/Button";
 import { DataTable, type Column } from "@/components/ui/DataTable";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -22,11 +20,12 @@ import {
   SeeAllLink,
 } from "@/features/dashboard/DashboardPrimitives";
 import { formatMoneyWithCode } from "@/lib/currency";
+import { formatDate } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
+import { titleCase } from "@/lib/strings";
 
 import { CommercialShell, useCommercialAccess } from "./CommercialShell";
 import { descendantIds, flattenPlaces, isCommercialInventory } from "./api";
-import { titleCase } from "./contracts";
 import {
   useCommercialChargeAssignments,
   useCommercialContractors,
@@ -184,7 +183,7 @@ export default function CommercialOverview() {
       sortable: true,
       accessor: (lease) =>
         lease.ends_at
-          ? `${format(new Date(lease.ends_at), "d MMM yyyy")} · ${
+          ? `${formatDate(lease.ends_at)} · ${
               lease.days === null
                 ? ""
                 : `${Math.abs(lease.days)}d ${lease.days < 0 ? "ago" : "left"}`
@@ -673,7 +672,7 @@ export default function CommercialOverview() {
                 <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
                   {lease.space} ·{" "}
                   {lease.ends_at
-                    ? format(new Date(lease.ends_at), "d MMM yyyy")
+                    ? formatDate(lease.ends_at)
                     : "Open ended"}
                 </p>
               </div>

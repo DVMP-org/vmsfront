@@ -8,11 +8,11 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
-import { Drawer } from "@/components/ui/Drawer";
 import { Input } from "@/components/ui/Input";
 import { DataTable, type Column } from "@/components/ui/DataTable";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
+import { FormDrawer } from "@/components/ui/form/FormDrawer";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { AttachmentManager } from "@/features/files/components/AttachmentManager";
 import { parseApiError } from "@/lib/error-utils";
@@ -230,7 +230,7 @@ function PlaceGroupDrawer({
             place_ids: selected,
           }),
     onSuccess: onSaved,
-    onError: (error) => setErrors({ form: parseApiError(error).message }),
+    onError: () => setErrors({}),
   });
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -242,13 +242,19 @@ function PlaceGroupDrawer({
     save.mutate();
   }
   return (
-    <Drawer
+    <FormDrawer
       isOpen={open}
       onClose={onClose}
+      onSubmit={submit}
       title={group ? `Edit ${group.name}` : "Create Place group"}
       description="Use groups to assign a charge or policy to a logical subset of Places."
+      submitLabel={group ? "Save group" : "Create group"}
+      isSubmitting={save.isPending}
+      canSubmit={!placesLoading && !placesError}
+      error={save.isError ? parseApiError(save.error).message : null}
+      size="lg"
     >
-      <form className="space-y-4" onSubmit={submit}>
+      <div className="space-y-4">
         <FormErrorSummary errors={errors} />
         <Input
           id="place-group-name"
@@ -365,19 +371,7 @@ function PlaceGroupDrawer({
             />
           </div>
         ) : null}
-        <div className="flex justify-end gap-2 border-t border-[var(--vms-line)] pt-4">
-          <Button type="button" variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            isLoading={save.isPending}
-            disabled={placesLoading || !!placesError}
-          >
-            {group ? "Save group" : "Create group"}
-          </Button>
-        </div>
-      </form>
-    </Drawer>
+      </div>
+    </FormDrawer>
   );
 }

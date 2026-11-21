@@ -29,6 +29,7 @@ import { useAppStore } from "@/store/app-store";
 import { useAuthStore } from "@/store/auth-store";
 import { parseApiError } from "@/lib/error-utils";
 import { humanize } from "@/lib/strings";
+import { formatDateTime, formatTime } from "@/lib/datetime";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -90,7 +91,13 @@ function Failure({ error, retry }: { error: unknown; retry: () => void }) {
     </div>
   );
 }
-function Outcome({ event }: { event: Passage }) {
+function Outcome({
+  event,
+  siteTimezone,
+}: {
+  event: Passage;
+  siteTimezone?: string | null;
+}) {
   const allowed = event.outcome === "allowed";
   return (
     <section
@@ -139,7 +146,7 @@ function Outcome({ event }: { event: Passage }) {
         className="mt-1 block text-xs text-[var(--vms-ink-muted)]"
         dateTime={event.occurred_at}
       >
-        {new Date(event.occurred_at).toLocaleString()}
+        {formatDateTime(event.occurred_at, siteTimezone)}
       </time>
       {event.replayed && (
         <p className="mt-3 rounded-[var(--vms-radius-control)] border border-[var(--vms-info)]/30 bg-[var(--vms-surface-subtle)] p-3 text-sm">
@@ -198,14 +205,8 @@ function hasNoAssignedCheckpoint(error: unknown) {
 }
 
 /** Compact visit-window date, e.g. "10 Nov, 09:00". */
-function shortDate(value?: string | null) {
-  if (!value) return "—";
-  return new Date(value).toLocaleString(undefined, {
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+function shortDate(value?: string | null, siteTimezone?: string | null) {
+  return formatDateTime(value, siteTimezone);
 }
 
 /** Visitor state in gate language rather than server vocabulary. */
@@ -246,11 +247,13 @@ function HardwareState({
   lane,
   simulation,
   loading,
+  siteTimezone,
   onRefresh,
 }: {
   lane?: AccessLane;
   simulation: AccessSimulationResponse | null;
   loading: boolean;
+  siteTimezone?: string | null;
   onRefresh: () => void;
 }) {
   const command = simulation?.command;
@@ -310,7 +313,7 @@ function HardwareState({
           </strong>
           <small>
             {command?.acknowledged_at
-              ? new Date(command.acknowledged_at).toLocaleTimeString()
+              ? formatTime(command.acknowledged_at, siteTimezone)
               : "Awaiting device confirmation"}
           </small>
         </div>
@@ -320,7 +323,7 @@ function HardwareState({
           <small>
             Device report
             {lane?.last_seen_at
-              ? ` · ${new Date(lane.last_seen_at).toLocaleTimeString()}`
+              ? ` · ${formatTime(lane.last_seen_at, siteTimezone)}`
               : ""}
           </small>
         </div>
@@ -619,6 +622,7 @@ function Console({
 }) {
   const gateId = gate.data?.id ?? "unassigned";
   const access = useAccess();
+  const siteTimezone = access.workspace.data?.site_timezone;
   const client = useQueryClient();
   const [code, setCode] = useState("");
   const [lookupCode, setLookupCode] = useState("");
@@ -1187,8 +1191,8 @@ function Console({
                       Visit window
                     </dt>
                     <dd>
-                      {shortDate(candidate.invitation.valid_from)} –{" "}
-                      {shortDate(candidate.invitation.valid_to)}
+                      {shortDate(candidate.invitation.valid_from, siteTimezone)} –{" "}
+                      {shortDate(candidate.invitation.valid_to, siteTimezone)}
                     </dd>
                   </div>
                 </dl>
@@ -1483,6 +1487,7 @@ function Console({
             lane={selectedLane}
             simulation={simulation}
             loading={gate.isFetching}
+            siteTimezone={siteTimezone}
             onRefresh={() => {
               gate.refetch();
             }}
@@ -1549,11 +1554,7 @@ function Console({
                   <tr key={event.id}>
                     <td>
                       <time dateTime={event.occurred_at}>
-                        {new Date(event.occurred_at).toLocaleTimeString([], {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                          second: "2-digit",
-                        })}
+                        {formatTime(event.occurred_at, siteTimezone)}
                       </time>
                     </td>
                     <td>
@@ -1694,7 +1695,10 @@ export function CheckpointRecord({
       ) : record.isError ? (
         <Failure error={record.error} retry={() => record.refetch()} />
       ) : record.data && record.data.gate_id === gateId ? (
-        <Outcome event={record.data} />
+        <Outcome
+          event={record.data}
+          siteTimezone={workspace.data?.site_timezone}
+        />
       ) : (
         <p role="alert">
           This passage does not belong to the selected checkpoint.

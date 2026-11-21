@@ -15,7 +15,6 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { differenceInCalendarDays } from "date-fns/differenceInCalendarDays";
-import { format } from "date-fns/format";
 import { toast } from "sonner";
 
 import { FacetPicker, type FacetItem } from "@/components/facets/FacetPicker";
@@ -31,7 +30,9 @@ import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { Modal } from "@/components/ui/Modal";
 import { StatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
+import { formatDate } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
+import { titleCase } from "@/lib/strings";
 import type { WorkspaceRelationship } from "@/types";
 import { CommercialShell, useCommercialAccess } from "./CommercialShell";
 import {
@@ -40,7 +41,7 @@ import {
   flattenPlaces,
   isCommercialPlace,
 } from "./api";
-import { tenantRoles, titleCase } from "./contracts";
+import { tenantRoles } from "./contracts";
 
 type TenantRow = {
   relationship: WorkspaceRelationship;
@@ -218,7 +219,7 @@ export default function CommercialTenants() {
       sortable: true,
       minWidth: 120,
       accessor: (row) =>
-        row.ends ? format(new Date(row.ends), "d MMM yyyy") : "Open ended",
+        row.ends ? formatDate(row.ends) : "Open ended",
     },
     {
       key: "status",
@@ -410,7 +411,7 @@ export default function CommercialTenants() {
               </div>
               <p className="text-xs text-[var(--vms-ink-muted)]">
                 {row.ends
-                  ? `Ends ${format(new Date(row.ends), "d MMM yyyy")}`
+                  ? `Ends ${formatDate(row.ends)}`
                   : "Open-ended relationship"}
               </p>
             </div>

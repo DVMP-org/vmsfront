@@ -13,7 +13,6 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { differenceInCalendarDays } from "date-fns/differenceInCalendarDays";
-import { format } from "date-fns/format";
 import { toast } from "sonner";
 
 import { FacetPicker, type FacetItem } from "@/components/facets/FacetPicker";
@@ -29,7 +28,9 @@ import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { Modal } from "@/components/ui/Modal";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { StatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
+import { formatDate } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
+import { titleCase } from "@/lib/strings";
 import { invitationApprovalsApi } from "@/features/invitation-approvals/api";
 import type { WorkspaceRelationship } from "@/types";
 import { CommercialShell, useCommercialAccess } from "./CommercialShell";
@@ -39,7 +40,7 @@ import {
   flattenPlaces,
   isCommercialPlace,
 } from "./api";
-import { accessRoles, titleCase } from "./contracts";
+import { accessRoles } from "./contracts";
 
 type AccessRow = {
   relationship: WorkspaceRelationship;
@@ -205,7 +206,7 @@ export default function CommercialAccess() {
       minWidth: 148,
       accessor: (row) =>
         row.ends
-          ? `${format(new Date(row.ends), "d MMM yyyy")} · ${titleCase(
+          ? `${formatDate(row.ends)} · ${titleCase(
               row.state,
             )}`
           : "Open ended",
@@ -411,7 +412,7 @@ export default function CommercialAccess() {
               </div>
               <p className="text-xs text-[var(--vms-ink-muted)]">
                 {row.ends
-                  ? `Access ends ${format(new Date(row.ends), "d MMM yyyy")}`
+                  ? `Access ends ${formatDate(row.ends)}`
                   : "Open-ended access relationship"}
               </p>
               {canManageAccess && ["active", "pending"].includes(row.status) ? (

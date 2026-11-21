@@ -371,6 +371,9 @@ function NotificationSettingsPanel({
   const [values, setValues] = useState<SiteNotificationSettings>(
     property.notification_settings,
   );
+  const isDirty = notificationOptions.some(
+    (option) => values[option.key] !== property.notification_settings[option.key],
+  );
   const save = useMutation({
     mutationFn: () =>
       sitesApi.update(property.id, { notification_settings: values }),
@@ -390,46 +393,53 @@ function NotificationSettingsPanel({
         administrators and residents. Organization-wide integration delivery
         remains controlled from Organization settings.
       </p>
-      <div className="mt-5 divide-y divide-[var(--vms-line)] rounded-[var(--vms-radius-control)] border border-[var(--vms-line)]">
-        {notificationOptions.map((option) => (
-          <div
-            key={option.key}
-            className="p-2 sm:px-4"
-          >
-            <Checkbox
-              id={`site-notification-${option.key}`}
-              label={option.label}
-              description={option.description}
-              checked={values[option.key]}
-              disabled={!canEdit || save.isPending}
-              className="mt-0.5"
-              onChange={(event) =>
-                setValues((current) => ({
-                  ...current,
-                  [option.key]: event.target.checked,
-                }))
-              }
-            />
-          </div>
-        ))}
-      </div>
-      {save.isError ? (
-        <p role="alert" className="mt-4 text-sm text-[var(--vms-danger)]">
-          Notification preferences could not be saved. Try again.
-        </p>
-      ) : save.isSuccess ? (
-        <p role="status" className="mt-4 text-sm text-[var(--vms-success)]">
-          Notification preferences saved.
-        </p>
-      ) : null}
-      <Button
+      <form
         className="mt-5"
-        disabled={!canEdit}
-        isLoading={save.isPending}
-        onClick={() => save.mutate()}
+        aria-busy={save.isPending}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (canEdit && isDirty && !save.isPending) save.mutate();
+        }}
       >
-        Save notification preferences
-      </Button>
+        <div className="divide-y divide-[var(--vms-line)] rounded-[var(--vms-radius-control)] border border-[var(--vms-line)]">
+          {notificationOptions.map((option) => (
+            <div key={option.key} className="p-2 sm:px-4">
+              <Checkbox
+                id={`site-notification-${option.key}`}
+                label={option.label}
+                description={option.description}
+                checked={values[option.key]}
+                disabled={!canEdit || save.isPending}
+                className="mt-0.5"
+                onChange={(event) => {
+                  save.reset();
+                  setValues((current) => ({
+                    ...current,
+                    [option.key]: event.target.checked,
+                  }));
+                }}
+              />
+            </div>
+          ))}
+        </div>
+        {save.isError ? (
+          <p role="alert" className="mt-4 text-sm text-[var(--vms-danger)]">
+            Notification preferences could not be saved. Try again.
+          </p>
+        ) : save.isSuccess ? (
+          <p role="status" className="mt-4 text-sm text-[var(--vms-success)]">
+            Notification preferences saved.
+          </p>
+        ) : null}
+        <Button
+          className="mt-5 min-h-11"
+          type="submit"
+          disabled={!canEdit || !isDirty}
+          isLoading={save.isPending}
+        >
+          Save notification preferences
+        </Button>
+      </form>
     </section>
   );
 }

@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useAdminTransaction } from "@/hooks/use-admin";
-import { formatCurrency, formatDate, titleCase } from "@/lib/utils";
+import { formatCurrency } from "@/lib/utils";
+import { formatDateTime } from "@/lib/datetime";
+import { titleCase } from "@/lib/strings";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -158,7 +160,7 @@ export default function TransactionDetailPage() {
               {titleCase(transaction.status)}
             </Badge>
             <span className="text-xs text-[var(--vms-ink-muted)]">
-              Created {formatDate(transaction.created_at)}
+              Created {formatDateTime(transaction.created_at)}
             </span>
           </div>
         }
@@ -197,8 +199,10 @@ export default function TransactionDetailPage() {
                   <div className="mt-3 grid h-10 w-10 place-items-center rounded-[var(--vms-radius-control)] bg-[var(--vms-surface-subtle)]">
                     <Server className="h-5 w-5 text-[var(--vms-ink-muted)]" />
                   </div>
-                  <span className="mt-3 text-base font-semibold capitalize">
-                    {transaction.processor || "Standard"}
+                  <span className="mt-3 text-base font-semibold">
+                    {transaction.processor
+                      ? titleCase(transaction.processor)
+                      : "Standard"}
                   </span>
                 </div>
               </div>
@@ -222,7 +226,7 @@ export default function TransactionDetailPage() {
                     Date created
                   </p>
                   <p className="text-xs font-semibold">
-                    {formatDate(transaction.created_at)}
+                    {formatDateTime(transaction.created_at)}
                   </p>
                 </div>
               </div>
@@ -234,7 +238,7 @@ export default function TransactionDetailPage() {
                   </p>
                   <p className="text-xs font-semibold">
                     {transaction.paid_at
-                      ? formatDate(transaction.paid_at)
+                      ? formatDateTime(transaction.paid_at)
                       : "—"}
                   </p>
                 </div>

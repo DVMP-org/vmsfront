@@ -15,13 +15,9 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { AlertCircle, CreditCard, Eye, RefreshCcw } from "lucide-react";
-import {
-  formatCurrency,
-  formatDate,
-  formatDateTime,
-  formatNumber,
-  titleCase,
-} from "@/lib/utils";
+import { formatCurrency, formatNumber } from "@/lib/utils";
+import { formatDateTime } from "@/lib/datetime";
+import { titleCase } from "@/lib/strings";
 import { formatFiltersForAPI } from "@/lib/table-utils";
 import { Transaction, TransactionType } from "@/types";
 
@@ -155,7 +151,7 @@ export default function TransactionsPage() {
             {row.reference}
           </span>
           <span className="text-[10px] text-muted-foreground">
-            {formatDate(row.created_at)}
+            {formatDateTime(row.created_at)}
           </span>
         </div>
       ),
@@ -201,7 +197,7 @@ export default function TransactionsPage() {
             variant={variants[row.status] || "secondary"}
             className="text-[10px] font-bold uppercase"
           >
-            {row.status}
+            {titleCase(row.status)}
           </Badge>
         );
       },
@@ -211,8 +207,8 @@ export default function TransactionsPage() {
       header: "Processor",
       minWidth: 130,
       accessor: (row) => (
-        <span className="text-xs text-muted-foreground capitalize">
-          {row.processor || "—"}
+        <span className="text-xs text-muted-foreground">
+          {row.processor ? titleCase(row.processor) : "—"}
         </span>
       ),
     },
@@ -222,7 +218,7 @@ export default function TransactionsPage() {
       minWidth: 160,
       sortable: true,
       accessor: (row) => (
-        <span className="text-xs text-muted-foreground capitalize">
+        <span className="text-xs text-muted-foreground">
           {row.paid_at ? formatDateTime(row.paid_at) : "—"}
         </span>
       ),
