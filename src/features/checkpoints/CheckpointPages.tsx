@@ -33,6 +33,7 @@ import { formatDateTime, formatTime } from "@/lib/datetime";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
@@ -381,11 +382,11 @@ function DefaultCheckpointDirectory() {
         eyebrow="Access operations"
         title="Checkpoints"
         description="Every gate in this Site. Open the console to check visitors in or out, review dependencies, or inspect the movement log."
-        primaryAction={
+        primaryAction={items.length ? (
           <Button asChild>
             <Link href="/admin/checkpoints/console">Open check-in console</Link>
           </Button>
-        }
+        ) : undefined}
         secondaryActions={
           <Button variant="outline" asChild>
             <Link href="/admin/passages">Movement log</Link>
@@ -437,13 +438,20 @@ function DefaultCheckpointDirectory() {
           ))}
         </section>
       ) : (
-        <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-dashed)] bg-[var(--vms-surface-subtle)] p-5 text-sm">
-          <p className="font-semibold">No checkpoints are configured.</p>
-          <p className="mt-1">
-            A permitted Site administrator can create the first gate in Site
-            configuration.
-          </p>
-        </section>
+        <div className="rounded-[var(--vms-radius-surface)] border border-dashed border-[var(--vms-line)] bg-[var(--vms-surface-subtle)]">
+          <EmptyState
+            illustration="access"
+            title="No checkpoints are configured"
+            description="Create a gate in Gate management, then assign it before using this checkpoint workspace."
+            action={
+              access.allowed("gates.create") ? (
+                <Button asChild>
+                  <Link href="/admin/gates">Create first gate</Link>
+                </Button>
+              ) : undefined
+            }
+          />
+        </div>
       )}
       {assigning && siteId && (
         <CheckpointAssignmentsModal

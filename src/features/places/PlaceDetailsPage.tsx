@@ -21,6 +21,7 @@ import { InlineAlert } from "@/components/ui/InlineAlert";
 import { useSiteAccess } from "@/features/context/use-site-access";
 import { useAppStore } from "@/store/app-store";
 import { parseApiError } from "@/lib/error-utils";
+import { humanize } from "@/lib/strings";
 import type { WorkspaceRelationship } from "@/types";
 import { AttachmentManager } from "@/features/files/components/AttachmentManager";
 import { placeKinds, placesApi, placeRelationshipsApi } from "./api";
@@ -70,7 +71,7 @@ export function PlaceDetailsPage({ placeId }: { placeId: string }) {
       key: "role",
       header: "Relationship",
       minWidth: 160,
-      accessor: (row) => row.role.replaceAll("_", " "),
+      accessor: (row) => humanize(row.role),
     },
     {
       key: "status",
@@ -78,7 +79,7 @@ export function PlaceDetailsPage({ placeId }: { placeId: string }) {
       minWidth: 120,
       accessor: (row) => (
         <StatusBadge tone={row.status === "active" ? "success" : "neutral"}>
-          {row.status}
+          {humanize(row.status)}
         </StatusBadge>
       ),
     },
@@ -186,7 +187,7 @@ export function PlaceDetailsPage({ placeId }: { placeId: string }) {
               <dd className="mt-1 font-medium">
                 {placeKinds[currentPlace.kind]}
                 {currentPlace.building_type
-                  ? ` · ${currentPlace.building_type.replaceAll("_", " ")}`
+                  ? ` · ${humanize(currentPlace.building_type)}`
                   : ""}
               </dd>
             </div>

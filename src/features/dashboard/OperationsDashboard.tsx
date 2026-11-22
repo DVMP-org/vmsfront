@@ -19,6 +19,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { formatDateTime, formatTime } from "@/lib/datetime";
+import { humanize } from "@/lib/strings";
 import type {
   AdminDashboard,
   AnalyticsSummary,
@@ -36,7 +37,7 @@ import {
 function movementLabel(direction: string) {
   if (direction === "entry") return "Entry";
   if (direction === "exit") return "Exit";
-  return direction.replaceAll("_", " ");
+  return humanize(direction);
 }
 
 function outcomeVariant(outcome: string) {
@@ -44,10 +45,6 @@ function outcomeVariant(outcome: string) {
     return "success" as const;
   if (outcome === "denied" || outcome === "failed") return "danger" as const;
   return "warning" as const;
-}
-
-function humanize(value: string | null | undefined) {
-  return value ? value.replaceAll("_", " ") : "Not recorded";
 }
 
 export function OperationsDashboard({
@@ -369,7 +366,7 @@ function ActivityRegister({
                       </Badge>
                     </td>
                     <td className="px-4 py-3 text-[var(--vms-ink-muted)]">
-                      {humanize(event.reason_code)}
+                      {humanize(event.reason_code) || "Not recorded"}
                     </td>
                   </tr>
                 ))}
@@ -403,7 +400,7 @@ function ActivityRegister({
                   <div>
                     <dt className="text-[var(--vms-ink-muted)]">Reason</dt>
                     <dd className="mt-1 font-medium">
-                      {humanize(event.reason_code)}
+                      {humanize(event.reason_code) || "Not recorded"}
                     </dd>
                   </div>
                 </dl>

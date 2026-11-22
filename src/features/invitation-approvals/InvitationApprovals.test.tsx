@@ -133,6 +133,8 @@ const invitation: VisitAuthorization = {
       email_snapshot: "ada@example.com",
       phone_snapshot: null,
       suffix: "001",
+      state: "not_checked_in",
+      has_checked_in: false,
     },
   ],
 };
@@ -265,15 +267,13 @@ describe("invitation approvals", () => {
     expect(screen.queryByRole("button", { name: "Decline" })).toBeNull();
   });
 
-  it("offers revocation instead of approval from the detail route", async () => {
+  it("shows only the decline action for a requested invitation", async () => {
     renderWithClient(<InvitationDetail invitationId="invite" />);
 
     expect(
-      await screen.findByRole("button", { name: /Revoke access/i }),
+      await screen.findByRole("button", { name: "Decline" }),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /Approve invitation/i }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Revoke access/i })).toBeNull();
   });
 
   it("requires a reason before declining an invitation", async () => {

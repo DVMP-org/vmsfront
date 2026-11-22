@@ -13,6 +13,7 @@ import { InlineAlert } from "@/components/ui/InlineAlert";
 import { parseApiError } from "@/lib/error-utils";
 import { formatCalendarDate } from "@/lib/datetime";
 import { formatMoneyWithCode } from "@/lib/currency";
+import { humanize } from "@/lib/strings";
 import { CurrentCharge, myChargesApi } from "./api";
 
 export function MyCharges({
@@ -188,9 +189,7 @@ function ChargeRow({
               <CalendarClock className="h-3.5 w-3.5" />
               Due {formatCalendarDate(charge.due_date)}
             </span>
-            <span className="capitalize">
-              {charge.charge_definition.recurrence.replaceAll("_", " ")}
-            </span>
+            <span>{humanize(charge.charge_definition.recurrence)}</span>
           </span>
         </span>
       </div>
@@ -209,7 +208,7 @@ function ChargeRow({
                   : "neutral"
             }
           >
-            {charge.status}
+            {humanize(charge.status)}
           </Badge>
         </span>
         {payable ? (

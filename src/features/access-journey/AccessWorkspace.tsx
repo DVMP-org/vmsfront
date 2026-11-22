@@ -34,6 +34,7 @@ import { toast } from "sonner";
 import { parseApiError } from "@/lib/error-utils";
 import {
   formatDate,
+  formatDateRange,
   formatDateTime as formatTimestamp,
   formatTime,
   formatWeekday,
@@ -1224,7 +1225,7 @@ function InvitationRow({
         <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-zinc-500 ">
           <span className="inline-flex items-center gap-1">
             <CalendarClock className="h-3.5 w-3.5" />
-            {formatWindow(invitation.valid_from, invitation.valid_to)}
+            {formatDateRange(invitation.valid_from, invitation.valid_to)}
           </span>
           <span className="inline-flex items-center gap-1">
             <CheckCircle2 className="h-3.5 w-3.5" />
@@ -1344,7 +1345,7 @@ function InvitationDetail({
     const text = [
       `Visitor invitation for ${data.destination_place.name}`,
       `Code: ${data.code}`,
-      `Valid: ${formatWindow(data.valid_from, data.valid_to)}`,
+      `Valid: ${formatDateRange(data.valid_from, data.valid_to)}`,
     ].join("\n");
     try {
       if (navigator.share) {
@@ -1441,7 +1442,7 @@ function InvitationDetail({
                 <DetailLine
                   icon={CalendarClock}
                   label="Access window"
-                  value={formatWindow(data.valid_from, data.valid_to)}
+                  value={formatDateRange(data.valid_from, data.valid_to)}
                 />
                 <DetailLine
                   icon={CheckCircle2}
@@ -1805,8 +1806,4 @@ function LoadingRows() {
       ))}
     </div>
   );
-}
-
-function formatWindow(from: string, to: string) {
-  return `${formatTimestamp(from)} – ${formatTimestamp(to)}`;
 }

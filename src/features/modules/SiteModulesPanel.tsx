@@ -33,6 +33,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { parseApiError } from "@/lib/error-utils";
+import { humanize } from "@/lib/strings";
 import {
   siteModulesApi,
   type DomainModuleKey,
@@ -288,7 +289,7 @@ export function SiteModulesPanel({
           </h3>
           <p className="mt-1 max-w-2xl text-sm leading-5 text-[var(--vms-ink-muted)]">
             Choose the workflows this property offers. The organization&apos;s{" "}
-            {query.data.effective_use_case.replaceAll("_", " ")} context still
+            {humanize(query.data.effective_use_case)} context still
             controls which modules are available.
           </p>
         </div>

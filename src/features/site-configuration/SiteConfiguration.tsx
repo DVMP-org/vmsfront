@@ -28,6 +28,7 @@ import { useWorkspaceContext } from "@/features/context/use-workspace-context";
 import { workspacePermissions } from "@/features/context/api";
 import { sitesApi } from "@/features/sites/api";
 import { useAppStore } from "@/store/app-store";
+import { humanize } from "@/lib/strings";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   SiteDetail,
@@ -216,8 +217,8 @@ export function SiteConfiguration() {
                 <dt className="text-xs text-[var(--vms-ink-muted)]">
                   Operating context
                 </dt>
-                <dd className="mt-1 font-semibold capitalize">
-                  {property.data.use_case.replaceAll("_", " ")}
+                <dd className="mt-1 font-semibold">
+                  {humanize(property.data.use_case)}
                 </dd>
               </div>
             </dl>

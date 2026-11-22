@@ -14,6 +14,7 @@ import { useSiteAccess } from "@/features/context/use-site-access";
 import { formatMoneyWithCode } from "@/lib/currency";
 import { formatDate } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
+import { humanize } from "@/lib/strings";
 import { useAppStore } from "@/store/app-store";
 import { chargesApi, type Schedule } from "./api";
 
@@ -221,7 +222,23 @@ export function ChargeRegister() {
             }
             isStale={query.isError && !!query.data}
             onRetry={() => query.refetch()}
-            emptyMessage="No charge schedules match this status in the selected Site."
+            emptyMessage={
+              status
+                ? `No ${scheduleStates
+                    .find((state) => state.value === status)
+                    ?.label.toLowerCase() ?? "matching"} charge schedules in this Site.`
+                : "No charge schedules have been generated for this Site yet."
+            }
+            emptyAction={
+              !status && access.allowed("charges.create") ? (
+                <Button asChild size="sm">
+                  <Link href="/admin/charges">
+                    Set up charges
+                    <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </Button>
+              ) : undefined
+            }
             tableLabel="Charge schedules"
             scrollHint="Scroll horizontally to compare billed amounts, payments and balances."
             mobileSummary={(schedule) => (
@@ -235,7 +252,7 @@ export function ChargeRegister() {
                     </p>
                   </div>
                   <StatusBadge tone={scheduleTone(schedule.status)}>
-                    {schedule.status}
+                    {humanize(schedule.status)}
                   </StatusBadge>
                 </div>
                 <p className="text-sm text-[var(--vms-ink-muted)]">

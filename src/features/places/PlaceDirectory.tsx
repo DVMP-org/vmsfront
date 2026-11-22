@@ -15,6 +15,7 @@ import { contextApi } from "@/features/context/api";
 import { useSiteAccess } from "@/features/context/use-site-access";
 import { useAppStore } from "@/store/app-store";
 import { parseApiError } from "@/lib/error-utils";
+import { humanize } from "@/lib/strings";
 import { attachmentUrl } from "@/features/files/api";
 import { useAttachmentSummaries } from "@/features/files/queries";
 import {
@@ -159,7 +160,7 @@ export function PlaceDirectory() {
       accessor: (place) =>
         place.building_type ? (
           categoryLabels.get(place.building_type) ||
-          place.building_type.replaceAll("_", " ")
+          humanize(place.building_type)
         ) : (
           <span className="text-[var(--vms-ink-muted)]">Not set</span>
         ),
@@ -356,7 +357,7 @@ export function PlaceDirectory() {
                   <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
                     {placeKinds[place.kind]}
                     {place.building_type
-                      ? ` · ${categoryLabels.get(place.building_type) || place.building_type.replaceAll("_", " ")}`
+                      ? ` · ${categoryLabels.get(place.building_type) || humanize(place.building_type)}`
                       : ""}
                     {" · "}
                     {place.parent_id

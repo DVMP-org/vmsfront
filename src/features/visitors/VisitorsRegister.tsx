@@ -1,18 +1,22 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Eye } from "lucide-react";
 
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { DataTable, type Column } from "@/components/ui/DataTable";
-import { VisitorDetailDrawer } from "@/features/invitation-approvals/VisitorDetailDrawer";
+import {
+  DataTable,
+  type Column,
+  type FilterConfig,
+} from "@/components/ui/DataTable";
+import { VisitorDetailDrawer } from "./VisitorDetailDrawer";
 import { parseApiError } from "@/lib/error-utils";
 import { formatDateTime } from "@/lib/datetime";
 import { useAppStore } from "@/store/app-store";
 
 import {
-  buildVisitorRows,
+  toVisitorRow,
   visitorFilters,
   visitorStatusLabel,
   visitorStatusVariant,
@@ -41,13 +45,36 @@ export function VisitorsRegister({
   const [active, setActive] = useState<{
     invitationId: string;
     guestId: string;
+    visitorStatus: string;
   } | null>(null);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [search, setSearch] = useState("");
+  const [filters, setFilters] = useState<FilterConfig[]>([]);
+  const [sort, setSort] = useState<string | null>(null);
+  const status = filters.find((filter) => filter.field === "status")?.value;
 
-  const invitations = useVisitors(siteId);
+  useEffect(() => {
+    setPage(1);
+  }, [siteId]);
+
+  const visitors = useVisitors(siteId, {
+    page,
+    page_size: pageSize,
+    search: search || undefined,
+    status: status ? String(status) : undefined,
+    sort: sort ?? undefined,
+  });
+
+  useEffect(() => {
+    const totalPages = visitors.data?.total_pages;
+    if (totalPages === undefined || page <= totalPages) return;
+    setPage(Math.max(1, totalPages));
+  }, [page, visitors.data?.total_pages]);
 
   const rows = useMemo(
-    () => buildVisitorRows(invitations.data?.items ?? []),
-    [invitations.data?.items],
+    () => (visitors.data?.items ?? []).map(toVisitorRow),
+    [visitors.data?.items],
   );
 
   const columns: Column<VisitorRow>[] = [
@@ -64,11 +91,6 @@ export function VisitorsRegister({
           </span>
         </div>
       ),
-    },
-    {
-      key: "search_text",
-      header: "Search",
-      hiddenByDefault: true,
     },
     { key: "host", header: "Host", sortable: true, minWidth: 170 },
     {
@@ -106,7 +128,11 @@ export function VisitorsRegister({
           variant="ghost"
           size="sm"
           onClick={() =>
-            setActive({ invitationId: row.invitationId, guestId: row.guestId })
+            setActive({
+              invitationId: row.invitationId,
+              guestId: row.guestId,
+              visitorStatus: row.status,
+            })
           }
         >
           Open
@@ -121,17 +147,30 @@ export function VisitorsRegister({
       <DataTable
         data={rows}
         columns={columns}
+        serverSide
+        total={visitors.data?.total ?? 0}
+        currentPage={page}
+        pageSize={pageSize}
+        onPageChange={setPage}
+        onPageSizeChange={(size) => {
+          setPageSize(size);
+          setPage(1);
+        }}
+        onSearchChange={setSearch}
+        onFiltersChange={setFilters}
+        onSortChange={setSort}
+        disableClientSideSorting
         tableLabel={tableLabel}
-        searchPlaceholder="Search by name, invitation ID or suffix"
+        searchPlaceholder="Search visitors, invitation codes, hosts or places"
         availableFilters={visitorFilters}
-        isLoading={invitations.isPending}
-        isStale={invitations.isError && !!invitations.data}
+        isLoading={visitors.isPending}
+        isStale={visitors.isError && !!visitors.data}
         errorMessage={
-          invitations.isError && !invitations.data
-            ? parseApiError(invitations.error).message
+          visitors.isError && !visitors.data
+            ? parseApiError(visitors.error).message
             : null
         }
-        onRetry={() => invitations.refetch()}
+        onRetry={() => visitors.refetch()}
         emptyMessage="No visitors have been invited to this property."
         mobileSummary={(row) => (
           <button
@@ -141,6 +180,7 @@ export function VisitorsRegister({
               setActive({
                 invitationId: row.invitationId,
                 guestId: row.guestId,
+                visitorStatus: row.status,
               })
             }
           >
@@ -165,7 +205,8 @@ export function VisitorsRegister({
 
       <VisitorDetailDrawer
         invitationId={active?.invitationId ?? null}
-        focusGuestId={active?.guestId ?? null}
+        guestId={active?.guestId ?? null}
+        visitorStatus={active?.visitorStatus ?? "requested"}
         onClose={() => setActive(null)}
       />
     </>

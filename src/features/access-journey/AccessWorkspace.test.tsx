@@ -80,6 +80,8 @@ const invitation: VisitAuthorization = {
       email_snapshot: null,
       phone_snapshot: null,
       suffix: "001",
+      state: "not_checked_in",
+      has_checked_in: false,
     },
   ],
 };

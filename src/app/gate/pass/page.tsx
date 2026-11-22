@@ -1,400 +1,314 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams, useSearchParams } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
+import { useSearchParams } from "next/navigation";
+import { motion } from "framer-motion";
 import {
-  QrCode,
-  CheckCircle2,
   AlertCircle,
   Calendar,
-  Lock,
-  Users,
+  CheckCircle2,
   Clock,
   Home,
-  User,
-  Zap,
-  X,
   Maximize2,
+  Users,
 } from "lucide-react";
-import { adminService } from "@/services/admin-service";
-import { GatePass } from "@/types";
+import { QRCodeSVG } from "qrcode.react";
+import { Modal } from "@/components/ui/Modal";
 import { Loader } from "@/components/ui/loader";
-import { formatDistanceToNow } from "date-fns/formatDistanceToNow";
-import { format } from "date-fns/format";
-import Image from "next/image";
+import { formatDateTime } from "@/lib/datetime";
 import { generalService } from "@/services/general-service";
+import type { PublicVisitPass } from "@/types";
+
+const passStatusStyles: Record<string, string> = {
+  active:
+    "border-[var(--vms-success)] bg-[var(--vms-success-subtle)] text-[var(--vms-success)]",
+  approved:
+    "border-[var(--vms-success)] bg-[var(--vms-success-subtle)] text-[var(--vms-success)]",
+  checked_in:
+    "border-[var(--vms-info)] bg-[color-mix(in_srgb,var(--vms-info)_8%,white)] text-[var(--vms-info)]",
+  expired:
+    "border-[var(--vms-danger)] bg-[var(--vms-danger-subtle)] text-[var(--vms-danger)]",
+  declined:
+    "border-[var(--vms-danger)] bg-[var(--vms-danger-subtle)] text-[var(--vms-danger)]",
+  revoked:
+    "border-[var(--vms-danger)] bg-[var(--vms-danger-subtle)] text-[var(--vms-danger)]",
+  cancelled:
+    "border-[var(--vms-danger)] bg-[var(--vms-danger-subtle)] text-[var(--vms-danger)]",
+};
+
+function humanizeStatus(status: string) {
+  return status.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+function statusStyle(status: string) {
+  return (
+    passStatusStyles[status] ??
+    "border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] text-[var(--vms-ink-muted)]"
+  );
+}
 
 export default function PublicGatePassPage() {
-  const params = useParams();
   const searchParams = useSearchParams();
-  const code = searchParams?.get("code");
-
-  const [gatePass, setGatePass] = useState<GatePass | null>(null);
+  const code = searchParams?.get("code")?.trim() ?? "";
+  const [pass, setPass] = useState<PublicVisitPass | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [expandedQR, setExpandedQR] = useState(false);
+  const [expandedCredential, setExpandedCredential] = useState<string | null>(
+    null,
+  );
 
   useEffect(() => {
-    const fetchGatePass = async () => {
+    let active = true;
+    const fetchPass = async () => {
+      setLoading(true);
+      setError(null);
+      setPass(null);
+      setExpandedCredential(null);
+      if (!code) {
+        setError("This pass link is missing its invitation code.");
+        setLoading(false);
+        return;
+      }
+
       try {
-        if (!code) {
-          setError("Invalid gate pass link. Missing pass ID or code.");
-          setLoading(false);
-          return;
-        }
-
-        const response = await generalService.getPublicGatePass(code);
-
+        const response = await generalService.getPublicVisitPass(code);
+        if (!active) return;
         if (response.success && response.data) {
-          setGatePass(response.data);
-          setError(null);
+          setPass(response.data);
         } else {
-          setError(
-            response.message ||
-              "Failed to load gate pass. Please check the link.",
-          );
+          setError(response.message || "Invitation pass not found.");
         }
       } catch (err: any) {
-        const errorMsg =
-          err?.response?.data?.message || "Gate pass not found or has expired.";
-        setError(errorMsg);
+        if (!active) return;
+        setError(
+          err?.response?.data?.message || "Invitation pass not found.",
+        );
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
-    fetchGatePass();
+    void fetchPass();
+    return () => {
+      active = false;
+    };
   }, [code]);
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-transparent">
-        <div className="text-center space-y-3">
+      <div className="flex min-h-screen items-center justify-center bg-[var(--vms-canvas)] px-4 text-[var(--vms-ink)]">
+        <div className="space-y-3 text-center">
           <div className="flex justify-center">
             <Loader size={40} colour="action" />
           </div>
-          <p className="text-slate-600  text-sm">Loading gate pass...</p>
+          <p className="text-sm text-[var(--vms-ink-muted)]">
+            Loading invitation pass…
+          </p>
         </div>
       </div>
     );
   }
 
-  if (error) {
+  if (error || !pass) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-transparent p-4">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="max-w-md w-full space-y-4"
-        >
-          <div className="text-center space-y-3">
-            <div className="inline-flex">
-              <div className="rounded-[var(--vms-radius-control)] border border-[var(--vms-danger)] bg-[var(--vms-danger-subtle)] p-4">
-                <AlertCircle className="h-8 w-8 text-[var(--vms-danger)]" />
-              </div>
-            </div>
-            <div className="space-y-1">
-              <h1 className="text-lg font-semibold text-slate-900 ">
-                Gate Pass Not Found
-              </h1>
-              <p className="text-slate-600  text-sm">{error}</p>
-            </div>
+      <div className="flex min-h-screen items-center justify-center bg-[var(--vms-canvas)] p-4 text-[var(--vms-ink)]">
+        <div className="w-full max-w-md space-y-4 rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-6 text-center shadow-[var(--vms-shadow-surface)]">
+          <div className="mx-auto inline-flex rounded-[var(--vms-radius-control)] border border-[var(--vms-danger)] bg-[var(--vms-danger-subtle)] p-4">
+            <AlertCircle className="h-8 w-8 text-[var(--vms-danger)]" />
           </div>
-        </motion.div>
+          <div className="space-y-1">
+            <h1 className="text-lg font-semibold text-[var(--vms-ink)]">
+              Invitation Pass Not Found
+            </h1>
+            <p className="text-sm text-[var(--vms-ink-muted)]">
+              {error || "Check the invitation code and try again."}
+            </p>
+          </div>
+        </div>
       </div>
     );
   }
 
-  const statusColor =
-    gatePass?.status === "active"
-      ? "bg-[var(--vms-success-subtle)] border-[var(--vms-success)] text-[var(--vms-success)]"
-      : gatePass?.status === "expired"
-        ? "bg-[var(--vms-danger-subtle)] border-[var(--vms-danger)] text-[var(--vms-danger)]"
-        : "bg-[var(--vms-warning-subtle)] border-[var(--vms-warning)] text-[var(--vms-warning)]";
+  const isGroup = pass.guests.length > 1;
+  const canPresentPass = ["approved", "active"].includes(pass.status);
 
   return (
-    <div className="min-h-screen bg-transparent py-8 px-4">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
+    <div className="min-h-screen bg-[var(--vms-canvas)] px-4 py-8 text-[var(--vms-ink)]">
+      <motion.main
+        initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        className="max-w-3xl mx-auto"
+        className="mx-auto max-w-3xl"
       >
-        <div className="bg-card overflow-hidden rounded-md">
-          {/* Header */}
-          <div className="rounded-t-[var(--vms-radius-surface)] border-b border-black/10 bg-[var(--vms-action)] px-6 py-6 text-[var(--vms-on-action)]">
-            <div className="flex items-start justify-between gap-4 mb-3">
-              <div className="space-y-0.5">
-                <h1 className="text-2xl font-bold">Guest Pass</h1>
-                <p className="text-white/70 text-xs">
-                  Entry authorization document
+        <article className="overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] shadow-[var(--vms-shadow-surface)]">
+          <header className="border-b border-[var(--vms-line)] bg-[var(--vms-action)] px-5 py-5 text-[var(--vms-on-action)] sm:px-6 sm:py-6">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <h1 className="text-2xl font-semibold">
+                  {isGroup ? "Group Invitation Pass" : "Visitor Pass"}
+                </h1>
+                <p className="mt-1 text-sm text-[var(--vms-on-action)] opacity-75">
+                  {pass.site_name}
                 </p>
               </div>
-              <motion.div
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                transition={{ delay: 0.3 }}
-                className={`flex items-center gap-1.5 px-3 py-1 rounded-md border text-xs font-medium ${statusColor}`}
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${statusStyle(pass.status)}`}
               >
-                <div
-                  className={`w-1.5 h-1.5 rounded-full ${
-                    gatePass?.status === "active"
-                      ? "bg-[var(--vms-success)]"
-                      : gatePass?.status === "expired"
-                        ? "bg-[var(--vms-danger)]"
-                        : "bg-[var(--vms-warning)]"
-                  }`}
+                <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                {humanizeStatus(pass.status)}
+              </span>
+            </div>
+            <div className="mt-5 border-t border-white/20 pt-3">
+              <p className="text-xs font-medium uppercase tracking-widest text-[var(--vms-on-action)] opacity-75">
+                Invitation code
+              </p>
+              <p className="mt-1 font-mono text-2xl font-bold tracking-wider">
+                {pass.code}
+              </p>
+            </div>
+          </header>
+
+          <section className="grid gap-3 border-b border-[var(--vms-line)] px-5 py-5 sm:grid-cols-2 sm:px-6">
+            <DetailCard
+              icon={Home}
+              label="Destination"
+              value={pass.destination_name || pass.site_name}
+            />
+            <DetailCard
+              icon={Calendar}
+              label="Valid from"
+              value={formatDateTime(pass.valid_from)}
+            />
+            <DetailCard
+              icon={Clock}
+              label="Valid until"
+              value={formatDateTime(pass.valid_to)}
+            />
+            {pass.purpose ? (
+              <DetailCard icon={CheckCircle2} label="Purpose" value={pass.purpose} />
+            ) : null}
+          </section>
+
+          {canPresentPass ? (
+            <section className="flex flex-col items-center gap-3 border-b border-[var(--vms-line)] px-5 py-5 sm:px-6">
+              <p className="text-xs font-medium uppercase tracking-wide text-[var(--vms-ink-muted)]">
+                Scan invitation code at the gate
+              </p>
+              <button
+                type="button"
+                onClick={() => setExpandedCredential(pass.code)}
+                aria-label="Expand invitation QR code"
+                aria-expanded={expandedCredential === pass.code}
+                className="rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-white p-3 transition-colors hover:bg-[var(--vms-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] focus-visible:ring-offset-2"
+              >
+                <QRCodeSVG
+                  value={pass.code}
+                  size={176}
+                  level="M"
+                  aria-hidden="true"
                 />
-                {gatePass?.status === "active"
-                  ? "Active"
-                  : gatePass?.status === "expired"
-                    ? "Expired"
-                    : "Inactive"}
-              </motion.div>
-            </div>
-
-            {/* Pass Code */}
-            <div className="space-y-1 pt-1 border-t border-white/10">
-              <p className="text-white/70 text-xs uppercase tracking-widest font-medium">
-                Pass Code
+              </button>
+              <p className="font-mono text-sm font-medium text-[var(--vms-ink)]">
+                {pass.code}
               </p>
-              <p className="text-2xl font-mono font-bold tracking-wider">
-                {gatePass?.code}
+              <p className="inline-flex items-center gap-1 text-xs text-[var(--vms-ink-muted)]">
+                <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Select QR code to expand
               </p>
-            </div>
-          </div>
-
-          {/* QR Code Section */}
-          {gatePass?.qr_code_url && (
-            <div className="px-6 py-6 flex flex-col items-center border-b border-slate-200 ">
-              <p className="text-slate-600  text-xs mb-4 font-medium uppercase tracking-wide">
-                Scan QR Code at Gate Entry
+              <p className="text-center text-xs text-[var(--vms-ink-muted)]">
+                {isGroup
+                  ? "This group code lets gate staff select the arriving visitor."
+                  : "Present this code to authorized gate personnel."}
               </p>
-              <motion.button
-                initial={{ scale: 0.8, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ delay: 0.2 }}
-                onClick={() => setExpandedQR(true)}
-                className="relative hover:opacity-80 transition-opacity cursor-pointer group"
-              >
-                <div className="bg-white  p-3 border border-slate-200  rounded-sm relative">
-                  <Image
-                    src={gatePass.qr_code_url}
-                    alt="Gate pass QR code"
-                    width={180}
-                    height={180}
-                    className=""
-                    priority
-                  />
-                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 flex items-center justify-center transition-colors">
-                    <Maximize2 className="w-6 h-6 text-slate-900  opacity-0 group-hover:opacity-100 transition-opacity" />
-                  </div>
-                </div>
-              </motion.button>
-              <p className="text-xs text-slate-500  mt-2">Click to expand</p>
-            </div>
+            </section>
+          ) : (
+            <section className="border-b border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] px-5 py-4 text-center text-sm text-[var(--vms-ink-muted)] sm:px-6">
+              This invitation is not currently available for entry.
+            </section>
           )}
 
-          {/* Details Section */}
-          <div className="px-6 py-6 space-y-6">
-            {/* Guest Information */}
-            {gatePass?.visitors && gatePass.visitors.length > 0 && (
-              <div className="space-y-3 pb-5 border-b border-slate-200 ">
-                <h2 className="text-sm font-semibold text-slate-900  uppercase tracking-wider flex items-center gap-2">
-                  <Users className="h-4 w-4 text-[var(--vms-action)]" />
-                  Authorized Visitors
-                </h2>
-                <div className="space-y-2">
-                  {gatePass.visitors.map((visitor) => (
-                    <motion.div
-                      key={visitor.id}
-                      initial={{ opacity: 0, x: -10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      className="flex items-center gap-3 p-3 bg-slate-50  border border-slate-200  rounded-sm"
-                    >
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)]">
-                        <User className="h-5 w-5 text-[var(--vms-action)]" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium text-slate-900  text-sm">
-                          {visitor.name}
-                        </p>
-                        <p className="text-xs text-slate-500  truncate">
-                          {visitor.email}
-                        </p>
-                      </div>
-                    </motion.div>
-                  ))}
+          <section className="space-y-3 px-5 py-5 sm:px-6">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-[var(--vms-ink)]">
+              <Users className="h-4 w-4 text-[var(--vms-action)]" />
+              {isGroup ? `Visitors (${pass.guests.length})` : "Visitor"}
+            </h2>
+            <div className="divide-y divide-[var(--vms-line)] overflow-hidden rounded-[var(--vms-radius-control)] border border-[var(--vms-line)]">
+              {pass.guests.map((guest, index) => (
+                <div
+                  key={`${guest.display_name}-${index}`}
+                  className="bg-[var(--vms-surface)] p-4"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-[var(--vms-ink)]">
+                      {guest.display_name}
+                    </p>
+                    <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
+                      {guest.state === "checked_in"
+                        ? "Checked in"
+                        : "Not checked in"}
+                    </p>
+                  </div>
                 </div>
-              </div>
-            )}
-
-            {/* Details Grid */}
-            <div className="space-y-1">
-              <h3 className="text-xs font-semibold text-slate-900  uppercase tracking-wider mb-3 pb-2 border-b border-slate-200 ">
-                Pass Details
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {gatePass?.residency && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.2 }}
-                    className="flex gap-3 p-3 bg-slate-50  border border-slate-200  rounded-sm"
-                  >
-                    <Home className="mt-0.5 h-4 w-4 shrink-0 text-[var(--vms-action)]" />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs text-slate-500  uppercase tracking-wide mb-0.5 font-medium">
-                        Property
-                      </p>
-                      <p className="font-medium text-slate-900  text-sm truncate">
-                        {gatePass.residency.name}
-                      </p>
-                    </div>
-                  </motion.div>
-                )}
-
-                {gatePass?.valid_from && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.3 }}
-                    className="flex gap-3 p-3 bg-slate-50  border border-slate-200  rounded-sm"
-                  >
-                    <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-[var(--vms-action)]" />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs text-slate-500  uppercase tracking-wide mb-0.5 font-medium">
-                        Valid From
-                      </p>
-                      <p className="font-medium text-slate-900  text-sm">
-                        {format(new Date(gatePass.valid_from), "MMM d, HH:mm")}
-                      </p>
-                    </div>
-                  </motion.div>
-                )}
-
-                {gatePass?.valid_to && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.4 }}
-                    className="flex gap-3 p-3 bg-slate-50  border border-slate-200  rounded-sm"
-                  >
-                    <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[var(--vms-action)]" />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs text-slate-500  uppercase tracking-wide mb-0.5 font-medium">
-                        Valid Until
-                      </p>
-                      <p className="font-medium text-slate-900  text-sm">
-                        {format(new Date(gatePass.valid_to), "MMM d, HH:mm")}
-                      </p>
-                    </div>
-                  </motion.div>
-                )}
-
-                {gatePass?.max_uses && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.5 }}
-                    className="flex gap-3 p-3 bg-slate-50  border border-slate-200  rounded-sm"
-                  >
-                    <Zap className="mt-0.5 h-4 w-4 shrink-0 text-[var(--vms-action)]" />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs text-slate-500  uppercase tracking-wide mb-0.5 font-medium">
-                        Entry Uses
-                      </p>
-                      <p className="font-medium text-slate-900  text-sm">
-                        {gatePass.uses_count} of {gatePass.max_uses}
-                      </p>
-                    </div>
-                  </motion.div>
-                )}
-              </div>
+              ))}
             </div>
-
-            {/* Info Banner */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.6 }}
-              className="flex items-start gap-3 rounded-[var(--vms-radius-control)] border border-[var(--vms-info)] bg-[color-mix(in_srgb,var(--vms-info)_8%,white)] p-3 text-[var(--vms-info)]"
-            >
-              <CheckCircle2 className="w-4 h-4 flex-shrink-0 mt-0.5" />
-              <div className="text-xs space-y-1">
-                <p className="font-medium">
-                  Present this pass at the gate entry point
-                </p>
-                <p className="text-[var(--vms-info)]">
-                  Show this page or the QR code to authorized personnel
-                </p>
-              </div>
-            </motion.div>
-          </div>
-
-          {/* Footer */}
-          <div className="border-t border-slate-200  px-6 py-3 bg-slate-50  text-center text-xs text-slate-500  space-y-1 rounded-b-md">
-            <p>
-              Pass ID:{" "}
-              <span className="font-mono text-slate-700  text-xs">
-                {gatePass?.id}
-              </span>
+            <p className="text-xs text-[var(--vms-ink-muted)]">
+              Present the matching invitation code or QR at the gate.
             </p>
-            <p>Do not share this link with unauthorized persons</p>
-          </div>
-        </div>
-      </motion.div>
+          </section>
 
-      {/* Expanded QR Modal */}
-      <AnimatePresence>
-        {expandedQR && (
+          <footer className="border-t border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] px-5 py-3 text-center text-xs text-[var(--vms-ink-muted)] sm:px-6">
+            Keep this pass private and show it only to authorized gate personnel.
+          </footer>
+        </article>
+      </motion.main>
+
+      <Modal
+        isOpen={expandedCredential !== null}
+        onClose={() => setExpandedCredential(null)}
+        title="Invitation QR code"
+        description="Present this code at the gate entry point."
+        size="sm"
+        bodyClassName="flex flex-col items-center gap-4"
+      >
+        {expandedCredential ? (
           <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setExpandedQR(false)}
-              className="fixed inset-0 bg-black/50 z-40"
-            />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9 }}
-              className="fixed inset-4 flex items-center justify-center z-50"
-            >
-              <div className="bg-card p-6 max-w-sm w-full rounded-md">
-                <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-sm font-semibold text-slate-900 ">
-                    Gate Pass QR Code
-                  </h2>
-                  <button
-                    onClick={() => setExpandedQR(false)}
-                    className="p-1 hover:bg-slate-100  transition-colors"
-                  >
-                    <X className="w-5 h-5 text-slate-600 " />
-                  </button>
-                </div>
-                <div className="flex justify-center">
-                  <Image
-                    src={gatePass?.qr_code_url!}
-                    alt="Gate pass QR code expanded"
-                    width={300}
-                    height={300}
-                    className=""
-                    priority
-                  />
-                </div>
-                <p className="text-xs text-slate-500  mt-4 text-center">
-                  Pass Code:{" "}
-                  <span className="font-mono font-medium text-slate-700 ">
-                    {gatePass?.code}
-                  </span>
-                </p>
-              </div>
-            </motion.div>
+            <div className="rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-white p-4">
+              <QRCodeSVG
+                value={expandedCredential}
+                size={240}
+                level="M"
+                aria-hidden="true"
+              />
+            </div>
+            <p className="font-mono text-sm font-medium text-[var(--vms-ink)]">
+              {expandedCredential}
+            </p>
           </>
-        )}
-      </AnimatePresence>
+        ) : null}
+      </Modal>
+    </div>
+  );
+}
+
+function DetailCard({
+  icon: Icon,
+  label,
+  value,
+}: {
+  icon: typeof Home;
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="flex gap-3 rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] p-3">
+      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-[var(--vms-action)]" />
+      <div className="min-w-0">
+        <p className="text-xs font-medium uppercase tracking-wide text-[var(--vms-ink-muted)]">
+          {label}
+        </p>
+        <p className="mt-0.5 break-words text-sm font-medium text-[var(--vms-ink)]">
+          {value}
+        </p>
+      </div>
     </div>
   );
 }

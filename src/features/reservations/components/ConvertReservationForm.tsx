@@ -1,8 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 
 import { Button } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { useConvertReservation } from "@/features/bookings/queries";
 import { useHospitalityRooms } from "@/features/hospitality/queries";
 import { parseApiError } from "@/lib/error-utils";
@@ -36,7 +39,7 @@ export function ConvertReservationForm({
     const [error, setError] = useState<string | null>(null);
 
     const locked = new Set(initialRoomIds);
-    const valid = selected.length > 0;
+    const valid = selected.length > 0 && Boolean(rooms.data?.length);
 
     function toggle(roomId: string) {
         if (locked.has(roomId)) return;
@@ -81,11 +84,61 @@ export function ConvertReservationForm({
                         {selected.length} selected
                     </span>
                 </div>
-                {rooms.isPending ? (
-                    <p className="text-xs text-[var(--vms-ink-muted)]">Loading rooms…</p>
+                {rooms.isPending && !rooms.data ? (
+                    <p role="status" className="text-xs text-[var(--vms-ink-muted)]">
+                        Loading rooms…
+                    </p>
+                ) : rooms.isError && !rooms.data ? (
+                    <InlineAlert
+                        tone="danger"
+                        title="Rooms could not be loaded"
+                        action={
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => void rooms.refetch()}
+                            >
+                                Retry
+                            </Button>
+                        }
+                    >
+                        {parseApiError(rooms.error).message}
+                    </InlineAlert>
+                ) : !rooms.data?.length ? (
+                    <EmptyState
+                        illustration="property"
+                        title="No rooms are available to assign"
+                        description="Add room inventory before converting this reservation into a booking."
+                        action={
+                            <Button asChild variant="outline">
+                                <Link href="/admin/hospitality/rooms">Open Rooms</Link>
+                            </Button>
+                        }
+                    />
                 ) : (
+                    <>
+                        {rooms.isError ? (
+                            <InlineAlert
+                                tone="warning"
+                                title="Room list may be out of date"
+                                action={
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={() => void rooms.refetch()}
+                                    >
+                                        Retry
+                                    </Button>
+                                }
+                            >
+                                The last loaded rooms remain available. Room availability
+                                is checked again when you confirm.
+                            </InlineAlert>
+                        ) : null}
                     <ul className="flex max-h-64 flex-col gap-1 overflow-y-auto rounded-lg border border-[var(--vms-line)] p-1">
-                        {(rooms.data ?? []).map((room) => {
+                        {rooms.data.map((room) => {
                             const isLocked = locked.has(room.id);
                             const isSelected = selected.includes(room.id);
                             return (
@@ -112,6 +165,7 @@ export function ConvertReservationForm({
                             );
                         })}
                     </ul>
+                    </>
                 )}
                 <p className="text-[11px] text-[var(--vms-ink-muted)]">
                     Availability is checked when you confirm; a room that has gone since

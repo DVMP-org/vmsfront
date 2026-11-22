@@ -17,8 +17,6 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { differenceInCalendarDays } from "date-fns/differenceInCalendarDays";
-import { format } from "date-fns/format";
-import { formatDistanceToNowStrict } from "date-fns/formatDistanceToNowStrict";
 
 import { MetricStrip } from "@/features/dashboard/MetricStrip";
 import { Button, buttonVariants } from "@/components/ui/Button";
@@ -30,6 +28,7 @@ import {
   type MaintenanceRequest,
 } from "@/features/maintenance/api";
 import type { WorkspaceRelationship } from "@/types";
+import { formatTime, relativeTime as formatRelativeTime } from "@/lib/datetime";
 import { formatMoneyWithCode } from "@/lib/currency";
 import { parseApiError } from "@/lib/error-utils";
 import { AttentionQueueSection } from "@/features/dashboard/AttentionQueueSection";
@@ -804,7 +803,7 @@ function relativeTime(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "—";
   const days = differenceInCalendarDays(new Date(), date);
-  if (days === 0) return `Today, ${format(date, "HH:mm")}`;
-  if (days === 1) return `Yesterday, ${format(date, "HH:mm")}`;
-  return formatDistanceToNowStrict(date, { addSuffix: true });
+  if (days === 0) return `Today, ${formatTime(date)}`;
+  if (days === 1) return `Yesterday, ${formatTime(date)}`;
+  return formatRelativeTime(value);
 }

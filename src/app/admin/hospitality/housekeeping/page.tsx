@@ -13,6 +13,7 @@ import {
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { formatDateTime } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
+import { humanize } from "@/lib/strings";
 import { hospitalityApi } from "@/features/hospitality/api";
 import {
   HospitalityAdminPage,
@@ -70,7 +71,7 @@ export default function HospitalityHousekeepingPage() {
     onSuccess: async (_, variables) => {
       setNotice(
         variables.body.status
-          ? `Task moved to ${variables.body.status.replaceAll("_", " ")}.`
+          ? `Task moved to ${humanize(variables.body.status)}.`
           : "Housekeeping assignment updated.",
       );
       await client.invalidateQueries({
@@ -137,7 +138,7 @@ export default function HospitalityHousekeepingPage() {
                 : "success"
           }
         >
-          {task.status.replaceAll("_", " ")}
+          {humanize(task.status)}
         </StatusPill>
       ),
     },
@@ -349,7 +350,7 @@ export default function HospitalityHousekeepingPage() {
                           : "success"
                     }
                   >
-                    {task.status.replaceAll("_", " ")}
+                    {humanize(task.status)}
                   </StatusPill>
                 </div>
                 {nextAction(task.status) ? (

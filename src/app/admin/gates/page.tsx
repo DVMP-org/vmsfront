@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { formatDistanceToNow } from "date-fns/formatDistanceToNow";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -30,6 +29,7 @@ import { GateDependencyEditorModal } from "@/components/admin/gate-modals/GateDe
 import { GateDependencyModal } from "@/components/admin/gate-modals/GateDependencyModal";
 import { formatFiltersForAPI } from "@/lib/table-utils";
 import { parseApiError } from "@/lib/error-utils";
+import { relativeTime } from "@/lib/datetime";
 import { useAppStore } from "@/store/app-store";
 import { checkpointsApi } from "@/features/checkpoints/api";
 import { useQuery } from "@tanstack/react-query";
@@ -262,7 +262,7 @@ export default function AdminGatesPage() {
       sortable: true,
       accessor: (row) => (
         <span className="text-sm text-[var(--vms-ink-muted)]">
-          {formatDistanceToNow(new Date(row.created_at), { addSuffix: true })}
+          {relativeTime(row.created_at)}
         </span>
       ),
     },

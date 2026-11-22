@@ -140,8 +140,10 @@ export function InvitationDetail({ invitationId }: { invitationId: string }) {
   }
 
   const item = invitation.data;
-  const requested = item.status === "requested";
-  const approved = item.status === "approved";
+  const effectiveStatus = item.display_status ?? item.status;
+  const requested = effectiveStatus === "requested";
+  const revocable =
+    effectiveStatus === "approved" || effectiveStatus === "active";
   const actionPending = decline.isPending || revoke.isPending;
 
   return (
@@ -183,7 +185,7 @@ export function InvitationDetail({ invitationId }: { invitationId: string }) {
           </div>
         }
         primaryAction={
-          (requested || approved) && can("revoke") ? (
+          revocable && can("revoke") ? (
             <Button
               type="button"
               variant="destructive-outlined"
@@ -387,7 +389,7 @@ export function InvitationDetail({ invitationId }: { invitationId: string }) {
       </DetailPanel>
 
       <Modal
-        isOpen={declineOpen}
+        isOpen={declineOpen && requested && can("decline")}
         onClose={() => {
           if (!decline.isPending) setDeclineOpen(false);
         }}

@@ -25,6 +25,7 @@ import { Modal } from "@/components/ui/Modal";
 import { parseApiError } from "@/lib/error-utils";
 import { formatMoneyWithCode } from "@/lib/currency";
 import { formatCalendarDate, toDateInputValue } from "@/lib/datetime";
+import { humanize } from "@/lib/strings";
 import {
   placeKinds,
   placesApi,
@@ -1007,6 +1008,6 @@ function StatusLabel({ status }: { status: AllocationStatus }) {
         ? "text-[var(--vms-ink-muted)]"
         : "text-[var(--vms-warning)]";
   return (
-    <span className={`text-xs font-semibold capitalize ${tone}`}>{status}</span>
+    <span className={`text-xs font-semibold ${tone}`}>{humanize(status)}</span>
   );
 }

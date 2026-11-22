@@ -340,6 +340,20 @@ export interface GatePass {
   residency?: Residency;
 }
 
+export interface PublicVisitPass {
+  code: string;
+  status: string;
+  site_name: string;
+  destination_name: string | null;
+  valid_from: string;
+  valid_to: string;
+  purpose: string | null;
+  guests: Array<{
+    display_name: string;
+    state: string;
+  }>;
+}
+
 export interface GateEvent {
   id: string;
   owner_type: string;

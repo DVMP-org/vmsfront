@@ -7,6 +7,29 @@ import { contractorsApi } from "@/features/contractors/api";
 
 import { commercialApi } from "./api";
 
+type CompleteList<T> = { items: T[]; total: number };
+
+async function loadCompleteList<T>(
+  loadPage: (page: number) => Promise<{
+    items: T[];
+    total: number;
+    total_pages: number;
+  }>,
+): Promise<CompleteList<T>> {
+  const firstPage = await loadPage(1);
+  if (firstPage.total_pages <= 1) {
+    return { items: firstPage.items, total: firstPage.total };
+  }
+
+  const items = [...firstPage.items];
+  for (let pageNumber = 2; pageNumber <= firstPage.total_pages; pageNumber += 1) {
+    const page = await loadPage(pageNumber);
+    items.push(...page.items);
+  }
+
+  return { items, total: firstPage.total };
+}
+
 /**
  * Commercial overview data. Every screen in this feature reads through here so
  * the maintenance summary and the maintenance page share one source: the
@@ -72,7 +95,9 @@ export function useCommercialMaintenance(contextKey: string, enabled: boolean) {
   return useQuery({
     queryKey: commercialKeys.maintenance(contextKey),
     queryFn: () =>
-      maintenanceApi.list({ domain: "commercial", page_size: 100 }),
+      loadCompleteList((page) =>
+        maintenanceApi.list({ domain: "commercial", page, page_size: 100 }),
+      ),
     enabled,
     retry: false,
   });
@@ -84,7 +109,8 @@ export function useCommercialContractors(
 ) {
   return useQuery({
     queryKey: commercialKeys.contractors(siteId),
-    queryFn: () => contractorsApi.list(),
+    queryFn: () =>
+      loadCompleteList((page) => contractorsApi.list({ page, page_size: 100 })),
     enabled: Boolean(siteId),
     retry: false,
   });

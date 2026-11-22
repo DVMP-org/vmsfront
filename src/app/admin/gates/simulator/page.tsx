@@ -26,6 +26,7 @@ import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/Badge";
 import { formatTime } from "@/lib/datetime";
+import { humanize } from "@/lib/strings";
 import { Button } from "@/components/ui/Button";
 import {
   Card,
@@ -122,7 +123,7 @@ function CommandHistory({ commands }: { commands: AccessCommand[] }) {
             </div>
           </div>
           <Badge variant={commandVariant(command.status)}>
-            {command.status.replaceAll("_", " ")}
+            {humanize(command.status)}
           </Badge>
         </div>
       ))}
@@ -890,7 +891,7 @@ export default function AccessControlSimulatorPage() {
                   </CardHeader>
                   <CardContent>
                     <Badge variant={commandVariant(commandStatus)}>
-                      {commandStatus?.replaceAll("_", " ") || "none"}
+                      {humanize(commandStatus) || "None"}
                     </Badge>
                     <p className="mt-3 text-sm text-muted-foreground">
                       {commandLabel(commandStatus)}

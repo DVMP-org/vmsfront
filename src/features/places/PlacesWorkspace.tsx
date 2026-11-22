@@ -35,6 +35,7 @@ import { useAdminProfile } from "@/hooks/use-admin";
 import { hasAdminPermission } from "@/lib/permissions";
 import { queryKeys } from "@/lib/query-keys";
 import { parseApiError } from "@/lib/error-utils";
+import { humanize } from "@/lib/strings";
 import { useAppStore } from "@/store/app-store";
 import { useAuthStore } from "@/store/auth-store";
 import { contextApi } from "@/features/context/api";
@@ -153,8 +154,8 @@ function SitesWorkspace({
           </span>
           <span>
             <strong className="block">{site.name}</strong>
-            <span className="block text-xs capitalize text-[var(--vms-ink-muted)]">
-              {site.use_case.replaceAll("_", " ")}
+            <span className="block text-xs text-[var(--vms-ink-muted)]">
+              {humanize(site.use_case)}
             </span>
           </span>
         </span>
@@ -697,8 +698,8 @@ function SiteDetails({
                 Organization Site
               </p>
               <h2 className="mt-1 text-2xl font-semibold">{site.name}</h2>
-              <p className="mt-1 text-sm capitalize text-[var(--vms-ink-muted)]">
-                {site.use_case.replaceAll("_", " ")} ·{" "}
+              <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
+                {humanize(site.use_case)} ·{" "}
                 {site.address || "No address"}
               </p>
             </div>
@@ -981,8 +982,8 @@ function ChildSites({
             >
               <span>
                 <strong className="block text-sm">{site.name}</strong>
-                <span className="text-xs capitalize text-[var(--vms-ink-muted)]">
-                  {site.use_case.replaceAll("_", " ")}
+                <span className="text-xs text-[var(--vms-ink-muted)]">
+                  {humanize(site.use_case)}
                 </span>
               </span>
               <ChevronRight className="h-4 w-4" aria-hidden="true" />

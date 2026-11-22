@@ -186,7 +186,7 @@ export function AccessCredentialDialog({
                     <div className="flex flex-wrap items-center gap-2">
                       <strong className="text-sm">
                         {credential.label ||
-                          credential.credential_type.replaceAll("_", " ")}
+                          humanize(credential.credential_type)}
                       </strong>
                       <Badge
                         variant={

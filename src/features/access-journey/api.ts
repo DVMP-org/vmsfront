@@ -12,6 +12,8 @@ export interface VisitGuest {
   suffix: string;
   /** Server-derived check-in state: "checked_in" | "not_checked_in" | … */
   state: string;
+  /** True after a checkpoint presence has been recorded, even after checkout. */
+  has_checked_in?: boolean | null;
 }
 
 export interface VisitAuthorization {

@@ -184,7 +184,17 @@ export function ManagersWorkspace() {
           initialSearch={search}
           onSearchChange={setSearch}
           isLoading={managers.isPending}
-          emptyMessage="No Site managers match this search"
+          emptyMessage={
+            search ? "No Site managers match this search" : "No Site managers assigned yet"
+          }
+          emptyAction={
+            !search && canManage ? (
+              <Button size="sm" onClick={() => setAddOpen(true)}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Add manager
+              </Button>
+            ) : undefined
+          }
           mobileSummary={(manager) => (
             <span className="flex items-center gap-3">
               <span className="grid h-10 w-10 place-items-center rounded-full bg-[var(--vms-surface-subtle)]">

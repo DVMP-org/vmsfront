@@ -10,7 +10,9 @@ import {
   Check,
   Search,
 } from "lucide-react";
-import { formatDateTime, cn } from "@/lib/utils";
+import { formatDateTime } from "@/lib/datetime";
+import { cn } from "@/lib/utils";
+import { humanize } from "@/lib/strings";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -249,7 +251,7 @@ function NotificationRow({ notification }: { notification: any }) {
             variant="outline"
             className="h-4 px-1 py-0 text-[9px] uppercase tracking-widest"
           >
-            {event.replace(/_/g, " ")}
+            {humanize(event)}
           </Badge>
         </div>
         <p

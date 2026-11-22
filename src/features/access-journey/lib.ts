@@ -28,20 +28,6 @@ export function clampMaxUses(value: string | number) {
   return Math.min(100, Math.max(1, Math.trunc(parsed)));
 }
 
-export const dayLabel = (value: Date) =>
-  value.toLocaleDateString(undefined, {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-
-export const timeLabel = (value: Date) =>
-  value.toLocaleTimeString(undefined, {
-    hour: "numeric",
-    minute: "2-digit",
-  });
-
 const TERMINAL_INVITATION_STATUSES = new Set([
   "declined",
   "cancelled",
@@ -161,28 +147,4 @@ export function updateGuest(
       guest.id === guestId ? { ...guest, [field]: value } : guest,
     ),
   );
-}
-
-export function formatWindow(from: string, to: string) {
-  const formatter = new Intl.DateTimeFormat(undefined, {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-  return `${formatter.format(new Date(from))} – ${formatter.format(new Date(to))}`;
-}
-
-export function formatDateTime(value: string) {
-  return new Intl.DateTimeFormat(undefined, {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(new Date(value));
-}
-
-export function toLocalInput(date: Date) {
-  const offset = date.getTimezoneOffset() * 60_000;
-  return new Date(date.getTime() - offset).toISOString().slice(0, 16);
 }

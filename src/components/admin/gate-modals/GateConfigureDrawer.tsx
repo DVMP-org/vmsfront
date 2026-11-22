@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
 import { checkpointsApi } from "@/features/checkpoints/api";
+import { humanize } from "@/lib/strings";
 import { CheckpointAssignmentsModal } from "@/features/checkpoints/CheckpointAssignmentsModal";
 import type { Gate } from "@/types";
 
@@ -114,7 +115,7 @@ export function GateConfigureDrawer({
               />
               <Fact
                 label="Offline"
-                value={humanizePolicy(gate.offline_policy)}
+                value={humanize(gate.offline_policy) || "Default"}
               />
               <Fact label="Schedule" value={scheduleLabel} />
             </dl>
@@ -238,9 +239,4 @@ function Fact({ label, value }: { label: string; value: string }) {
       <dd className="text-right font-medium">{value}</dd>
     </div>
   );
-}
-
-function humanizePolicy(value?: string | null) {
-  if (!value) return "Default";
-  return value.replaceAll("_", " ").replace(/^\w/, (c) => c.toUpperCase());
 }

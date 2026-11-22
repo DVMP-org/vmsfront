@@ -36,6 +36,7 @@ import { MetricStrip } from "@/features/dashboard/MetricStrip";
 import { parseApiError } from "@/lib/error-utils";
 import { formatMoneyWithCode } from "@/lib/currency";
 import { formatDate, toDateInputValue } from "@/lib/datetime";
+import { humanize } from "@/lib/strings";
 import { useSiteAccess } from "@/features/context/use-site-access";
 import { placeGroupsApi, type PlaceGroup } from "@/features/place-groups/api";
 import { useAppStore } from "@/store/app-store";
@@ -1323,7 +1324,7 @@ function AssignmentDetail({
                 : "neutral"
           }
         >
-          {schedule.status}
+          {humanize(schedule.status)}
         </Badge>
       ),
     },
@@ -1474,7 +1475,7 @@ function AssignmentDetail({
                             : "neutral"
                       }
                     >
-                      {schedule.status}
+                      {humanize(schedule.status)}
                     </Badge>
                   </div>
                   <dl className="grid grid-cols-2 gap-3 text-xs">
@@ -2014,7 +2015,7 @@ function TableSkeleton({ rows = 4 }: { rows?: number }) {
 }
 
 function recurrenceLabel(value: string) {
-  return recurrenceLabels[value] || value.replaceAll("_", " ");
+  return recurrenceLabels[value] || humanize(value);
 }
 
 /** Today as a `YYYY-MM-DD` value for `<input type="date">` in the local zone. */

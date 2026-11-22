@@ -6,6 +6,7 @@
  */
 
 import type { StatusTone } from "@/components/ui/StatusBadge";
+import { formatDateRange } from "@/lib/datetime";
 import { humanize } from "@/lib/strings";
 import type {
   BookingDetailDto,
@@ -36,21 +37,9 @@ export function bookingStatusLabel(status: BookingStatus): string {
   return humanize(status);
 }
 
-const windowFormatter = new Intl.DateTimeFormat(undefined, {
-  month: "short",
-  day: "numeric",
-  hour: "numeric",
-  minute: "2-digit",
-});
-
 /** "Mar 4, 2:00 PM – Mar 5, 10:00 AM", or an em dash for unusable input. */
 export function formatBookingWindow(from: string, to: string): string {
-  const start = new Date(from);
-  const end = new Date(to);
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
-    return "—";
-  }
-  return `${windowFormatter.format(start)} – ${windowFormatter.format(end)}`;
+  return formatDateRange(from, to);
 }
 
 /**

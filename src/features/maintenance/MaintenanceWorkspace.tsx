@@ -32,6 +32,7 @@ import type { PlaceTreeNode } from "@/features/places/api";
 import { useAppStore } from "@/store/app-store";
 import { formatDateTime as formatTimestamp, toDateTimeInputValue as toDateTimeInput } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
+import { humanize } from "@/lib/strings";
 import {
   type MaintenanceCreateInput,
   type MaintenanceRequest,
@@ -117,7 +118,7 @@ export function MaintenanceWorkspace({ domain }: { domain: DomainUseCase }) {
         <div className="min-w-48">
           <strong className="block text-sm">{item.title}</strong>
           <span className="mt-0.5 block text-xs text-[var(--vms-ink-muted)]">
-            {item.place.name} · {item.category.replaceAll("_", " ")}
+            {item.place.name} · {humanize(item.category)}
           </span>
         </div>
       ),
@@ -134,7 +135,9 @@ export function MaintenanceWorkspace({ domain }: { domain: DomainUseCase }) {
       header: "Priority",
       minWidth: 110,
       accessor: (item) => (
-        <Badge variant={priorityTone[item.priority]}>{item.priority}</Badge>
+        <Badge variant={priorityTone[item.priority]}>
+          {humanize(item.priority)}
+        </Badge>
       ),
     },
     {
@@ -154,7 +157,7 @@ export function MaintenanceWorkspace({ domain }: { domain: DomainUseCase }) {
       minWidth: 135,
       accessor: (item) => (
         <Badge variant={statusTone[item.status]}>
-          {item.status.replaceAll("_", " ")}
+          {humanize(item.status)}
         </Badge>
       ),
     },
@@ -264,7 +267,7 @@ export function MaintenanceWorkspace({ domain }: { domain: DomainUseCase }) {
               type: "select",
               options: experience.maintenance.workflow.map((status) => ({
                 value: status,
-                label: status.replaceAll("_", " "),
+                label: humanize(status),
               })),
             },
             {
@@ -282,7 +285,7 @@ export function MaintenanceWorkspace({ domain }: { domain: DomainUseCase }) {
               type: "select",
               options: experience.maintenance.categories.map((value) => ({
                 value,
-                label: value.replaceAll("_", " "),
+                label: humanize(value),
               })),
             },
             {
@@ -322,7 +325,7 @@ export function MaintenanceWorkspace({ domain }: { domain: DomainUseCase }) {
               <div className="flex items-start justify-between gap-3">
                 <strong>{item.title}</strong>
                 <Badge variant={statusTone[item.status]}>
-                  {item.status.replaceAll("_", " ")}
+                  {humanize(item.status)}
                 </Badge>
               </div>
               <p className="text-sm">{item.place.name}</p>
@@ -330,7 +333,7 @@ export function MaintenanceWorkspace({ domain }: { domain: DomainUseCase }) {
                 Requested by <Requester request={item} />
               </div>
               <p className="text-xs text-[var(--vms-ink-muted)]">
-                {item.priority} priority ·{" "}
+                {humanize(item.priority)} priority ·{" "}
                 {item.assigned_to?.display_name || "Unassigned"}
               </p>
               <Button
@@ -501,7 +504,7 @@ function MaintenanceForm({
               >
                 {experience.maintenance.categories.map((category) => (
                   <option key={category} value={category}>
-                    {category.replaceAll("_", " ")}
+                    {humanize(category)}
                   </option>
                 ))}
               </select>
@@ -709,13 +712,13 @@ function MaintenanceDetailDialog({
       isOpen
       onClose={onClose}
       title={`${ticketReference(request)} · ${request.title}`}
-      description={`${request.place.name} · ${request.category.replaceAll("_", " ")}`}
+      description={`${request.place.name} · ${humanize(request.category)}`}
       className="max-w-2xl"
     >
       <form className="flex min-h-full flex-col gap-5" onSubmit={submit}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Badge variant={statusTone[current.status]}>
-            {current.status.replaceAll("_", " ")}
+            {humanize(current.status)}
           </Badge>
           <span className="text-xs text-[var(--vms-ink-muted)]">
             Updated {formatTimestamp(current.updated_at)}
@@ -760,11 +763,11 @@ function MaintenanceDetailDialog({
           />
           <DetailFact
             label="Priority"
-            value={current.priority.replaceAll("_", " ")}
+            value={humanize(current.priority)}
           />
           <DetailFact
             label="Category"
-            value={current.category.replaceAll("_", " ")}
+            value={humanize(current.category)}
           />
           <DetailFact
             label="Reported"
@@ -826,7 +829,7 @@ function MaintenanceDetailDialog({
                 >
                   {availableStatuses.map((value) => (
                     <option key={value} value={value}>
-                      {value.replaceAll("_", " ")}
+                      {humanize(value)}
                     </option>
                   ))}
                 </select>
@@ -918,7 +921,7 @@ function MaintenanceDetailDialog({
                   {["not_required", "pending", "approved", "rejected"].map(
                     (value) => (
                       <option key={value} value={value}>
-                        {value.replaceAll("_", " ")}
+                        {humanize(value)}
                       </option>
                     ),
                   )}
@@ -973,7 +976,7 @@ function MaintenanceDetailDialog({
                     </div>
                     <p className="mt-1 whitespace-pre-wrap text-sm leading-5">
                       {activity.message ||
-                        activity.event_type.replaceAll("_", " ")}
+                        humanize(activity.event_type)}
                     </p>
                   </div>
                 </li>

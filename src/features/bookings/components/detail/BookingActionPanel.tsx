@@ -7,6 +7,7 @@ import { ArrowUpRight, Sparkles, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
 import { formatMoney } from "@/lib/currency";
+import { humanize } from "@/lib/strings";
 import { GuestQuickViewDrawer } from "@/features/hospitality/components/GuestQuickViewDrawer";
 import { HousekeepingDrawer } from "@/features/hospitality/components/HousekeepingDrawer";
 import { useHousekeepingAssignees } from "@/features/hospitality/queries";
@@ -165,7 +166,7 @@ export function BookingActionPanel({
 
                 {booking.payment_status ? (
                     <p className="text-xs text-[var(--vms-ink-muted)]">
-                        Payment marked {booking.payment_status}
+                        Payment marked {humanize(booking.payment_status)}
                     </p>
                 ) : null}
 

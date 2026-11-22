@@ -5,7 +5,7 @@ import {
   NotificationResponse,
   Transaction,
   PaginatedResponse,
-  GatePass,
+  PublicVisitPass,
 } from "@/types";
 
 export const generalService = {
@@ -44,7 +44,11 @@ export const generalService = {
     return apiClient.post(`/user/notifications/mark-as-read`, notificationIds);
   },
 
-  async getPublicGatePass(code: string): Promise<ApiResponse<GatePass>> {
-    return apiClient.get(`/gate-pass/${code}`);
+  async getPublicVisitPass(
+    code: string,
+  ): Promise<ApiResponse<PublicVisitPass>> {
+    return apiClient.get(
+      `/public/visit-authorizations/${encodeURIComponent(code)}`,
+    );
   },
 };

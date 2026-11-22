@@ -25,7 +25,7 @@ import {
 } from "../queries";
 import { AddOrganizationManagerDrawer } from "./AddOrganizationManagerDrawer";
 import { OrganizationManagerRolesDrawer } from "./OrganizationManagerRolesDrawer";
-import { EmptyPanel, SurfaceCard } from "./organization-ui";
+import { SurfaceCard } from "./organization-ui";
 
 export function OrganizationManagersPage() {
   const router = useRouter();
@@ -232,8 +232,34 @@ export function OrganizationManagersPage() {
             initialSearch={search}
             onSearchChange={setSearch}
             isLoading={managers.isPending}
-            emptyMessage="No Site managers match this search"
-              getRowId={(manager) => manager.assignment_id}
+            emptyMessage={
+              search
+                ? "No Site managers match this search"
+                : siteFilter
+                  ? "No managers are assigned to this Site yet"
+                  : "No Site managers assigned yet"
+            }
+            emptyAction={
+              !search ? (
+                <div className="flex flex-col items-center gap-3">
+                  <p className="max-w-md text-center text-sm text-[var(--vms-ink-muted)]">
+                    Assign a manager so a Site has local management authority.
+                    Child Sites can inherit authority from an ancestor Site.
+                  </p>
+                  {canCreateManager ? (
+                    <Button
+                      size="sm"
+                      onClick={() => setAddOpen(true)}
+                      disabled={!slug}
+                    >
+                      <UserCog className="h-4 w-4" aria-hidden="true" />
+                      Add manager
+                    </Button>
+                  ) : null}
+                </div>
+              ) : undefined
+            }
+            getRowId={(manager) => manager.assignment_id}
             mobileSummary={(manager) => (
               <span className="flex items-center gap-3">
                 <span className="grid h-10 w-10 place-items-center rounded-full bg-[var(--vms-surface-subtle)]">
@@ -250,27 +276,6 @@ export function OrganizationManagersPage() {
           />
         </SurfaceCard>
       )}
-
-      {(managers.data?.managers.length ?? 0) === 0 && !managers.isPending ? (
-        <SurfaceCard>
-          <EmptyPanel
-            title="No managers assigned yet"
-            description="Assign a manager so a Site has local management authority. Child Sites can also inherit authority from an ancestor Site."
-            action={
-              can("admins.create") ? (
-                <Button
-                  size="sm"
-                  onClick={() => setAddOpen(true)}
-                  disabled={!slug}
-                >
-                  <UserCog className="h-4 w-4" aria-hidden="true" />
-                  Add manager
-                </Button>
-              ) : null
-            }
-          />
-        </SurfaceCard>
-      ) : null}
 
       <AddOrganizationManagerDrawer
         isOpen={addOpen}

@@ -14,6 +14,7 @@ import { InlineAlert } from "@/components/ui/InlineAlert";
 import { formatMoneyWithCode } from "@/lib/currency";
 import { formatDate } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
+import { humanize } from "@/lib/strings";
 import { hospitalityApi } from "@/features/hospitality/api";
 import { HousekeepingDrawer } from "@/features/hospitality/components/HousekeepingDrawer";
 import { RoomEditor } from "@/features/hospitality/components/RoomEditor";
@@ -70,7 +71,7 @@ export default function HospitalityRoomsPage() {
     }) => hospitalityApi.rooms.setStatus(id, status),
     onSuccess: async (_, variables) => {
       setNotice(
-        `Room status changed to ${variables.status.replaceAll("_", " ")}.`,
+        `Room status changed to ${humanize(variables.status)}.`,
       );
       await client.invalidateQueries({
         queryKey: ["hospitality-rooms", access.contextKey],

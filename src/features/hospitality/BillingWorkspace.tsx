@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/Input";
 import { formatMoneyWithCode } from "@/lib/currency";
 import { formatDateTime } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
+import { humanize } from "@/lib/strings";
 import { hospitalityApi } from "@/features/hospitality/api";
 import {
   HospitalityAdminPage,
@@ -241,7 +242,7 @@ export function BillingWorkspace({ stayId }: { stayId: string }) {
                           : "warning"
                     }
                   >
-                    {folio.data.status}
+                    {humanize(folio.data.status)}
                   </StatusPill>
                 }
               >

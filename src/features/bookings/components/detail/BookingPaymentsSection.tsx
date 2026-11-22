@@ -278,7 +278,7 @@ export function BookingPaymentsSection({
                   {formatMoney(payment.amount, payment.currency)}
                   <span className="ml-2 text-xs font-normal text-[var(--vms-ink-muted)]">
                     {humanize(payment.method ?? "unspecified")} ·{" "}
-                    {payment.status}
+                    {humanize(payment.status)}
                   </span>
                 </span>
                 <span className="text-xs text-[var(--vms-ink-muted)]">

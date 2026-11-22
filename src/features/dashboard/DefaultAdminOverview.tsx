@@ -18,6 +18,7 @@ import {
   useOperationsAttention,
 } from "@/hooks/use-admin";
 import { parseApiError } from "@/lib/error-utils";
+import { humanize } from "@/lib/strings";
 import { useAppStore } from "@/store/app-store";
 import type { AdminDashboard } from "@/types";
 
@@ -104,7 +105,7 @@ export default function DefaultAdminOverview() {
   }
 
   const useCase =
-    context.data.effective_use_case?.replaceAll("_", " ") || "operations";
+    humanize(context.data.effective_use_case) || "Operations";
 
   return (
     <OperationsDashboard

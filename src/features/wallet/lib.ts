@@ -1,4 +1,5 @@
 import type { WalletJournalEntry } from "./api";
+import { formatDate, formatTime, formatWeekday } from "@/lib/datetime";
 
 export const KIND_LABELS: Record<string, string> = {
     funding: "Top-up",
@@ -37,27 +38,17 @@ export function dayKey(value: string) {
 
 export function dayLabel(key: string, now: Date = new Date()) {
     const parsed = new Date(key);
-    if (Number.isNaN(parsed.getTime())) return key;
+    if (Number.isNaN(parsed.getTime())) return formatDate(key);
     const today = now.toDateString();
     if (parsed.toDateString() === today) return "Today";
     const yesterday = new Date(now);
     yesterday.setDate(now.getDate() - 1);
     if (parsed.toDateString() === yesterday.toDateString()) return "Yesterday";
-    return parsed.toLocaleDateString(undefined, {
-        weekday: "short",
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-    });
+    return `${formatWeekday(parsed)}, ${formatDate(parsed)}`;
 }
 
 export function timeLabel(value: string) {
-    const parsed = new Date(value);
-    if (Number.isNaN(parsed.getTime())) return "";
-    return parsed.toLocaleTimeString(undefined, {
-        hour: "numeric",
-        minute: "2-digit",
-    });
+    return formatTime(value);
 }
 
 /** Group journals into ordered day buckets, newest first. */
