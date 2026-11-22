@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
+import { useSiteAccess } from "@/features/context/use-site-access";
 import { useHospitalityRooms } from "@/features/hospitality/queries";
 import { formatDateTime } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
@@ -33,6 +34,7 @@ export function ReservationActions({
   reservation: ReservationDto;
   resourceLabel: string;
 }) {
+  const { siteTimezone } = useSiteAccess();
   const [confirming, setConfirming] = useState(false);
   const [releasing, setReleasing] = useState(false);
   const [roomId, setRoomId] = useState("");
@@ -62,8 +64,8 @@ export function ReservationActions({
             <div className="w-full space-y-2 rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] p-2.5">
               <p className="text-xs leading-5 text-[var(--vms-ink-muted)]">
                 Confirm {resourceLabel} for{" "}
-                {formatDateTime(reservation.start_at)} to{" "}
-                {formatDateTime(reservation.end_at)}?
+                {formatDateTime(reservation.start_at, siteTimezone)} to{" "}
+                {formatDateTime(reservation.end_at, siteTimezone)}?
               </p>
               <div className="flex flex-wrap gap-2">
                 <Button
@@ -147,8 +149,8 @@ export function ReservationActions({
             <div className="flex items-center gap-2">
               <span className="text-xs text-[var(--vms-ink-muted)]">
                 Release {resourceLabel} for{" "}
-                {formatDateTime(reservation.start_at)} to{" "}
-                {formatDateTime(reservation.end_at)}?
+                {formatDateTime(reservation.start_at, siteTimezone)} to{" "}
+                {formatDateTime(reservation.end_at, siteTimezone)}?
               </span>
               <Button
                 type="button"

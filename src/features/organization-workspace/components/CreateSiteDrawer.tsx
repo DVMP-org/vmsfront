@@ -7,6 +7,7 @@ import { FormDrawer, FormRecordSummary } from "@/components/ui/form/FormDrawer";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
+import { Button } from "@/components/ui/Button";
 import { parseApiError } from "@/lib/error-utils";
 import type { UseCase } from "@/features/context/api";
 
@@ -512,9 +513,29 @@ export function CreateSiteDrawer({
         ) : null}
 
         {managers.isError ? (
-          <InlineAlert tone="warning" title="Managers could not be loaded">
-            Invite a new manager by email, or retry from the organization
-            managers page.
+          <InlineAlert
+            tone="warning"
+            title={
+              managers.data
+                ? "Manager list could not be refreshed"
+                : "Manager choices are unavailable"
+            }
+            action={
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="min-h-11"
+                disabled={managers.isFetching}
+                onClick={() => void managers.refetch()}
+              >
+                {managers.isFetching ? "Retrying…" : "Retry"}
+              </Button>
+            }
+          >
+            {managers.data
+              ? "The previously loaded manager choices remain available. Retry to refresh them."
+              : "You can still create this Site and invite a manager by email."}
           </InlineAlert>
         ) : null}
       </FormSection>

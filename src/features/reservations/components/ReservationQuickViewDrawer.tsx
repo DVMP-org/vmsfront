@@ -216,10 +216,16 @@ export function ReservationQuickViewDrawer({
                                 <Row label="Room">
                                     {roomName ?? (data.place_id ? "Room assigned" : "Category hold")}
                                 </Row>
-                                <Row label="Arrival">{formatDate(data.check_in_at)}</Row>
-                                <Row label="Departure">{formatDate(data.check_out_at)}</Row>
+                                <Row label="Arrival">
+                                    {formatDate(data.check_in_at, access.siteTimezone)}
+                                </Row>
+                                <Row label="Departure">
+                                    {formatDate(data.check_out_at, access.siteTimezone)}
+                                </Row>
                                 <Row label="Hold ends">
-                                    {holdExpiry ? formatDateTime(holdExpiry) : "No hold recorded"}
+                                    {holdExpiry
+                                        ? formatDateTime(holdExpiry, access.siteTimezone)
+                                        : "No hold recorded"}
                                 </Row>
                             </dl>
                         </section>
@@ -266,7 +272,9 @@ export function ReservationQuickViewDrawer({
                                 <Row label="State">
                                     {reservationBookingStatusLabel(data.status)}
                                 </Row>
-                                <Row label="Created">{formatDateTime(data.created_at)}</Row>
+                                <Row label="Created">
+                                    {formatDateTime(data.created_at, access.siteTimezone)}
+                                </Row>
                                 <Row label="Convertible">
                                     {canConvertReservation(data) ? "Yes" : "Not in this state"}
                                 </Row>

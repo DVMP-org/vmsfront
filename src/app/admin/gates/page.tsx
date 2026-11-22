@@ -199,6 +199,7 @@ export default function AdminGatesPage() {
     {
       key: "name",
       header: "Name",
+      minWidth: 210,
       sortable: true,
       accessor: (row) => (
         <div className="min-w-0">
@@ -212,8 +213,23 @@ export default function AdminGatesPage() {
       ),
     },
     {
+      key: "directions",
+      header: "Directions",
+      minWidth: 170,
+      accessor: (row) => (
+        <div className="flex flex-wrap gap-1.5">
+          {row.allowed_entry ? <Badge variant="info">Entry</Badge> : null}
+          {row.allowed_exit ? <Badge variant="info">Exit</Badge> : null}
+          {!row.allowed_entry && !row.allowed_exit ? (
+            <Badge variant="secondary">None enabled</Badge>
+          ) : null}
+        </div>
+      ),
+    },
+    {
       key: "is_default",
       header: "Default",
+      minWidth: 90,
       sortable: true,
       accessor: (row) => (
         <Badge variant={row.is_default ? "success" : "secondary"}>
@@ -224,6 +240,7 @@ export default function AdminGatesPage() {
     {
       key: "operator",
       header: "Checkpoint operator",
+      minWidth: 210,
       sortable: false,
       accessor: (row) => {
         const assigned = operatorsByGate.get(row.id) ?? [];
@@ -249,6 +266,7 @@ export default function AdminGatesPage() {
     {
       key: "dependency",
       header: "Dependency",
+      minWidth: 160,
       sortable: false,
       accessor: (row) =>
         row.dependency?.name ||
@@ -259,6 +277,7 @@ export default function AdminGatesPage() {
     {
       key: "created_at",
       header: "Created",
+      minWidth: 120,
       sortable: true,
       accessor: (row) => (
         <span className="text-sm text-[var(--vms-ink-muted)]">
@@ -269,6 +288,8 @@ export default function AdminGatesPage() {
     {
       key: "actions",
       header: "Actions",
+      minWidth: 176,
+      mobileHide: true,
       accessor: (row) => (
         <div className="flex items-center gap-2">
           <Button
@@ -342,6 +363,7 @@ export default function AdminGatesPage() {
         <DataTable
           data={gates}
           columns={columns}
+          tableLabel="Gates"
           searchable={true}
           searchPlaceholder="Search gates..."
           pageSize={pageSize}

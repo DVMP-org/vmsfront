@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Modal } from "@/components/ui/Modal";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import {
   Crown,
   Calendar,
@@ -35,6 +36,7 @@ import {
 import { cn } from "@/lib/utils";
 import { formatMoneyWithCode } from "@/lib/currency";
 import { formatDate } from "@/lib/datetime";
+import { parseApiError } from "@/lib/error-utils";
 import { SubscriptionStatus, Plan } from "@/types/subscription";
 import { planEntitlements } from "@/features/subscription/plan-entitlements";
 
@@ -73,7 +75,14 @@ function ChangePlanModal({
   currentPlanId: string;
   currentBillingCycle: string;
 }) {
-  const { data: plans, isLoading } = usePlans();
+  const {
+    data: plans,
+    isLoading,
+    isFetching,
+    isError,
+    error,
+    refetch,
+  } = usePlans();
   const { mutate: updateSubscription, isPending } = useUpdateSubscription();
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
   const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">(
@@ -100,9 +109,11 @@ function ChangePlanModal({
         <div className="flex justify-center">
           <div className="inline-flex items-center gap-2 p-1 rounded-lg bg-[var(--vms-surface-subtle)] ">
             <button
+              type="button"
               onClick={() => setBillingCycle("monthly")}
+              aria-pressed={billingCycle === "monthly"}
               className={cn(
-                "px-3 py-1.5 rounded-md text-sm font-medium transition-all",
+                "min-h-11 rounded-md px-3 py-1.5 text-sm font-medium transition-all",
                 billingCycle === "monthly"
                   ? "bg-[var(--vms-surface)] shadow-sm"
                   : "text-[var(--vms-ink-muted)] hover:text-[var(--vms-ink)]",
@@ -111,9 +122,11 @@ function ChangePlanModal({
               Monthly
             </button>
             <button
+              type="button"
               onClick={() => setBillingCycle("yearly")}
+              aria-pressed={billingCycle === "yearly"}
               className={cn(
-                "px-3 py-1.5 rounded-md text-sm font-medium transition-all",
+                "min-h-11 rounded-md px-3 py-1.5 text-sm font-medium transition-all",
                 billingCycle === "yearly"
                   ? "bg-[var(--vms-surface)] shadow-sm"
                   : "text-[var(--vms-ink-muted)] hover:text-[var(--vms-ink)]",
@@ -130,9 +143,79 @@ function ChangePlanModal({
             <Skeleton className="h-20 w-full" />
             <Skeleton className="h-20 w-full" />
           </div>
+        ) : isError && !plans ? (
+          <InlineAlert
+            tone="danger"
+            title="Subscription plans could not be loaded"
+            action={
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="min-h-11"
+                isLoading={isFetching}
+                onClick={() => void refetch()}
+              >
+                Retry
+              </Button>
+            }
+          >
+            {parseApiError(error).message}
+          </InlineAlert>
+        ) : isError && activePlans.length === 0 ? (
+          <InlineAlert
+            tone="warning"
+            title="The available plan list could not be refreshed"
+            action={
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="min-h-11"
+                isLoading={isFetching}
+                onClick={() => void refetch()}
+              >
+                Retry
+              </Button>
+            }
+          >
+            The last loaded list had no active plans. Retry before changing
+            your subscription.
+          </InlineAlert>
+        ) : activePlans.length === 0 ? (
+          <div className="rounded-lg border border-dashed border-[var(--vms-line-strong)] p-5 text-center">
+            <p className="text-sm font-semibold text-[var(--vms-ink)]">
+              No active plans are available
+            </p>
+            <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
+              Check back later or contact your organization administrator.
+            </p>
+          </div>
         ) : (
-          <div className="space-y-3 max-h-[400px] overflow-y-auto">
-            {activePlans.map((plan) => {
+          <div className="space-y-3">
+            {isError ? (
+              <InlineAlert
+                tone="warning"
+                title="Showing the last loaded plans"
+                action={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="min-h-11"
+                    isLoading={isFetching}
+                    onClick={() => void refetch()}
+                  >
+                    Retry
+                  </Button>
+                }
+              >
+                The latest refresh failed. Existing plan choices remain
+                available.
+              </InlineAlert>
+            ) : null}
+            <div className="max-h-[400px] space-y-3 overflow-y-auto pr-1">
+              {activePlans.map((plan) => {
               const price =
                 billingCycle === "monthly"
                   ? plan.price_monthly
@@ -143,8 +226,10 @@ function ChangePlanModal({
               return (
                 <button
                   key={plan.id}
+                  type="button"
                   onClick={() => !isCurrentPlan && setSelectedPlanId(plan.id)}
                   disabled={isCurrentPlan}
+                  aria-pressed={isSelected}
                   className={cn(
                     "w-full p-4 rounded-lg border-2 text-left transition-all",
                     isCurrentPlan
@@ -183,7 +268,8 @@ function ChangePlanModal({
                   </div>
                 </button>
               );
-            })}
+              })}
+            </div>
           </div>
         )}
 
@@ -292,7 +378,14 @@ function CancelSubscriptionModal({
 export function SubscriptionSection() {
   const router = useRouter();
   const { organization } = useCurrentOrganization();
-  const { data: subscription, isLoading } = useCurrentSubscription();
+  const {
+    data: subscription,
+    isLoading,
+    isFetching,
+    isError,
+    error,
+    refetch,
+  } = useCurrentSubscription();
   const { mutate: reactivate, isPending: isReactivating } =
     useReactivateSubscription();
   const [showChangePlanModal, setShowChangePlanModal] = useState(false);
@@ -318,10 +411,56 @@ export function SubscriptionSection() {
     );
   }
 
+  if (isError && subscription === undefined) {
+    return (
+      <InlineAlert
+        tone="danger"
+        title="Subscription details could not be loaded"
+        action={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="min-h-11"
+            isLoading={isFetching}
+            onClick={() => void refetch()}
+          >
+            Retry
+          </Button>
+        }
+      >
+        {parseApiError(error).message}
+      </InlineAlert>
+    );
+  }
+
+  const staleNotice = isError ? (
+    <InlineAlert
+      tone="warning"
+      title="Showing the last loaded subscription"
+      action={
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="min-h-11"
+          isLoading={isFetching}
+          onClick={() => void refetch()}
+        >
+          Retry
+        </Button>
+      }
+    >
+      The latest refresh failed. The previously loaded subscription state is
+      still shown.
+    </InlineAlert>
+  ) : null;
+
   // No subscription - show CTA to subscribe
   if (!subscription || !hasSubscription) {
     return (
       <div className="space-y-6">
+        {staleNotice}
         <Card>
           <CardContent className="py-12">
             <div className="text-center max-w-md mx-auto">
@@ -378,6 +517,7 @@ export function SubscriptionSection() {
 
   return (
     <div className="space-y-6">
+      {staleNotice}
       {/* Current Plan */}
       <Card>
         <CardHeader>

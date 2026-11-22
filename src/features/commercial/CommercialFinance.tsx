@@ -11,7 +11,6 @@ import {
   ReceiptText,
   WalletCards,
 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/Button";
@@ -22,7 +21,10 @@ import {
   type FilterDefinition,
 } from "@/components/ui/DataTable";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { MetricStrip } from "@/features/dashboard/MetricStrip";
+import {
+  MetricStrip,
+  type MetricDefinition,
+} from "@/features/dashboard/MetricStrip";
 import { formatMoneyWithCode } from "@/lib/currency";
 import { parseApiError } from "@/lib/error-utils";
 import type { Assignment } from "@/features/charges/api";
@@ -259,6 +261,19 @@ function CommercialFinanceView({ view }: { view: "register" | "arrears" }) {
       },
     },
   ];
+  const summaryQueries = view === "arrears"
+    ? [tree, relationships, assignments]
+    : [tree, assignments];
+  const summaryState: MetricDefinition["state"] = summaryQueries.some(
+    (query) => query.isError && !query.data,
+  )
+    ? "error"
+    : summaryQueries.some((query) => query.isPending)
+      ? "loading"
+      : "ready";
+  const summaryStale = summaryQueries.some(
+    (query) => query.isError && Boolean(query.data),
+  );
 
   return (
     <CommercialShell
@@ -281,19 +296,26 @@ function CommercialFinanceView({ view }: { view: "register" | "arrears" }) {
     >
       {view === "arrears" ? (
         <>
-          <SummaryStrip
-            items={[
+          <MetricStrip
+            label="Commercial rent roll metrics"
+            metrics={[
               {
                 icon: Landmark,
                 label: "Spaces on rent roll",
                 value: String(rentRoll.length),
-                detail: "Occupied spaces and vacant spaces with a balance",
+                detail: summaryStale
+                  ? "Last loaded; refresh failed"
+                  : "Occupied spaces and vacant spaces with a balance",
+                state: summaryState,
               },
               {
                 icon: WalletCards,
                 label: "Spaces with arrears",
                 value: String(rentRoll.filter((row) => row.balance > 0).length),
-                detail: "Balances still needing collection",
+                detail: summaryStale
+                  ? "Last loaded; refresh failed"
+                  : "Balances still needing collection",
+                state: summaryState,
               },
               {
                 icon: ReceiptText,
@@ -303,7 +325,10 @@ function CommercialFinanceView({ view }: { view: "register" | "arrears" }) {
                     (row) => row.bucket !== "current" && row.balance > 0,
                   ).length,
                 ),
-                detail: "At least one balance is past its due date",
+                detail: summaryStale
+                  ? "Last loaded; refresh failed"
+                  : "At least one balance is past its due date",
+                state: summaryState,
               },
             ]}
           />
@@ -328,13 +353,17 @@ function CommercialFinanceView({ view }: { view: "register" | "arrears" }) {
         </>
       ) : (
         <>
-          <SummaryStrip
-            items={[
+          <MetricStrip
+            label="Commercial finance metrics"
+            metrics={[
               {
                 icon: ReceiptText,
                 label: "Assignments",
                 value: String(rows.length),
-                detail: "For the selected property hierarchy",
+                detail: summaryStale
+                  ? "Last loaded; refresh failed"
+                  : "For the selected property hierarchy",
+                state: summaryState,
               },
               {
                 icon: WalletCards,
@@ -342,13 +371,19 @@ function CommercialFinanceView({ view }: { view: "register" | "arrears" }) {
                 value: String(
                   rows.filter((row) => row.state === "outstanding").length,
                 ),
-                detail: "Assignments with a positive balance",
+                detail: summaryStale
+                  ? "Last loaded; refresh failed"
+                  : "Assignments with a positive balance",
+                state: summaryState,
               },
               {
                 icon: CircleDollarSign,
                 label: "Open balance by currency",
                 value: openBalanceLabel || "—",
-                detail: "Each charge currency is totaled separately",
+                detail: summaryStale
+                  ? "Last loaded; refresh failed"
+                  : "Each charge currency is totaled separately",
+                state: summaryState,
               },
             ]}
           />
@@ -426,28 +461,5 @@ function CommercialFinanceView({ view }: { view: "register" | "arrears" }) {
         </>
       )}
     </CommercialShell>
-  );
-}
-
-function SummaryStrip({
-  items,
-}: {
-  items: Array<{
-    icon: LucideIcon;
-    label: string;
-    value: string;
-    detail: string;
-  }>;
-}) {
-  return (
-    <MetricStrip
-      label="Commercial finance metrics"
-      metrics={items.map(({ icon, label, value, detail }) => ({
-        icon,
-        label,
-        value,
-        detail,
-      }))}
-    />
   );
 }

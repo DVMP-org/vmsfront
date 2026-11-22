@@ -53,9 +53,11 @@ export function reservationResourceLabel(
 /** "12 Mar 2027 → 15 Mar 2027" — the period held, in the desk's own terms. */
 export function reservationWindow(
   reservation: Pick<ReservationDto, "start_at" | "end_at">,
+  timeZone?: string | null,
 ): string {
-  return `${formatDateTime(reservation.start_at)} → ${formatDateTime(
+  return `${formatDateTime(reservation.start_at, timeZone)} → ${formatDateTime(
     reservation.end_at,
+    timeZone,
   )}`;
 }
 

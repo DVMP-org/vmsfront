@@ -118,6 +118,7 @@ export function OrganizationRolesPanel({
     {
       key: "name",
       header: "Role",
+      minWidth: 240,
       accessor: (role) => (
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold">{role.name}</p>
@@ -132,11 +133,13 @@ export function OrganizationRolesPanel({
     {
       key: "code",
       header: "Code",
+      minWidth: 140,
       accessor: (role) => <Badge variant="neutral">{role.code}</Badge>,
     },
     {
       key: "permissions",
       header: "Access",
+      minWidth: 160,
       accessor: (role) => (
         <span className="text-sm text-[var(--vms-ink-muted)]">
           {role.permissions_parsed.includes("*")
@@ -148,6 +151,8 @@ export function OrganizationRolesPanel({
     {
       key: "actions",
       header: "Actions",
+      minWidth: 200,
+      mobileHide: true,
       accessor: (role) =>
         role.code === "super_admin" ? (
           <span className="text-xs text-[var(--vms-ink-muted)]">
@@ -232,18 +237,41 @@ export function OrganizationRolesPanel({
         }
         mobileSummary={(role) => (
           <div className="space-y-2">
-            <p className="font-semibold">{role.name}</p>
+            <div className="min-w-0">
+              <p className="truncate font-semibold">{role.name}</p>
+              <p className="mt-0.5 text-xs text-[var(--vms-ink-muted)]">
+                {role.code}
+              </p>
+            </div>
             <p className="text-sm text-[var(--vms-ink-muted)]">
-              {role.code} · {role.permissions_parsed.length} permissions
+              {role.permissions_parsed.includes("*")
+                ? "Full organization access"
+                : `${role.permissions_parsed.length} permission${role.permissions_parsed.length === 1 ? "" : "s"}`}
             </p>
-            {role.code !== "super_admin" && canUpdate ? (
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => openEditor(role)}
-              >
-                Edit role
-              </Button>
+            {role.code !== "super_admin" && (canUpdate || canDelete) ? (
+              <div className="flex flex-wrap gap-2 border-t border-[var(--vms-line)] pt-2">
+                {canUpdate ? (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="min-h-11"
+                    onClick={() => openEditor(role)}
+                  >
+                    Edit role
+                  </Button>
+                ) : null}
+                {canDelete ? (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="min-h-11 text-[var(--vms-danger)]"
+                    onClick={() => setDeleting(role)}
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    Delete role
+                  </Button>
+                ) : null}
+              </div>
             ) : null}
           </div>
         )}
@@ -327,26 +355,47 @@ export function OrganizationRolesPanel({
                 <p className="text-sm text-[var(--vms-ink-muted)]">
                   Loading permissions…
                 </p>
-              ) : permissions.isError ? (
+              ) : permissions.isError && !permissions.data ? (
                 <div role="alert" className="text-sm text-[var(--vms-danger)]">
                   Permissions could not be loaded.{" "}
                   <Button
                     type="button"
                     size="sm"
                     variant="ghost"
+                    disabled={permissions.isFetching}
                     onClick={() => void permissions.refetch()}
                   >
-                    Retry
+                    {permissions.isFetching ? "Retrying…" : "Retry"}
                   </Button>
                 </div>
               ) : permissions.data ? (
-                <PermissionSelector
-                  permissions={permissions.data}
-                  value={draft.permissions}
-                  onChange={(value) =>
-                    setDraft((current) => ({ ...current, permissions: value }))
-                  }
-                />
+                <div className="space-y-2">
+                  {permissions.isError ? (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[var(--vms-warning)]/30 bg-[var(--vms-warning-subtle)] px-3 py-2 text-xs text-[var(--vms-ink)]">
+                      <p role="status">
+                        Permission choices could not be refreshed. The last
+                        loaded choices remain available.
+                      </p>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="min-h-11 shrink-0"
+                        disabled={permissions.isFetching}
+                        onClick={() => void permissions.refetch()}
+                      >
+                        {permissions.isFetching ? "Retrying…" : "Retry"}
+                      </Button>
+                    </div>
+                  ) : null}
+                  <PermissionSelector
+                    permissions={permissions.data}
+                    value={draft.permissions}
+                    onChange={(value) =>
+                      setDraft((current) => ({ ...current, permissions: value }))
+                    }
+                  />
+                </div>
               ) : null
             ) : null}
           </div>

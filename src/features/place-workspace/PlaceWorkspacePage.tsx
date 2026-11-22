@@ -19,7 +19,6 @@ import {
   Search,
   Ticket,
   UserRound,
-  Users,
   Wrench,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -51,6 +50,7 @@ import {
 } from "@/lib/datetime";
 import { titleCase } from "@/lib/strings";
 import { cn } from "@/lib/utils";
+import { domainExperience } from "@/config/domains";
 import { AgreementCard } from "./AgreementCard";
 import { MovementsSection } from "./MovementsSection";
 import { PartyBadgeStrip } from "./PartyBadgeStrip";
@@ -407,7 +407,8 @@ function Pagination({
   );
 }
 const sectionDescription: Record<string, (placeName: string) => string> = {
-  overview: (placeName) => `Everything happening at ${placeName} today.`,
+  overview: (placeName) =>
+    `Your Place activity and current priorities at ${placeName}.`,
   invitations: (placeName) =>
     `Create and manage visitor invitations for ${placeName}.`,
   visitors: () => "People on your invitations and the state of their access.",
@@ -419,6 +420,17 @@ const sectionDescription: Record<string, (placeName: string) => string> = {
   profile: () => "Your shared identity, contact details and profile photo.",
   settings: (placeName) => `Preferences for ${placeName}.`,
 };
+
+const homeDescriptions = {
+  residential: (placeName: string) =>
+    `Your home, access, charges and services at ${placeName}.`,
+  commercial: (placeName: string) =>
+    `Your tenancy, access, charges and service requests at ${placeName}.`,
+  hospitality: (placeName: string) =>
+    `Your stay, bill, access and guest services at ${placeName}.`,
+  mixed_use: (placeName: string) =>
+    `Your access, account and services for ${placeName}.`,
+} as const;
 
 const hospitalityGuestSectionDescription: Record<
   string,
@@ -486,9 +498,13 @@ export function PlaceWorkspacePage({ section }: { section: string }) {
         }
         title={title}
         description={
-          (isHospitalityGuest
-            ? hospitalityGuestSectionDescription[section]
-            : sectionDescription[section])?.(stayPlaceName) ?? undefined
+          section === "overview"
+            ? isHospitalityGuest
+              ? hospitalityGuestSectionDescription.overview(stayPlaceName)
+              : homeDescriptions[context.effective_use_case](placeName)
+            : (isHospitalityGuest
+                ? hospitalityGuestSectionDescription[section]
+                : sectionDescription[section])?.(stayPlaceName) ?? undefined
         }
       />
       {section === "overview" &&
@@ -523,6 +539,16 @@ export function PlaceWorkspacePage({ section }: { section: string }) {
 function Overview() {
   const context = usePlaceWorkspace();
   const { place, party } = context;
+  const dashboardSections = new Set(
+    (domainExperience(context.effective_use_case)?.workspace_dashboard ?? [])
+      .filter(({ module }) => context.modules.includes(module))
+      .map(({ section }) => section),
+  );
+  const hasAccess = dashboardSections.has("invitations");
+  const hasCharges = dashboardSections.has("charges");
+  const hasMaintenance = dashboardSections.has("maintenance");
+  const hasAnnouncements = dashboardSections.has("announcements");
+  const hasLeases = context.modules.includes("leases");
   const dismissedKey = `vms.announcements.dismissed.${party.id}.${place.id}`;
   const [dismissedAlerts, setDismissedAlerts] = useState<string[]>([]);
   // Load after hydration so the server and first client render agree.
@@ -544,43 +570,36 @@ function Overview() {
   const announcements = useQuery({
     queryKey: ["place-announcements", place.id, party.id],
     queryFn: () => placeWorkspaceApi.announcements(place.id),
+    enabled: hasAnnouncements,
     retry: false,
   });
   const charges = useQuery({
     queryKey: ["place-charges", place.id, party.id, 1],
     queryFn: () => placeWorkspaceApi.charges(place.id, 1),
+    enabled: hasCharges,
     retry: false,
   });
   const invitations = useQuery({
     queryKey: ["workspace", "visit-authorizations", place.id, party.id],
     queryFn: () => accessJourneyApi.list(place.id),
+    enabled: hasAccess,
     retry: false,
   });
   const maintenance = useQuery({
     queryKey: ["place-maintenance", place.id, 1],
     queryFn: () => placeWorkspaceApi.maintenance(place.id, 1),
+    enabled: hasMaintenance,
     retry: false,
   });
   const movements = useQuery({
     queryKey: ["place-movements", place.id, party.id, 1],
     queryFn: () => placeWorkspaceApi.movements(place.id, 1),
+    enabled: hasAccess,
     retry: false,
   });
-
-  const nextDue = useMemo(
-    () =>
-      (charges.data?.items ?? [])
-        .filter((item) => Number(item.balance) > 0)
-        .sort(
-          (left, right) =>
-            new Date(left.due_date).getTime() -
-            new Date(right.due_date).getTime(),
-        )[0],
-    [charges.data],
-  );
   const alerts = useMemo(
     () =>
-      [...(announcements.data ?? [])]
+      [...(hasAnnouncements ? announcements.data ?? [] : [])]
         .filter((item) => !dismissedAlerts.includes(item.id))
         .sort((left, right) => {
           const rank =
@@ -593,7 +612,7 @@ function Overview() {
           );
         })
         .slice(0, 3),
-    [announcements.data, dismissedAlerts],
+    [announcements.data, dismissedAlerts, hasAnnouncements],
   );
   const upcoming = useMemo(() => {
     const now = Date.now();
@@ -621,7 +640,7 @@ function Overview() {
   const openCharges = useMemo(
     () =>
       (charges.data?.items ?? [])
-        .filter((item) => Number(item.balance) > 0)
+        .filter((item) => Number(item.balance) > 0 && item.status !== "void")
         .sort(
           (left, right) =>
             new Date(left.due_date).getTime() -
@@ -629,60 +648,61 @@ function Overview() {
         ),
     [charges.data],
   );
-  const outstanding = openCharges.reduce(
-    (total, item) => total + Number(item.balance),
-    0,
-  );
-  const chargeCurrency = charges.data?.items[0]?.currency;
-  const overdueCount = openCharges.filter(
-    (item) => new Date(item.due_date).getTime() < Date.now(),
-  ).length;
+  const nextDue = openCharges[0];
   const payNext = useMutation({
     mutationFn: myChargesApi.pay,
     onSuccess: (checkout) => window.location.assign(checkout.authorization_url),
   });
   const activity = useMemo(() => {
     const entries = [
-      ...(movements.data?.items ?? []).slice(0, 3).map((item) => ({
-        id: `movement-${item.id}`,
-        icon: History,
-        title: `${item.person_name ?? "Visitor"} · ${
-          item.direction === "entry" ? "entry" : "exit"
-        } ${item.outcome}`,
-        meta: `${item.gate_name} · ${titleCase(item.reason_code)}`,
-        when: item.occurred_at,
-        tone: (item.outcome === "allowed" ? "success" : "danger") as
-          "success" | "danger",
-      })),
-      ...(maintenance.data?.items ?? []).slice(0, 2).map((item) => ({
-        id: `request-${item.id}`,
-        icon: Wrench,
-        title: item.title,
-        meta: `Maintenance · ${titleCase(item.status)}`,
-        when: item.created_at,
-        tone: "neutral" as const,
-      })),
-      ...(charges.data?.items ?? []).slice(0, 2).map((item) => ({
-        id: `charge-${item.id}`,
-        icon: ReceiptText,
-        title: item.title,
-        meta: `Charge · ${formatMoney(item.balance, item.currency)} ${
-          Number(item.balance) > 0 ? "outstanding" : "settled"
-        }`,
-        when: item.due_date,
-        tone: (Number(item.balance) > 0 ? "warning" : "success") as
-          "warning" | "success",
-      })),
-      ...(invitations.data?.items ?? []).slice(0, 2).map((item) => ({
-        id: `invitation-${item.id}`,
-        icon: Ticket,
-        title: `Invitation for ${
-          item.guests[0]?.display_name_snapshot ?? "a visitor"
-        }`,
-        meta: `Invitation · ${titleCase(item.status)}`,
-        when: item.requested_at,
-        tone: "info" as const,
-      })),
+      ...(hasAccess ? (movements.data?.items ?? []) : [])
+        .slice(0, 3)
+        .map((item) => ({
+          id: `movement-${item.id}`,
+          icon: History,
+          title: `${item.person_name ?? "Visitor"} · ${
+            item.direction === "entry" ? "entry" : "exit"
+          } ${item.outcome}`,
+          meta: `${item.gate_name} · ${titleCase(item.reason_code)}`,
+          when: item.occurred_at,
+          tone: (item.outcome === "allowed" ? "success" : "danger") as
+            "success" | "danger",
+        })),
+      ...(hasMaintenance ? (maintenance.data?.items ?? []) : [])
+        .slice(0, 2)
+        .map((item) => ({
+          id: `request-${item.id}`,
+          icon: Wrench,
+          title: item.title,
+          meta: `Maintenance · ${titleCase(item.status)}`,
+          when: item.created_at,
+          tone: "neutral" as const,
+        })),
+      ...(hasCharges ? (charges.data?.items ?? []) : [])
+        .slice(0, 2)
+        .map((item) => ({
+          id: `charge-${item.id}`,
+          icon: ReceiptText,
+          title: item.title,
+          meta: `Charge · ${formatMoney(item.balance, item.currency)} ${
+            Number(item.balance) > 0 ? "outstanding" : "settled"
+          }`,
+          when: item.due_date,
+          tone: (Number(item.balance) > 0 ? "warning" : "success") as
+            "warning" | "success",
+        })),
+      ...(hasAccess ? (invitations.data?.items ?? []) : [])
+        .slice(0, 2)
+        .map((item) => ({
+          id: `invitation-${item.id}`,
+          icon: Ticket,
+          title: `Invitation for ${
+            item.guests[0]?.display_name_snapshot ?? "a visitor"
+          }`,
+          meta: `Invitation · ${titleCase(item.status)}`,
+          when: item.requested_at,
+          tone: "info" as const,
+        })),
     ];
     return entries
       .filter((entry) => Boolean(entry.when))
@@ -691,7 +711,15 @@ function Overview() {
           new Date(right.when).getTime() - new Date(left.when).getTime(),
       )
       .slice(0, 6);
-  }, [charges.data, invitations.data, maintenance.data, movements.data]);
+  }, [
+    charges.data,
+    hasAccess,
+    hasCharges,
+    hasMaintenance,
+    invitations.data,
+    maintenance.data,
+    movements.data,
+  ]);
   const activityGroups = useMemo(() => {
     const groups = new Map<string, typeof activity>();
     for (const entry of activity) {
@@ -704,6 +732,53 @@ function Overview() {
   const roleNames = Array.from(
     new Set(context.relationships.map((item) => roleLabel(item.role))),
   );
+  const quickActions = [
+    ...(workspaceSectionAllowed(context, "invitations")
+      ? [
+          {
+            href: `/workspace/${place.id}/invitations`,
+            icon: Plus,
+            title: "Invite visitor",
+            detail:
+              context.effective_use_case === "hospitality"
+                ? "Invite someone to your stay"
+                : context.effective_use_case === "commercial"
+                  ? "Arrange access to your space"
+                  : "Share access to your Place",
+            primary: true,
+          },
+        ]
+      : []),
+    ...(workspaceSectionAllowed(context, "maintenance")
+      ? [
+          {
+            href: `/workspace/${place.id}/maintenance`,
+            icon: Wrench,
+            title:
+              context.effective_use_case === "hospitality"
+                ? "Report a room issue"
+                : context.effective_use_case === "commercial"
+                  ? "Request service"
+                  : "Request maintenance",
+            detail:
+              context.effective_use_case === "hospitality"
+                ? "Tell the team what needs attention"
+                : "Report an issue and follow its progress",
+            primary: false,
+          },
+        ]
+      : []),
+  ];
+  const hasActivity = hasAccess || hasMaintenance || hasCharges;
+  const activityLoading =
+    (hasAccess && (movements.isPending || invitations.isPending)) ||
+    (hasMaintenance && maintenance.isPending) ||
+    (hasCharges && charges.isPending);
+  const activityHref = hasAccess
+    ? `/workspace/${place.id}/movements`
+    : hasMaintenance
+      ? `/workspace/${place.id}/maintenance`
+      : `/workspace/${place.id}/charges`;
 
   return (
     <div className="space-y-4">
@@ -749,10 +824,10 @@ function Overview() {
           <div className="flex min-w-0 items-center gap-3.5">
             <div
               aria-hidden
-              className="relative grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-lg bg-[linear-gradient(135deg,#2b3844,#46586a)] text-white"
+              className="relative grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] text-[var(--vms-ink)]"
             >
               <Building2 className="h-7 w-7 opacity-90" />
-              <span className="absolute bottom-1.5 w-full text-center text-[8px] font-bold uppercase tracking-[0.14em] text-white/70">
+              <span className="absolute bottom-1.5 w-full text-center text-[8px] font-bold uppercase tracking-[0.14em] text-[var(--vms-ink-muted)]">
                 {titleCase(context.place.kind)}
               </span>
             </div>
@@ -779,151 +854,135 @@ function Overview() {
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:border-l lg:border-[var(--vms-line)] lg:pl-6">
-            {charges.isPending ? (
-              <div className="sm:col-span-2">
-                <PlaceRowSkeleton rows={2} />
-              </div>
-            ) : (
-              <>
-                <div className="min-w-0">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--vms-ink-muted)]">
-                    {outstanding > 0
-                      ? "Outstanding balance"
-                      : "Account balance"}
-                  </p>
-                  {outstanding > 0 ? (
-                    <p className="mt-0.5 text-[26px] font-semibold leading-tight tracking-[-0.02em] text-[var(--vms-ink)]">
-                      {formatMoney(outstanding, chargeCurrency)}
-                    </p>
-                  ) : (
-                    <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-[var(--vms-success)]">
-                      <CheckCircle2 aria-hidden className="h-4 w-4" />
-                      Nothing outstanding
-                    </p>
-                  )}
-                  {openCharges.length ? (
-                    <p className="mt-1 truncate text-[11px] leading-4 text-[var(--vms-ink-muted)]">
-                      {openCharges
-                        .slice(0, 2)
-                        .map((item) => item.title)
-                        .join(" · ")}
-                      {openCharges.length > 2
-                        ? ` · +${openCharges.length - 2} more`
-                        : ""}
-                    </p>
-                  ) : null}
-                  {overdueCount > 0 ? (
-                    <span className="mt-1.5 inline-flex rounded-full bg-[var(--vms-danger-subtle)] px-2 py-0.5 text-[10px] font-semibold text-[var(--vms-danger)]">
-                      {overdueCount} overdue
-                    </span>
-                  ) : null}
+          {hasCharges ? (
+            <div className="grid gap-4 sm:grid-cols-2 lg:border-l lg:border-[var(--vms-line)] lg:pl-6">
+              {charges.isPending ? (
+                <div className="sm:col-span-2">
+                  <PlaceRowSkeleton rows={2} />
                 </div>
-
-                <div className="min-w-0">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--vms-ink-muted)]">
-                    Next payment
-                  </p>
-                  {nextDue ? (
-                    <>
-                      <p className="mt-0.5 text-lg font-semibold leading-tight tabular-nums tracking-[-0.02em] text-[var(--vms-ink)]">
-                        {formatMoney(nextDue.balance, nextDue.currency)}
+              ) : (
+                <>
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--vms-ink-muted)]">
+                      Outstanding balance
+                    </p>
+                    {openCharges.length ? (
+                      <ul className="mt-1 space-y-1.5">
+                        {openCharges.slice(0, 3).map((item) => (
+                          <li
+                            key={item.id}
+                            className="flex min-w-0 items-baseline justify-between gap-3 text-xs"
+                          >
+                            <span className="min-w-0 truncate text-[var(--vms-ink-muted)]">
+                              {item.title}
+                            </span>
+                            <span className="shrink-0 font-semibold tabular-nums text-[var(--vms-ink)]">
+                              {formatMoney(item.balance, item.currency)}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : charges.isError ? (
+                      <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
+                        Charge details are unavailable.
                       </p>
-                      <p className="mt-0.5 text-[11px] leading-4 text-[var(--vms-ink-muted)]">
-                        Due {formatDate(nextDue.due_date)} ·{" "}
-                        {cadenceLabel(
-                          nextDue.acknowledged_cadence ?? nextDue.recurrence,
-                        )}
-                        {nextDue.is_recurring ? " · recurring" : " · one-off"}
+                    ) : (
+                      <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-[var(--vms-success)]">
+                        <CheckCircle2 aria-hidden className="h-4 w-4" />
+                        Nothing outstanding
                       </p>
-                      {nextDue.is_flexible ? (
-                        <p className="text-[11px] leading-4 text-[var(--vms-ink-muted)]">
-                          Baseline {cadenceLabel(nextDue.recurrence)}
-                          {nextDue.acknowledged_cadence
-                            ? ` · acknowledged ${cadenceLabel(nextDue.acknowledged_cadence)}`
-                            : " · not acknowledged"}
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--vms-ink-muted)]">
+                      Next payment
+                    </p>
+                    {nextDue ? (
+                      <>
+                        <p className="mt-0.5 text-lg font-semibold leading-tight tabular-nums tracking-[-0.02em] text-[var(--vms-ink)]">
+                          {formatMoney(nextDue.balance, nextDue.currency)}
                         </p>
-                      ) : null}
-                    </>
-                  ) : (
-                    <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
-                      Nothing scheduled
-                    </p>
-                  )}
-                </div>
+                        <p className="mt-0.5 text-[11px] leading-4 text-[var(--vms-ink-muted)]">
+                          Due {formatDate(nextDue.due_date)} ·{" "}
+                          {cadenceLabel(
+                            nextDue.acknowledged_cadence ?? nextDue.recurrence,
+                          )}
+                          {nextDue.is_recurring ? " · recurring" : " · one-off"}
+                        </p>
+                        {nextDue.is_flexible ? (
+                          <p className="text-[11px] leading-4 text-[var(--vms-ink-muted)]">
+                            Baseline {cadenceLabel(nextDue.recurrence)}
+                            {nextDue.acknowledged_cadence
+                              ? ` · acknowledged ${cadenceLabel(nextDue.acknowledged_cadence)}`
+                              : " · not acknowledged"}
+                          </p>
+                        ) : null}
+                      </>
+                    ) : (
+                      <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
+                        Nothing scheduled
+                      </p>
+                    )}
+                  </div>
 
-                <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
-                  {nextDue &&
-                  nextDue.can_pay &&
-                  nextDue.status === "scheduled" ? (
+                  <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
+                    {nextDue &&
+                    nextDue.can_pay &&
+                    nextDue.status === "scheduled" ? (
+                      <Button
+                        onClick={() => payNext.mutate(nextDue.id)}
+                        isLoading={payNext.isPending}
+                      >
+                        Pay {formatMoney(nextDue.balance, nextDue.currency)}
+                      </Button>
+                    ) : null}
                     <Button
-                      onClick={() => payNext.mutate(nextDue.id)}
-                      isLoading={payNext.isPending}
+                      asChild
+                      variant={
+                        nextDue &&
+                        nextDue.can_pay &&
+                        nextDue.status === "scheduled"
+                          ? "outline"
+                          : "primary"
+                      }
                     >
-                      Pay {formatMoney(nextDue.balance, nextDue.currency)}
+                      <Link href={`/workspace/${place.id}/charges`}>
+                        View all charges
+                        <ArrowRight aria-hidden className="h-4 w-4" />
+                      </Link>
                     </Button>
+                  </div>
+                  {payNext.isError ? (
+                    <p
+                      role="alert"
+                      className="text-[11px] text-[var(--vms-danger)] sm:col-span-2"
+                    >
+                      {parseApiError(payNext.error).message}
+                    </p>
                   ) : null}
-                  <Button
-                    asChild
-                    variant={
-                      nextDue &&
-                      nextDue.can_pay &&
-                      nextDue.status === "scheduled"
-                        ? "outline"
-                        : "primary"
-                    }
-                  >
-                    <Link href={`/workspace/${place.id}/charges`}>
-                      View all charges
-                      <ArrowRight aria-hidden className="h-4 w-4" />
-                    </Link>
-                  </Button>
-                </div>
-                {payNext.isError ? (
-                  <p
-                    role="alert"
-                    className="text-[11px] text-[var(--vms-danger)] sm:col-span-2"
-                  >
-                    {parseApiError(payNext.error).message}
-                  </p>
-                ) : null}
-              </>
-            )}
-          </div>
+                </>
+              )}
+            </div>
+          ) : null}
         </div>
       </section>
 
-      <AgreementCard placeId={place.id} partyId={party.id} />
+      {hasLeases ? <AgreementCard placeId={place.id} partyId={party.id} /> : null}
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      {quickActions.length || hasAccess ? <div className="grid gap-4 lg:grid-cols-2">
+        {quickActions.length ? (
         <SectionCard
-          title="Quick actions"
-          description="The things residents do most, one tap away."
+          title="Your next steps"
+          description={
+            context.effective_use_case === "hospitality"
+              ? "Useful actions during your stay."
+              : context.effective_use_case === "commercial"
+                ? "Available tasks for your space."
+                : "Available tasks for this Place."
+          }
         >
           <div className="grid gap-2">
-            {[
-              {
-                href: `/workspace/${place.id}/invitations`,
-                icon: Plus,
-                title: "Invite visitor",
-                detail: "Give someone access",
-                primary: true,
-              },
-              {
-                href: `/workspace/${place.id}/maintenance`,
-                icon: Wrench,
-                title: "Request maintenance",
-                detail: "Report an issue",
-                primary: false,
-              },
-              {
-                href: `/workspace/${place.id}/visitors`,
-                icon: Users,
-                title: "View visitors",
-                detail: "Access and history",
-                primary: false,
-              },
-            ].map((action) => {
+            {quickActions.map((action) => {
               const Icon = action.icon;
               return (
                 <Link
@@ -967,7 +1026,8 @@ function Overview() {
             })}
           </div>
         </SectionCard>
-
+        ) : null}
+        {hasAccess ? (
         <SectionCard
           title="Upcoming visits"
           actionHref={`/workspace/${place.id}/invitations`}
@@ -1019,15 +1079,17 @@ function Overview() {
             )}
           </State>
         </SectionCard>
-      </div>
+        ) : null}
+      </div> : null}
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      {hasActivity || hasMaintenance ? <div className="grid gap-4 lg:grid-cols-2">
+        {hasActivity ? (
         <SectionCard
           title="Recent activity"
-          actionHref={`/workspace/${place.id}/movements`}
+          actionHref={activityHref}
           actionLabel="View all"
         >
-          {movements.isPending && maintenance.isPending ? (
+          {activityLoading ? (
             <PlaceRowSkeleton rows={3} />
           ) : activityGroups.length ? (
             <div className="space-y-4">
@@ -1072,13 +1134,20 @@ function Overview() {
             <EmptyRow
               icon={Clock3}
               title="Nothing recorded yet"
-              description="Visitor movements, requests, invitations and charges will show up here."
+              description="Access, service and account updates will appear here."
             />
           )}
         </SectionCard>
-
+        ) : null}
+        {hasMaintenance ? (
         <SectionCard
-          title="Maintenance requests"
+          title={
+            context.effective_use_case === "hospitality"
+              ? "Room issues"
+              : context.effective_use_case === "commercial"
+                ? "Service requests"
+                : "Maintenance requests"
+          }
           actionHref={`/workspace/${place.id}/maintenance`}
           actionLabel="All requests"
         >
@@ -1111,8 +1180,20 @@ function Overview() {
             ) : (
               <EmptyRow
                 icon={Wrench}
-                title="No maintenance requests"
-                description="Report an issue and track how it is resolved."
+                title={
+                  context.effective_use_case === "hospitality"
+                    ? "No room issues"
+                    : context.effective_use_case === "commercial"
+                      ? "No service requests"
+                      : "No maintenance requests"
+                }
+                description={
+                  context.effective_use_case === "hospitality"
+                    ? "Report a room issue and follow its progress."
+                    : context.effective_use_case === "commercial"
+                      ? "Report a service issue and follow its progress."
+                      : "Report an issue and track how it is resolved."
+                }
                 action={
                   <Button asChild variant="outline" className="mt-2">
                     <Link href={`/workspace/${place.id}/maintenance`}>
@@ -1124,7 +1205,8 @@ function Overview() {
             )}
           </State>
         </SectionCard>
-      </div>
+        ) : null}
+      </div> : null}
 
     </div>
   );

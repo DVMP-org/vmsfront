@@ -47,7 +47,7 @@ function downloadTemplate(
   document.body.appendChild(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
 }
 
 function ImportResultPanel({ result }: { result: OrganizationImportResult }) {
@@ -141,12 +141,14 @@ export function ImportModelsDrawer({
     availableModels[0],
   );
   const [file, setFile] = useState<File | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
   const [result, setResult] = useState<OrganizationImportResult | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
     setFile(null);
+    setFileError(null);
     setResult(null);
     mutation.reset();
     if (inputRef.current) inputRef.current.value = "";
@@ -257,7 +259,7 @@ export function ImportModelsDrawer({
               type="button"
               variant="outline"
               size="sm"
-              className="mt-3"
+              className="mt-3 min-h-11"
               onClick={() => downloadTemplate(model, scope)}
             >
               <Download className="h-4 w-4" aria-hidden="true" />
@@ -273,6 +275,8 @@ export function ImportModelsDrawer({
           <Field
             id="import-file"
             label={`${label} CSV file`}
+            required
+            error={fileError ?? undefined}
             description={
               file
                 ? `${file.name} · ${selectedFileSize}`
@@ -293,7 +297,18 @@ export function ImportModelsDrawer({
                   accept=".csv,text/csv"
                   className="sr-only"
                   onChange={(event) => {
-                    setFile(event.target.files?.[0] ?? null);
+                    const selected = event.target.files?.[0] ?? null;
+                    if (selected && !selected.name.toLowerCase().endsWith(".csv")) {
+                      setFile(null);
+                      setFileError("Choose a file with the .csv extension.");
+                      event.currentTarget.value = "";
+                      setResult(null);
+                      return;
+                    }
+                    setFile(selected);
+                    setFileError(
+                      selected ? null : "Choose a CSV file to continue.",
+                    );
                     setResult(null);
                   }}
                   disabled={mutation.isPending}

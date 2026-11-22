@@ -253,6 +253,7 @@ export default function OrganizationAdministratorsPage() {
       {
         key: "name",
         header: "Administrator",
+        minWidth: 280,
         sortable: true,
         accessor: (admin) => (
           <div className="flex min-w-0 items-center gap-3">
@@ -272,6 +273,7 @@ export default function OrganizationAdministratorsPage() {
       {
         key: "role",
         header: "Role",
+        minWidth: 160,
         accessor: (admin) => (
           <Badge variant="neutral">{roleLabel(admin)}</Badge>
         ),
@@ -279,17 +281,19 @@ export default function OrganizationAdministratorsPage() {
       {
         key: "access",
         header: "Access",
+        minWidth: 190,
         accessor: (admin) => (
           <span className="text-sm text-[var(--vms-ink-muted)]">
             {isProtected(admin)
               ? "Protected owner"
-              : `${admin.effective_permissions?.length || admin.role?.permissions_parsed.length || 0} effective grants`}
+              : `${admin.effective_permissions?.length ?? admin.role?.permissions_parsed.length ?? 0} effective grants`}
           </span>
         ),
       },
       {
         key: "actions",
         header: "Actions",
+        minWidth: 200,
         mobileHide: true,
         accessor: (admin) => (
           <div className="flex justify-end gap-1">
@@ -451,7 +455,7 @@ export default function OrganizationAdministratorsPage() {
                   value={
                     isProtected(admin)
                       ? "Protected owner"
-                      : "Organization administration"
+                      : `${admin.effective_permissions?.length ?? admin.role?.permissions_parsed.length ?? 0} effective grants`
                   }
                 />
               </div>

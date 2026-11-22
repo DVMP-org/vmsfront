@@ -28,6 +28,7 @@ import { Badge } from "@/components/ui/Badge";
 import { formatTime } from "@/lib/datetime";
 import { humanize } from "@/lib/strings";
 import { Button } from "@/components/ui/Button";
+import { PageHeader } from "@/components/ui/PageHeader";
 import {
   Card,
   CardContent,
@@ -578,43 +579,43 @@ export default function AccessControlSimulatorPage() {
 
   return (
     <main className="space-y-6 pb-10 text-[var(--vms-ink)]">
-      <div className="overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] px-5 py-6 sm:px-7">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="max-w-3xl">
-            <div className="flex flex-wrap gap-2">
-              <Badge>Policy decision</Badge>
-              <Badge>Hardware command</Badge>
-              <Badge>Observed state</Badge>
-            </div>
-            <h1 className="mt-3 flex items-center gap-3 text-3xl font-semibold tracking-[-0.04em]">
-              <RadioTower className="h-7 w-7 text-[var(--vms-action)]" />
-              Access control simulator
-            </h1>
-            <p className="mt-2 text-sm leading-6 text-[var(--vms-ink-muted)] sm:text-base">
-              Exercise access decisions, command dispatch, acknowledgement,
-              timeout, offline behavior, and the physical state reported by a
-              device adapter.
-            </p>
-          </div>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Button
-              variant="outline"
-              leftNode={<Plus className="h-4 w-4" />}
-              onClick={() => setShowSiteSetup(true)}
-            >
-              New site
-            </Button>
-            <Button
-              variant="primary"
-              leftNode={<Plus className="h-4 w-4" />}
-              onClick={() => setShowLaneSetup(true)}
-              disabled={sites.length === 0 || gates.length === 0}
-            >
-              Add lane
-            </Button>
-          </div>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Access operations"
+        title={
+          <span className="inline-flex items-center gap-2">
+            <RadioTower className="h-5 w-5 text-[var(--vms-ink-muted)]" aria-hidden="true" />
+            Access control simulator
+          </span>
+        }
+        description="Exercise access decisions, command dispatch, acknowledgement, timeout, offline behavior, and the physical state reported by a device adapter."
+        metadata={
+          <p className="text-xs text-[var(--vms-ink-muted)]">
+            Policy decision <span aria-hidden="true">·</span> hardware command{" "}
+            <span aria-hidden="true">·</span> observed device state
+          </p>
+        }
+        secondaryActions={
+          <Button
+            type="button"
+            variant="outline"
+            leftNode={<Plus className="h-4 w-4" />}
+            onClick={() => setShowSiteSetup(true)}
+          >
+            New Site
+          </Button>
+        }
+        primaryAction={
+          <Button
+            type="button"
+            variant="primary"
+            leftNode={<Plus className="h-4 w-4" />}
+            onClick={() => setShowLaneSetup(true)}
+            disabled={sites.length === 0 || gates.length === 0}
+          >
+            Add lane
+          </Button>
+        }
+      />
 
       {lanes.length === 0 ? (
         <Card>

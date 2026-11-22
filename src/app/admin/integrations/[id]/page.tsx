@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, usePathname, useRouter } from "next/navigation";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { integrationService } from "@/services/integration-service";
 import {
   Integration,
@@ -14,6 +14,7 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import {
   Card,
   CardContent,
@@ -50,7 +51,7 @@ import {
   useUpdateIntegrationCredentials,
 } from "@/hooks/use-integrations";
 import { formatDate, formatDateTime } from "@/lib/datetime";
-import { titleCase } from "@/lib/strings";
+import { parseApiError } from "@/lib/error-utils";
 
 export default function IntegrationDetailsPage() {
   const params = useParams();
@@ -66,12 +67,17 @@ export default function IntegrationDetailsPage() {
   const [dirtyKeys, setDirtyKeys] = useState<Set<string>>(new Set());
   const [hasChanges, setHasChanges] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const hasChangesRef = useRef(false);
+  const loadedIntegrationIdRef = useRef(integrationId);
 
   // Fetch integration details
   const {
     data: integrationData,
     isLoading,
+    isFetching,
+    isError,
     error,
+    refetch,
   } = useIntegration(integrationId);
 
   const integration = integrationData;
@@ -83,7 +89,14 @@ export default function IntegrationDetailsPage() {
   // Prefill what the API can safely return: stored non-secret values plus
   // catalog defaults. Saved secrets stay masked until replaced.
   useEffect(() => {
-    if (!integration?.config?.credentials) return;
+    if (loadedIntegrationIdRef.current !== integrationId) {
+      loadedIntegrationIdRef.current = integrationId;
+      hasChangesRef.current = false;
+      setHasChanges(false);
+      setDirtyKeys(new Set());
+      setErrors({});
+    }
+    if (!integration?.config?.credentials || hasChangesRef.current) return;
     const prefilled: CredentialFormValues = {};
     Object.entries(integration.config.credentials).forEach(([key, field]) => {
       if (field.value !== undefined && field.value !== null) {
@@ -97,8 +110,9 @@ export default function IntegrationDetailsPage() {
     );
     setCredentialValues(prefilled);
     setDirtyKeys(new Set());
+    hasChangesRef.current = false;
     setHasChanges(false);
-  }, [integration]);
+  }, [integration, integrationId]);
 
   // Enable mutation
   const enableMutation = useEnableIntegration();
@@ -134,6 +148,7 @@ export default function IntegrationDetailsPage() {
   ) => {
     setCredentialValues((prev) => ({ ...prev, [key]: value }));
     setDirtyKeys((prev) => new Set(prev).add(key));
+    hasChangesRef.current = true;
     setHasChanges(true);
     // Clear error for this field
     if (errors[key]) {
@@ -201,12 +216,14 @@ export default function IntegrationDetailsPage() {
     }
 
     if (Object.keys(updatedCredentials).length === 0) {
+      hasChangesRef.current = false;
       setHasChanges(false);
       return;
     }
 
     updateMutation.mutate(updatedCredentials, {
       onSuccess: () => {
+        hasChangesRef.current = false;
         setHasChanges(false);
         setDirtyKeys(new Set());
       },
@@ -236,7 +253,7 @@ export default function IntegrationDetailsPage() {
     );
   }
 
-  if (error || !integration) {
+  if (!integration) {
     return (
       <div className="space-y-4">
         <button
@@ -247,13 +264,36 @@ export default function IntegrationDetailsPage() {
           Back to Integrations
         </button>
         <div className="flex flex-col items-center justify-center py-12 text-center">
-          <AlertCircle className="h-10 w-10 text-red-400 mb-3" />
-          <h2 className="text-lg font-semibold text-foreground">
-            Integration Not Found
-          </h2>
-          <p className="text-sm text-muted-foreground mt-1">
-            This integration may not exist or you don&apos;t have access to it.
-          </p>
+          {isError ? (
+            <InlineAlert
+              tone="danger"
+              title="Integration details could not be loaded"
+              className="max-w-lg text-left"
+              action={
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="min-h-11"
+                  isLoading={isFetching}
+                  onClick={() => void refetch()}
+                >
+                  Retry
+                </Button>
+              }
+            >
+              {parseApiError(error).message}
+            </InlineAlert>
+          ) : (
+            <>
+              <AlertCircle className="mb-3 h-10 w-10 text-[var(--vms-ink-muted)]" />
+              <h2 className="text-lg font-semibold text-[var(--vms-ink)]">
+                Integration not found
+              </h2>
+              <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
+                This integration may have been removed or is unavailable to your account.
+              </p>
+            </>
+          )}
         </div>
       </div>
     );
@@ -261,6 +301,25 @@ export default function IntegrationDetailsPage() {
 
   return (
     <div className="space-y-6">
+      {isError ? (
+        <InlineAlert
+          tone="warning"
+          title="Showing the last loaded integration details"
+          action={
+            <Button
+              variant="outline"
+              size="sm"
+              className="min-h-11"
+              isLoading={isFetching}
+              onClick={() => void refetch()}
+            >
+              Retry
+            </Button>
+          }
+        >
+          The latest refresh failed. Current values and unsaved credential edits are preserved.
+        </InlineAlert>
+      ) : null}
       {/* Back Button */}
       <button
         onClick={() => router.push(listPath)}
@@ -489,7 +548,25 @@ export default function IntegrationDetailsPage() {
                   The selected payment integration collects charge payments for
                   this organization.
                 </p>
-                {paymentSelection.isLoading ? (
+                {paymentSelection.isError && !paymentSelection.data ? (
+                  <InlineAlert
+                    tone="danger"
+                    title="Charge payment selection is unavailable"
+                    action={
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="min-h-11"
+                        isLoading={paymentSelection.isFetching}
+                        onClick={() => void paymentSelection.refetch()}
+                      >
+                        Retry
+                      </Button>
+                    }
+                  >
+                    Retry before changing the selected provider.
+                  </InlineAlert>
+                ) : paymentSelection.isLoading ? (
                   <div className="h-8 animate-pulse rounded bg-[var(--vms-surface-subtle)]" />
                 ) : paymentSelection.data?.integration_id === integration.id ? (
                   <Badge variant="success">
@@ -526,6 +603,25 @@ export default function IntegrationDetailsPage() {
                     ) : null}
                   </>
                 )}
+                {paymentSelection.isError && paymentSelection.data ? (
+                  <InlineAlert
+                    tone="warning"
+                    title="Showing the last saved payment selection"
+                    action={
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="min-h-11"
+                        isLoading={paymentSelection.isFetching}
+                        onClick={() => void paymentSelection.refetch()}
+                      >
+                        Retry
+                      </Button>
+                    }
+                  >
+                    Refresh failed. The stored selection is still shown.
+                  </InlineAlert>
+                ) : null}
               </CardContent>
             </Card>
           ) : null}

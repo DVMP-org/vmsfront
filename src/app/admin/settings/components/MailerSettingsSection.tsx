@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import {
   useMailerSettings,
   useUpdateMailerSettings,
 } from "@/hooks/use-config-settings";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import {
   Mail,
   Loader2,
@@ -22,6 +23,7 @@ import {
 } from "lucide-react";
 import { UpdateMailerSettingsRequest } from "@/types";
 import { cn } from "@/lib/utils";
+import { parseApiError } from "@/lib/error-utils";
 
 type MailerSubTab = "smtp" | "templates" | "sender";
 
@@ -127,7 +129,7 @@ function SmtpCredentialsTab({
   showPassword: boolean;
   setShowPassword: React.Dispatch<React.SetStateAction<boolean>>;
   hasChanges: boolean;
-  setHasChanges: React.Dispatch<React.SetStateAction<boolean>>;
+  setHasChanges: (hasChanges: boolean) => void;
   updateSettings: ReturnType<typeof useUpdateMailerSettings>;
 }) {
   const handleInputChange = (field: keyof MailerFormState, value: string) => {
@@ -315,7 +317,7 @@ function SenderSettingsTab({
   formState: MailerFormState;
   setFormState: React.Dispatch<React.SetStateAction<MailerFormState>>;
   hasChanges: boolean;
-  setHasChanges: React.Dispatch<React.SetStateAction<boolean>>;
+  setHasChanges: (hasChanges: boolean) => void;
   updateSettings: ReturnType<typeof useUpdateMailerSettings>;
 }) {
   const handleInputChange = (field: keyof MailerFormState, value: string) => {
@@ -394,13 +396,25 @@ export function MailerSettingsSection() {
   const [formState, setFormState] = useState<MailerFormState>(initialFormState);
   const [showPassword, setShowPassword] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
+  const hasChangesRef = useRef(false);
 
-  const { data: settings, isLoading } = useMailerSettings();
+  const updateDirtyState = (dirty: boolean) => {
+    hasChangesRef.current = dirty;
+    setHasChanges(dirty);
+  };
+
+  const {
+    data: settings,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useMailerSettings();
   const updateSettings = useUpdateMailerSettings();
 
   // Populate form with existing settings
   useEffect(() => {
-    if (settings) {
+    if (settings && !hasChangesRef.current) {
       setFormState({
         smtp_host: settings.smtp_host || "",
         smtp_port: settings.smtp_port?.toString() || "587",
@@ -408,6 +422,7 @@ export function MailerSettingsSection() {
         smtp_password: settings.smtp_password || "",
         from_email: settings.from_email || "",
       });
+      hasChangesRef.current = false;
       setHasChanges(false);
     }
   }, [settings]);
@@ -417,6 +432,22 @@ export function MailerSettingsSection() {
       <div className="flex items-center justify-center py-16">
         <Loader2 className="h-6 w-6 animate-spin text-[var(--vms-ink-muted)]" />
       </div>
+    );
+  }
+
+  if (isError && !settings) {
+    return (
+      <InlineAlert
+        tone="danger"
+        title="Mailer settings could not be loaded"
+        action={
+          <Button size="sm" variant="outline" onClick={() => void refetch()}>
+            Retry
+          </Button>
+        }
+      >
+        {parseApiError(error).message}
+      </InlineAlert>
     );
   }
 
@@ -439,12 +470,29 @@ export function MailerSettingsSection() {
 
       {/* Email Status */}
       <EmailStatus formState={formState} />
+      {isError && settings ? (
+        <InlineAlert
+          tone="warning"
+          title="Showing saved settings"
+          action={
+            <Button size="sm" variant="outline" onClick={() => void refetch()}>
+              Retry
+            </Button>
+          }
+        >
+          The latest refresh failed. Your current values and unsaved edits are
+          still available.
+        </InlineAlert>
+      ) : null}
 
       {/* Main Content with Side Tabs */}
-      <div className="flex gap-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:gap-6">
         {/* Side Tabs */}
-        <div className="w-48 flex-shrink-0">
-          <nav className="space-y-1">
+        <div className="w-full flex-shrink-0 sm:w-48">
+          <nav
+            aria-label="Mailer settings sections"
+            className="grid grid-cols-3 gap-1 sm:flex sm:flex-col"
+          >
             {SUB_TABS.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeSubTab === tab.id;
@@ -453,15 +501,17 @@ export function MailerSettingsSection() {
                 <button
                   key={tab.id}
                   onClick={() => setActiveSubTab(tab.id)}
+                  type="button"
+                  aria-current={isActive ? "page" : undefined}
                   className={cn(
-                    "w-full flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors",
+                    "flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-lg px-2 py-2 text-center text-xs font-medium transition-colors sm:w-full sm:justify-start sm:px-3 sm:text-sm sm:text-left",
                     isActive
                       ? "bg-[var(--vms-action)]/10 text-[var(--vms-ink)] border-l-2 border-[var(--vms-action)]"
                       : "text-[var(--vms-ink-muted)] hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)] ",
                   )}
                 >
-                  <Icon className="h-4 w-4" />
-                  {tab.label}
+                  <Icon className="h-4 w-4 flex-none" aria-hidden="true" />
+                  <span className="truncate">{tab.label}</span>
                 </button>
               );
             })}
@@ -477,7 +527,7 @@ export function MailerSettingsSection() {
               showPassword={showPassword}
               setShowPassword={setShowPassword}
               hasChanges={hasChanges}
-              setHasChanges={setHasChanges}
+              setHasChanges={updateDirtyState}
               updateSettings={updateSettings}
             />
           )}
@@ -487,7 +537,7 @@ export function MailerSettingsSection() {
               formState={formState}
               setFormState={setFormState}
               hasChanges={hasChanges}
-              setHasChanges={setHasChanges}
+              setHasChanges={updateDirtyState}
               updateSettings={updateSettings}
             />
           )}

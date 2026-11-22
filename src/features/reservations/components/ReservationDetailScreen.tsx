@@ -123,8 +123,8 @@ export function ReservationDetailScreen({ bookingId }: { bookingId: string }) {
                     )}
                 </div>
                 <p className="text-xs text-[var(--vms-ink-muted)]">
-                    {data.requester_name} · {formatDate(data.check_in_at)} →{" "}
-                    {formatDate(data.check_out_at)} · {data.guest_count}{" "}
+                    {data.requester_name} · {formatDate(data.check_in_at, access.siteTimezone)} →{" "}
+                    {formatDate(data.check_out_at, access.siteTimezone)} · {data.guest_count}{" "}
                     {data.guest_count === 1 ? "guest" : "guests"}
                 </p>
             </div>
@@ -151,9 +151,9 @@ export function ReservationDetailScreen({ bookingId }: { bookingId: string }) {
                                 label="Accommodation"
                                 value={data.place_id ? "Room assigned" : "Category hold"}
                             />
-                            <Stat label="Arrival" value={formatDate(data.check_in_at)} />
-                            <Stat label="Departure" value={formatDate(data.check_out_at)} />
-                            <Stat label="Created" value={formatDateTime(data.created_at)} />
+                            <Stat label="Arrival" value={formatDate(data.check_in_at, access.siteTimezone)} />
+                            <Stat label="Departure" value={formatDate(data.check_out_at, access.siteTimezone)} />
+                            <Stat label="Created" value={formatDateTime(data.created_at, access.siteTimezone)} />
                             <Stat
                                 label="Convertible"
                                 value={canConvertReservation(data) ? "Yes" : "Not in this state"}
@@ -231,7 +231,7 @@ export function ReservationDetailScreen({ bookingId }: { bookingId: string }) {
                                                 {humanize(payment.method ?? "payment")}
                                                 {payment.reference ? ` · ${payment.reference}` : ""}
                                                 {payment.note ? ` · ${payment.note}` : ""} ·{" "}
-                                                {formatDateTime(payment.paid_at ?? payment.created_at)}
+                                                {formatDateTime(payment.paid_at ?? payment.created_at, access.siteTimezone)}
                                             </span>
                                         </span>
                                         <StatusBadge tone={payment.status === "captured" ? "success" : "neutral"}>
@@ -271,14 +271,14 @@ export function ReservationDetailScreen({ bookingId }: { bookingId: string }) {
                                             ) : null}
                                         </span>
                                         <span className="text-xs text-[var(--vms-ink-muted)]">
-                                            {reservationWindow(hold)}
+                                            {reservationWindow(hold, access.siteTimezone)}
                                         </span>
                                         <span className="text-xs text-[var(--vms-ink-muted)]">
                                             {hold.place_id
                                                 ? "A specific room is held"
                                                 : humanize(hold.place_type ?? "no room type")}
                                             {hold.expires_at
-                                                ? ` · hold ends ${formatDateTime(hold.expires_at)}`
+                                                ? ` · hold ends ${formatDateTime(hold.expires_at, access.siteTimezone)}`
                                                 : ""}
                                         </span>
                                         {/* Name the room behind a category hold, or release it, from

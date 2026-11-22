@@ -6,9 +6,11 @@ import {
   cloneElement,
   isValidElement,
   useId,
+  useCallback,
   useState,
   useEffect,
   useMemo,
+  useRef,
   type ReactElement,
   type ReactNode,
 } from "react";
@@ -31,6 +33,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import {
   CreditCard,
   Mail,
@@ -185,6 +188,7 @@ function PaymentMethodsSection() {
   const {
     data: paymentMethods,
     isLoading,
+    isFetching,
     isError,
     error: paymentMethodsError,
     refetch,
@@ -222,51 +226,75 @@ function PaymentMethodsSection() {
 
   if (isError && !paymentMethods) {
     return (
-      <div
-        role="alert"
-        className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-danger)] bg-[var(--vms-danger-subtle)] p-4 text-sm"
+      <InlineAlert
+        tone="danger"
+        title="Payment methods could not be loaded"
+        action={
+          <Button
+            type="button"
+            className="min-h-11"
+            size="sm"
+            variant="outline"
+            isLoading={isFetching}
+            onClick={() => void refetch()}
+          >
+            Retry
+          </Button>
+        }
       >
-        <p className="font-semibold text-[var(--vms-danger)]">
-          Payment methods could not be loaded
-        </p>
-        <p className="mt-1 text-[var(--vms-danger)]">
-          {parseApiError(paymentMethodsError).message}
-        </p>
+        {parseApiError(paymentMethodsError).message}
+      </InlineAlert>
+    );
+  }
+
+  const staleNotice = isError ? (
+    <InlineAlert
+      tone="warning"
+      title="Showing saved payment methods"
+      action={
         <Button
-          className="mt-3"
+          type="button"
+          className="min-h-11"
           size="sm"
           variant="outline"
+          isLoading={isFetching}
           onClick={() => void refetch()}
         >
           Retry
         </Button>
-      </div>
-    );
-  }
+      }
+    >
+      The latest refresh failed. Your last loaded payment methods remain
+      available.
+    </InlineAlert>
+  ) : null;
 
   const hasPaymentMethods = paymentMethods && paymentMethods.length > 0;
 
   if (!hasPaymentMethods) {
     return (
-      <div className="rounded-[var(--vms-radius-surface)] border border-dashed border-[var(--vms-line-strong)] bg-[var(--vms-surface)] p-6 sm:p-8">
-        <CreditCard
-          className="h-5 w-5 text-[var(--vms-ink-muted)]"
-          aria-hidden="true"
-        />
-        <h4 className="mt-3 text-base font-semibold text-[var(--vms-ink)]">
-          No payment methods yet
-        </h4>
-        <p className="mt-1 max-w-md text-sm text-[var(--vms-ink-muted)]">
-          Add a card for subscription billing.
-        </p>
-        <Button
-          className="mt-5"
-          onClick={handleAddPaymentMethod}
-          isLoading={isCreating}
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          Add payment method
-        </Button>
+      <div className="space-y-3">
+        {staleNotice}
+        <div className="rounded-[var(--vms-radius-surface)] border border-dashed border-[var(--vms-line-strong)] bg-[var(--vms-surface)] p-6 sm:p-8">
+          <CreditCard
+            className="h-5 w-5 text-[var(--vms-ink-muted)]"
+            aria-hidden="true"
+          />
+          <h4 className="mt-3 text-base font-semibold text-[var(--vms-ink)]">
+            No payment methods yet
+          </h4>
+          <p className="mt-1 max-w-md text-sm text-[var(--vms-ink-muted)]">
+            Add a card for subscription billing.
+          </p>
+          <Button
+            className="mt-5 min-h-11"
+            onClick={handleAddPaymentMethod}
+            isLoading={isCreating}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Add payment method
+          </Button>
+        </div>
       </div>
     );
   }
@@ -283,6 +311,7 @@ function PaymentMethodsSection() {
 
   return (
     <div className="space-y-4">
+      {staleNotice}
       <div className="space-y-3">
         {sortedMethods.map((method) => (
           <SinglePaymentCard
@@ -424,7 +453,14 @@ function linkFieldControl(
 }
 
 export function BillingSettingsSection() {
-  const { data: billingSettings, isLoading } = useBillingSettings();
+  const {
+    data: billingSettings,
+    isLoading,
+    isFetching,
+    isError: isSettingsError,
+    error: settingsError,
+    refetch,
+  } = useBillingSettings();
   const {
     mutate: updateSettings,
     isPending,
@@ -444,10 +480,16 @@ export function BillingSettingsSection() {
     tax_id: "",
   });
   const [hasChanges, setHasChanges] = useState(false);
+  const hasChangesRef = useRef(false);
+
+  const setDirty = useCallback((dirty: boolean) => {
+    hasChangesRef.current = dirty;
+    setHasChanges(dirty);
+  }, []);
 
   // Initialize form with current settings
   useEffect(() => {
-    if (billingSettings) {
+    if (billingSettings && !hasChangesRef.current) {
       setFormState({
         billing_email: billingSettings.billing_email || "",
         billing_name: billingSettings.billing_name || "",
@@ -459,17 +501,18 @@ export function BillingSettingsSection() {
         country: billingSettings.country || "",
         tax_id: billingSettings.tax_id || "",
       });
+      setDirty(false);
     }
-  }, [billingSettings]);
+  }, [billingSettings, setDirty]);
 
   const handleInputChange = (field: keyof BillingFormState, value: string) => {
     setFormState((prev) => ({ ...prev, [field]: value }));
-    setHasChanges(true);
+    setDirty(true);
   };
 
   const handleSave = () => {
     updateSettings(formState, {
-      onSuccess: () => setHasChanges(false),
+      onSuccess: () => setDirty(false),
     });
   };
 
@@ -515,8 +558,52 @@ export function BillingSettingsSection() {
     );
   }
 
+  if (isSettingsError && !billingSettings) {
+    return (
+      <InlineAlert
+        tone="danger"
+        title="Billing information could not be loaded"
+        action={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="min-h-11"
+            isLoading={isFetching}
+            onClick={() => void refetch()}
+          >
+            Retry
+          </Button>
+        }
+      >
+        {parseApiError(settingsError).message}
+      </InlineAlert>
+    );
+  }
+
   return (
     <div className="space-y-6">
+      {isSettingsError ? (
+        <InlineAlert
+          tone="warning"
+          title="Showing saved billing information"
+          action={
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="min-h-11"
+              isLoading={isFetching}
+              onClick={() => void refetch()}
+            >
+              Retry
+            </Button>
+          }
+        >
+          The latest refresh failed. Your saved values and unsaved edits remain
+          available.
+        </InlineAlert>
+      ) : null}
       {/* Payment Method */}
       <Card className="overflow-hidden">
         <CardHeader className="border-b border-[var(--vms-line)] bg-[var(--vms-surface-subtle)]/50 ">

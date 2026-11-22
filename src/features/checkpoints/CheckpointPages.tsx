@@ -33,9 +33,11 @@ import { formatDateTime, formatTime } from "@/lib/datetime";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { DataTable, type Column } from "@/components/ui/DataTable";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { InlineAlert } from "@/components/ui/InlineAlert";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import {
   AccessCommand,
@@ -47,6 +49,7 @@ import {
   checkpointsApi,
   Passage,
   PassageInput,
+  type Gate,
   type CheckpointConsoleContext,
   type CredentialPreview,
 } from "./api";
@@ -348,19 +351,110 @@ export function CheckpointDirectory() {
 function DefaultCheckpointDirectory() {
   const access = useAccess();
   const siteId = useAppStore((state) => state.selectedSite?.id);
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+  const [unfilteredTotal, setUnfilteredTotal] = useState<number | null>(null);
   const [assigning, setAssigning] = useState<{
     id: string;
     name: string;
   } | null>(null);
   const gates = useQuery({
-    queryKey: ["checkpoint-directory", access.context],
-    queryFn: () => checkpointsApi.gates(1, ""),
+    queryKey: ["checkpoint-directory", access.context, page, search],
+    queryFn: () => checkpointsApi.gates(page, search),
     enabled:
       !access.workspace.isPending &&
       !access.workspace.isError &&
       access.workspace.data?.management?.is_administrator === true,
+    placeholderData: keepPreviousData,
     retry: false,
   });
+  useEffect(() => {
+    if (!search && gates.data) setUnfilteredTotal(gates.data.total);
+  }, [gates.data, search]);
+
+  const canAssign =
+    !!siteId &&
+    (access.allowed("gates.update") || access.allowed("places.update"));
+  const columns = useMemo<Column<Gate>[]>(
+    () => [
+      {
+        key: "name",
+        header: "Checkpoint",
+        minWidth: 220,
+        accessor: (gate) => (
+          <div className="min-w-0">
+            <p className="truncate font-semibold text-[var(--vms-ink)]">
+              {gate.name}
+            </p>
+            {gate.slug ? (
+              <p className="mt-0.5 truncate text-xs text-[var(--vms-ink-muted)]">
+                {gate.slug}
+              </p>
+            ) : null}
+          </div>
+        ),
+      },
+      {
+        key: "access",
+        header: "Directions",
+        minWidth: 180,
+        accessor: (gate) => (
+          <div className="flex flex-wrap gap-1.5">
+            {gate.allowed_entry ? (
+              <StatusBadge tone="info">Entry</StatusBadge>
+            ) : null}
+            {gate.allowed_exit ? (
+              <StatusBadge tone="info">Exit</StatusBadge>
+            ) : null}
+            {!gate.allowed_entry && !gate.allowed_exit ? (
+              <StatusBadge tone="neutral">No directions enabled</StatusBadge>
+            ) : null}
+          </div>
+        ),
+      },
+      {
+        key: "direction_mode",
+        header: "Direction mode",
+        minWidth: 150,
+        accessor: (gate) =>
+          gate.automatic_direction === undefined
+            ? "Not specified"
+            : gate.automatic_direction
+              ? "Automatic"
+              : "Operator selected",
+      },
+      {
+        key: "policy_version",
+        header: "Policy",
+        minWidth: 110,
+        accessor: (gate) => `Version ${gate.policy_version ?? 1}`,
+      },
+      {
+        key: "actions",
+        header: "Actions",
+        minWidth: canAssign ? 210 : 150,
+        mobileHide: true,
+        accessor: (gate) => (
+          <div className="flex items-center gap-1">
+            <Button asChild size="sm" variant="outline">
+              <Link href={`/admin/checkpoints/${gate.id}`}>Gate actions</Link>
+            </Button>
+            {canAssign ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => setAssigning(gate)}
+              >
+                Assign
+              </Button>
+            ) : null}
+          </div>
+        ),
+      },
+    ],
+    [canAssign],
+  );
+
   if (access.workspace.isError)
     return (
       <Failure
@@ -372,17 +466,21 @@ function DefaultCheckpointDirectory() {
     return <p role="status">Loading checkpoint authority…</p>;
   if (!access.workspace.data?.management?.is_administrator)
     return <p role="alert">An active site administrator is required.</p>;
-  if (gates.isPending) return <p role="status">Loading checkpoints…</p>;
-  if (gates.isError)
+  if (gates.isPending && !gates.data) return <p role="status">Loading checkpoints…</p>;
+  if (gates.isError && !gates.data)
     return <Failure error={gates.error} retry={() => gates.refetch()} />;
   const items = gates.data?.items ?? [];
+  const total = gates.data?.total ?? 0;
+  const hasCheckpoints = search
+    ? (unfilteredTotal ?? 0) > 0
+    : total > 0;
   return (
     <main className="checkpoint-page">
       <PageHeader
         eyebrow="Access operations"
         title="Checkpoints"
         description="Every gate in this Site. Open the console to check visitors in or out, review dependencies, or inspect the movement log."
-        primaryAction={items.length ? (
+        primaryAction={hasCheckpoints ? (
           <Button asChild>
             <Link href="/admin/checkpoints/console">Open check-in console</Link>
           </Button>
@@ -393,66 +491,82 @@ function DefaultCheckpointDirectory() {
           </Button>
         }
       />
-      {items.length ? (
-        <section className="grid gap-3 sm:grid-cols-2">
-          {items.map((gate) => (
-            <article
-              key={gate.id}
-              className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-5"
-            >
-              <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--vms-ink-muted)]">
-                {gate.allowed_entry ? "Entry" : "No entry"}
-                {gate.allowed_exit ? " · Exit" : ""}
-              </span>
-              <strong className="mt-2 block text-lg">{gate.name}</strong>
-              <span className="mt-1 block text-sm text-[var(--vms-ink-muted)]">
-                Policy version {gate.policy_version ?? 1}
-              </span>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <Button asChild size="sm">
-                  <Link href={"/admin/checkpoints/console"}>Open console</Link>
-                </Button>
-                {siteId &&
-                  (access.allowed("gates.update") ||
-                    access.allowed("places.update")) && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setAssigning(gate)}
-                    >
-                      Assign managers
-                    </Button>
-                  )}
-                <Button asChild size="sm" variant="outline">
-                  <Link href={`/admin/checkpoints/${gate.id}`}>
-                    Gate actions
-                  </Link>
-                </Button>
-                <Button asChild size="sm" variant="ghost">
-                  <Link href={`/admin/passages?gate_id=${gate.id}`}>
-                    Movement log
-                  </Link>
-                </Button>
+      <DataTable
+        data={items}
+        columns={columns}
+        serverSide
+        total={total}
+        currentPage={page}
+        pageSize={20}
+        onPageChange={setPage}
+        initialSearch={search}
+        onSearchChange={(value) => {
+          setSearch(value);
+          setPage(1);
+        }}
+        searchable
+        searchPlaceholder="Search checkpoints"
+        tableLabel="Site checkpoints"
+        getRowId={(gate) => gate.id}
+        disableClientSideSorting
+        isLoading={gates.isPending}
+        isStale={gates.isError && !!gates.data}
+        staleMessage="Could not refresh checkpoints. Showing the last loaded page."
+        onRetry={() => void gates.refetch()}
+        emptyMessage={
+          search
+            ? "No checkpoints match this search."
+            : "No checkpoints are configured for this Site."
+        }
+        emptyAction={
+          !search && access.allowed("gates.create") ? (
+            <Button asChild>
+              <Link href="/admin/gates">Create first gate</Link>
+            </Button>
+          ) : undefined
+        }
+        mobileSummary={(gate) => (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="font-semibold text-[var(--vms-ink)]">{gate.name}</p>
+                {gate.slug ? (
+                  <p className="mt-0.5 text-xs text-[var(--vms-ink-muted)]">
+                    {gate.slug}
+                  </p>
+                ) : null}
               </div>
-            </article>
-          ))}
-        </section>
-      ) : (
-        <div className="rounded-[var(--vms-radius-surface)] border border-dashed border-[var(--vms-line)] bg-[var(--vms-surface-subtle)]">
-          <EmptyState
-            illustration="access"
-            title="No checkpoints are configured"
-            description="Create a gate in Gate management, then assign it before using this checkpoint workspace."
-            action={
-              access.allowed("gates.create") ? (
-                <Button asChild>
-                  <Link href="/admin/gates">Create first gate</Link>
+              <span className="text-xs text-[var(--vms-ink-muted)]">
+                Policy v{gate.policy_version ?? 1}
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {gate.allowed_entry ? <StatusBadge tone="info">Entry</StatusBadge> : null}
+              {gate.allowed_exit ? <StatusBadge tone="info">Exit</StatusBadge> : null}
+              {!gate.allowed_entry && !gate.allowed_exit ? (
+                <StatusBadge tone="neutral">No directions enabled</StatusBadge>
+              ) : null}
+            </div>
+            <div className="flex flex-wrap gap-2 [&_a]:min-h-11 [&_button]:min-h-11">
+              <Button asChild size="sm" variant="outline">
+                <Link href={`/admin/checkpoints/${gate.id}`}>Gate actions</Link>
+              </Button>
+              <Button asChild size="sm" variant="ghost">
+                <Link href={`/admin/passages?gate_id=${gate.id}`}>Movement log</Link>
+              </Button>
+              {canAssign ? (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setAssigning(gate)}
+                >
+                  Assign managers
                 </Button>
-              ) : undefined
-            }
-          />
-        </div>
-      )}
+              ) : null}
+            </div>
+          </div>
+        )}
+      />
       {assigning && siteId && (
         <CheckpointAssignmentsModal
           gate={assigning}

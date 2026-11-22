@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CarFront,
@@ -62,6 +62,9 @@ const emptyForm: SharedFacilityInput = {
   capacity: null,
 };
 
+const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
+const DEFAULT_PAGE_SIZE = 20;
+
 export function SharedFacilities() {
   const selectedSite = useAppStore((state) => state.selectedSite);
   const context = useMixedUseAccess();
@@ -71,13 +74,32 @@ export function SharedFacilities() {
   const [editing, setEditing] = useState<SharedFacility | null>(null);
   const [form, setForm] = useState<SharedFacilityInput>(emptyForm);
   const [formError, setFormError] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const [search, setSearch] = useState("");
+  const [activeFilter, setActiveFilter] = useState<string | undefined>();
+
+  useEffect(() => {
+    setPage(1);
+    setSelectedRows(new Set());
+  }, [selectedSite?.id]);
 
   const query = useQuery({
-    queryKey: ["mixed-use-facilities", selectedSite?.id],
+    queryKey: [
+      "mixed-use-facilities",
+      selectedSite?.id,
+      page,
+      pageSize,
+      search,
+      activeFilter,
+    ],
     queryFn: () =>
       mixedUseApi.listFacilities(selectedSite!.id, {
-        page: 1,
-        page_size: 100,
+        page,
+        page_size: pageSize,
+        search: search || undefined,
+        active:
+          activeFilter === undefined ? undefined : activeFilter === "true",
       }),
     enabled: !!selectedSite?.id,
     retry: false,
@@ -164,7 +186,7 @@ export function SharedFacilities() {
     {
       key: "name",
       header: "Facility",
-      sortable: true,
+      sortable: false,
       minWidth: 270,
       accessor: (facility) => {
         const Icon = typeIcons[facility.facility_type];
@@ -186,7 +208,7 @@ export function SharedFacilities() {
     {
       key: "facility_type",
       header: "Type",
-      sortable: true,
+      sortable: false,
       minWidth: 135,
       accessor: (facility) =>
         facilityTypes.find((item) => item.value === facility.facility_type)
@@ -195,7 +217,7 @@ export function SharedFacilities() {
     {
       key: "capacity",
       header: "Capacity",
-      sortable: true,
+      sortable: false,
       minWidth: 120,
       accessor: (facility) =>
         facility.capacity ? `${facility.capacity} people` : "Not limited",
@@ -203,7 +225,7 @@ export function SharedFacilities() {
     {
       key: "is_active",
       header: "Status",
-      sortable: true,
+      sortable: false,
       minWidth: 100,
       accessor: (facility) => (
         <span
@@ -318,13 +340,6 @@ export function SharedFacilities() {
           bulkActions={bulkActions}
           availableFilters={[
             {
-              field: "facility_type",
-              label: "Facility type",
-              type: "select",
-              isSearchable: true,
-              options: facilityTypes,
-            },
-            {
               field: "is_active",
               label: "Status",
               type: "select",
@@ -334,9 +349,51 @@ export function SharedFacilities() {
               ],
             },
           ]}
-          initialSort="name"
+          initialFilters={
+            activeFilter === undefined
+              ? []
+              : [{ field: "is_active", operator: "eq", value: activeFilter }]
+          }
+          onFiltersChange={(filters) => {
+            const status = filters.find(
+              (filter) => filter.field === "is_active" && filter.operator === "eq",
+            );
+            setActiveFilter(status ? String(status.value) : undefined);
+            setPage(1);
+            setSelectedRows(new Set());
+          }}
+          initialSearch={search}
+          onSearchChange={(value) => {
+            setSearch(value);
+            setPage(1);
+            setSelectedRows(new Set());
+          }}
           searchPlaceholder="Search facilities"
-          emptyMessage="No shared facilities have been added for this property."
+          pageSize={pageSize}
+          pageSizeOptions={PAGE_SIZE_OPTIONS}
+          onPageSizeChange={(size) => {
+            setPageSize(size);
+            setPage(1);
+            setSelectedRows(new Set());
+          }}
+          serverSide
+          total={query.data?.total ?? 0}
+          currentPage={page}
+          onPageChange={(nextPage) => {
+            setPage(nextPage);
+            setSelectedRows(new Set());
+          }}
+          showPagination
+          emptyMessage={
+            query.isError && !query.data
+              ? "Shared facilities could not be loaded. Retry to retrieve the register."
+              : "No shared facilities have been added for this property."
+          }
+          errorMessage={
+            query.isError && !query.data
+              ? parseApiError(query.error).message
+              : null
+          }
           isLoading={query.isPending}
           isStale={query.isError && !!query.data}
           onRetry={() => query.refetch()}
@@ -361,6 +418,18 @@ export function SharedFacilities() {
               <p className="text-xs leading-5 text-[var(--vms-ink-muted)]">
                 {facility.description || "No operating note added."}
               </p>
+              {context.canManageFacilities ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="min-h-11"
+                  onClick={() => openEdit(facility)}
+                >
+                  <Pencil className="h-4 w-4" aria-hidden="true" />
+                  Edit facility
+                </Button>
+              ) : null}
             </div>
           )}
         />

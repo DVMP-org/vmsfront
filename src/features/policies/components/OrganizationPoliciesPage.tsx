@@ -222,7 +222,48 @@ export function OrganizationPoliciesPage() {
                         Site assignments and exceptions
                     </h2>
                 </header>
-                {sites.length === 0 ? (
+                {assignments.isError && assignments.data ? (
+                    <InlineAlert
+                        tone="warning"
+                        title="Site assignments may be out of date"
+                        className="m-4"
+                        action={
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                isLoading={assignments.isFetching}
+                                onClick={() => void assignments.refetch()}
+                            >
+                                Retry
+                            </Button>
+                        }
+                    >
+                        The last loaded assignments are still shown below.
+                    </InlineAlert>
+                ) : null}
+                {assignments.isPending ? (
+                    <p className="px-4 py-4 text-sm text-[var(--vms-ink-muted)]" role="status">
+                        Loading Site assignments…
+                    </p>
+                ) : assignments.isError && !assignments.data ? (
+                    <InlineAlert
+                        tone="danger"
+                        title="Site assignments could not be loaded"
+                        className="m-4"
+                        action={
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                isLoading={assignments.isFetching}
+                                onClick={() => void assignments.refetch()}
+                            >
+                                Retry
+                            </Button>
+                        }
+                    >
+                        Policy standards remain available while this section is unavailable.
+                    </InlineAlert>
+                ) : sites.length === 0 ? (
                     <EmptyState
                         title="No sites in this organization"
                         description="Create a site first, then assign a policy standard to it."

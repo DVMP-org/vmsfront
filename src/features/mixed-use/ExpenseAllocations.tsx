@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CheckCircle2,
@@ -47,6 +47,9 @@ const useCaseLabels: Array<{ value: AllocationUseCase; label: string }> = [
   { value: "hospitality", label: "Hospitality" },
   { value: "shared", label: "Shared" },
 ];
+
+const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
+const DEFAULT_PAGE_SIZE = 20;
 
 type ShareDraft = {
   use_case: AllocationUseCase;
@@ -112,13 +115,31 @@ export function ExpenseAllocations() {
     ExpenseAllocation[]
   >([]);
   const [reviewError, setReviewError] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string | undefined>();
+
+  useEffect(() => {
+    setPage(1);
+    setSelectedRows(new Set());
+  }, [selectedSite?.id]);
 
   const query = useQuery({
-    queryKey: ["mixed-use-expense-allocations", selectedSite?.id],
+    queryKey: [
+      "mixed-use-expense-allocations",
+      selectedSite?.id,
+      page,
+      pageSize,
+      search,
+      statusFilter,
+    ],
     queryFn: () =>
       mixedUseApi.listAllocations(selectedSite!.id, {
-        page: 1,
-        page_size: 100,
+        page,
+        page_size: pageSize,
+        search: search || undefined,
+        status: statusFilter,
       }),
     enabled: !!selectedSite?.id,
     retry: false,
@@ -288,7 +309,7 @@ export function ExpenseAllocations() {
     {
       key: "title",
       header: "Shared expense",
-      sortable: true,
+      sortable: false,
       minWidth: 230,
       accessor: (allocation) => (
         <div className="min-w-56">
@@ -302,7 +323,7 @@ export function ExpenseAllocations() {
     {
       key: "period_start",
       header: "Period",
-      sortable: true,
+      sortable: false,
       minWidth: 175,
       accessor: (allocation) => (
         <span className="whitespace-nowrap text-xs">
@@ -315,7 +336,7 @@ export function ExpenseAllocations() {
     {
       key: "total_amount",
       header: "Total",
-      sortable: true,
+      sortable: false,
       minWidth: 128,
       className: "text-right tabular-nums",
       accessor: (allocation) =>
@@ -343,7 +364,7 @@ export function ExpenseAllocations() {
     {
       key: "status",
       header: "Status",
-      sortable: true,
+      sortable: false,
       minWidth: 100,
       accessor: (allocation) => <StatusLabel status={allocation.status} />,
     },
@@ -504,9 +525,52 @@ export function ExpenseAllocations() {
               ],
             },
           ]}
-          initialSort="period_start"
+          initialFilters={
+            statusFilter === undefined
+              ? []
+              : [{ field: "status", operator: "eq", value: statusFilter }]
+          }
+          onFiltersChange={(filters) => {
+            const status = filters.find(
+              (filter) =>
+                filter.field === "status" && filter.operator === "eq",
+            );
+            setStatusFilter(status ? String(status.value) : undefined);
+            setPage(1);
+            setSelectedRows(new Set());
+          }}
+          initialSearch={search}
+          onSearchChange={(value) => {
+            setSearch(value);
+            setPage(1);
+            setSelectedRows(new Set());
+          }}
           searchPlaceholder="Search shared expenses"
-          emptyMessage="No shared expense allocations have been recorded."
+          pageSize={pageSize}
+          pageSizeOptions={PAGE_SIZE_OPTIONS}
+          onPageSizeChange={(size) => {
+            setPageSize(size);
+            setPage(1);
+            setSelectedRows(new Set());
+          }}
+          serverSide
+          total={query.data?.total ?? 0}
+          currentPage={page}
+          onPageChange={(nextPage) => {
+            setPage(nextPage);
+            setSelectedRows(new Set());
+          }}
+          showPagination
+          emptyMessage={
+            query.isError && !query.data
+              ? "Expense allocations could not be loaded. Retry to retrieve the register."
+              : "No shared expense allocations have been recorded."
+          }
+          errorMessage={
+            query.isError && !query.data
+              ? parseApiError(query.error).message
+              : null
+          }
           isLoading={query.isPending}
           isStale={query.isError && !!query.data}
           onRetry={() => query.refetch()}
@@ -736,6 +800,37 @@ export function ExpenseAllocations() {
                 No shares yet. Add a domain share, set its scope and percentage,
                 then bring the total to 100%.
               </div>
+            ) : null}
+            {tree.isPending && !tree.data ? (
+              <p className="text-xs text-[var(--vms-ink-muted)]" role="status">
+                Loading Place scope options…
+              </p>
+            ) : null}
+            {tree.isError ? (
+              <InlineAlert
+                tone="warning"
+                title={
+                  tree.data
+                    ? "Place scope options may be out of date"
+                    : "Place scope options could not be loaded"
+                }
+                action={
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="min-h-11"
+                    isLoading={tree.isFetching}
+                    onClick={() => void tree.refetch()}
+                  >
+                    Retry
+                  </Button>
+                }
+              >
+                {tree.data
+                  ? "Previously loaded Places remain available."
+                  : "You can still allocate a share to the entire Site."}
+              </InlineAlert>
             ) : null}
             <div className="space-y-3">
               {form.shares.map((share, index) => (

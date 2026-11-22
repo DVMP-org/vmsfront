@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Drawer } from "@/components/ui/Drawer";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { useSiteAccess } from "@/features/context/use-site-access";
 import { BookingCreateForm } from "@/features/bookings/components/BookingCreateForm";
 import { filterRange, filterValue, stayNights } from "@/features/bookings/lib";
 import { useBookings } from "@/features/bookings/queries";
@@ -48,6 +49,7 @@ const PAGE_SIZE = 20;
  * two actions that matter. The full record stays at its own address.
  */
 export function ReservationsBoard() {
+  const access = useSiteAccess();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState<FilterConfig[]>([]);
@@ -106,7 +108,7 @@ export function ReservationsBoard() {
             {row.reference ?? "No reference"}
           </span>
           <span className="text-[11px] text-[var(--vms-ink-muted)]">
-            Taken {formatDate(row.created_at)}
+            Taken {formatDate(row.created_at, access.siteTimezone)}
           </span>
         </div>
       ),
@@ -149,9 +151,9 @@ export function ReservationsBoard() {
         const nights = stayNights(row.check_in_at, row.check_out_at);
         return (
           <div className="flex flex-col gap-0.5 text-xs">
-            <span>{formatDate(row.check_in_at)}</span>
+            <span>{formatDate(row.check_in_at, access.siteTimezone)}</span>
             <span className="text-[var(--vms-ink-muted)]">
-              to {formatDate(row.check_out_at)}
+              to {formatDate(row.check_out_at, access.siteTimezone)}
               {nights !== null
                 ? ` · ${nights} ${nights === 1 ? "night" : "nights"}`
                 : ""}
@@ -322,7 +324,8 @@ export function ReservationsBoard() {
                   {row.reference ? ` · ${row.reference}` : ""}
                 </span>
                 <span className="mt-1 block text-xs text-[var(--vms-ink-muted)]">
-                  {formatDate(row.check_in_at)} → {formatDate(row.check_out_at)}
+                  {formatDate(row.check_in_at, access.siteTimezone)} →{" "}
+                  {formatDate(row.check_out_at, access.siteTimezone)}
                 </span>
                 <span className="mt-1 block text-xs text-[var(--vms-ink-muted)]">
                   {row.financials?.priced

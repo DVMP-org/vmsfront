@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/Table";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { PaginationBar } from "@/components/ui/PaginationBar";
 import {
   Receipt,
@@ -34,6 +35,7 @@ import {
 import { Invoice, InvoiceStatus } from "@/types/subscription";
 import { formatMoneyWithCode } from "@/lib/currency";
 import { formatDate } from "@/lib/datetime";
+import { parseApiError } from "@/lib/error-utils";
 
 function InvoiceStatusBadge({ status }: { status: InvoiceStatus }) {
   const config = {
@@ -186,12 +188,19 @@ export function InvoicesSection() {
   const [page, setPage] = useState(1);
   const perPage = 10;
 
-  const { data: invoicesData, isLoading } = useInvoices(page, perPage);
+  const {
+    data: invoicesData,
+    isLoading,
+    isFetching,
+    isError,
+    error,
+    refetch,
+  } = useInvoices(page, perPage);
 
   const invoices = invoicesData?.items || [];
   const totalPages = invoicesData?.total_pages || 1;
 
-  if (isLoading) {
+  if (isLoading && !invoicesData) {
     return (
       <div className="space-y-6">
         <Card>
@@ -209,6 +218,28 @@ export function InvoicesSection() {
     );
   }
 
+  if (isError && !invoicesData) {
+    return (
+      <InlineAlert
+        tone="danger"
+        title="Billing history could not be loaded"
+        action={
+          <Button
+            variant="outline"
+            size="sm"
+            className="min-h-11"
+            isLoading={isFetching}
+            onClick={() => void refetch()}
+          >
+            Retry
+          </Button>
+        }
+      >
+        {parseApiError(error).message}
+      </InlineAlert>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <Card>
@@ -222,6 +253,27 @@ export function InvoicesSection() {
           </CardDescription>
         </CardHeader>
         <CardContent>
+          {isError ? (
+            <InlineAlert
+              tone="warning"
+              title="Showing saved billing history"
+              className="mb-4"
+              action={
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="min-h-11"
+                  isLoading={isFetching}
+                  onClick={() => void refetch()}
+                >
+                  Retry
+                </Button>
+              }
+            >
+              The latest refresh failed. The last loaded invoices remain
+              available.
+            </InlineAlert>
+          ) : null}
           {invoices.length === 0 ? (
             <EmptyState
               icon={Receipt}

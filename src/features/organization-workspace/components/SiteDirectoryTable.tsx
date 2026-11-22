@@ -98,8 +98,13 @@ export function SiteDirectoryTable({
 
   return (
     <>
-      <div className="hidden overflow-x-auto md:block">
-        <table className="w-full border-collapse text-left">
+      <div
+        role="region"
+        aria-label="Organization Sites table"
+        tabIndex={0}
+        className="hidden overflow-x-auto rounded-[var(--vms-radius-panel)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--vms-focus)] lg:block"
+      >
+        <table className="w-full min-w-[960px] border-collapse text-left">
           <caption className="sr-only">Organization Sites</caption>
           <thead>
             <tr className="border-b border-[var(--vms-line)] bg-[var(--vms-surface-subtle)]">
@@ -218,7 +223,7 @@ export function SiteDirectoryTable({
         </table>
       </div>
 
-      <ul className="divide-y divide-[var(--vms-line)] md:hidden">
+      <ul className="divide-y divide-[var(--vms-line)] lg:hidden">
         {rows.map(({ site, depth, hasChildren }) => {
           const isExpanded = expanded.has(site.id);
           return (

@@ -11,7 +11,6 @@ import {
   ShieldCheck,
   UserRoundX,
 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 import { differenceInCalendarDays } from "date-fns/differenceInCalendarDays";
 import { toast } from "sonner";
 
@@ -28,7 +27,10 @@ import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { Modal } from "@/components/ui/Modal";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { StatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
-import { MetricStrip } from "@/features/dashboard/MetricStrip";
+import {
+  MetricStrip,
+  type MetricDefinition,
+} from "@/features/dashboard/MetricStrip";
 import { formatDate } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
 import { titleCase } from "@/lib/strings";
@@ -300,6 +302,19 @@ export default function CommercialAccess() {
         },
       ]
     : [];
+  const summaryState: MetricDefinition["state"] =
+    (tree.isError && !tree.data) ||
+    (relationships.isError && !relationships.data)
+      ? "error"
+      : tree.isPending || relationships.isPending
+        ? "loading"
+        : "ready";
+  const summaryStale = tree.isError || relationships.isError;
+  const invitationState: MetricDefinition["state"] = invitations.isError && !invitations.data
+    ? "error"
+    : invitations.isPending
+      ? "loading"
+      : "ready";
 
   return (
     <CommercialShell
@@ -314,29 +329,37 @@ export default function CommercialAccess() {
         ) : undefined
       }
     >
-      <SummaryStrip
-        state={(tree.isError || relationships.isError) && !relationships.data ? "error" : tree.isPending || relationships.isPending ? "loading" : "ready"}
-        stale={(tree.isError || relationships.isError) && Boolean(relationships.data)}
-        items={[
+      <MetricStrip
+        label="Commercial employee access summary"
+        metrics={[
           {
             icon: KeyRound,
             label: "Access relationships",
             value: rows.length,
-            detail: "Employee parties with operating access",
+            detail: summaryStale
+              ? "Last loaded; refresh failed"
+              : "Employee parties with operating access",
+            state: summaryState,
           },
           {
             icon: ShieldCheck,
             label: "Active",
             value: rows.filter((row) => row.status === "active").length,
-            detail: "Currently valid operating access",
+            detail: summaryStale
+              ? "Last loaded; refresh failed"
+              : "Currently valid operating access",
+            state: summaryState,
           },
-          ...(canReadInvitations && !invitations.isError
+          ...(canReadInvitations
             ? [
                 {
                   icon: DoorOpen,
                   label: "Visitor approvals",
-                  value: invitations.data?.total ?? "—",
-                  detail: "Requested invitations across this Site",
+                  value: invitations.data?.total ?? 0,
+                  detail: invitations.isError && invitations.data
+                    ? "Last loaded; refresh failed"
+                    : "Requested invitations across this Site",
+                  state: invitationState,
                 },
               ]
             : []),
@@ -608,32 +631,4 @@ function accessTone(status: string): StatusTone {
       : status === "suspended"
         ? "danger"
         : "neutral";
-}
-
-function SummaryStrip({
-  items,
-  state,
-  stale,
-}: {
-  items: Array<{
-    icon: LucideIcon;
-    label: string;
-    value: number | string;
-    detail: string;
-  }>;
-  state: "loading" | "error" | "ready";
-  stale: boolean;
-}) {
-  return (
-    <MetricStrip
-      label="Commercial employee access summary"
-      metrics={items.map(({ icon, label, value, detail }) => ({
-        icon,
-        label,
-        value,
-        detail: stale ? "Last loaded; refresh failed" : detail,
-        state,
-      }))}
-    />
-  );
 }

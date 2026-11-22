@@ -13,7 +13,6 @@ import {
   CircleSlash2,
   Plus,
 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 import { differenceInCalendarDays } from "date-fns/differenceInCalendarDays";
 import { toast } from "sonner";
 
@@ -30,7 +29,10 @@ import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { Modal } from "@/components/ui/Modal";
 import { StatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
-import { MetricStrip } from "@/features/dashboard/MetricStrip";
+import {
+  MetricStrip,
+  type MetricDefinition,
+} from "@/features/dashboard/MetricStrip";
 import { formatDate } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
 import { titleCase } from "@/lib/strings";
@@ -326,6 +328,12 @@ export default function CommercialTenants() {
   const expiring = rows.filter(
     (row) => row.lease_state === "expiring" || row.lease_state === "expired",
   ).length;
+  const summaryState: MetricDefinition["state"] = relationships.isError && !relationships.data
+    ? "error"
+    : relationships.isPending && !relationships.data
+      ? "loading"
+      : "ready";
+  const summaryStale = relationships.isError && Boolean(relationships.data);
 
   return (
     <CommercialShell
@@ -340,27 +348,35 @@ export default function CommercialTenants() {
         ) : undefined
       }
     >
-      <SummaryStrip
-        state={relationships.isError && !relationships.data ? "error" : relationships.isPending && !relationships.data ? "loading" : "ready"}
-        stale={relationships.isError && Boolean(relationships.data)}
-        items={[
+      <MetricStrip
+        label="Commercial tenancy summary"
+        metrics={[
           {
             icon: BriefcaseBusiness,
             label: "Parties",
             value: rows.length,
-            detail: "Tenants, members and employees",
+            detail: summaryStale
+              ? "Last loaded; refresh failed"
+              : "Tenants, members and employees",
+            state: summaryState,
           },
           {
             icon: CheckCircle2,
             label: "Active",
             value: rows.filter((row) => row.status === "active").length,
-            detail: "Currently active relationships",
+            detail: summaryStale
+              ? "Last loaded; refresh failed"
+              : "Currently active relationships",
+            state: summaryState,
           },
           {
             icon: CalendarClock,
             label: "Expiry attention",
             value: expiring,
-            detail: "Expired or ending within 60 days",
+            detail: summaryStale
+              ? "Last loaded; refresh failed"
+              : "Expired or ending within 60 days",
+            state: summaryState,
           },
         ]}
       />
@@ -616,32 +632,4 @@ function relationshipTone(status: string): StatusTone {
       : status === "suspended"
         ? "danger"
         : "neutral";
-}
-
-function SummaryStrip({
-  items,
-  state,
-  stale,
-}: {
-  items: Array<{
-    icon: LucideIcon;
-    label: string;
-    value: number;
-    detail: string;
-  }>;
-  state: "loading" | "error" | "ready";
-  stale: boolean;
-}) {
-  return (
-    <MetricStrip
-      label="Commercial tenancy summary"
-      metrics={items.map(({ icon, label, value, detail }) => ({
-        icon,
-        label,
-        value,
-        detail: stale ? "Last loaded; refresh failed" : detail,
-        state,
-      }))}
-    />
-  );
 }
