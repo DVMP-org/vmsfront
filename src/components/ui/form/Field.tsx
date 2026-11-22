@@ -99,6 +99,7 @@ export function Field({
       {error ? (
         <p
           id={errorId}
+          role="alert"
           className="flex items-start gap-1.5 text-xs font-medium leading-[18px] text-[var(--vms-danger)]"
         >
           <CircleAlert

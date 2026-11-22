@@ -32,9 +32,10 @@ import { FormSection } from "@/components/ui/form/FormSection";
 import { Modal } from "@/components/ui/Modal";
 import { Drawer } from "@/components/ui/Drawer";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { MetricStrip } from "@/features/dashboard/MetricStrip";
 import { parseApiError } from "@/lib/error-utils";
 import { formatMoneyWithCode } from "@/lib/currency";
-import { formatDate } from "@/lib/datetime";
+import { formatDate, toDateInputValue } from "@/lib/datetime";
 import { useSiteAccess } from "@/features/context/use-site-access";
 import { placeGroupsApi, type PlaceGroup } from "@/features/place-groups/api";
 import { useAppStore } from "@/store/app-store";
@@ -273,26 +274,23 @@ function Directory({
 
   return (
     <div className="space-y-4">
-      <section className="grid overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] sm:grid-cols-3">
-        <SummaryMetric
-          label="Site definitions"
-          value={query.data?.total ?? "—"}
-          detail="Across all result pages in this Site"
-          icon={FileText}
-        />
-        <SummaryMetric
-          label="Active definitions"
-          value={query.data ? activeOnPage : "—"}
-          detail="On the current result page"
-          icon={CheckCircle2}
-        />
-        <SummaryMetric
-          label="Inactive definitions"
-          value={query.data ? query.data.items.length - activeOnPage : "—"}
-          detail="On the current result page"
-          icon={Landmark}
-        />
-      </section>
+      <MetricStrip
+        label="Charge definitions summary"
+        metrics={[
+          { label: "Site definitions", value: query.data?.total ?? "—", detail: "Across all result pages in this Site", icon: FileText },
+          { label: "Active definitions", value: query.data ? activeOnPage : "—", detail: "On the current result page", icon: CheckCircle2 },
+          { label: "Inactive definitions", value: query.data ? query.data.items.length - activeOnPage : "—", detail: "On the current result page", icon: Landmark },
+        ].map((metric) => ({
+          ...metric,
+          state: query.isError && !query.data ? "error" as const : query.isPending && !query.data ? "loading" as const : "ready" as const,
+          detail: query.isError && query.data ? "Last loaded; refresh failed" : metric.detail,
+        }))}
+      />
+      {query.isError ? (
+        <p role="status" className="text-sm text-[var(--vms-warning)]">
+          {query.data ? "Showing the last available definition counts." : "Definition counts are unavailable."}
+        </p>
+      ) : null}
 
       <section className="overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]">
         <div className="flex flex-col gap-3 border-b border-[var(--vms-line)] px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
@@ -372,7 +370,10 @@ function Directory({
                     <div>
                       <dt className="text-[var(--vms-ink-muted)]">Amount</dt>
                       <dd className="mt-1 font-semibold tabular-nums">
-                        {formatMoneyWithCode(definition.amount, definition.currency)}
+                        {formatMoneyWithCode(
+                          definition.amount,
+                          definition.currency,
+                        )}
                       </dd>
                     </div>
                     <div>
@@ -1480,13 +1481,19 @@ function AssignmentDetail({
                     <div>
                       <dt className="text-[var(--vms-ink-muted)]">Amount</dt>
                       <dd className="mt-1 font-semibold tabular-nums">
-                        {formatMoneyWithCode(schedule.amount, schedule.currency)}
+                        {formatMoneyWithCode(
+                          schedule.amount,
+                          schedule.currency,
+                        )}
                       </dd>
                     </div>
                     <div>
                       <dt className="text-[var(--vms-ink-muted)]">Balance</dt>
                       <dd className="mt-1 font-semibold tabular-nums">
-                        {formatMoneyWithCode(schedule.balance, schedule.currency)}
+                        {formatMoneyWithCode(
+                          schedule.balance,
+                          schedule.currency,
+                        )}
                       </dd>
                     </div>
                   </dl>
@@ -1819,39 +1826,6 @@ function ActionPanel({
   );
 }
 
-function SummaryMetric({
-  label,
-  value,
-  detail,
-  icon: Icon,
-}: {
-  label: string;
-  value: string | number;
-  detail: string;
-  icon: React.ComponentType<{ className?: string }>;
-}) {
-  return (
-    <div className="border-b border-[var(--vms-line)] px-4 py-4 last:border-b-0 sm:border-b-0 sm:border-r sm:last:border-r-0">
-      <div className="flex items-start justify-between gap-3">
-        <span>
-          <span className="block text-xs text-[var(--vms-ink-muted)]">
-            {label}
-          </span>
-          <strong className="mt-2 block text-[24px] font-semibold leading-none tracking-[-0.035em]">
-            {value}
-          </strong>
-        </span>
-        <span className="grid h-8 w-8 place-items-center rounded-md bg-[var(--vms-surface-subtle)] text-[var(--vms-action)]">
-          <Icon className="h-4 w-4" />
-        </span>
-      </div>
-      <p className="mt-2 text-[11px] leading-4 text-[var(--vms-ink-muted)]">
-        {detail}
-      </p>
-    </div>
-  );
-}
-
 function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div className="border-b border-[var(--vms-line)] px-4 py-3.5 last:border-b-0 sm:border-b-0 sm:border-r sm:last:border-r-0">
@@ -1963,7 +1937,8 @@ function StaleRefreshNotice({
       className="flex flex-col gap-2 rounded-[var(--vms-radius-control)] border border-[var(--vms-warning)] bg-[var(--vms-warning-subtle)] px-4 py-3 text-sm text-[var(--vms-warning)] sm:flex-row sm:items-center sm:justify-between"
     >
       <p>
-        Could not refresh this {subject}. Showing previously loaded details. {parseApiError(error).message}
+        Could not refresh this {subject}. Showing previously loaded details.{" "}
+        {parseApiError(error).message}
       </p>
       <Button
         variant="outline"
@@ -2044,9 +2019,7 @@ function recurrenceLabel(value: string) {
 
 /** Today as a `YYYY-MM-DD` value for `<input type="date">` in the local zone. */
 function todayInputValue() {
-  const now = new Date();
-  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
-  return local.toISOString().slice(0, 10);
+  return toDateInputValue(new Date());
 }
 
 /**

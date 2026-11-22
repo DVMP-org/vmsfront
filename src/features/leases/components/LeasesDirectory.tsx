@@ -11,10 +11,12 @@ import {
 import { Button } from "@/components/ui/Button";
 import { Column, DataTable } from "@/components/ui/DataTable";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { MetricStrip } from "@/features/dashboard/MetricStrip";
 import { useSiteAccess } from "@/features/context/use-site-access";
-import { formatMoney } from "@/lib/currency";
+import { formatMoney, formatMoneyWithCode } from "@/lib/currency";
 import { useAppStore } from "@/store/app-store";
 
 import type { Lease, LeaseStatus } from "../api";
@@ -81,10 +83,18 @@ export function LeasesDirectory() {
     if (row.status !== "active" && row.status !== "expiring") return false;
     return leaseExpiryCopy(row).tone === "warning";
   }).length;
-  const monthly = active.reduce(
-    (total, row) => total + monthlyEquivalent(row.charge_lines),
-    0,
+  const monthlyByCurrency = active.reduce<Record<string, number>>(
+    (totals, row) => {
+      totals[row.currency] =
+        (totals[row.currency] ?? 0) + monthlyEquivalent(row.charge_lines);
+      return totals;
+    },
+    {},
   );
+  const monthlyValue = Object.entries(monthlyByCurrency)
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([currency, amount]) => formatMoneyWithCode(amount, currency))
+    .join(" · ") || "—";
 
   function openCreate() {
     setEditing(null);
@@ -207,35 +217,39 @@ export function LeasesDirectory() {
         }
       />
 
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {[
-          { label: "Live leases", value: active.length, icon: FileSignature },
-          { label: "Drafts to confirm", value: drafts, icon: ReceiptText },
-          {
-            label: "Expiring within 60 days",
-            value: expiring,
-            icon: CalendarClock,
-          },
-          {
-            label: "Contract value / month",
-            value: formatMoney(monthly, active[0]?.currency ?? "NGN"),
-            icon: ReceiptText,
-          },
-        ].map((stat) => (
-          <div
-            key={stat.label}
-            className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-border)] bg-[var(--vms-surface)] p-4"
-          >
-            <p className="flex items-center gap-1.5 text-xs font-medium text-[var(--vms-ink-muted)]">
-              <stat.icon className="h-3.5 w-3.5" aria-hidden="true" />
-              {stat.label}
-            </p>
-            <p className="mt-1 text-2xl font-semibold tabular-nums text-[var(--vms-ink)]">
-              {stat.value}
-            </p>
-          </div>
-        ))}
-      </section>
+      <MetricStrip
+        label="Lease portfolio summary"
+        metrics={[
+          { icon: FileSignature, label: "Live leases", value: active.length, detail: "Active and expiring agreements" },
+          { icon: ReceiptText, label: "Drafts to confirm", value: drafts, detail: "Draft or pending signature" },
+          { icon: CalendarClock, label: "Expiry attention", value: expiring, detail: "Expired or due within 60 days" },
+          { icon: ReceiptText, label: "Contract value / month", value: monthlyValue, detail: "Active lease amounts grouped by currency", hint: "Amounts in different currencies are never added together." },
+        ].map((metric) => ({
+          ...metric,
+          state: query.isError && !query.data ? "error" as const : query.isPending && !query.data ? "loading" as const : "ready" as const,
+          detail: query.isError && query.data ? "Last loaded; refresh failed" : metric.detail,
+        }))}
+      />
+
+      {query.isError && query.data ? (
+        <InlineAlert
+          tone="warning"
+          title="Lease data may be out of date"
+          action={
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void query.refetch()}
+              isLoading={query.isFetching}
+            >
+              Retry
+            </Button>
+          }
+        >
+          The latest refresh failed. The previously loaded agreements remain
+          visible.
+        </InlineAlert>
+      ) : null}
 
       <div className="flex flex-wrap items-center gap-2">
         {statusFilters.map((filter) => (
@@ -256,7 +270,7 @@ export function LeasesDirectory() {
           title="Select a property"
           description="Leases belong to a property. Choose one to see its agreements."
         />
-      ) : query.isError ? (
+      ) : query.isError && !query.data ? (
         <EmptyState
           title="Leases could not be loaded"
           description="Try again, or check that the leases module is enabled for this property."

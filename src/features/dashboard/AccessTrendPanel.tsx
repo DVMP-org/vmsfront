@@ -3,6 +3,7 @@
 import { useId, useMemo } from "react";
 
 import type { AnalyticsSummary, AnalyticsTimeSeriesPoint } from "@/types";
+import { formatCalendarDate } from "@/lib/datetime";
 import { PanelState, ReportPanel } from "./DashboardPrimitives";
 
 export type DashboardRange = 7 | 14 | 30;
@@ -13,11 +14,6 @@ export interface AccessDecisionPoint {
   allowed: number;
   denied: number;
 }
-
-const dateLabel = new Intl.DateTimeFormat(undefined, {
-  month: "short",
-  day: "numeric",
-});
 
 function normalizeDate(value: string) {
   return value.slice(0, 10);
@@ -38,10 +34,7 @@ export function buildDecisionSeries(
     const safePoints = Array.isArray(points) ? points : [];
     safePoints.forEach((point) => {
       const date = normalizeDate(point.date);
-      const parsed = new Date(`${date}T00:00:00`);
-      const label = Number.isNaN(parsed.getTime())
-        ? date
-        : dateLabel.format(parsed);
+      const label = formatCalendarDate(date);
       const current = byDate.get(date) ?? {
         date,
         label,

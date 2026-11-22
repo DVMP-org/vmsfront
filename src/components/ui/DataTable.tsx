@@ -18,6 +18,7 @@ import {
 } from "./Table";
 import { Input } from "./Input";
 import { useConfirmAction } from "./useConfirmAction";
+import { useMediaQuery } from "@/hooks/use-media-query";
 
 /**
  * A React key must be a primitive. Tables whose rows carry no `id` used to fall
@@ -261,6 +262,7 @@ export function DataTable<T extends Record<string, any>>({
   card = false,
   hierarchy,
 }: DataTableProps<T>) {
+  const useCompactPagination = useMediaQuery("(max-width: 479px)");
   // Validate and normalize inputs to prevent runtime errors
   const safeData = useMemo(() => (Array.isArray(data) ? data : []), [data]);
   const safeColumns = useMemo(
@@ -901,7 +903,7 @@ export function DataTable<T extends Record<string, any>>({
           onChange={(event) =>
             handleFilterChange(filterDef.field, event.target.value)
           }
-          className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:h-9 md:w-[150px]"
+          className="h-11 w-full rounded-md border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] md:h-9 md:w-[150px]"
         >
           <option value="">All {filterDef.label.toLowerCase()}</option>
           {filterDef.options?.map((option) => (
@@ -933,10 +935,10 @@ export function DataTable<T extends Record<string, any>>({
             portalId="root"
             aria-label={`Filter by ${filterDef.label}`}
             placeholderText={filterDef.label}
-            className="h-11 w-full rounded-md border border-input bg-background px-3 pr-9 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:h-9"
+            className="h-11 w-full rounded-md border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 pr-9 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] md:h-9"
           />
           <CalendarIcon
-            className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
+            className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--vms-ink-muted)]"
             aria-hidden="true"
           />
         </div>
@@ -973,10 +975,10 @@ export function DataTable<T extends Record<string, any>>({
           aria-label={`Filter by ${filterDef.label} range`}
           dateFormat="MMM d, yyyy"
           placeholderText={filterDef.label}
-          className="h-11 w-full rounded-md border border-input bg-background px-3 pr-9 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:h-9"
+          className="h-11 w-full rounded-md border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 pr-9 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] md:h-9"
         />
         <CalendarIcon
-          className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
+          className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--vms-ink-muted)]"
           aria-hidden="true"
         />
       </div>
@@ -987,6 +989,9 @@ export function DataTable<T extends Record<string, any>>({
     const summaryColumns = visibleColumns
       .filter((column) => !column.mobileHide)
       .slice(0, 4);
+    const mobileActionColumn = visibleColumns.find(
+      (column) => column.mobileHide && /actions?/i.test(column.key),
+    );
 
     return (
       <dl className="grid gap-3">
@@ -995,16 +1000,26 @@ export function DataTable<T extends Record<string, any>>({
             key={column.key}
             className="grid min-w-0 grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-3"
           >
-            <dt className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+            <dt className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--vms-ink-muted)]">
               {column.header}
             </dt>
-            <dd className="min-w-0 text-sm text-foreground">
+            <dd className="min-w-0 text-sm text-[var(--vms-ink)]">
               {column.accessor
                 ? column.accessor(row)
                 : String(row[column.key] ?? "—")}
             </dd>
           </div>
         ))}
+        {mobileActionColumn?.accessor ? (
+          <div className="grid min-w-0 grid-cols-[minmax(5.5rem,0.8fr)_minmax(0,1.2fr)] items-center gap-3 border-t border-[var(--vms-line)] pt-3">
+            <dt className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--vms-ink-muted)]">
+              Actions
+            </dt>
+            <dd className="flex min-w-0 flex-wrap items-center gap-2 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_button]:min-h-11">
+              {mobileActionColumn.accessor(row)}
+            </dd>
+          </div>
+        ) : null}
       </dl>
     );
   };
@@ -1014,7 +1029,7 @@ export function DataTable<T extends Record<string, any>>({
       className={cn(
         "space-y-3 xs:space-y-4",
         card &&
-        "overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]",
+          "overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]",
         className,
       )}
     >
@@ -1024,7 +1039,7 @@ export function DataTable<T extends Record<string, any>>({
           {searchable ? (
             <div className="relative min-w-[13rem] flex-1 sm:max-w-[22rem]">
               <Search
-                className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--vms-ink-muted)]"
                 aria-hidden="true"
               />
               <Input
@@ -1044,7 +1059,7 @@ export function DataTable<T extends Record<string, any>>({
                 {availableFilters.map(renderFilterControl)}
               </div>
               <details className="order-last w-full md:hidden">
-                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md border border-input bg-background px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] [&::-webkit-details-marker]:hidden">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] [&::-webkit-details-marker]:hidden">
                   <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
                   Filters
                   {currentFilters.length ? (
@@ -1053,7 +1068,7 @@ export function DataTable<T extends Record<string, any>>({
                     </span>
                   ) : null}
                 </summary>
-                <div className="mt-2 grid max-h-[60dvh] gap-3 overflow-y-auto rounded-md border border-border bg-card p-3">
+                <div className="mt-2 grid max-h-[60dvh] gap-3 overflow-y-auto rounded-md border border-[var(--vms-line)] bg-[var(--vms-surface)] p-3">
                   {availableFilters.map(renderFilterControl)}
                 </div>
               </details>
@@ -1062,7 +1077,7 @@ export function DataTable<T extends Record<string, any>>({
 
           <div className="ml-auto flex items-center gap-1.5">
             <span
-              className="hidden whitespace-nowrap px-1 text-xs text-muted-foreground sm:inline"
+              className="hidden whitespace-nowrap px-1 text-xs text-[var(--vms-ink-muted)] sm:inline"
               aria-live="polite"
             >
               {displayTotal} result{displayTotal === 1 ? "" : "s"}
@@ -1096,26 +1111,26 @@ export function DataTable<T extends Record<string, any>>({
                 >
                   <summary
                     aria-label="Choose visible columns"
-                    className="flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-background px-2.5 text-xs font-medium [&::-webkit-details-marker]:hidden"
+                    className="flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-md border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-2.5 text-xs font-medium [&::-webkit-details-marker]:hidden"
                   >
                     <Columns3 className="h-4 w-4" aria-hidden="true" />
                     <span className="hidden sm:inline">Columns</span>
                   </summary>
-                  <fieldset className="absolute right-0 z-30 mt-2 w-60 rounded-md border border-border bg-card p-3 shadow-xl">
-                    <legend className="mb-2 px-1 text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+                  <fieldset className="absolute right-0 z-30 mt-2 w-60 rounded-md border border-[var(--vms-line)] bg-[var(--vms-surface)] p-3 shadow-xl">
+                    <legend className="mb-2 px-1 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--vms-ink-muted)]">
                       Visible columns
                     </legend>
                     <div className="grid max-h-64 gap-1 overflow-y-auto">
                       {safeColumns.map((column) => (
                         <label
                           key={column.key}
-                          className="flex min-h-9 cursor-pointer items-center gap-2 rounded px-1.5 text-sm hover:bg-muted"
+                          className="flex min-h-9 cursor-pointer items-center gap-2 rounded px-1.5 text-sm hover:bg-[var(--vms-surface-subtle)]"
                         >
                           <input
                             type="checkbox"
                             checked={visibleColumnKeys.has(column.key)}
                             onChange={() => toggleColumn(column.key)}
-                            className="h-4 w-4 rounded border-input"
+                            className="h-4 w-4 rounded border-[var(--vms-line-strong)]"
                           />
                           {column.header}
                         </label>
@@ -1167,7 +1182,7 @@ export function DataTable<T extends Record<string, any>>({
                       current === "comfortable" ? "compact" : "comfortable",
                     )
                   }
-                  className="h-9 w-9 p-0"
+                  className="h-11 w-11 p-0 sm:h-9 sm:w-9"
                   aria-label={
                     density === "comfortable"
                       ? "Use compact row density"
@@ -1205,7 +1220,7 @@ export function DataTable<T extends Record<string, any>>({
                 onClick={() => handleBulkAction(action)}
                 aria-label={action.label}
                 className={cn(
-                  "h-8 gap-1.5 px-2.5 text-xs sm:text-sm",
+                  "min-h-11 gap-1.5 px-2.5 text-xs sm:min-h-8 sm:text-sm",
                   action.variant === "destructive"
                     ? "border-red-300/40 bg-transparent text-red-100 hover:bg-red-400/15 hover:text-white"
                     : "border-white/20 bg-white/5 text-white hover:bg-white/15 hover:text-white",
@@ -1232,7 +1247,7 @@ export function DataTable<T extends Record<string, any>>({
       )}
 
       {/* Table */}
-      <div className="m-2 rounded-lg bg-card overflow-hidden">
+      <div className="m-2 rounded-lg bg-[var(--vms-surface)] overflow-hidden">
         {isLoading ? (
           <div
             className="space-y-px bg-border"
@@ -1242,12 +1257,12 @@ export function DataTable<T extends Record<string, any>>({
             {Array.from({ length: 5 }, (_, index) => (
               <div
                 key={index}
-                className="grid grid-cols-[2rem_minmax(0,2fr)_minmax(0,1fr)_6rem] items-center gap-3 bg-card px-4 py-3"
+                className="grid grid-cols-[2rem_minmax(0,2fr)_minmax(0,1fr)_6rem] items-center gap-3 bg-[var(--vms-surface)] px-4 py-3"
               >
-                <span className="h-4 w-4 animate-pulse rounded bg-muted" />
-                <span className="h-4 max-w-64 animate-pulse rounded bg-muted" />
-                <span className="h-4 max-w-36 animate-pulse rounded bg-muted" />
-                <span className="h-6 animate-pulse rounded-full bg-muted" />
+                <span className="h-4 w-4 animate-pulse rounded bg-[var(--vms-surface-subtle)]" />
+                <span className="h-4 max-w-64 animate-pulse rounded bg-[var(--vms-surface-subtle)]" />
+                <span className="h-4 max-w-36 animate-pulse rounded bg-[var(--vms-surface-subtle)]" />
+                <span className="h-6 animate-pulse rounded-full bg-[var(--vms-surface-subtle)]" />
               </div>
             ))}
           </div>
@@ -1294,11 +1309,9 @@ export function DataTable<T extends Record<string, any>>({
               </div>
             ) : null}
             {/* Horizontal scroll container with shadow indicators */}
-              <div
-                className={
-                  viewMode === "cards" ? "hidden" : "hidden md:block"
-                }
-              >
+            <div
+              className={viewMode === "cards" ? "hidden" : "hidden md:block"}
+            >
               <Table
                 aria-label={tableLabel}
                 className="min-w-full text-xs sm:text-sm"
@@ -1311,17 +1324,17 @@ export function DataTable<T extends Record<string, any>>({
                       <TableHead className="w-12">
                         <button
                           onClick={toggleSelectAll}
-                          className="flex items-center justify-center p-1 hover:bg-muted rounded transition-colors"
+                          className="flex min-h-11 min-w-11 items-center justify-center rounded p-1 transition-colors hover:bg-[var(--vms-surface-subtle)]"
                           aria-label={
                             allSelected ? "Deselect all" : "Select all"
                           }
                         >
                           {allSelected ? (
-                            <CheckSquare className="h-4 w-4 text-primary" />
+                            <CheckSquare className="h-4 w-4 text-[var(--vms-action)]" />
                           ) : someSelected ? (
                             <div className="h-4 w-4 border-2 border-primary rounded bg-primary/20" />
                           ) : (
-                            <Square className="h-4 w-4 text-muted-foreground" />
+                            <Square className="h-4 w-4 text-[var(--vms-ink-muted)]" />
                           )}
                         </button>
                       </TableHead>
@@ -1362,7 +1375,7 @@ export function DataTable<T extends Record<string, any>>({
                           {column.sortable && (
                             <button
                               onClick={() => handleSort(column.key)}
-                              className="hover:text-foreground transition-colors"
+                              className="flex min-h-11 min-w-11 items-center justify-center rounded transition-colors hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] md:min-h-8 md:min-w-8"
                               aria-label={`Sort by ${column.header}`}
                             >
                               {sortState.column === column.key ? (
@@ -1372,7 +1385,7 @@ export function DataTable<T extends Record<string, any>>({
                                   <ArrowDown className="h-4 w-4" />
                                 )
                               ) : (
-                                <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
+                                <ArrowUpDown className="h-4 w-4 text-[var(--vms-ink-muted)]" />
                               )}
                             </button>
                           )}
@@ -1391,16 +1404,16 @@ export function DataTable<T extends Record<string, any>>({
                         <div className="flex flex-col items-center justify-center gap-3 py-8">
                           {hasActiveFilters ? (
                             <SearchX
-                              className="h-6 w-6 text-muted-foreground"
+                              className="h-6 w-6 text-[var(--vms-ink-muted)]"
                               aria-hidden="true"
                             />
                           ) : (
                             <Inbox
-                              className="h-6 w-6 text-muted-foreground"
+                              className="h-6 w-6 text-[var(--vms-ink-muted)]"
                               aria-hidden="true"
                             />
                           )}
-                          <p className="font-medium text-foreground">
+                          <p className="font-medium text-[var(--vms-ink)]">
                             {hasActiveFilters
                               ? "Nothing matches the current search and filters."
                               : emptyMessage}
@@ -1427,13 +1440,15 @@ export function DataTable<T extends Record<string, any>>({
                         ? rowClassName(row)
                         : "";
                       const stripingClassName =
-                        enableRowStriping && isEven ? "bg-muted/30" : "";
+                        enableRowStriping && isEven
+                          ? "bg-[color-mix(in_srgb,var(--vms-surface-subtle)_30%,transparent)]"
+                          : "";
 
                       return (
                         <TableRow
                           key={rowId || index}
                           className={cn(
-                            "hover:bg-muted/50 transition-colors",
+                            "hover:bg-[color-mix(in_srgb,var(--vms-surface-subtle)_50%,transparent)] transition-colors",
                             stripingClassName,
                             customClassName,
                             isSelected && "bg-primary/10",
@@ -1443,15 +1458,15 @@ export function DataTable<T extends Record<string, any>>({
                             <TableCell>
                               <button
                                 onClick={() => toggleRowSelection(rowId)}
-                                className="flex items-center justify-center p-1 hover:bg-muted rounded transition-colors"
+                                className="flex items-center justify-center p-1 hover:bg-[var(--vms-surface-subtle)] rounded transition-colors"
                                 aria-label={
                                   isSelected ? "Deselect row" : "Select row"
                                 }
                               >
                                 {isSelected ? (
-                                  <CheckSquare className="h-4 w-4 text-primary" />
+                                  <CheckSquare className="h-4 w-4 text-[var(--vms-action)]" />
                                 ) : (
-                                  <Square className="h-4 w-4 text-muted-foreground" />
+                                  <Square className="h-4 w-4 text-[var(--vms-ink-muted)]" />
                                 )}
                               </button>
                             </TableCell>
@@ -1490,20 +1505,20 @@ export function DataTable<T extends Record<string, any>>({
               </Table>
             </div>
             <ul
-                className={cn(
-                  "divide-y divide-border rounded-lg border border-border md:hidden",
-                  viewMode === "cards" && "hidden",
-                )}
+              className={cn(
+                "divide-y divide-[var(--vms-line)] rounded-lg border border-[var(--vms-line)] md:hidden",
+                viewMode === "cards" && "hidden",
+              )}
               aria-label={`${tableLabel} row summaries`}
             >
               {paginatedData.length === 0 ? (
-                <li className="flex flex-col items-center justify-center gap-3 px-4 py-8 text-center text-sm text-muted-foreground">
+                <li className="flex flex-col items-center justify-center gap-3 px-4 py-8 text-center text-sm text-[var(--vms-ink-muted)]">
                   {hasActiveFilters ? (
                     <SearchX className="h-6 w-6" aria-hidden="true" />
                   ) : (
                     <Inbox className="h-6 w-6" aria-hidden="true" />
                   )}
-                  <p className="font-medium text-foreground">
+                  <p className="font-medium text-[var(--vms-ink)]">
                     {hasActiveFilters
                       ? "Nothing matches the current search and filters."
                       : emptyMessage}
@@ -1527,7 +1542,8 @@ export function DataTable<T extends Record<string, any>>({
                       key={rowId || index}
                       className={cn(
                         "px-4 py-4",
-                        selected.has(rowId) && "bg-accent/20",
+                        selected.has(rowId) &&
+                          "bg-[color-mix(in_srgb,var(--vms-action)_8%,transparent)]",
                       )}
                     >
                       {selectable ? (
@@ -1536,7 +1552,7 @@ export function DataTable<T extends Record<string, any>>({
                             type="checkbox"
                             checked={selected.has(rowId)}
                             onChange={() => toggleRowSelection(rowId)}
-                            className="h-5 w-5 rounded border-input"
+                            className="h-5 w-5 rounded border-[var(--vms-line-strong)]"
                           />
                           Select row
                         </label>
@@ -1547,69 +1563,69 @@ export function DataTable<T extends Record<string, any>>({
                 })
               )}
             </ul>
-              {viewMode === "cards" ? (
-                <div
-                  role="list"
-                  aria-label={`${tableLabel} cards`}
-                  className="grid gap-3 p-2 sm:grid-cols-2 xl:grid-cols-3"
-                >
-                  {paginatedData.length === 0 ? (
-                    <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border px-4 py-10 text-center text-sm text-muted-foreground sm:col-span-2 xl:col-span-3">
-                      {hasActiveFilters ? (
-                        <SearchX className="h-6 w-6" aria-hidden="true" />
-                      ) : (
-                        <Inbox className="h-6 w-6" aria-hidden="true" />
-                      )}
-                      <p className="font-medium text-foreground">
-                        {hasActiveFilters
-                          ? "Nothing matches the current search and filters."
-                          : emptyMessage}
-                      </p>
-                      {hasActiveFilters ? (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={clearAllFilters}
-                        >
-                          Clear search and filters
-                        </Button>
-                      ) : null}
-                      {!hasActiveFilters ? emptyAction : null}
-                    </div>
-                  ) : (
-                    paginatedData.map((row, index) => {
-                      const rowId = rowIdOf(row);
-                      const isSelected = selected.has(rowId);
-                      const renderContent =
-                        renderCard ?? mobileSummary ?? generatedMobileSummary;
-                      return (
-                        <article
-                          role="listitem"
-                          key={rowId || index}
-                          className={cn(
-                            "rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4",
-                            isSelected &&
+            {viewMode === "cards" ? (
+              <div
+                role="list"
+                aria-label={`${tableLabel} cards`}
+                className="grid gap-3 p-2 sm:grid-cols-2 xl:grid-cols-3"
+              >
+                {paginatedData.length === 0 ? (
+                  <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-[var(--vms-line)] px-4 py-10 text-center text-sm text-[var(--vms-ink-muted)] sm:col-span-2 xl:col-span-3">
+                    {hasActiveFilters ? (
+                      <SearchX className="h-6 w-6" aria-hidden="true" />
+                    ) : (
+                      <Inbox className="h-6 w-6" aria-hidden="true" />
+                    )}
+                    <p className="font-medium text-[var(--vms-ink)]">
+                      {hasActiveFilters
+                        ? "Nothing matches the current search and filters."
+                        : emptyMessage}
+                    </p>
+                    {hasActiveFilters ? (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={clearAllFilters}
+                      >
+                        Clear search and filters
+                      </Button>
+                    ) : null}
+                    {!hasActiveFilters ? emptyAction : null}
+                  </div>
+                ) : (
+                  paginatedData.map((row, index) => {
+                    const rowId = rowIdOf(row);
+                    const isSelected = selected.has(rowId);
+                    const renderContent =
+                      renderCard ?? mobileSummary ?? generatedMobileSummary;
+                    return (
+                      <article
+                        role="listitem"
+                        key={rowId || index}
+                        className={cn(
+                          "rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4",
+                          isSelected &&
                             "border-[var(--vms-ink)] bg-[var(--vms-surface-subtle)]",
-                          )}
-                        >
-                          {selectable ? (
-                            <label className="mb-3 flex min-h-11 items-center gap-2 text-xs font-medium">
-                              <input
-                                type="checkbox"
-                                checked={isSelected}
-                                onChange={() => toggleRowSelection(rowId)}
-                                className="h-5 w-5 rounded border-input"
-                              />
-                              Select row
-                            </label>
-                          ) : null}
-                          {renderContent(row)}
-                        </article>
-                      );
-                    })
-                  )}
-                </div>
-              ) : null}
+                        )}
+                      >
+                        {selectable ? (
+                          <label className="mb-3 flex min-h-11 items-center gap-2 text-xs font-medium">
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              onChange={() => toggleRowSelection(rowId)}
+                              className="h-5 w-5 rounded border-[var(--vms-line-strong)]"
+                            />
+                            Select row
+                          </label>
+                        ) : null}
+                        {renderContent(row)}
+                      </article>
+                    );
+                  })
+                )}
+              </div>
+            ) : null}
           </div>
         )}
       </div>
@@ -1617,13 +1633,13 @@ export function DataTable<T extends Record<string, any>>({
       {/* Pagination */}
       {showPagination && (
         <div className="m-2 flex flex-col gap-3 xs:flex-row xs:items-center xs:justify-between">
-          <div className="flex items-center gap-4 text-xs xs:text-sm text-muted-foreground">
+          <div className="flex items-center gap-4 text-xs xs:text-sm text-[var(--vms-ink-muted)]">
             <div className="px-2 flex items-center gap-2">
               <span className="whitespace-nowrap">Rows per page</span>
               <select
                 value={pageSize}
                 onChange={(e) => onPageSizeChange?.(Number(e.target.value))}
-                className="h-8 w-[70px] rounded-md border border-input bg-background px-2 py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="h-11 w-[76px] rounded-md border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-2 py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] sm:h-9 sm:w-[70px]"
                 disabled={!onPageSizeChange}
               >
                 {pageSizeOptions.map((size) => (
@@ -1653,7 +1669,7 @@ export function DataTable<T extends Record<string, any>>({
               size="sm"
               onClick={() => setCurrentPage(1)}
               disabled={currentPage === 1}
-              className="hidden xs:flex h-8 sm:h-9 w-8 sm:w-9 p-0"
+              className="hidden xs:flex h-11 w-11 p-0 sm:h-9 sm:w-9"
               aria-label="First page"
             >
               <ChevronsLeft className="h-3.5 sm:h-4 w-3.5 sm:w-4" />
@@ -1663,7 +1679,7 @@ export function DataTable<T extends Record<string, any>>({
               size="sm"
               onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
               disabled={currentPage === 1}
-              className="h-8 sm:h-9 w-8 sm:w-9 p-0"
+              className="h-11 w-11 p-0 sm:h-9 sm:w-9"
               aria-label="Previous page"
             >
               <ChevronLeft className="h-3.5 sm:h-4 w-3.5 sm:w-4" />
@@ -1673,18 +1689,10 @@ export function DataTable<T extends Record<string, any>>({
             <div className="flex items-center gap-0.5 sm:gap-1">
               {Array.from(
                 {
-                  length: Math.min(
-                    typeof window !== "undefined" && window.innerWidth < 480
-                      ? 3
-                      : 5,
-                    totalPages,
-                  ),
+                  length: Math.min(useCompactPagination ? 3 : 5, totalPages),
                 },
                 (_, i) => {
-                  const maxPages =
-                    typeof window !== "undefined" && window.innerWidth < 480
-                      ? 3
-                      : 5;
+                  const maxPages = useCompactPagination ? 3 : 5;
                   let pageNum: number;
                   if (totalPages <= maxPages) {
                     pageNum = i + 1;
@@ -1705,7 +1713,7 @@ export function DataTable<T extends Record<string, any>>({
                       variant={currentPage === pageNum ? "primary" : "outline"}
                       size="sm"
                       onClick={() => setCurrentPage(pageNum)}
-                      className="min-w-[1.75rem] sm:min-w-[2.25rem] h-8 sm:h-9 text-xs px-1.5 sm:px-2"
+                      className="min-h-11 min-w-11 px-2 text-xs sm:min-h-9 sm:min-w-9"
                     >
                       {pageNum}
                     </Button>
@@ -1721,7 +1729,7 @@ export function DataTable<T extends Record<string, any>>({
                 setCurrentPage(Math.min(totalPages, currentPage + 1))
               }
               disabled={currentPage === totalPages}
-              className="h-8 sm:h-9 w-8 sm:w-9 p-0"
+              className="h-11 w-11 p-0 sm:h-9 sm:w-9"
               aria-label="Next page"
             >
               <ChevronRight className="h-3.5 sm:h-4 w-3.5 sm:w-4" />
@@ -1732,7 +1740,7 @@ export function DataTable<T extends Record<string, any>>({
               size="sm"
               onClick={() => setCurrentPage(totalPages)}
               disabled={currentPage === totalPages}
-              className="hidden xs:flex h-8 sm:h-9 w-8 sm:w-9 p-0"
+              className="hidden xs:flex h-11 w-11 p-0 sm:h-9 sm:w-9"
               aria-label="Last page"
             >
               <ChevronsRight className="h-3.5 sm:h-4 w-3.5 sm:w-4" />
@@ -1743,14 +1751,14 @@ export function DataTable<T extends Record<string, any>>({
 
       {/* Results Info */}
       {!showPagination && (
-        <div className="text-xs xs:text-sm text-muted-foreground text-center">
+        <div className="text-xs xs:text-sm text-[var(--vms-ink-muted)] text-center">
           Showing {displayTotal} result{displayTotal !== 1 ? "s" : ""}
         </div>
       )}
 
       {/* Selection Info */}
       {selectable && selected.size > 0 && (
-        <div className="text-xs text-muted-foreground border-t border-zinc-200 pt-3">
+        <div className="text-xs text-[var(--vms-ink-muted)] border-t border-[var(--vms-line)] pt-3">
           {selected.size} row{selected.size !== 1 ? "s" : ""} selected
         </div>
       )}

@@ -81,32 +81,6 @@ export function ViewAllLink({
   );
 }
 
-export function Metric({
-  label,
-  value,
-  detail,
-}: {
-  label: string;
-  value: string | number;
-  detail?: string;
-}) {
-  return (
-    <div className="flex flex-col gap-1 px-4 py-3.5 sm:px-5">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--vms-ink-muted)]">
-        {label}
-      </p>
-      <p className="text-xl font-semibold leading-7 tracking-[-0.02em] text-[var(--vms-ink)]">
-        {value}
-      </p>
-      {detail ? (
-        <p className="truncate text-[11px] leading-4 text-[var(--vms-ink-muted)]">
-          {detail}
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
 export function SiteMark({
   site,
   size = "md",

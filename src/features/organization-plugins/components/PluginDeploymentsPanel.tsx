@@ -484,7 +484,7 @@ export function PluginDeploymentsPanel({
                                                             ? "Every matching connection needs credentials or is disabled."
                                                             : "No connection provides this capability yet."}{" "}
                                                         <Link
-                                                            href="/organization/settings/integrations"
+                                                            href="/organization/integrations"
                                                             className="underline"
                                                         >
                                                             Add one
@@ -515,7 +515,7 @@ export function PluginDeploymentsPanel({
                                             Cancel
                                         </Button>
                                         <Link
-                                            href="/organization/settings/integrations"
+                                            href="/organization/integrations"
                                             className="text-xs underline text-[var(--vms-ink-muted)]"
                                         >
                                             Manage connections

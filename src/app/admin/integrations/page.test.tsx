@@ -189,13 +189,13 @@ describe("integration catalog", () => {
     expect(mocks.push).toHaveBeenCalledWith("/admin/integrations/whatsapp");
   });
 
-  it("keeps organization settings navigation inside the organization route", () => {
-    mocks.pathname = "/organization/settings/integrations";
-    render(<IntegrationsSection embedded />);
+  it("keeps organization integrations on the canonical organization route", () => {
+    mocks.pathname = "/organization/integrations";
+    render(<IntegrationsSection />);
 
     expect(
-      screen.queryByRole("heading", { name: "Integrations" }),
-    ).not.toBeInTheDocument();
+      screen.getByRole("heading", { name: "Integrations" }),
+    ).toBeInTheDocument();
 
     const whatsappCard = screen.getByText("Whatsapp").closest("article")!;
     fireEvent.click(
@@ -203,7 +203,7 @@ describe("integration catalog", () => {
     );
 
     expect(mocks.push).toHaveBeenCalledWith(
-      "/organization/settings/integrations/whatsapp",
+      "/organization/integrations/whatsapp",
     );
   });
 

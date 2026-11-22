@@ -207,51 +207,6 @@
   max-width: 1380px;
 }
 
-.checkpoint-console-back {
-  display: inline-flex;
-  min-height: 40px;
-  align-items: center;
-  color: var(--vms-ink-muted);
-  font-size: 12px;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.checkpoint-console-back:hover {
-  color: var(--vms-ink);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-
-.checkpoint-console-heading {
-  border-bottom: 1px solid var(--vms-line);
-  padding-bottom: 16px;
-}
-
-.checkpoint-console-heading > p {
-  margin: 0;
-  color: var(--vms-ink-muted);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.checkpoint-console-heading h1 {
-  margin: 10px 0 0;
-  font-size: clamp(28px, 3vw, 35px);
-  font-weight: 660;
-  letter-spacing: -0.045em;
-  line-height: 1.08;
-}
-
-.checkpoint-console-heading > span {
-  display: block;
-  margin-top: 6px;
-  color: var(--vms-ink-muted);
-  font-size: 14px;
-}
-
 .checkpoint-console-switcher {
   display: flex;
   min-height: 44px;
@@ -1024,10 +979,6 @@
 }
 
 @media (max-width: 600px) {
-  .checkpoint-console-heading h1 {
-    font-size: 29px;
-  }
-
   .checkpoint-console-status {
     grid-template-columns: 1fr;
   }
@@ -1118,14 +1069,6 @@
 }
 
 /* Check-in console: compact operational layout. */
-.checkpoint-console-heading {
-  border-bottom: 0;
-  padding-bottom: 0;
-}
-.checkpoint-console-heading h1 {
-  margin-top: 8px;
-  font-size: 30px;
-}
 .checkpoint-console-status {
   min-height: 48px;
 }

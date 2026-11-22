@@ -77,6 +77,7 @@ export function VisitorDetailDrawer({
         queryKey: ["admin-invitation-detail", invitationId],
       }),
       client.invalidateQueries({ queryKey: ["admin-invitation-approvals"] }),
+      client.invalidateQueries({ queryKey: ["visitors"] }),
       client.invalidateQueries({ queryKey: ["residential"] }),
     ]);
   }

@@ -2,7 +2,6 @@
 
 import type { QueryContext } from "@/lib/query-keys";
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CheckCircle2,
   CircleDashed,
@@ -12,8 +11,6 @@ import {
   TriangleAlert,
   Wrench,
 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
-import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/Badge";
 import { Avatar } from "@/components/ui/Avatar";
@@ -28,17 +25,26 @@ import { Drawer } from "@/components/ui/Drawer";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { Modal } from "@/components/ui/Modal";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { MetricStrip } from "@/features/dashboard/MetricStrip";
 import { domainExperience, type DomainUseCase } from "@/config/domains";
 import { useSiteAccess } from "@/features/context/use-site-access";
-import { placesApi, type PlaceTreeNode } from "@/features/places/api";
+import type { PlaceTreeNode } from "@/features/places/api";
 import { useAppStore } from "@/store/app-store";
+import { formatDateTime as formatTimestamp, toDateTimeInputValue as toDateTimeInput } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
 import {
-  maintenanceApi,
   type MaintenanceCreateInput,
   type MaintenanceRequest,
   type MaintenanceUpdateInput,
 } from "./api";
+import {
+  useCreateMaintenanceRequest,
+  useMaintenanceDetail,
+  useMaintenanceRequests,
+  useMaintenanceSummary,
+  useMaintenanceTree,
+  useUpdateMaintenanceRequest,
+} from "./queries";
 
 const priorityTone = {
   low: "neutral",
@@ -61,7 +67,6 @@ export function MaintenanceWorkspace({ domain }: { domain: DomainUseCase }) {
   const access = useSiteAccess();
   const canCreate = access.isAdministrator || access.allowed("maintenance.create");
   const selectedSite = useAppStore((state) => state.selectedSite);
-  const client = useQueryClient();
   const [filters, setFilters] = useState<FilterConfig[]>([]);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
@@ -69,12 +74,7 @@ export function MaintenanceWorkspace({ domain }: { domain: DomainUseCase }) {
   const [activeRequest, setActiveRequest] = useState<MaintenanceRequest | null>(
     null,
   );
-  const tree = useQuery({
-    queryKey: ["maintenance-property-tree"],
-    queryFn: () =>
-      selectedSite?.id ? placesApi.tree(selectedSite.id) : Promise.resolve([]),
-    retry: false,
-  });
+  const tree = useMaintenanceTree(selectedSite?.id);
   const spaces = useMemo(() => {
     const roots = tree.data ?? [];
     const selectedRoot = findProperty(roots, selectedSite?.id);
@@ -82,65 +82,19 @@ export function MaintenanceWorkspace({ domain }: { domain: DomainUseCase }) {
       ? flatten(selectedRoot)
       : roots.flatMap((root) => flatten(root));
   }, [tree.data, selectedSite?.id]);
-  const query = useQuery({
-    queryKey: ["maintenance", selectedSite?.id, domain, filters, search, page],
-    queryFn: () =>
-      maintenanceApi.list({
-        page,
-        page_size: 20,
-        search: search || undefined,
-        domain,
-        status: filterValue(filters, "status"),
-        priority: filterValue(filters, "priority"),
-        category: filterValue(filters, "category"),
-        place_id: filterValue(filters, "place"),
-      }),
-    enabled: !!selectedSite?.id,
-    retry: false,
+  const query = useMaintenanceRequests(selectedSite?.id, {
+    page,
+    page_size: 20,
+    search: search || undefined,
+    domain,
+    status: filterValue(filters, "status"),
+    priority: filterValue(filters, "priority"),
+    category: filterValue(filters, "category"),
+    place_id: filterValue(filters, "place"),
   });
-  const summary = useQuery({
-    queryKey: ["maintenance", selectedSite?.id, domain, "summary"],
-    queryFn: async () => {
-      const base = {
-        page: 1,
-        page_size: 1,
-        domain,
-      };
-      const [open, inProgress, awaitingApproval, urgent] = await Promise.all([
-        maintenanceApi.list({ ...base, status: "open" }),
-        maintenanceApi.list({ ...base, status: "in_progress" }),
-        maintenanceApi.list({ ...base, status: "pending_approval" }),
-        maintenanceApi.list({ ...base, priority: "urgent" }),
-      ]);
-      return {
-        open: open.total,
-        inProgress: inProgress.total,
-        awaitingApproval: awaitingApproval.total,
-        urgent: urgent.total,
-      };
-    },
-    enabled: !!selectedSite?.id,
-    retry: false,
-  });
-  const create = useMutation({
-    mutationFn: maintenanceApi.create,
-    onSuccess: async () => {
-      setFormOpen(false);
-      await client.invalidateQueries({ queryKey: ["maintenance"] });
-      toast.success(experience.terminology.maintenance + " created");
-    },
-    onError: (error) => toast.error(parseApiError(error).message),
-  });
-  const update = useMutation({
-    mutationFn: ({ id, body }: { id: string; body: MaintenanceUpdateInput }) =>
-      maintenanceApi.update(id, body),
-    onSuccess: async (updated) => {
-      setActiveRequest(updated);
-      await client.invalidateQueries({ queryKey: ["maintenance"] });
-      toast.success("Maintenance request updated");
-    },
-    onError: (error) => toast.error(parseApiError(error).message),
-  });
+  const summary = useMaintenanceSummary(selectedSite?.id, domain);
+  const create = useCreateMaintenanceRequest(experience.terminology.maintenance);
+  const update = useUpdateMaintenanceRequest();
 
   const columns: Column<MaintenanceRequest>[] = [
     {
@@ -262,35 +216,31 @@ export function MaintenanceWorkspace({ domain }: { domain: DomainUseCase }) {
           </Button> : undefined
         }
       />
-      <section
-        className="grid overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] sm:grid-cols-2 xl:grid-cols-4"
-        aria-label="Maintenance summary"
-      >
-        <MaintenanceMetric
-          icon={Wrench}
-          label="Open"
-          value={summary.data?.open}
-          tone="info"
-        />
-        <MaintenanceMetric
-          icon={CircleDashed}
-          label="In progress"
-          value={summary.data?.inProgress}
-          tone="info"
-        />
-        <MaintenanceMetric
-          icon={Hourglass}
-          label="Awaiting approval"
-          value={summary.data?.awaitingApproval}
-          tone="warning"
-        />
-        <MaintenanceMetric
-          icon={TriangleAlert}
-          label="Urgent"
-          value={summary.data?.urgent}
-          tone="danger"
-        />
-      </section>
+      <MetricStrip
+        label="Maintenance summary"
+        metrics={[
+          { icon: Wrench, label: "Open", value: summary.data?.open ?? "—", detail: "New requests", hint: "Requests with Open workflow status." },
+          { icon: CircleDashed, label: "In progress", value: summary.data?.inProgress ?? "—", detail: "Work underway" },
+          { icon: Hourglass, label: "Awaiting approval", value: summary.data?.awaitingApproval ?? "—", detail: "Manager decision needed", attention: Boolean(summary.data?.awaitingApproval) },
+          { icon: TriangleAlert, label: "Urgent", value: summary.data?.urgent ?? "—", detail: "All workflow states", hint: "Urgent priority count includes resolved and closed requests.", attention: Boolean(summary.data?.urgent) },
+        ].map((metric) => ({
+          ...metric,
+          state: summary.isError && !summary.data
+            ? "error" as const
+            : summary.isPending && !summary.data
+              ? "loading" as const
+              : "ready" as const,
+          detail: summary.isError && summary.data ? "Last loaded; refresh failed" : metric.detail,
+        }))}
+      />
+      {summary.isError ? (
+        <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-[var(--vms-warning)]">
+          Maintenance totals could not be refreshed.
+          <Button type="button" variant="outline" size="sm" onClick={() => void summary.refetch()}>
+            Retry totals
+          </Button>
+        </div>
+      ) : null}
       <section className="overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]">
         <DataTable
           data={query.data?.items ?? []}
@@ -353,8 +303,11 @@ export function MaintenanceWorkspace({ domain }: { domain: DomainUseCase }) {
           }}
           isLoading={query.isPending}
           errorMessage={
-            query.isError ? parseApiError(query.error).message : undefined
+            query.isError && !query.data
+              ? parseApiError(query.error).message
+              : undefined
           }
+          isStale={query.isError && Boolean(query.data)}
           onRetry={() => query.refetch()}
           emptyMessage="No maintenance requests have been reported for this Site yet."
           emptyAction={
@@ -399,7 +352,7 @@ export function MaintenanceWorkspace({ domain }: { domain: DomainUseCase }) {
         spaces={spaces}
         pending={create.isPending}
         onClose={() => setFormOpen(false)}
-        onSubmit={(body) => create.mutate(body)}
+        onSubmit={(body) => create.mutate(body, { onSuccess: () => setFormOpen(false) })}
       />
       <MaintenanceDetailDialog
         request={activeRequest}
@@ -408,7 +361,10 @@ export function MaintenanceWorkspace({ domain }: { domain: DomainUseCase }) {
         pending={update.isPending}
         onClose={() => setActiveRequest(null)}
         onUpdate={(body) =>
-          activeRequest && update.mutate({ id: activeRequest.id, body })
+          activeRequest && update.mutate(
+            { id: activeRequest.id, body },
+            { onSuccess: (updated) => setActiveRequest(updated) },
+          )
         }
       />
     </main>
@@ -632,11 +588,7 @@ function MaintenanceDetailDialog({
   onClose: () => void;
   onUpdate: (body: MaintenanceUpdateInput) => void;
 }) {
-  const detail = useQuery({
-    queryKey: ["maintenance", "detail", request?.id],
-    queryFn: () => maintenanceApi.get(request!.id),
-    enabled: !!request,
-  });
+  const detail = useMaintenanceDetail(request?.site_id ?? "", request?.id);
   const current = detail.data ?? request;
   const [status, setStatus] = useState<MaintenanceRequest["status"]>("open");
   const [priority, setPriority] =
@@ -1065,41 +1017,6 @@ function MaintenanceDetailDialog({
   );
 }
 
-function MaintenanceMetric({
-  icon: Icon,
-  label,
-  value,
-  tone,
-}: {
-  icon: LucideIcon;
-  label: string;
-  value: number | undefined;
-  tone: "info" | "warning" | "danger";
-}) {
-  const toneClass = {
-    info: "text-[var(--vms-info)]",
-    warning: "text-[var(--vms-warning)]",
-    danger: "text-[var(--vms-danger)]",
-  }[tone];
-  return (
-    <div className="border-b border-[var(--vms-line)] p-4 last:border-b-0 sm:border-r sm:even:border-r-0 sm:last:border-b xl:border-b-0 xl:even:border-r xl:last:border-r-0">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-2xl font-semibold tracking-[-0.04em] tabular-nums">
-            {value ?? "—"}
-          </p>
-          <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">{label}</p>
-        </div>
-        <Icon
-          className={`h-6 w-6 ${toneClass}`}
-          strokeWidth={1.8}
-          aria-hidden="true"
-        />
-      </div>
-    </div>
-  );
-}
-
 function StatusProgress({ request }: { request: MaintenanceRequest }) {
   const steps = [
     {
@@ -1263,24 +1180,6 @@ function transitionAllows(
   return allowedTransitions[current].includes(
     candidate as MaintenanceRequest["status"],
   );
-}
-
-function toDateTimeInput(value?: string | null) {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
-  return local.toISOString().slice(0, 16);
-}
-
-function formatTimestamp(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? value
-    : new Intl.DateTimeFormat(undefined, {
-        dateStyle: "medium",
-        timeStyle: "short",
-      }).format(date);
 }
 
 function findProperty(

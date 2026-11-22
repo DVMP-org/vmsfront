@@ -9,6 +9,7 @@ import { FormDrawer } from "@/components/ui/form/FormDrawer";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { LabelledSwitch } from "@/components/ui/LabelledSwitch";
 import { parseApiError } from "@/lib/error-utils";
+import { toDateInputValue } from "@/lib/datetime";
 
 import type {
   ChargeRecurrence,
@@ -74,7 +75,7 @@ function today(): string {
 function addYears(value: string, years: number): string {
   const date = new Date(`${value}T00:00:00`);
   date.setFullYear(date.getFullYear() + years);
-  return date.toISOString().slice(0, 10);
+  return toDateInputValue(date);
 }
 
 function newLine(): ExtraLine {
@@ -198,8 +199,7 @@ export function LeaseFormDrawer({
       if (!line.name.trim()) {
         found[`extra-${line.key}-name`] = "Name this charge";
       } else if (!(Number(line.amount) > 0)) {
-        found[`extra-${line.key}-amount`] =
-          "Enter an amount greater than zero";
+        found[`extra-${line.key}-amount`] = "Enter an amount greater than zero";
       }
     });
     return found;

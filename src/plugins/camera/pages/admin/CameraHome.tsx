@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { formatDateTime } from "@/lib/datetime";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -35,7 +36,8 @@ import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { PluginMetricStrip, PluginNotice } from "@/components/plugins/PluginUi";
+import { MetricStrip } from "@/features/dashboard/MetricStrip";
+import { PluginNotice } from "@/components/plugins/PluginUi";
 import { parseApiError } from "@/lib/error-utils";
 import {
   Camera,
@@ -370,7 +372,7 @@ function CameraCard({
         <div className="flex items-center gap-2 text-xs text-[var(--vms-ink-muted)]">
           <Clock3 className="h-3.5 w-3.5" />
           {testedAt
-            ? `Last tested ${new Date(testedAt).toLocaleString()}`
+            ? `Last tested ${formatDateTime(testedAt)}`
             : status.description}
         </div>
 
@@ -542,7 +544,7 @@ export default function CameraHome() {
         </PluginNotice>
       ) : null}
 
-      <PluginMetricStrip
+      <MetricStrip
         label="Camera status"
         metrics={[
           {

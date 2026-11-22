@@ -3,7 +3,6 @@
 import { FormEvent, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, Megaphone, Pencil, Pin, Plus, Send } from "lucide-react";
-import { format } from "date-fns/format";
 
 import { Button } from "@/components/ui/Button";
 import {
@@ -16,7 +15,9 @@ import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { Modal } from "@/components/ui/Modal";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { MetricStrip } from "@/features/dashboard/MetricStrip";
 import { parseApiError } from "@/lib/error-utils";
+import { formatDate } from "@/lib/datetime";
 import { ResidentialShell, useResidentialAccess } from "./ResidentialShell";
 import { residentialApi } from "./api";
 import {
@@ -134,9 +135,7 @@ export default function ResidentialAnnouncements() {
       sortable: true,
       minWidth: 125,
       accessor: (announcement) =>
-        announcement.published_at
-          ? format(new Date(announcement.published_at), "d MMM yyyy")
-          : "—",
+        announcement.published_at ? formatDate(announcement.published_at) : "—",
     },
     {
       key: "expires_at",
@@ -145,7 +144,7 @@ export default function ResidentialAnnouncements() {
       minWidth: 125,
       accessor: (announcement) =>
         announcement.expires_at
-          ? format(new Date(announcement.expires_at), "d MMM yyyy")
+          ? formatDate(announcement.expires_at)
           : "No expiry",
     },
     {
@@ -264,23 +263,18 @@ export default function ResidentialAnnouncements() {
           {feedback.message}
         </div>
       ) : null}
-      <section className="grid overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] sm:grid-cols-3">
-        <Summary
-          label="All notices"
-          value={String(rows.length)}
-          detail="Drafts and published announcements"
-        />
-        <Summary
-          label="Published"
-          value={String(published)}
-          detail="Visible to their selected audience"
-        />
-        <Summary
-          label="Pinned"
-          value={String(rows.filter((row) => row.is_pinned).length)}
-          detail="Priority notices for residents"
-        />
-      </section>
+      <MetricStrip
+        label="Announcement summary"
+        metrics={[
+          { icon: Megaphone, label: "All notices", value: announcements.data ? rows.length : "—", detail: "Drafts and published announcements" },
+          { icon: Send, label: "Published", value: announcements.data ? published : "—", detail: "Visible to their selected audience" },
+          { icon: Pin, label: "Pinned", value: announcements.data ? rows.filter((row) => row.is_pinned).length : "—", detail: "Priority notices for residents" },
+        ].map((metric) => ({
+          ...metric,
+          state: announcements.isError && !announcements.data ? "error" as const : announcements.isPending && !announcements.data ? "loading" as const : "ready" as const,
+          detail: announcements.isError && announcements.data ? "Last loaded; refresh failed" : metric.detail,
+        }))}
+      />
       <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-3 sm:p-4">
         <DataTable
           data={rows}
@@ -556,25 +550,4 @@ function announcementTone(status: Announcement["status"]) {
   if (status === "published") return "success" as const;
   if (status === "draft") return "warning" as const;
   return "neutral" as const;
-}
-
-function Summary({
-  label,
-  value,
-  detail,
-}: {
-  label: string;
-  value: string;
-  detail: string;
-}) {
-  return (
-    <div className="border-b border-[var(--vms-line)] p-4 last:border-b-0 sm:border-b-0 sm:border-r sm:last:border-r-0">
-      <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--vms-ink-muted)]">
-        <Megaphone className="h-4 w-4 text-[var(--vms-coral)]" aria-hidden />
-        {label}
-      </p>
-      <p className="mt-2 text-2xl font-semibold tabular-nums">{value}</p>
-      <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">{detail}</p>
-    </div>
-  );
 }

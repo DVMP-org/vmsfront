@@ -60,7 +60,7 @@ export function OrganizationSiteMove({ siteId }: { siteId: string }) {
     );
   }
 
-  if (detail.isError || !detail.data) {
+  if ((detail.isError && !detail.data) || !detail.data) {
     return (
       <div className="space-y-4">
         <OrganizationAdminHeader
@@ -141,6 +141,26 @@ export function OrganizationSiteMove({ siteId }: { siteId: string }) {
         backHref={`/organization/sites/${site.id}`}
         backLabel="Back to Site"
       />
+
+      {detail.isError ? (
+        <InlineAlert
+          tone="warning"
+          title="Site details may be out of date"
+          action={
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => void detail.refetch()}
+              isLoading={detail.isFetching}
+            >
+              Retry
+            </Button>
+          }
+        >
+          The latest refresh failed. The loaded Site hierarchy remains available
+          for review.
+        </InlineAlert>
+      ) : null}
 
       <form onSubmit={submit} className="space-y-5">
         <SurfaceCard>

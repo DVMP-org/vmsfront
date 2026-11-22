@@ -90,20 +90,21 @@ function HospitalityWorkspace({
     profile.isFetchedAfterMount &&
     !profile.isError &&
     hasAdminPermission(profile.data, `hospitality_stays.${action}`);
+  const canListStays = allowed("list") && allowed("show");
   const list = useQuery({
     queryKey: ["hospitality", context, "list", page, status],
     queryFn: () => hospitalityApi.list(page, status),
-    enabled: allowed("list"),
+    enabled: canListStays,
   });
   const reserved = useQuery({
     queryKey: ["hospitality", context, "list", 1, "reserved"],
     queryFn: () => hospitalityApi.list(1, "reserved"),
-    enabled: allowed("list"),
+    enabled: canListStays,
   });
   const checkedIn = useQuery({
     queryKey: ["hospitality", context, "list", 1, "checked_in"],
     queryFn: () => hospitalityApi.list(1, "checked_in"),
-    enabled: allowed("list"),
+    enabled: canListStays,
   });
   const dailyFlow = useQuery({
     queryKey: ["hospitality", context, "daily-flow"],
@@ -174,8 +175,15 @@ function HospitalityWorkspace({
       sortable: true,
       accessor: (stay) => (
         <span className="text-sm">
-          {formatDateTime(stay.planned_check_in, workspaceContext.data?.site_timezone)} →{" "}
-          {formatDateTime(stay.planned_check_out, workspaceContext.data?.site_timezone)}
+          {formatDateTime(
+            stay.planned_check_in,
+            workspaceContext.data?.site_timezone,
+          )}{" "}
+          →{" "}
+          {formatDateTime(
+            stay.planned_check_out,
+            workspaceContext.data?.site_timezone,
+          )}
         </span>
       ),
     },
@@ -265,18 +273,18 @@ function HospitalityWorkspace({
       <div className="mt-5">
         <HospitalityMetricStrip
           rooms={rooms.data ?? []}
-          reservedCount={reserved.data?.total ?? 0}
-          checkedInCount={checkedIn.data?.total ?? 0}
+          reservedCount={canListStays ? (reserved.data?.total ?? 0) : 0}
+          checkedInCount={canListStays ? (checkedIn.data?.total ?? 0) : 0}
           arrivalsToday={dailyFlow.data?.arrivals ?? 0}
           departuresToday={dailyFlow.data?.departures ?? 0}
           dailyFlowLoading={dailyFlow.isPending}
           dailyFlowError={dailyFlow.isError}
           roomsLoading={rooms.isPending}
           roomsError={rooms.isError}
-          staysLoading={reserved.isPending}
-          staysError={reserved.isError}
-          checkedInLoading={checkedIn.isPending}
-          checkedInError={checkedIn.isError}
+          staysLoading={canListStays && reserved.isPending}
+          staysError={!canListStays || reserved.isError}
+          checkedInLoading={canListStays && checkedIn.isPending}
+          checkedInError={!canListStays || checkedIn.isError}
         />
       </div>
       <div className="mt-4 mb-2">
@@ -297,12 +305,16 @@ function HospitalityWorkspace({
           authoritativeSiteName={
             workspaceContext.data?.management?.authoritative_site?.name
           }
-          stays={reserved.data?.items || []}
-          isLoading={reserved.isPending}
+          stays={canListStays ? (reserved.data?.items ?? []) : []}
+          isLoading={canListStays && reserved.isPending}
           error={
-            reserved.isError ? parseApiError(reserved.error).message : null
+            !canListStays
+              ? "You need permission to view stays."
+              : reserved.isError
+                ? parseApiError(reserved.error).message
+                : null
           }
-          onRetry={() => void reserved.refetch()}
+          onRetry={canListStays ? () => void reserved.refetch() : undefined}
           onOpenStay={(id) => {
             setSelected(id);
             setNotice("");
@@ -355,24 +367,26 @@ function HospitalityWorkspace({
             </label>
           </div>
           <DataTable
-            data={list.data?.items ?? []}
+            data={canListStays ? (list.data?.items ?? []) : []}
             columns={stayColumns}
             tableLabel="Hospitality stays"
             searchable={false}
             serverSide
-            total={list.data?.total ?? 0}
+            total={canListStays ? (list.data?.total ?? 0) : 0}
             currentPage={page}
             onPageChange={setPage}
             pageSize={10}
             pageSizeOptions={[10]}
-            isLoading={list.isPending}
+            isLoading={canListStays && list.isPending}
             errorMessage={
-              list.isError && !list.data
-                ? parseApiError(list.error).message
-                : undefined
+              !canListStays
+                ? "You need permission to view stays."
+                : list.isError && !list.data
+                  ? parseApiError(list.error).message
+                  : undefined
             }
             isStale={list.isError && !!list.data}
-            onRetry={() => list.refetch()}
+            onRetry={canListStays ? () => list.refetch() : undefined}
             emptyMessage={
               status ? "No stays match this status" : "No stays yet"
             }
@@ -385,8 +399,15 @@ function HospitalityWorkspace({
                   <div>
                     <strong className="block text-sm">{guestName(stay)}</strong>
                     <span className="text-xs text-[var(--vms-ink-muted)]">
-                      {formatDateTime(stay.planned_check_in, workspaceContext.data?.site_timezone)} →{" "}
-                      {formatDateTime(stay.planned_check_out, workspaceContext.data?.site_timezone)}
+                      {formatDateTime(
+                        stay.planned_check_in,
+                        workspaceContext.data?.site_timezone,
+                      )}{" "}
+                      →{" "}
+                      {formatDateTime(
+                        stay.planned_check_out,
+                        workspaceContext.data?.site_timezone,
+                      )}
                     </span>
                   </div>
                   <StayStatusBadge status={stay.status} />

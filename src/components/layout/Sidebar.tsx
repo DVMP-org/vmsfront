@@ -297,9 +297,7 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
     // Installing a plugin for the organization only makes it eligible. The
     // Site decides where it runs, so the shell follows the server's
     // active_plugins list instead of every loaded frontend package.
-    const activePlugins = new Set(
-      workspaceContext.data?.active_plugins ?? [],
-    );
+    const activePlugins = new Set(workspaceContext.data?.active_plugins ?? []);
     const seen = new Set<string>();
     return plugins.filter((plugin) => {
       // Deduplicate by name first
@@ -699,7 +697,7 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
                         onClick={() => toggleMenu(link.label)}
                         aria-expanded={isExpanded}
                         aria-label={`${isExpanded ? "Collapse" : "Expand"} ${link.label}`}
-                        className="grid h-9 w-9 shrink-0 place-items-center rounded-[var(--vms-radius-control)] text-[var(--vms-ink-muted)] transition-colors duration-[var(--vms-motion)] hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+                        className="grid h-11 w-11 shrink-0 place-items-center rounded-[var(--vms-radius-control)] text-[var(--vms-ink-muted)] transition-colors duration-[var(--vms-motion)] hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] sm:h-9 sm:w-9"
                       >
                         <motion.div
                           animate={{ rotate: isExpanded ? 180 : 0 }}
@@ -886,7 +884,7 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
                                 className={cn(
                                   "h-4 w-4 flex-shrink-0",
                                   `fa fa-${routeIcon}`,
-                                  isActive && "text-primary-foreground",
+                                  isActive && "text-[var(--vms-ink)]",
                                 )}
                               />
                               <span className="min-w-0 flex-1 line-clamp-2 break-words leading-5">

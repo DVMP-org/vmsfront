@@ -29,6 +29,30 @@ export function formatDate(value: DateInput, timeZone?: string | null): string {
   });
 }
 
+/** `4 Nov 2026` for a date-only value without interpreting it as a UTC instant. */
+export function formatCalendarDate(value: DateInput): string {
+  if (typeof value === "string") {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    if (match) {
+      const [, year, month, day] = match;
+      const date = new Date(Number(year), Number(month) - 1, Number(day));
+      if (
+        date.getFullYear() !== Number(year) ||
+        date.getMonth() !== Number(month) - 1 ||
+        date.getDate() !== Number(day)
+      ) {
+        return EMPTY;
+      }
+      return date.toLocaleDateString(undefined, {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      });
+    }
+  }
+  return formatDate(value);
+}
+
 /** `November 2026` */
 export function formatMonthYear(value: DateInput): string {
   const date = toDate(value);
@@ -51,7 +75,10 @@ export function formatShortDate(value: DateInput): string {
 }
 
 /** `4 Nov 2026, 14:30` */
-export function formatDateTime(value: DateInput, timeZone?: string | null): string {
+export function formatDateTime(
+  value: DateInput,
+  timeZone?: string | null,
+): string {
   const date = toDate(value);
   if (!date) return EMPTY;
   return date.toLocaleString(undefined, {
@@ -66,12 +93,14 @@ export function formatDateTime(value: DateInput, timeZone?: string | null): stri
 }
 
 /** `14:30` */
-export function formatTime(value: DateInput): string {
+export function formatTime(value: DateInput, timeZone?: string | null): string {
   const date = toDate(value);
   if (!date) return EMPTY;
   return date.toLocaleTimeString(undefined, {
     hour: "2-digit",
     minute: "2-digit",
+    timeZone: timeZone || undefined,
+    ...(timeZone ? { timeZoneName: "short" as const } : {}),
   });
 }
 
@@ -127,6 +156,9 @@ export function relativeTime(value: DateInput, now: DateInput = new Date()) {
 export function toDateInputValue(value: DateInput): string {
   const date = toDate(value);
   if (!date) return "";
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return formatCalendarDate(value) === EMPTY ? "" : value;
+  }
   const offset = date.getTimezoneOffset() * 60000;
   return new Date(date.getTime() - offset).toISOString().slice(0, 10);
 }
@@ -149,7 +181,8 @@ function zonedParts(value: Date, timeZone: string) {
     hour: "2-digit",
     minute: "2-digit",
   }).formatToParts(value);
-  const number = (type: string) => Number(parts.find((part) => part.type === type)?.value);
+  const number = (type: string) =>
+    Number(parts.find((part) => part.type === type)?.value);
   return {
     year: number("year"),
     month: number("month"),
@@ -160,7 +193,10 @@ function zonedParts(value: Date, timeZone: string) {
 }
 
 /** An instant expressed as a Site-local `datetime-local` input value. */
-export function toZonedDateTimeInputValue(value: DateInput, timeZone: string): string {
+export function toZonedDateTimeInputValue(
+  value: DateInput,
+  timeZone: string,
+): string {
   const date = toDate(value);
   if (!date) return "";
   const parts = zonedParts(date, timeZone);
@@ -169,7 +205,10 @@ export function toZonedDateTimeInputValue(value: DateInput, timeZone: string): s
 }
 
 /** Resolve Site-local civil time to one UTC instant; reject DST gaps and overlaps. */
-export function fromZonedDateTimeInputValue(value: string, timeZone: string): Date {
+export function fromZonedDateTimeInputValue(
+  value: string,
+  timeZone: string,
+): Date {
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
   if (!match) throw new Error("Enter a valid date and time.");
   const [, year, month, day, hour, minute] = match.map(Number);
@@ -181,11 +220,20 @@ export function fromZonedDateTimeInputValue(value: string, timeZone: string): Da
     valid.getUTCDate() !== day ||
     valid.getUTCHours() !== hour ||
     valid.getUTCMinutes() !== minute
-  ) throw new Error("Enter a valid date and time.");
+  )
+    throw new Error("Enter a valid date and time.");
 
   const offsetAt = (instant: number) => {
     const parts = zonedParts(new Date(instant), timeZone);
-    return Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute) - instant;
+    return (
+      Date.UTC(
+        parts.year,
+        parts.month - 1,
+        parts.day,
+        parts.hour,
+        parts.minute,
+      ) - instant
+    );
   };
   const offsets = new Set([
     offsetAt(civil - 36 * 60 * 60 * 1000),
@@ -196,11 +244,20 @@ export function fromZonedDateTimeInputValue(value: string, timeZone: string): Da
     .map((offset) => new Date(civil - offset))
     .filter((candidate) => {
       const parts = zonedParts(candidate, timeZone);
-      return parts.year === year && parts.month === month && parts.day === day &&
-        parts.hour === hour && parts.minute === minute;
+      return (
+        parts.year === year &&
+        parts.month === month &&
+        parts.day === day &&
+        parts.hour === hour &&
+        parts.minute === minute
+      );
     });
-  if (matches.length === 0) throw new Error("This time does not exist in the Site time zone.");
-  if (matches.length > 1) throw new Error("This time occurs twice in the Site time zone. Choose another time.");
+  if (matches.length === 0)
+    throw new Error("This time does not exist in the Site time zone.");
+  if (matches.length > 1)
+    throw new Error(
+      "This time occurs twice in the Site time zone. Choose another time.",
+    );
   return matches[0];
 }
 

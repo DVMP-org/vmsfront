@@ -830,16 +830,21 @@ function Console({
 
   return (
     <main className="checkpoint-page checkpoint-console-page">
-      {showBack ? (
-        <Link href="/admin/gates" className="checkpoint-console-back">
-          Back to gates
-        </Link>
-      ) : null}
-      <header className="checkpoint-console-heading">
-        <p>Access operations</p>
-        <h1>Check-in console</h1>
-        <span>Validate access at the assigned checkpoint.</span>
-      </header>
+      <PageHeader
+        eyebrow="Access operations"
+        title="Check-in console"
+        description="Validate access at the assigned checkpoint."
+        breadcrumbs={
+          showBack ? (
+            <Link
+              href="/admin/gates"
+              className="mb-3 inline-flex min-h-11 items-center text-sm font-medium text-[var(--vms-ink-muted)] transition-colors hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+            >
+              Back to gates
+            </Link>
+          ) : null
+        }
+      />
 
       {gate.isError && !noAssignment ? (
         <Failure error={gate.error} retry={() => gate.refetch()} />

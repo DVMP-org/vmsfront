@@ -20,9 +20,11 @@ import {
   type Column,
 } from "@/components/ui/DataTable";
 import { InlineAlert } from "@/components/ui/InlineAlert";
+import { MetricStrip } from "@/features/dashboard/MetricStrip";
 import { Modal } from "@/components/ui/Modal";
 import { parseApiError } from "@/lib/error-utils";
 import { formatMoneyWithCode } from "@/lib/currency";
+import { formatCalendarDate, toDateInputValue } from "@/lib/datetime";
 import {
   placeKinds,
   placesApi,
@@ -78,8 +80,7 @@ function initialForm(): AllocationForm {
 }
 
 function dateInput(date: Date) {
-  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
-  return local.toISOString().slice(0, 10);
+  return toDateInputValue(date);
 }
 
 function flattenTree(nodes: PlaceTreeNode[]): PlaceTreeNode[] {
@@ -304,9 +305,9 @@ export function ExpenseAllocations() {
       minWidth: 175,
       accessor: (allocation) => (
         <span className="whitespace-nowrap text-xs">
-          {new Date(`${allocation.period_start}T12:00:00`).toLocaleDateString()}
+          {formatCalendarDate(allocation.period_start)}
           {" – "}
-          {new Date(`${allocation.period_end}T12:00:00`).toLocaleDateString()}
+          {formatCalendarDate(allocation.period_end)}
         </span>
       ),
     },
@@ -454,26 +455,18 @@ export function ExpenseAllocations() {
         ) : undefined
       }
     >
-      <section
-        aria-label="Expense allocation summary"
-        className="grid gap-3 sm:grid-cols-3"
-      >
-        <Summary
-          label="Recorded in view"
-          values={totalAllocated}
-          icon={Scale}
-        />
-        <Summary
-          label="Approved"
-          values={approvedTotal}
-          icon={CircleDollarSign}
-        />
-        <Summary
-          label="Drafts"
-          values={[String(draftCount)]}
-          icon={ReceiptText}
-        />
-      </section>
+      <MetricStrip
+        label="Expense allocation summary"
+        metrics={[
+          { label: "Recorded in view", value: totalAllocated.length ? totalAllocated.join(" · ") : "—", detail: "Current allocation page · grouped by currency", icon: Scale },
+          { label: "Approved", value: approvedTotal.length ? approvedTotal.join(" · ") : "—", detail: "Current page · approved allocations", icon: CircleDollarSign },
+          { label: "Drafts", value: query.data ? draftCount : "—", detail: "Current allocation page", icon: ReceiptText },
+        ].map((metric) => ({
+          ...metric,
+          state: query.isError && !query.data ? "error" as const : query.isPending && !query.data ? "loading" as const : "ready" as const,
+          detail: query.isError && query.data ? "Last loaded; refresh failed" : metric.detail,
+        }))}
+      />
 
       {query.isError && query.data ? (
         <InlineAlert
@@ -530,7 +523,10 @@ export function ExpenseAllocations() {
                 <StatusLabel status={allocation.status} />
               </div>
               <p className="text-sm font-semibold">
-                {formatMoneyWithCode(allocation.total_amount, allocation.currency)}
+                {formatMoneyWithCode(
+                  allocation.total_amount,
+                  allocation.currency,
+                )}
               </p>
               <p className="text-xs text-[var(--vms-ink-muted)]">
                 {allocation.shares
@@ -954,7 +950,10 @@ export function ExpenseAllocations() {
                     </p>
                   </div>
                   <p className="text-base font-semibold">
-                    {formatMoneyWithCode(allocation.total_amount, allocation.currency)}
+                    {formatMoneyWithCode(
+                      allocation.total_amount,
+                      allocation.currency,
+                    )}
                   </p>
                 </div>
                 <div className="mt-4 divide-y divide-[var(--vms-line)] border-y border-[var(--vms-line)]">
@@ -999,36 +998,6 @@ export function ExpenseAllocations() {
 }
 
 const fieldClass = fieldControlClassName;
-
-function Summary({
-  label,
-  values,
-  icon: Icon,
-}: {
-  label: string;
-  values: string[];
-  icon: typeof Scale;
-}) {
-  return (
-    <div className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4">
-      <Icon className="h-4 w-4 text-[var(--vms-coral)]" aria-hidden="true" />
-      <p className="mt-3 text-xs font-medium text-[var(--vms-ink-muted)]">
-        {label}
-      </p>
-      <div className="mt-1 space-y-0.5">
-        {values.length ? (
-          values.map((value) => (
-            <p key={value} className="text-xl font-semibold tracking-[-0.03em]">
-              {value}
-            </p>
-          ))
-        ) : (
-          <p className="text-xl font-semibold tracking-[-0.03em]">—</p>
-        )}
-      </div>
-    </div>
-  );
-}
 
 function StatusLabel({ status }: { status: AllocationStatus }) {
   const tone =

@@ -136,7 +136,7 @@ export function OrganizationSiteEdit({ siteId }: { siteId: string }) {
     );
   }
 
-  if (detail.isError || !detail.data || !draft) {
+  if ((detail.isError && !detail.data) || !detail.data || !draft) {
     return (
       <div className="space-y-4">
         <OrganizationAdminHeader
@@ -243,6 +243,26 @@ export function OrganizationSiteEdit({ siteId }: { siteId: string }) {
         backHref={`/organization/sites/${site.id}`}
         backLabel="Back to Site"
       />
+
+      {detail.isError ? (
+        <InlineAlert
+          tone="warning"
+          title="Site details may be out of date"
+          action={
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => void detail.refetch()}
+              isLoading={detail.isFetching}
+            >
+              Retry
+            </Button>
+          }
+        >
+          The latest refresh failed. Your loaded Site details and unsaved edits
+          remain available.
+        </InlineAlert>
+      ) : null}
 
       <form onSubmit={submit} noValidate className="space-y-5">
         <SurfaceCard>

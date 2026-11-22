@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { format } from "date-fns/format";
 import {
   ArrowLeft,
   Building2,
@@ -13,6 +12,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { parseApiError } from "@/lib/error-utils";
+import { formatDate } from "@/lib/datetime";
 import { residentialApi } from "./api";
 import { titleCase } from "./contracts";
 import { ResidentialShell, useResidentialAccess } from "./ResidentialShell";
@@ -45,14 +45,12 @@ export function ResidentProfile({
     retry: false,
   });
   const resident = relationship.data;
-  const date = (value: string | null) =>
-    value ? format(new Date(value), "MMM d, yyyy") : null;
+  const date = (value: string | null) => (value ? formatDate(value) : null);
 
   return (
     <ResidentialShell
       title="Resident profile"
       description="Contact information and occupancy details."
-
     >
       <Link
         href="/admin/residential/occupancies"

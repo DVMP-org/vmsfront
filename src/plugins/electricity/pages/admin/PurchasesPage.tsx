@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/Badge";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { CreditCard, Search, AlertCircle } from "lucide-react";
 import { formatDate, titleCase } from "@/lib/utils";
+import { formatMoneyWithCode } from "@/lib/currency";
 import { parseApiError } from "@/lib/error-utils";
 import { electricityService } from "@/plugins/electricity/services/electricity-service";
 import { ElectricityPurchase } from "@/plugins/electricity/types";
@@ -60,9 +61,16 @@ export default function AdminPurchasesPage() {
       purchase?.email?.toLowerCase().includes(searchQuery.toLowerCase()),
   );
 
-  const totalRevenue = purchases
-    .filter((p) => p.transaction?.status === "success")
-    .reduce((sum, p) => sum + p.amount, 0);
+  const revenueByCurrency = purchases
+    .filter((purchase) => purchase.transaction?.status === "success")
+    .reduce<Record<string, number>>((totals, purchase) => {
+      totals[purchase.currency] = (totals[purchase.currency] ?? 0) + purchase.amount;
+      return totals;
+    }, {});
+  const revenueLabel = Object.entries(revenueByCurrency)
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([currency, amount]) => formatMoneyWithCode(amount, currency))
+    .join(" · ");
 
   // Pagination data
   const totalPages = purchasesData?.total_pages ?? 1;
@@ -118,7 +126,7 @@ export default function AdminPurchasesPage() {
       header: "Amount",
       accessor: (purchase) => (
         <span className="font-semibold">
-          ₦{purchase.amount.toLocaleString()}
+          {formatMoneyWithCode(purchase.amount, purchase.currency)}
         </span>
       ),
     },
@@ -157,11 +165,11 @@ export default function AdminPurchasesPage() {
         title="Electricity purchases"
         description="Review token purchases made for meters in this Site."
         metadata={
-          totalRevenue > 0 ? (
+          revenueLabel ? (
             <p className="text-sm text-[var(--vms-ink-muted)]">
               Successful revenue on this page:{" "}
               <strong className="font-semibold tabular-nums text-[var(--vms-ink)]">
-                ₦{totalRevenue.toLocaleString()}
+                {revenueLabel}
               </strong>
             </p>
           ) : undefined

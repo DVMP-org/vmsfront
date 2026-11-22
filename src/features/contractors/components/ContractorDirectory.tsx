@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { ShieldCheck, UserRoundPlus, Users } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -8,6 +8,7 @@ import { DataTable, type Column } from "@/components/ui/DataTable";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { MetricStrip } from "@/features/dashboard/MetricStrip";
 import { useConfirmAction } from "@/components/ui/useConfirmAction";
 import { useSiteAccess } from "@/features/context/use-site-access";
 import { parseApiError } from "@/lib/error-utils";
@@ -23,7 +24,7 @@ import {
   contractorStatusTone,
   contractorWindow,
 } from "../lib";
-import { useContractors, useRevokeContractor } from "../queries";
+import { useContractors, useContractorSummary, useRevokeContractor } from "../queries";
 import { CreateContractorDrawer } from "./CreateContractorDrawer";
 import { EditContractorDrawer } from "./EditContractorDrawer";
 
@@ -45,18 +46,32 @@ export function ContractorDirectory() {
   const [statusFilter, setStatusFilter] = useState<
     "all" | Contractor["status"]
   >("all");
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
   const { confirmAction, confirmationDialog } = useConfirmAction();
-  const query = useContractors(selectedSite?.id);
+  const query = useContractors(selectedSite?.id, {
+    page,
+    page_size: 20,
+    status: statusFilter === "all" ? undefined : statusFilter,
+    search: search || undefined,
+  });
+  const summary = useContractorSummary(selectedSite?.id);
   const revoke = useRevokeContractor(selectedSite?.id);
 
-  const allRows = useMemo(() => query.data?.items ?? [], [query.data]);
-  const rows =
-    statusFilter === "all"
-      ? allRows
-      : allRows.filter((row) => row.status === statusFilter);
-  const active = allRows.filter((row) => row.status === "active").length;
-  const attention = allRows.filter(contractorNeedsAttention).length;
-  const permits = allRows.filter((row) => row.requires_permit).length;
+  const rows = query.data?.items ?? [];
+  const attentionOnPage = rows.filter(contractorNeedsAttention).length;
+  const summaryState = summary.isError && !summary.data
+    ? "error" as const
+    : summary.isPending && !summary.data ? "loading" as const : "ready" as const;
+  const listState = query.isError && !query.data
+    ? "error" as const
+    : query.isPending && !query.data ? "loading" as const : "ready" as const;
+
+  useEffect(() => {
+    if (!query.data) return;
+    const lastPage = Math.max(1, Math.ceil(query.data.total / 20));
+    if (page > lastPage) setPage(lastPage);
+  }, [query.data, page]);
 
   const columns: Column<Contractor>[] = [
     {
@@ -210,29 +225,49 @@ export function ContractorDirectory() {
         </section>
       ) : (
         <>
-          <section
-            aria-label="Contractor summary"
-            className="grid overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] sm:grid-cols-3"
-          >
-            <Summary
-              label="Registered"
-              value={String(rows.length)}
-              detail="This Site"
-            />
-            <Summary
-              label="Active now"
-              value={String(active)}
-              detail="Inside their window"
-            />
-            <Summary
-              label="Needs attention"
-              value={String(attention)}
-              detail={
-                permits ? `${permits} under permit` : "No permits required"
-              }
-              attention={attention > 0}
-            />
-          </section>
+          <MetricStrip
+            label="Contractor summary"
+            metrics={[
+              {
+                label: "Registered",
+                value: summary.data?.registered ?? "—",
+                detail: summary.isError && summary.data
+                  ? "Last loaded; refresh failed"
+                  : "All records at this Site",
+                state: summaryState,
+              },
+              {
+                label: "Active status",
+                value: summary.data?.active ?? "—",
+                detail: summary.isError && summary.data
+                  ? "Last loaded; refresh failed"
+                  : "Current record state",
+                state: summaryState,
+              },
+              {
+                label: "Needs attention on page",
+                value: attentionOnPage,
+                detail: query.isError && query.data
+                  ? "Last loaded; refresh failed"
+                  : "Window or permit issue",
+                attention: attentionOnPage > 0,
+                state: listState,
+              },
+            ]}
+          />
+          {summary.isError ? (
+            <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-[var(--vms-warning)]">
+              Contractor totals could not be refreshed.
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void summary.refetch()}
+              >
+                Retry totals
+              </Button>
+            </div>
+          ) : null}
 
           <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-3 sm:p-4">
             <div className="mb-3 flex flex-wrap gap-1.5">
@@ -246,27 +281,23 @@ export function ContractorDirectory() {
                   "revoked",
                 ] as const
               ).map((value) => {
-                const count =
-                  value === "all"
-                    ? allRows.length
-                    : allRows.filter((row) => row.status === value).length;
                 const isActive = statusFilter === value;
                 return (
                   <button
                     key={value}
                     type="button"
-                    onClick={() => setStatusFilter(value)}
+                    onClick={() => {
+                      setStatusFilter(value);
+                      setPage(1);
+                    }}
                     aria-pressed={isActive}
                     className={
                       isActive
-                        ? "rounded-full bg-[var(--vms-action)] px-3 py-1.5 text-xs font-semibold text-[var(--vms-on-action)]"
-                        : "rounded-full bg-[var(--vms-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--vms-ink-muted)] hover:text-[var(--vms-ink)]"
+                        ? "min-h-11 rounded-full bg-[var(--vms-action)] px-3 py-1.5 text-xs font-semibold text-[var(--vms-on-action)]"
+                        : "min-h-11 rounded-full bg-[var(--vms-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--vms-ink-muted)] hover:text-[var(--vms-ink)]"
                     }
                   >
                     {value === "all" ? "All" : contractorStatusLabel(value)}
-                    <span className="ml-1.5 tabular-nums opacity-70">
-                      {count}
-                    </span>
                   </button>
                 );
               })}
@@ -275,15 +306,33 @@ export function ContractorDirectory() {
               data={rows}
               columns={columns}
               searchPlaceholder="Search contractors, companies or purpose"
+              initialSearch={search}
+              onSearchChange={(value) => {
+                setSearch(value);
+                setPage(1);
+              }}
+              serverSide
+              total={query.data?.total ?? 0}
+              currentPage={page}
+              onPageChange={setPage}
+              pageSize={20}
               isLoading={query.isPending}
               errorMessage={
-                query.isError ? parseApiError(query.error).message : null
+                query.isError && !query.data
+                  ? parseApiError(query.error).message
+                  : null
               }
-              isStale={query.isError && rows.length > 0}
+              isStale={query.isError && Boolean(query.data)}
               onRetry={() => void query.refetch()}
-              emptyMessage="No contractors registered for this Site yet."
+              emptyMessage={
+                search
+                  ? "No contractors match this search."
+                  : statusFilter === "all"
+                    ? "No contractors registered for this Site yet."
+                    : `No ${contractorStatusLabel(statusFilter).toLowerCase()} contractors match this view.`
+              }
               emptyAction={
-                canManage && statusFilter === "all" ? (
+                canManage && statusFilter === "all" && !search ? (
                   <Button size="sm" onClick={() => setCreateOpen(true)}>
                     Register contractor
                   </Button>
@@ -335,35 +384,5 @@ export function ContractorDirectory() {
       />
       {confirmationDialog}
     </main>
-  );
-}
-
-function Summary({
-  label,
-  value,
-  detail,
-  attention = false,
-}: {
-  label: string;
-  value: string;
-  detail: string;
-  attention?: boolean;
-}) {
-  return (
-    <div className="border-b border-[var(--vms-line)] p-4 last:border-b-0 sm:border-b-0 sm:border-r sm:last:border-r-0">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--vms-ink-muted)]">
-        {label}
-      </p>
-      <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
-      <p
-        className={
-          attention
-            ? "mt-0.5 text-xs font-medium text-[var(--vms-warning)]"
-            : "mt-0.5 text-xs text-[var(--vms-ink-muted)]"
-        }
-      >
-        {detail}
-      </p>
-    </div>
   );
 }

@@ -13,7 +13,6 @@ import {
   RefreshCw,
   WalletCards,
 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/Button";
@@ -24,6 +23,7 @@ import {
   type FilterDefinition,
 } from "@/components/ui/DataTable";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { MetricStrip } from "@/features/dashboard/MetricStrip";
 import { formatMoneyWithCode } from "@/lib/currency";
 import { formatDate } from "@/lib/datetime";
 import { titleCase } from "@/lib/strings";
@@ -303,42 +303,18 @@ function ResidentialFinanceView({ view }: { view: "register" | "arrears" }) {
         ) : undefined
       }
     >
-      <section className="grid overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] sm:grid-cols-3">
-        <Summary
-          icon={ReceiptText}
-          label={view === "arrears" ? "Past-due assignments" : "Assignments"}
-          value={String(displayRows.length)}
-          detail={
-            view === "arrears"
-              ? "Earliest open due date is before today"
-              : "In the selected Site hierarchy"
-          }
-        />
-        <Summary
-          icon={WalletCards}
-          label={view === "arrears" ? "Places with arrears" : "Outstanding"}
-          value={String(
-            view === "arrears"
-              ? new Set(arrearsRows.map((row) => row.target_place_id)).size
-              : outstandingAssignments,
-          )}
-          detail={
-            view === "arrears"
-              ? "Distinct Places with a past-due assignment"
-              : "Assignments with a positive balance"
-          }
-        />
-        <Summary
-          icon={CircleDollarSign}
-          label="Open balance by currency"
-          value={openBalanceLabel}
-          detail={
-            view === "arrears"
-              ? "All open schedules on past-due assignments"
-              : "Each charge currency is totaled separately"
-          }
-        />
-      </section>
+      <MetricStrip
+        label="Residential finance summary"
+        metrics={[
+          { icon: ReceiptText, label: view === "arrears" ? "Past-due assignments" : "Assignments", value: assignments.data ? displayRows.length : "—", detail: view === "arrears" ? "Earliest open due date is before today" : "In the selected Site hierarchy" },
+          { icon: WalletCards, label: view === "arrears" ? "Places with arrears" : "Outstanding", value: assignments.data ? view === "arrears" ? new Set(arrearsRows.map((row) => row.target_place_id)).size : outstandingAssignments : "—", detail: view === "arrears" ? "Distinct Places with a past-due assignment" : "Assignments with a positive balance" },
+          { icon: CircleDollarSign, label: "Open balance by currency", value: assignments.data ? openBalanceLabel : "—", detail: view === "arrears" ? "All open schedules on past-due assignments" : "Each charge currency is totaled separately" },
+        ].map((metric) => ({
+          ...metric,
+          state: (tree.isError || assignments.isError) && !assignments.data ? "error" as const : tree.isPending || assignments.isPending ? "loading" as const : "ready" as const,
+          detail: (tree.isError || assignments.isError) && assignments.data ? "Last loaded; refresh failed" : metric.detail,
+        }))}
+      />
 
       <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-3 sm:p-4">
         <div className="mb-3 flex flex-col gap-3 border-b border-[var(--vms-line)] pb-4 sm:flex-row sm:items-center sm:justify-between">
@@ -434,30 +410,5 @@ function ResidentialFinanceView({ view }: { view: "register" | "arrears" }) {
         />
       </section>
     </ResidentialShell>
-  );
-}
-
-function Summary({
-  icon: Icon,
-  label,
-  value,
-  detail,
-}: {
-  icon: LucideIcon;
-  label: string;
-  value: string;
-  detail: string;
-}) {
-  return (
-    <div className="border-b border-[var(--vms-line)] p-4 last:border-b-0 sm:border-b-0 sm:border-r sm:last:border-r-0">
-      <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--vms-ink-muted)]">
-        <Icon className="h-4 w-4 text-[var(--vms-coral)]" aria-hidden />
-        {label}
-      </p>
-      <p className="mt-2 break-words text-2xl font-semibold tabular-nums">
-        {value}
-      </p>
-      <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">{detail}</p>
-    </div>
   );
 }

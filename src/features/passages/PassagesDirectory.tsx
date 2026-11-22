@@ -19,7 +19,6 @@ import {
   UsersRound,
   X,
 } from "lucide-react";
-import { format } from "date-fns/format";
 import { formatDistanceStrict } from "date-fns/formatDistanceStrict";
 import { toast } from "sonner";
 
@@ -27,6 +26,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { MetricStrip } from "@/features/dashboard/MetricStrip";
 import { useAppStore } from "@/store/app-store";
 import { parseApiError } from "@/lib/error-utils";
 import { cn } from "@/lib/utils";
@@ -34,7 +34,7 @@ import {
   type AccessEventFilters,
   type Passage,
 } from "@/features/checkpoints/api";
-import { formatDateTime } from "@/lib/datetime";
+import { formatDateTime, formatTime } from "@/lib/datetime";
 import { humanize } from "@/lib/strings";
 import { useMovementQueries } from "./queries";
 import "./passages.css";
@@ -128,7 +128,7 @@ function JourneyProgress({ events }: { events: Passage[] }) {
             </span>
             <strong>{event.gate_name || "Checkpoint"}</strong>
             <time dateTime={event.occurred_at}>
-              {format(new Date(event.occurred_at), "HH:mm")}
+              {formatTime(event.occurred_at)}
             </time>
             <Badge variant={movementTone(event)}>
               {readable(stateLabel(event))}
@@ -271,11 +271,11 @@ function MovementDetails({
                   <DetailRow label="Result" value={readable(event.outcome)} />
                   <DetailRow
                     label="First seen"
-                    value={format(new Date(first.occurred_at), "PPpp")}
+                    value={formatDateTime(first.occurred_at)}
                   />
                   <DetailRow
                     label="Last seen"
-                    value={format(new Date(last.occurred_at), "PPpp")}
+                    value={formatDateTime(last.occurred_at)}
                   />
                   <DetailRow label="Duration" value={duration} />
                   <DetailRow
@@ -306,7 +306,9 @@ function MovementDetails({
                           {readable(stateLabel(item))}
                         </Badge>
                       </div>
-                      <time>{format(new Date(item.occurred_at), "HH:mm")}</time>
+                      <time dateTime={item.occurred_at}>
+                        {formatTime(item.occurred_at)}
+                      </time>
                     </li>
                   ))}
                 </ol>
@@ -325,7 +327,7 @@ function MovementDetails({
                     />
                     <DetailRow
                       label="Occurred"
-                      value={format(new Date(event.occurred_at), "PPpp")}
+                      value={formatDateTime(event.occurred_at)}
                     />
                     <DetailRow
                       label="Credential"
@@ -344,7 +346,7 @@ function MovementDetails({
               <dl>
                 <DetailRow
                   label="Recorded"
-                  value={format(new Date(event.occurred_at), "PPpp")}
+                  value={formatDateTime(event.occurred_at)}
                 />
                 <DetailRow label="Decision" value={readable(event.outcome)} />
                 <DetailRow label="Reason" value={readable(event.reason_code)} />
@@ -391,7 +393,7 @@ function MovementDetails({
                       <strong>{item.gate_name || "Checkpoint"}</strong>
                       <small>
                         {movementLabel(item)} · {readable(item.outcome)} ·{" "}
-                        {format(new Date(item.occurred_at), "PP p")}
+                        {formatDateTime(item.occurred_at)}
                       </small>
                     </div>
                     <ChevronRight aria-hidden="true" />
@@ -432,30 +434,6 @@ function DetailRow({
         ) : null}
       </dd>
     </div>
-  );
-}
-
-function Metric({
-  icon: Icon,
-  label,
-  value,
-  tone,
-}: {
-  icon: typeof LogIn;
-  label: string;
-  value: number | string;
-  tone: "neutral" | "success" | "warning" | "danger";
-}) {
-  return (
-    <article className="movement-metric">
-      <span className={cn("movement-metric-icon", tone)}>
-        <Icon aria-hidden="true" />
-      </span>
-      <div>
-        <strong>{value}</strong>
-        <span>{label}</span>
-      </div>
-    </article>
   );
 }
 
@@ -633,41 +611,29 @@ export function PassagesDirectory() {
   return (
     <main className={cn("movement-page", selected && "has-detail")}>
       <PageHeader
-        breadcrumbs={<nav aria-label="Breadcrumb" className="mb-2 flex items-center gap-2 text-xs text-[var(--vms-ink-muted)]">
-          <span>Access operations</span>
-          <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-          <strong className="text-[var(--vms-ink)]">Movement logs</strong>
-        </nav>}
+        breadcrumbs={
+          <nav
+            aria-label="Breadcrumb"
+            className="mb-2 flex items-center gap-2 text-xs text-[var(--vms-ink-muted)]"
+          >
+            <span>Access operations</span>
+            <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+            <strong className="text-[var(--vms-ink)]">Movement logs</strong>
+          </nav>
+        }
         title="Movement logs"
         description={`Audit entries, exits and checkpoint progress across ${selectedSite?.name || "this Site"}.`}
       />
 
-      <section className="movement-metrics" aria-label="Movement summary">
-        <Metric
-          icon={LogIn}
-          label="Entries today"
-          value={entriesToday.data?.total ?? "—"}
-          tone="success"
-        />
-        <Metric
-          icon={LogOut}
-          label="Exits today"
-          value={exitsToday.data?.total ?? "—"}
-          tone="neutral"
-        />
-        <Metric
-          icon={UsersRound}
-          label="Currently on site"
-          value={presence.data?.total ?? "—"}
-          tone="warning"
-        />
-        <Metric
-          icon={ShieldCheck}
-          label="Denied attempts"
-          value={deniedToday.data?.total ?? "—"}
-          tone="danger"
-        />
-      </section>
+      <MetricStrip
+        label="Movement summary"
+        metrics={[
+          { icon: LogIn, label: "Entries today", value: entriesToday.data?.total ?? "—", detail: entriesToday.isError && entriesToday.data ? "Last loaded; refresh failed" : "Recorded at this Site", state: entriesToday.isError && !entriesToday.data ? "error" : entriesToday.isPending && !entriesToday.data ? "loading" : "ready" },
+          { icon: LogOut, label: "Exits today", value: exitsToday.data?.total ?? "—", detail: exitsToday.isError && exitsToday.data ? "Last loaded; refresh failed" : "Recorded at this Site", state: exitsToday.isError && !exitsToday.data ? "error" : exitsToday.isPending && !exitsToday.data ? "loading" : "ready" },
+          { icon: UsersRound, label: "Currently on site", value: presence.data?.total ?? "—", detail: presence.isError && presence.data ? "Last loaded; refresh failed" : "Based on recorded movements", state: presence.isError && !presence.data ? "error" : presence.isPending && !presence.data ? "loading" : "ready" },
+          { icon: ShieldCheck, label: "Denied attempts", value: deniedToday.data?.total ?? "—", detail: deniedToday.isError && deniedToday.data ? "Last loaded; refresh failed" : "Recorded at this Site today", state: deniedToday.isError && !deniedToday.data ? "error" : deniedToday.isPending && !deniedToday.data ? "loading" : "ready" },
+        ]}
+      />
 
       {summaryQueries.some((query) => query.isError) ? (
         <InlineAlert

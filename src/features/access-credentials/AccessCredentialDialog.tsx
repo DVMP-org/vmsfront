@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/Button";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { Modal } from "@/components/ui/Modal";
 import { parseApiError } from "@/lib/error-utils";
+import { formatDateTime } from "@/lib/datetime";
+import { humanize } from "@/lib/strings";
 import type { PlacePerson } from "@/features/people/api";
 import {
   accessCredentialsApi,
@@ -156,10 +158,7 @@ export function AccessCredentialDialog({
           {query.isPending ? (
             <p className="p-4 text-sm">Loading credentials…</p>
           ) : query.isError ? (
-            <div
-              className="flex flex-col items-start gap-2 p-4"
-              role="alert"
-            >
+            <div className="flex flex-col items-start gap-2 p-4" role="alert">
               <p className="text-sm font-medium text-[var(--vms-danger)]">
                 Credential history could not be loaded.
               </p>
@@ -194,13 +193,13 @@ export function AccessCredentialDialog({
                           credential.status === "active" ? "success" : "neutral"
                         }
                       >
-                        {credential.status}
+                        {humanize(credential.status)}
                       </Badge>
                     </div>
                     <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
-                      Issued {new Date(credential.issued_at).toLocaleString()}
+                      Issued {formatDateTime(credential.issued_at)}
                       {credential.last_used_at
-                        ? ` · Last used ${new Date(credential.last_used_at).toLocaleString()}`
+                        ? ` · Last used ${formatDateTime(credential.last_used_at)}`
                         : ""}
                     </p>
                   </div>

@@ -16,6 +16,20 @@ export const hospitalityRoomKeys = {
   all: ["hospitality", "rooms"] as const,
 };
 
+/** Active and completed stays available from the guest billing register. */
+export function useBillingStays(
+  contextKey: string,
+  page: number,
+  status: "checked_in" | "checked_out",
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: ["hospitality-billing-stays", contextKey, page, status],
+    queryFn: () => hospitalityApi.list(page, status),
+    enabled,
+  });
+}
+
 /** Site room inventory shared by the overview and Rooms register. */
 export function useHospitalitySiteRooms(contextKey: string, enabled: boolean) {
   return useQuery({
@@ -31,6 +45,22 @@ export function useHospitalityRooms(enabled = true) {
     queryKey: hospitalityRoomKeys.all,
     queryFn: async () => unwrap(await hospitalityService.listRooms()),
     enabled,
+  });
+}
+
+/** Room edits and category creation share the hospitality inventory cache. */
+export function useSaveHospitalityRoom(roomId?: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Parameters<typeof hospitalityApi.rooms.create>[0] & {
+      status?: Parameters<typeof hospitalityApi.rooms.update>[1]["status"];
+    }) => roomId
+      ? hospitalityApi.rooms.update(roomId, body)
+      : hospitalityApi.rooms.create(body),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: hospitalityRoomKeys.all });
+      void queryClient.invalidateQueries({ queryKey: ["hospitality-rooms"] });
+    },
   });
 }
 
@@ -192,26 +222,44 @@ export function useRoomCategories(enabled = true) {
   });
 }
 
+export function useCreateRoomCategory() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ siteId, name }: { siteId: string; name: string }) =>
+      placeGroupsApi.create({
+        site_id: siteId,
+        name,
+        description: null,
+        place_ids: [],
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: roomCategoryKeys.all });
+    },
+  });
+}
+
 export const hospitalityPublicPageKeys = {
   all: ["hospitality", "public-page"] as const,
+  site: (siteId: string) => ["hospitality", "public-page", siteId] as const,
 };
 
-export function useHospitalityPublicPage() {
+export function useHospitalityPublicPage(siteId?: string) {
   return useQuery({
-    queryKey: hospitalityPublicPageKeys.all,
+    queryKey: hospitalityPublicPageKeys.site(siteId ?? ""),
     queryFn: () => hospitalityApi.publicPage.get(),
+    enabled: Boolean(siteId),
     staleTime: 30_000,
   });
 }
 
-export function useUpdateHospitalityPublicPage() {
+export function useUpdateHospitalityPublicPage(siteId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (
       body: Parameters<typeof hospitalityApi.publicPage.update>[0],
     ) => hospitalityApi.publicPage.update(body),
     onSuccess: (page) => {
-      queryClient.setQueryData(hospitalityPublicPageKeys.all, page);
+      queryClient.setQueryData(hospitalityPublicPageKeys.site(siteId), page);
     },
   });
 }

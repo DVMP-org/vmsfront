@@ -57,11 +57,9 @@ export default function IntegrationDetailsPage() {
   const router = useRouter();
   const pathname = usePathname();
   const integrationId = params?.id as string;
-  const listPath = pathname?.startsWith("/organization/integrations")
+  const listPath = pathname?.startsWith("/organization")
     ? "/organization/integrations"
-    : pathname?.startsWith("/organization")
-      ? "/organization/settings/integrations"
-      : "/admin/integrations";
+    : "/admin/integrations";
 
   const [credentialValues, setCredentialValues] =
     useState<CredentialFormValues>({});

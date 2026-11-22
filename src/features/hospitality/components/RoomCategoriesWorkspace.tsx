@@ -8,8 +8,8 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/Button";
 import { DataTable, type Column } from "@/components/ui/DataTable";
-import { Drawer } from "@/components/ui/Drawer";
 import { Input } from "@/components/ui/Input";
+import { FormDrawer } from "@/components/ui/form/FormDrawer";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { parseApiError } from "@/lib/error-utils";
 import { AttachmentManager } from "@/features/files/components/AttachmentManager";
@@ -248,17 +248,23 @@ function CategoryDrawer({
   }
 
   return (
-    <Drawer
+    <FormDrawer
       isOpen
       onClose={onClose}
+      onSubmit={submit}
       title={group ? "Rename category" : "New category"}
       description={
         group
           ? "Renaming updates every room in this category."
           : "Rooms can be added to it now or later."
       }
+      submitLabel={group ? "Save category" : "Create category"}
+      isSubmitting={mutation.isPending}
+      canSubmit={Boolean(name.trim())}
+      error={mutation.isError ? parseApiError(mutation.error).message : null}
+      size="md"
     >
-      <form onSubmit={submit} className="space-y-4">
+      <div className="space-y-4">
         <Input
           label="Category name"
           name="name"
@@ -287,25 +293,7 @@ function CategoryDrawer({
             />
           </div>
         ) : null}
-        {mutation.isError ? (
-          <InlineAlert tone="danger" title="That did not save">
-            {parseApiError(mutation.error).message}
-          </InlineAlert>
-        ) : null}
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="ghost" size="sm" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            size="sm"
-            disabled={!name.trim() || mutation.isPending}
-            isLoading={mutation.isPending}
-          >
-            {group ? "Save" : "Create category"}
-          </Button>
-        </div>
-      </form>
-    </Drawer>
+      </div>
+    </FormDrawer>
   );
 }

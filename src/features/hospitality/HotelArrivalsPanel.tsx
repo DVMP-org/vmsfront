@@ -25,7 +25,7 @@ export function HotelArrivalsPanel({
   stays: Stay[];
   isLoading: boolean;
   error: string | null;
-  onRetry: () => void;
+  onRetry?: () => void;
   onOpenStay: (id: string) => void;
   authorityMode?: "local" | "inherited" | "none";
   authoritativeSiteName?: string | null;

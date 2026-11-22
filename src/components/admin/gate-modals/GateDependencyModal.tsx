@@ -8,6 +8,7 @@ import { GitGraph, Shield, DoorOpen, Users, Clock } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { GateNode } from "@/types/gate";
 import { cn } from "@/lib/utils";
+import { formatDate } from "@/lib/datetime";
 import { Modal } from "@/components/ui/Modal";
 
 const GateNodeComponent = ({
@@ -142,7 +143,7 @@ export function GateDependencyModal({
           </div>
           <div className="flex items-center gap-2 text-[10px] font-medium text-[var(--vms-ink-muted)]">
             <Clock className="h-3 w-3" />
-            Updated: {new Date().toLocaleDateString()}
+            Updated: {formatDate(new Date())}
           </div>
         </div>
 

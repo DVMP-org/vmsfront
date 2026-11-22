@@ -13,7 +13,11 @@ import { useSearchParams } from "next/navigation";
 
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
-import { formatShortDate, formatWeekday } from "@/lib/datetime";
+import {
+  formatShortDate,
+  formatWeekday,
+  toDateInputValue,
+} from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
 import { hospitalityApi } from "@/features/hospitality/api";
 import {
@@ -26,8 +30,7 @@ import type { AvailabilityCell } from "@/features/hospitality/contracts";
 import { useHospitalityAccess } from "@/features/hospitality/use-hospitality-access";
 
 function dateInput(date: Date) {
-  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
-  return local.toISOString().slice(0, 10);
+  return toDateInputValue(date);
 }
 
 function addDays(date: Date, days: number) {
@@ -353,7 +356,7 @@ function AvailabilityCellView({ cell }: { cell?: AvailabilityCell }) {
       <StatusPill tone={tone}>{cellLabel(cell)}</StatusPill>
       {cell.stay_id ? (
         <Link
-          href={`/admin/hospitality/billing?stay=${cell.stay_id}`}
+          href={`/admin/hospitality/billing/${cell.stay_id}`}
           className="mt-1 block truncate text-[11px] font-semibold text-[var(--vms-ink)] underline decoration-[var(--vms-line-strong)] underline-offset-2"
         >
           Open folio

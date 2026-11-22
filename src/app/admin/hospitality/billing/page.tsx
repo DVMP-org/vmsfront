@@ -1,12 +1,5 @@
-import { Suspense } from "react";
-
-import PageLoader from "@/components/ui/PageLoader";
-import { BillingWorkspace } from "@/features/hospitality/BillingWorkspace";
+import { BillingDirectory } from "@/features/hospitality/BillingDirectory";
 
 export default function HospitalityBillingPage() {
-  return (
-    <Suspense fallback={<PageLoader message="Loading guest billing…" />}>
-      <BillingWorkspace />
-    </Suspense>
-  );
+  return <BillingDirectory />;
 }

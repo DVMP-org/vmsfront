@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { InlineAlert } from "@/components/ui/InlineAlert";
+import { MetricStrip } from "@/features/dashboard/MetricStrip";
 import { Modal } from "@/components/ui/Modal";
 import { useAdminProfile } from "@/hooks/use-admin";
 import { useCurrentOrganization } from "@/hooks/use-organization";
@@ -127,22 +128,15 @@ export function OrganizationPoliciesPage() {
                 ) : undefined}
             />
 
-            <section aria-label="Policy overview" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                {stats.map((stat) => (
-                    <div
-                        key={stat.label}
-                        className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4"
-                    >
-                        <p className="text-xs text-[var(--vms-ink-muted)]">{stat.label}</p>
-                        <p className="mt-1 text-2xl font-semibold tabular-nums">
-                            {stat.value}
-                        </p>
-                        <p className="mt-1 text-[11px] text-[var(--vms-ink-muted)]">
-                            {stat.hint}
-                        </p>
-                    </div>
-                ))}
-            </section>
+            <MetricStrip
+                label="Policy overview"
+                metrics={stats.map((stat) => ({
+                    label: stat.label,
+                    value: stat.value,
+                    detail: stat.hint,
+                    state: overview.isPending ? "loading" : "ready",
+                }))}
+            />
 
             <section className="overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]">
                 <header className="border-b border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] px-4 py-3 sm:px-5">

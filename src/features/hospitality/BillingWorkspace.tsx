@@ -1,8 +1,8 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useSearchParams } from "next/navigation";
+import Link from "next/link";
 import {
   CircleDollarSign,
   CreditCard,
@@ -12,6 +12,7 @@ import {
 
 import { Button } from "@/components/ui/Button";
 import { DataTable, type Column } from "@/components/ui/DataTable";
+import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Input } from "@/components/ui/Input";
 import { formatMoneyWithCode } from "@/lib/currency";
@@ -27,33 +28,23 @@ import {
 import type { GuestFolioLine } from "@/features/hospitality/contracts";
 import { useHospitalityAccess } from "@/features/hospitality/use-hospitality-access";
 
-export function BillingWorkspace() {
+export function BillingWorkspace({ stayId }: { stayId: string }) {
   const access = useHospitalityAccess();
   const client = useQueryClient();
-  const search = useSearchParams();
-  const requestedStay = search.get("stay") || "";
-  const [stayId, setStayId] = useState(requestedStay);
   const [mode, setMode] = useState<"charge" | "payment">("charge");
   const [notice, setNotice] = useState("");
-  const stays = useQuery({
-    queryKey: ["hospitality-billing-stays", access.contextKey],
-    queryFn: () => hospitalityApi.list(1, "checked_in"),
-    enabled: !!access.organization?.id && access.allowed("list"),
+  const stayQuery = useQuery({
+    queryKey: ["hospitality-billing-stay", access.contextKey, stayId],
+    queryFn: () => hospitalityApi.get(stayId),
+    enabled: !!stayId && access.allowed("show"),
   });
-  useEffect(() => {
-    if (requestedStay) {
-      setStayId(requestedStay);
-      return;
-    }
-    const first = stays.data?.items[0]?.id;
-    if (!stayId && first) setStayId(first);
-  }, [requestedStay, stayId, stays.data?.items]);
   const folio = useQuery({
     queryKey: ["hospitality-folio", access.contextKey, stayId],
     queryFn: () => hospitalityApi.folios.get(stayId),
     enabled: !!stayId && access.allowed("show"),
   });
-  const stay = stays.data?.items.find((item) => item.id === stayId);
+  const stay = stayQuery.data;
+  const canPost = access.allowed("update") && stay?.status === "checked_in";
   const mutate = useMutation({
     mutationFn: (body: {
       mode: "charge" | "payment";
@@ -125,90 +116,40 @@ export function BillingWorkspace() {
   return (
     <HospitalityAdminPage
       access={access}
-      title="Guest billing"
-      description="Post room and service charges, record payments and keep the guest balance ready for check-out."
-      primaryAction={
-        access.allowed("update") && stayId ? (
-          <Button
-            onClick={() => {
-              setMode("charge");
-              setNotice("");
-            }}
-          >
-            Post charge
-          </Button>
-        ) : null
+      title="Guest folio"
+      description="Review this stay's charges, payments and outstanding balance."
+      secondaryActions={
+        <Button asChild variant="outline">
+          <Link href="/admin/hospitality/billing">Back to guest billing</Link>
+        </Button>
       }
     >
       <div className="space-y-5">
-        <ModulePanel
-          title="Select guest folio"
-          description="Billing starts from an in-house reservation. Arrivals can be billed after check-in."
-        >
-          {stays.isError ? (
-            <InlineAlert
-              tone="danger"
-              title="In-house stays could not be loaded"
-              action={
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => stays.refetch()}
-                >
-                  Retry
-                </Button>
-              }
-            >
-              {parseApiError(stays.error).message}
-            </InlineAlert>
-          ) : stays.isPending ? (
-            <p role="status" className="text-sm text-[var(--vms-ink-muted)]">
-              Loading in-house stays…
-            </p>
-          ) : stays.data?.items.length ? (
-            <div className="grid max-w-2xl gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-              <label className="space-y-1.5 text-sm font-medium">
-                <span>In-house guest</span>
-                <select
-                  value={stayId}
-                  onChange={(event) => {
-                    setStayId(event.currentTarget.value);
-                    setNotice("");
-                  }}
-                  className="h-[var(--vms-control-height)] w-full rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-base sm:text-sm"
-                >
-                  <option value="">Choose a guest</option>
-                  {stays.data.items.map((item) => {
-                    const guest =
-                      item.guests.find((entry) => entry.role === "primary") ||
-                      item.guests[0];
-                    return (
-                      <option key={item.id} value={item.id}>
-                        {guest?.party.display_name || "Guest"} ·{" "}
-                        {item.room_assignments.at(-1)?.room.name ||
-                          "No room assigned"}
-                      </option>
-                    );
-                  })}
-                </select>
-              </label>
+        {stayQuery.isError ? (
+          <InlineAlert
+            tone={stay ? "warning" : "danger"}
+            title={stay ? "Stay details could not be refreshed" : "Stay details could not be loaded"}
+            action={
               <Button
                 variant="outline"
-                onClick={() => folio.refetch()}
-                disabled={!stayId || folio.isFetching}
+                size="sm"
+                isLoading={stayQuery.isFetching}
+                onClick={() => void stayQuery.refetch()}
               >
-                Refresh folio
+                Retry
               </Button>
-            </div>
-          ) : (
-            <InlineAlert tone="info" title="No checked-in guests">
-              Check a reservation in from the Reservations workspace before
-              posting a guest charge.
-            </InlineAlert>
-          )}
-        </ModulePanel>
+            }
+          >
+            {stay ? "Showing the last loaded stay details. " : ""}
+            {parseApiError(stayQuery.error).message}
+          </InlineAlert>
+        ) : null}
         {notice ? <InlineAlert tone="success" title={notice} /> : null}
-        {folio.isError ? (
+        {!access.allowed("show") ? (
+          <InlineAlert tone="warning" title="Folio access required">
+            Your Site role cannot view this stay's folio.
+          </InlineAlert>
+        ) : folio.isError && !folio.data ? (
           <InlineAlert
             tone="danger"
             title="Guest folio could not be loaded"
@@ -216,7 +157,8 @@ export function BillingWorkspace() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => folio.refetch()}
+                isLoading={folio.isFetching}
+                onClick={() => void folio.refetch()}
               >
                 Retry
               </Button>
@@ -224,12 +166,30 @@ export function BillingWorkspace() {
           >
             {parseApiError(folio.error).message}
           </InlineAlert>
-        ) : stayId && folio.isPending ? (
+        ) : folio.isPending && !folio.data ? (
           <p role="status" className="text-sm text-[var(--vms-ink-muted)]">
             Loading folio…
           </p>
         ) : folio.data ? (
           <>
+            {folio.isError ? (
+              <InlineAlert
+                tone="warning"
+                title="Guest folio could not be refreshed"
+                action={
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    isLoading={folio.isFetching}
+                    onClick={() => void folio.refetch()}
+                  >
+                    Retry
+                  </Button>
+                }
+              >
+                Showing the last loaded folio. {parseApiError(folio.error).message}
+              </InlineAlert>
+            ) : null}
             <ModuleMetrics
               items={[
                 {
@@ -327,10 +287,11 @@ export function BillingWorkspace() {
                     ? "Payments reduce the outstanding guest balance."
                     : "Charges appear immediately on the guest folio."
                 }
-                action={
+                action={canPost ? (
                   <Button
                     variant="ghost"
                     size="sm"
+                    disabled={mutate.isPending}
                     onClick={() =>
                       setMode((current) =>
                         current === "payment" ? "charge" : "payment",
@@ -339,29 +300,35 @@ export function BillingWorkspace() {
                   >
                     {mode === "payment" ? "Post charge" : "Record payment"}
                   </Button>
-                }
+                ) : undefined}
               >
-                <FolioEntryForm
-                  key={mode}
-                  mode={mode}
-                  currency={folio.data.currency}
-                  disabled={!access.allowed("update")}
-                  pending={mutate.isPending}
-                  error={
-                    mutate.isError ? parseApiError(mutate.error).message : ""
-                  }
-                  onSubmit={(values) => {
-                    setNotice("");
-                    mutate.mutate({ ...values, mode });
-                  }}
-                />
+                {canPost ? (
+                  <FolioEntryForm
+                    key={mode}
+                    mode={mode}
+                    currency={folio.data.currency}
+                    pending={mutate.isPending}
+                    error={
+                      mutate.isError ? parseApiError(mutate.error).message : ""
+                    }
+                    onSubmit={(values) => {
+                      setNotice("");
+                      mutate.mutate({ ...values, mode });
+                    }}
+                  />
+                ) : (
+                  <InlineAlert tone="info" title="Posting is unavailable">
+                    Charges and payments can be posted only while the guest is
+                    checked in and your Site role permits updates.
+                  </InlineAlert>
+                )}
               </ModulePanel>
             </div>
           </>
         ) : (
-          <ModulePanel title="No guest selected">
+          <ModulePanel title="Folio unavailable">
             <p className="text-sm text-[var(--vms-ink-muted)]">
-              Choose an in-house guest to review or post billing activity.
+              The selected stay has no billing information to display.
             </p>
           </ModulePanel>
         )}
@@ -373,14 +340,12 @@ export function BillingWorkspace() {
 function FolioEntryForm({
   mode,
   currency,
-  disabled,
   pending,
   error,
   onSubmit,
 }: {
   mode: "charge" | "payment";
   currency: string;
-  disabled: boolean;
   pending: boolean;
   error: string;
   onSubmit: (values: {
@@ -396,19 +361,28 @@ function FolioEntryForm({
     "service",
   );
   const [reference, setReference] = useState("");
-  const [validation, setValidation] = useState("");
+  const [validation, setValidation] = useState<{
+    field: "amount" | "description";
+    message: string;
+  } | null>(null);
   function submit(event: FormEvent) {
     event.preventDefault();
     const parsed = Number(amount);
     if (!Number.isFinite(parsed) || parsed <= 0) {
-      setValidation("Enter an amount greater than zero.");
+      setValidation({
+        field: "amount",
+        message: "Enter an amount greater than zero.",
+      });
       return;
     }
     if (mode === "charge" && !description.trim()) {
-      setValidation("Describe the charge.");
+      setValidation({
+        field: "description",
+        message: "Describe the charge.",
+      });
       return;
     }
-    setValidation("");
+    setValidation(null);
     onSubmit({
       amount: parsed.toFixed(2),
       description: mode === "payment" ? "Guest payment" : description.trim(),
@@ -417,36 +391,45 @@ function FolioEntryForm({
     });
   }
   return (
-    <form onSubmit={submit} className="space-y-4">
+    <form onSubmit={submit} className="space-y-4" aria-busy={pending}>
       {mode === "charge" ? (
         <>
           <Input
             label="Description"
             required
+            error={validation?.field === "description" ? validation.message : undefined}
+            disabled={pending}
             value={description}
             placeholder="Minibar, laundry, room service…"
-            onChange={(event) => setDescription(event.currentTarget.value)}
+            onChange={(event) => {
+              setDescription(event.currentTarget.value);
+              if (validation?.field === "description") setValidation(null);
+            }}
           />
-          <label className="space-y-1.5 text-sm font-medium">
-            <span>Charge type</span>
-            <select
-              value={category}
-              onChange={(event) =>
-                setCategory(
-                  event.currentTarget.value as "room" | "service" | "charge",
-                )
-              }
-              className="h-[var(--vms-control-height)] w-full rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-base sm:text-sm"
-            >
-              <option value="service">Service</option>
-              <option value="room">Room</option>
-              <option value="charge">Other charge</option>
-            </select>
-          </label>
+          <Field id="folio-charge-type" label="Charge type">
+            {(control) => (
+              <select
+                {...control}
+                value={category}
+                onChange={(event) =>
+                  setCategory(
+                    event.currentTarget.value as "room" | "service" | "charge",
+                  )
+                }
+                className={fieldControlClassName}
+                disabled={pending}
+              >
+                <option value="service">Service</option>
+                <option value="room">Room</option>
+                <option value="charge">Other charge</option>
+              </select>
+            )}
+          </Field>
         </>
       ) : (
         <Input
           label="Payment reference"
+          disabled={pending}
           value={reference}
           placeholder="Card, cash or transfer reference"
           onChange={(event) => setReference(event.currentTarget.value)}
@@ -455,23 +438,28 @@ function FolioEntryForm({
       <Input
         label={`Amount (${currency})`}
         required
+        error={validation?.field === "amount" ? validation.message : undefined}
+        disabled={pending}
         type="number"
         min="0.01"
         step="0.01"
         inputMode="decimal"
         value={amount}
-        onChange={(event) => setAmount(event.currentTarget.value)}
+        onChange={(event) => {
+          setAmount(event.currentTarget.value);
+          if (validation?.field === "amount") setValidation(null);
+        }}
       />
-      {(validation || error) && (
+      {error ? (
         <InlineAlert tone="danger" title="Entry was not saved">
-          {validation || error}
+          {error}
         </InlineAlert>
-      )}
+      ) : null}
       <Button
         type="submit"
-        disabled={disabled}
+        disabled={pending}
         isLoading={pending}
-        className="w-full"
+        className="min-h-11 w-full"
       >
         {mode === "payment" ? "Record payment" : "Post charge"}
       </Button>

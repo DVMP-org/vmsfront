@@ -51,7 +51,7 @@ export function FundWalletDialog({
                                     : "border-[var(--vms-line)] bg-[var(--vms-surface)] text-[var(--vms-ink-muted)] hover:text-[var(--vms-ink)]",
                             )}
                         >
-                            {value.toLocaleString()}
+                            {formatMoney(value)}
                         </button>
                     ))}
                 </div>

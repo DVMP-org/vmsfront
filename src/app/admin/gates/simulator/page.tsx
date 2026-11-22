@@ -25,6 +25,7 @@ import {
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/Badge";
+import { formatTime } from "@/lib/datetime";
 import { Button } from "@/components/ui/Button";
 import {
   Card,
@@ -88,7 +89,7 @@ function availabilityVariant(availability: AccessLaneAvailability) {
 }
 
 function timestamp(value?: string | null) {
-  return value ? new Date(value).toLocaleTimeString() : "—";
+  return value ? formatTime(value) : "—";
 }
 
 function CommandHistory({ commands }: { commands: AccessCommand[] }) {
@@ -331,7 +332,7 @@ export default function AccessControlSimulatorPage() {
     enabled: canUseSimulator,
   });
 
-  const sites = topologyQuery.data?.places || [];
+  const sites = useMemo(() => topologyQuery.data?.places ?? [], [topologyQuery.data?.places]);
   const lanes = useMemo(
     () =>
       sites.flatMap((site) =>

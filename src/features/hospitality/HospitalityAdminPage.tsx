@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
+import { MetricStrip } from "@/features/dashboard/MetricStrip";
 
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
@@ -152,38 +153,21 @@ export function ModuleMetrics({
 }: {
   items: Array<{
     label: string;
-    value: ReactNode;
+    value: string | number;
     detail: string;
     icon: LucideIcon;
   }>;
 }) {
   return (
-    <section
-      aria-label="Hospitality summary"
-      className="grid overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] sm:grid-cols-2 xl:grid-cols-4"
-    >
-      {items.map(({ label, value, detail, icon: Icon }) => (
-        <div
-          key={label}
-          className="flex min-w-0 items-start gap-3 border-b border-[var(--vms-line)] p-4 last:border-b-0 sm:[&:nth-child(odd)]:border-r xl:border-b-0 xl:border-r xl:last:border-r-0"
-        >
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[var(--vms-radius-control)] bg-[var(--vms-surface-subtle)] text-[var(--vms-ink-muted)]">
-            <Icon className="h-4 w-4" aria-hidden={true} />
-          </span>
-          <div className="min-w-0">
-            <span className="block text-xs font-medium text-[var(--vms-ink-muted)]">
-              {label}
-            </span>
-            <strong className="block text-xl font-semibold leading-7">
-              {value}
-            </strong>
-            <span className="block text-xs leading-5 text-[var(--vms-ink-muted)]">
-              {detail}
-            </span>
-          </div>
-        </div>
-      ))}
-    </section>
+    <MetricStrip
+      label="Hospitality summary"
+      metrics={items.map(({ label, value, detail, icon }) => ({
+        label,
+        value,
+        detail,
+        icon,
+      }))}
+    />
   );
 }
 

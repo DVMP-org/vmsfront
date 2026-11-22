@@ -3,6 +3,7 @@
 import { CalendarDays, Search } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
+import { formatCalendarDate } from "@/lib/datetime";
 import { nightsBetween } from "../../public-lib";
 
 /** Compact, persistent search strip for the public hotel page. */
@@ -45,7 +46,7 @@ export function PublicStaySearch({
             className="h-10 w-full rounded-md border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-sm"
             name="check_in"
             type="date"
-            min={new Date().toLocaleDateString("en-CA")}
+            min={formatCalendarDate(new Date())}
             required
             value={checkIn}
             onChange={(event) => onChange("checkIn", event.currentTarget.value)}

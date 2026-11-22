@@ -9,7 +9,10 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { parseApiError } from "@/lib/error-utils";
+import { formatCalendarDate } from "@/lib/datetime";
+import { formatMoneyWithCode } from "@/lib/currency";
 import { CurrentCharge, myChargesApi } from "./api";
 
 export function MyCharges({
@@ -37,13 +40,19 @@ export function MyCharges({
   const items = (charges.data || []).filter(
     (charge) => charge.target_place.id === placeId,
   );
-  const outstanding = items.reduce(
-    (total, charge) => total + Number(charge.balance || 0),
-    0,
-  );
-  const currency = items[0]?.currency || "NGN";
+  const balancesByCurrency = new Map<string, number>();
+  for (const charge of items) {
+    const currency = charge.currency.toUpperCase();
+    balancesByCurrency.set(
+      currency,
+      (balancesByCurrency.get(currency) ?? 0) + Number(charge.balance || 0),
+    );
+  }
+  const outstanding = [...balancesByCurrency]
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([currency, balance]) => formatMoneyWithCode(balance, currency));
 
-  if (charges.isPending) {
+  if (charges.isPending && !charges.data) {
     return (
       <section className="mt-4 rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-5">
         <p role="status" className="text-sm text-[var(--vms-ink-muted)]">
@@ -53,7 +62,7 @@ export function MyCharges({
     );
   }
 
-  if (charges.isError) {
+  if (charges.isError && !charges.data) {
     return (
       <section
         role="alert"
@@ -61,19 +70,42 @@ export function MyCharges({
       >
         <p>Charges could not be loaded.</p>
         <p className="mt-1">{parseApiError(charges.error).message}</p>
-        <button
-          type="button"
-          className="mt-3 font-semibold underline"
-          onClick={() => charges.refetch()}
+        <Button
+          variant="outline"
+          size="sm"
+          className="mt-3"
+          onClick={() => void charges.refetch()}
+          isLoading={charges.isFetching}
         >
           Retry charges
-        </button>
+        </Button>
       </section>
     );
   }
 
   return (
     <section className="mt-4 overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]">
+      {charges.isError ? (
+        <div className="p-4 pb-0">
+          <InlineAlert
+            tone="warning"
+            title="Charges may be out of date"
+            action={
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void charges.refetch()}
+                isLoading={charges.isFetching}
+              >
+                Retry
+              </Button>
+            }
+          >
+            The latest refresh failed. Your previously loaded charges remain
+            visible.
+          </InlineAlert>
+        </div>
+      ) : null}
       <header className="flex flex-col gap-3 border-b border-[var(--vms-line)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--vms-ink-muted)]">
@@ -87,9 +119,15 @@ export function MyCharges({
           <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--vms-ink-muted)]">
             Outstanding
           </p>
-          <p className="mt-0.5 text-lg font-semibold tabular-nums">
-            {currency} {formatAmount(outstanding)}
-          </p>
+          <div className="mt-0.5 text-lg font-semibold tabular-nums">
+            {outstanding.length
+              ? outstanding.map((amount) => (
+                  <span key={amount} className="block">
+                    {amount}
+                  </span>
+                ))
+              : "—"}
+          </div>
         </div>
       </header>
       {items.length ? (
@@ -133,7 +171,6 @@ function ChargeRow({
   paying: boolean;
   onPay: () => void;
 }) {
-  const due = new Date(charge.due_date);
   const balance = Number(charge.balance || 0);
   const payable = charge.status === "scheduled" && balance > 0;
   return (
@@ -149,12 +186,7 @@ function ChargeRow({
           <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--vms-ink-muted)]">
             <span className="inline-flex items-center gap-1">
               <CalendarClock className="h-3.5 w-3.5" />
-              Due{" "}
-              {due.toLocaleDateString(undefined, {
-                month: "short",
-                day: "numeric",
-                year: "numeric",
-              })}
+              Due {formatCalendarDate(charge.due_date)}
             </span>
             <span className="capitalize">
               {charge.charge_definition.recurrence.replaceAll("_", " ")}
@@ -165,7 +197,7 @@ function ChargeRow({
       <div className="flex items-center justify-between gap-4 sm:justify-end">
         <span className="text-right">
           <strong className="block text-sm tabular-nums">
-            {charge.currency} {formatAmount(balance)}
+            {formatMoneyWithCode(balance, charge.currency)}
           </strong>
           <Badge
             className="mt-1"
@@ -194,11 +226,4 @@ function ChargeRow({
       </div>
     </li>
   );
-}
-
-function formatAmount(value: number) {
-  return value.toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
 }

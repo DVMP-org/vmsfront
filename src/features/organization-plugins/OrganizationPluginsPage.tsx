@@ -147,7 +147,7 @@ function OrganizationPlugins({ organizationId }: { organizationId: string }) {
         description="Install business tools for the organization, then activate them per Site with an approved provider connection. Your plan decides what is available."
         actions={
           <Button variant="outline" asChild>
-            <Link href="/organization/settings/integrations">
+            <Link href="/organization/integrations">
               Provider integrations
               <ArrowRight aria-hidden="true" className="h-4 w-4" />
             </Link>

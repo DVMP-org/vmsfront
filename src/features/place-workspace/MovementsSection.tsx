@@ -19,6 +19,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Drawer } from "@/components/ui/Drawer";
 import { StatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
 import { parseApiError } from "@/lib/error-utils";
+import { formatDate, formatDateTime, formatTime } from "@/lib/datetime";
 import { cn } from "@/lib/utils";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { placeWorkspaceApi, type Movement } from "./api";
@@ -41,25 +42,9 @@ interface VisitorJourney {
   scans: number;
 }
 
-const day = (value: string) =>
-  new Date(value).toLocaleDateString(undefined, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-const dayTime = (value: string) =>
-  new Date(value).toLocaleString(undefined, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-const clock = (value: string) =>
-  new Date(value).toLocaleTimeString(undefined, {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+const day = (value: string) => formatDate(value);
+const dayTime = (value: string) => formatDateTime(value);
+const clock = (value: string) => formatTime(value);
 
 function movementStatus(movement: Movement) {
   if (movement.outcome !== "allowed")

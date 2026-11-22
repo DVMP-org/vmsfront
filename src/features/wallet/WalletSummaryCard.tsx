@@ -7,6 +7,7 @@ import { ArrowUpRight, Lock, Wallet } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { formatMoney } from "@/lib/currency";
+import { formatTime } from "@/lib/datetime";
 import {
     EmptyRow,
     IconTile,
@@ -20,12 +21,7 @@ import { useWallet } from "./queries";
 
 function asOf(value?: string | null) {
     if (!value) return null;
-    const parsed = new Date(value);
-    if (Number.isNaN(parsed.getTime())) return null;
-    return parsed.toLocaleTimeString(undefined, {
-        hour: "numeric",
-        minute: "2-digit",
-    });
+    return formatTime(value);
 }
 
 function Stat({

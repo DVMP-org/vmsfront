@@ -18,7 +18,7 @@ import {
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { formatDateTime } from "@/lib/datetime";
+import { formatDateTime, formatTime } from "@/lib/datetime";
 import type {
   AdminDashboard,
   AnalyticsSummary,
@@ -170,10 +170,7 @@ export function OperationsDashboard({
           <CalendarDays className="h-3.5 w-3.5" aria-hidden />
           <span>
             {updatedAt
-              ? `Updated ${new Date(updatedAt).toLocaleTimeString(undefined, {
-                  hour: "numeric",
-                  minute: "2-digit",
-                })}`
+              ? `Updated ${formatTime(updatedAt)}`
               : "Not refreshed yet"}
           </span>
           <Button

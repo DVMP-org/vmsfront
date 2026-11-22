@@ -10,74 +10,6 @@
   padding-right: 390px;
 }
 
-.movement-metrics {
-  display: grid;
-  gap: 12px;
-  margin-top: 18px;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.movement-metric {
-  display: flex;
-  min-height: 82px;
-  align-items: center;
-  gap: 14px;
-  border: 1px solid var(--vms-line);
-  border-radius: var(--vms-radius-surface);
-  background: var(--vms-surface);
-  padding: 14px 18px;
-}
-
-.movement-metric-icon {
-  display: grid;
-  width: 38px;
-  height: 38px;
-  flex: 0 0 auto;
-  place-items: center;
-  border: 1px solid var(--vms-line);
-  border-radius: var(--vms-radius-control);
-  color: var(--vms-ink);
-}
-
-.movement-metric-icon svg {
-  width: 19px;
-  height: 19px;
-}
-
-.movement-metric-icon.success {
-  color: var(--vms-success);
-}
-
-.movement-metric-icon.warning {
-  color: var(--vms-warning);
-}
-
-.movement-metric-icon.danger {
-  color: var(--vms-danger);
-}
-
-.movement-metric div {
-  min-width: 0;
-}
-
-.movement-metric strong,
-.movement-metric span {
-  display: block;
-}
-
-.movement-metric strong {
-  font-size: 25px;
-  font-weight: 660;
-  letter-spacing: -0.04em;
-  line-height: 1;
-}
-
-.movement-metric div > span {
-  margin-top: 5px;
-  color: var(--vms-ink-muted);
-  font-size: 12px;
-}
-
 .movement-register {
   margin-top: 16px;
   overflow: hidden;
@@ -946,10 +878,6 @@
 }
 
 @media (max-width: 900px) {
-  .movement-metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .movement-detail-scrim {
     inset: 0;
     background: rgb(15 23 42 / 26%);
@@ -963,25 +891,6 @@
 @media (max-width: 640px) {
   .movement-page {
     padding-bottom: 32px;
-  }
-
-  .movement-metrics {
-    gap: 8px;
-  }
-
-  .movement-metric {
-    min-height: 72px;
-    gap: 10px;
-    padding: 11px 12px;
-  }
-
-  .movement-metric-icon {
-    width: 32px;
-    height: 32px;
-  }
-
-  .movement-metric strong {
-    font-size: 21px;
   }
 
   .movement-toolbar {

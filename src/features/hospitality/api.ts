@@ -1,6 +1,7 @@
 import { apiClient } from "@/lib/api-client";
 import { ApiResponse, PaginatedResponse } from "@/types";
 import {
+  type BillingStay,
   type GuestDetail,
   type GuestFolio,
   type GuestOnboardingReceipt,
@@ -56,7 +57,7 @@ export const hospitalityApi = {
     ).data,
   list: async (page: number, status: string) =>
     (
-      await apiClient.get<ApiResponse<PaginatedResponse<Stay>>>(base, {
+      await apiClient.get<ApiResponse<PaginatedResponse<BillingStay>>>(base, {
         params: { page, page_size: 10, ...(status ? { status } : {}) },
       })
     ).data,

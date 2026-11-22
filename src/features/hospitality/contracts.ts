@@ -26,6 +26,15 @@ export interface Stay {
     room: { id: string; name: string };
   }[];
 }
+export interface BillingStay extends Stay {
+  folio_summary: {
+    total: string;
+    paid: string;
+    balance: string;
+    currency: string;
+    status: "open" | "settled" | "void";
+  } | null;
+}
 export interface GuestSummary {
   party_id: string;
   display_name: string;

@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { PluginMetricStrip } from "@/components/plugins/PluginUi";
+import { MetricStrip } from "@/features/dashboard/MetricStrip";
 import { Skeleton } from "@/components/ui/Skeleton";
 import {
   Zap,
@@ -24,6 +24,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { formatDate, titleCase } from "@/lib/utils";
+import { formatMoneyWithCode } from "@/lib/currency";
 import { parseApiError } from "@/lib/error-utils";
 import { electricityService } from "../../services/electricity-service";
 import { ElectricityStats } from "../../types";
@@ -34,7 +35,7 @@ const defaultStats: ElectricityStats = {
   total_meters: 0,
   active_meters: 0,
   total_purchases: 0,
-  total_revenue: 0,
+  revenue_by_currency: {},
   places: [],
   recent_purchases: [],
 };
@@ -68,11 +69,15 @@ export default function AdminElectricityDashboard() {
           title="Electricity management"
           description="Loading meters and purchase activity…"
         />
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          {[0, 1, 2, 3].map((item) => (
-            <Skeleton key={item} className="h-28 w-full" />
-          ))}
-        </div>
+        <MetricStrip
+          label="Electricity summary"
+          metrics={[
+            { label: "Total meters", value: 0, detail: "Loading", state: "loading" },
+            { label: "Total purchases", value: 0, detail: "Loading", state: "loading" },
+            { label: "Total revenue", value: "—", detail: "Loading", state: "loading" },
+            { label: "Units with meters", value: 0, detail: "Loading", state: "loading" },
+          ]}
+        />
         <Skeleton className="h-64 w-full" />
       </div>
     );
@@ -93,7 +98,10 @@ export default function AdminElectricityDashboard() {
     },
     {
       label: "Total revenue",
-      value: `₦${stats.total_revenue?.toLocaleString()}`,
+      value: Object.entries(stats.revenue_by_currency)
+        .sort(([left], [right]) => left.localeCompare(right))
+        .map(([currency, amount]) => formatMoneyWithCode(amount, currency))
+        .join(" · ") || "—",
       detail: "All time",
       icon: DollarSign,
     },
@@ -138,7 +146,7 @@ export default function AdminElectricityDashboard() {
           action={{ label: "Retry", onClick: () => refetch() }}
         />
       ) : (
-        <PluginMetricStrip label="Electricity summary" metrics={metrics} />
+        <MetricStrip label="Electricity summary" metrics={metrics} />
       )}
 
       {/* Quick Actions */}
@@ -232,7 +240,7 @@ export default function AdminElectricityDashboard() {
                   </div>
                   <div className="text-right">
                     <p className="font-semibold">
-                      ₦{purchase.amount.toLocaleString()}
+                      {formatMoneyWithCode(purchase.amount, purchase.currency)}
                     </p>
                   </div>
                 </div>

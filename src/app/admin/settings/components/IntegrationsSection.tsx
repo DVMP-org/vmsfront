@@ -83,22 +83,12 @@ function matchesSearch(integration: Integration, query: string) {
   return haystack.includes(query);
 }
 
-export default function IntegrationsSection({
-  embedded = false,
-}: {
-  /**
-   * Organization settings already render the page title and tabs, so the
-   * shared catalog suppresses its own masthead there.
-   */
-  embedded?: boolean;
-}) {
+export default function IntegrationsSection() {
   const router = useRouter();
   const pathname = usePathname();
-  const basePath = pathname?.startsWith("/organization/integrations")
+  const basePath = pathname?.startsWith("/organization")
     ? "/organization/integrations"
-    : pathname?.startsWith("/organization")
-      ? "/organization/settings/integrations"
-      : "/admin/integrations";
+    : "/admin/integrations";
 
   const { data, isLoading, isError, isFetching, refetch } = useIntegrations({
     page: 1,
@@ -184,18 +174,16 @@ export default function IntegrationsSection({
 
   return (
     <div className="space-y-5 text-[var(--vms-ink)]">
-      {embedded ? null : (
-        <PageHeader
-          eyebrow="Organization administration"
-          title="Integrations"
-          description="Connect messaging, payments, access control and data providers once, then share them across every active place in this organization."
-          primaryAction={
-            <Button asChild variant="outline">
-              <Link href="/organization/plugins?view=catalog">Browse plugins</Link>
-            </Button>
-          }
-        />
-      )}
+      <PageHeader
+        eyebrow="Organization administration"
+        title="Integrations"
+        description="Connect messaging, payments, access control and data providers once, then share them across every active place in this organization."
+        primaryAction={
+          <Button asChild variant="outline">
+            <Link href="/organization/plugins?view=catalog">Browse plugins</Link>
+          </Button>
+        }
+      />
 
       <section
         aria-label="Integration summary"

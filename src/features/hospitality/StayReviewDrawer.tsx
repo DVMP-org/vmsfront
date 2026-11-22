@@ -201,7 +201,7 @@ export function StayReviewDrawer({
               </Button>
             )}
             <Button asChild variant="outline" size="sm">
-              <Link href={`/admin/hospitality/billing?stay=${stay.id}`}>
+              <Link href={`/admin/hospitality/billing/${stay.id}`}>
                 View folio
               </Link>
             </Button>

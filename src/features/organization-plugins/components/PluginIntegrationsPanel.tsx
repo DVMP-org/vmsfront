@@ -28,7 +28,7 @@ export function PluginIntegrationsPanel({
     isLoading: boolean;
 }) {
     const requirements = pluginRequirements(plugin);
-    const integrationsHref = "/organization/settings/integrations";
+    const integrationsHref = "/organization/integrations";
 
     if (!requirements.length) {
         return (

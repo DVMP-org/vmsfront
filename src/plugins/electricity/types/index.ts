@@ -145,13 +145,14 @@ export interface ElectricityStats {
   total_meters: number;
   active_meters: number;
   total_purchases: number;
-  total_revenue: number;
+  revenue_by_currency: Record<string, number>;
   places: ElectricityPlaceWithMeters[];
   recent_purchases: Array<{
     id: string;
     meter_number: string | null;
     place_name: string | null;
     amount: number;
+    currency: string;
     units: string | null;
     date: string;
     status: string | null;

@@ -52,10 +52,10 @@ export type ContractorUpdateInput = Partial<
 const base = "/admin/contractors";
 
 export const contractorsApi = {
-  list: async (params: { status?: string; search?: string } = {}) =>
+  list: async (params: { page?: number; page_size?: number; status?: string; search?: string } = {}) =>
     (
       await apiClient.get<ApiResponse<PaginatedResponse<Contractor>>>(base, {
-        params: { page: 1, page_size: 100, ...params },
+        params: { page: 1, page_size: 20, ...params },
       })
     ).data,
   create: async (body: ContractorInput) =>

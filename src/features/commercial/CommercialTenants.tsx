@@ -30,6 +30,7 @@ import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { Modal } from "@/components/ui/Modal";
 import { StatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
+import { MetricStrip } from "@/features/dashboard/MetricStrip";
 import { formatDate } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
 import { titleCase } from "@/lib/strings";
@@ -340,6 +341,8 @@ export default function CommercialTenants() {
       }
     >
       <SummaryStrip
+        state={relationships.isError && !relationships.data ? "error" : relationships.isPending && !relationships.data ? "loading" : "ready"}
+        stale={relationships.isError && Boolean(relationships.data)}
         items={[
           {
             icon: BriefcaseBusiness,
@@ -617,6 +620,8 @@ function relationshipTone(status: string): StatusTone {
 
 function SummaryStrip({
   items,
+  state,
+  stale,
 }: {
   items: Array<{
     icon: LucideIcon;
@@ -624,22 +629,19 @@ function SummaryStrip({
     value: number;
     detail: string;
   }>;
+  state: "loading" | "error" | "ready";
+  stale: boolean;
 }) {
   return (
-    <section className="grid overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] sm:grid-cols-3">
-      {items.map(({ icon: Icon, label, value, detail }) => (
-        <div
-          key={label}
-          className="border-b border-[var(--vms-line)] p-4 last:border-b-0 sm:border-b-0 sm:border-r sm:last:border-r-0"
-        >
-          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--vms-ink-muted)]">
-            <Icon className="h-4 w-4 text-[var(--vms-coral)]" aria-hidden />
-            {label}
-          </p>
-          <p className="mt-2 text-2xl font-semibold tabular-nums">{value}</p>
-          <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">{detail}</p>
-        </div>
-      ))}
-    </section>
+    <MetricStrip
+      label="Commercial tenancy summary"
+      metrics={items.map(({ icon, label, value, detail }) => ({
+        icon,
+        label,
+        value,
+        detail: stale ? "Last loaded; refresh failed" : detail,
+        state,
+      }))}
+    />
   );
 }

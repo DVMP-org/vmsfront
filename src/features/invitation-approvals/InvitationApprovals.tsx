@@ -23,6 +23,7 @@ import {
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/ui/PageHeader";
+import { MetricStrip } from "@/features/dashboard/MetricStrip";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { FacetPicker, type FacetItem } from "@/components/facets/FacetPicker";
@@ -316,35 +317,27 @@ export function InvitationApprovals() {
         }
       />
 
-      <section
-        className="grid overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] sm:grid-cols-2 xl:grid-cols-4"
-        aria-label="Invitation summary"
-      >
-        <InvitationMetric
-          icon={CalendarDays}
-          label="All invitations"
-          value={summary.data?.all}
-          detail="Every invitation recorded for this Site"
-        />
-        <InvitationMetric
-          icon={Clock3}
-          label="Awaiting approval"
-          value={summary.data?.requested}
-          detail="Needs a SiteAdmin decision"
-        />
-        <InvitationMetric
-          icon={CheckCircle2}
-          label="Approved"
-          value={summary.data?.approved}
-          detail="Eligible at active Site checkpoints"
-        />
-        <InvitationMetric
-          icon={XCircle}
-          label="Declined"
-          value={summary.data?.declined}
-          detail="Access was not granted"
-        />
-      </section>
+      <MetricStrip
+        label="Invitation summary"
+        metrics={[
+          { icon: CalendarDays, label: "All invitations", value: summary.data?.all ?? "—", detail: "Every invitation recorded for this Site" },
+          { icon: Clock3, label: "Awaiting approval", value: summary.data?.requested ?? "—", detail: "Needs a SiteAdmin decision", attention: Boolean(summary.data?.requested) },
+          { icon: CheckCircle2, label: "Approved", value: summary.data?.approved ?? "—", detail: "Eligible at active Site checkpoints" },
+          { icon: XCircle, label: "Declined", value: summary.data?.declined ?? "—", detail: "Access was not granted" },
+        ].map((metric) => ({
+          ...metric,
+          state: summary.isError && !summary.data ? "error" as const : summary.isPending && !summary.data ? "loading" as const : "ready" as const,
+          detail: summary.isError && summary.data ? "Last loaded; refresh failed" : metric.detail,
+        }))}
+      />
+      {summary.isError ? (
+        <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-[var(--vms-warning)]">
+          Invitation totals could not be refreshed.
+          <Button type="button" variant="outline" size="sm" onClick={() => void summary.refetch()}>
+            Retry totals
+          </Button>
+        </div>
+      ) : null}
 
       <nav
         className="flex gap-1 overflow-x-auto border-b border-[var(--vms-line)]"
@@ -852,37 +845,6 @@ function CreateInvitationDrawer({
         </div>
       </form>
     </Drawer>
-  );
-}
-
-function InvitationMetric({
-  icon: Icon,
-  label,
-  value,
-  detail,
-}: {
-  icon: typeof CalendarDays;
-  label: string;
-  value: number | undefined;
-  detail: string;
-}) {
-  return (
-    <div className="border-b border-[var(--vms-line)] p-4 last:border-b-0 sm:border-r sm:even:border-r-0 sm:last:border-b xl:border-b-0 xl:even:border-r xl:last:border-r-0">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-2xl font-semibold tracking-[-0.035em] tabular-nums">
-            {value === undefined ? "—" : value}
-          </p>
-          <p className="mt-1 text-sm font-medium">{label}</p>
-        </div>
-        <span className="grid h-10 w-10 place-items-center rounded-[var(--vms-radius-control)] bg-[var(--vms-surface-subtle)] text-[var(--vms-ink-muted)]">
-          <Icon className="h-5 w-5" aria-hidden="true" />
-        </span>
-      </div>
-      <p className="mt-2 text-xs leading-5 text-[var(--vms-ink-muted)]">
-        {detail}
-      </p>
-    </div>
   );
 }
 

@@ -5,7 +5,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useMutation } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RoomEditor } from "./RoomEditor";
@@ -45,6 +45,15 @@ vi.mock("../queries", () => ({
     ],
     isPending: false,
     isError: false,
+  }),
+  useCreateRoomCategory: () => useMutation({
+    mutationFn: ({ name, siteId }: { name: string; siteId: string }) =>
+      mocks.createCategory({ site_id: siteId, name, description: null, place_ids: [] }),
+  }),
+  useSaveHospitalityRoom: (roomId?: string) => useMutation({
+    mutationFn: (body: unknown) => roomId
+      ? mocks.updateRoom(roomId, body)
+      : mocks.createRoom(body),
   }),
 }));
 
@@ -143,6 +152,7 @@ describe("room category in the editor", () => {
     mount();
 
     fireEvent.click(screen.getByRole("button", { name: /New category/ }));
+    expect(document.querySelectorAll("form")).toHaveLength(1);
     fireEvent.change(await screen.findByLabelText("New category name"), {
       target: { value: "Deluxe Super" },
     });
@@ -156,6 +166,17 @@ describe("room category in the editor", () => {
       // A category exists before the rooms that will be sold as it.
       place_ids: [],
     });
+  });
+
+  it("uses Enter in the inline category editor without saving the room", async () => {
+    mocks.createCategory.mockResolvedValue({ id: "group-new", name: "Suite", places: [] });
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: /New category/ }));
+    const name = screen.getByLabelText("New category name");
+    fireEvent.change(name, { target: { value: "Suite" } });
+    fireEvent.keyDown(name, { key: "Enter", code: "Enter" });
+    await waitFor(() => expect(mocks.createCategory).toHaveBeenCalledTimes(1));
+    expect(mocks.createRoom).not.toHaveBeenCalled();
   });
 
   it("lists existing categories in the picker", () => {

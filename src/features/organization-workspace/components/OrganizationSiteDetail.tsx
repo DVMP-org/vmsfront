@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { OrganizationAdminHeader } from "@/features/organization-admin/OrganizationAdminHeader";
+import { MetricStrip } from "@/features/dashboard/MetricStrip";
 import { placeKinds } from "@/features/places/api";
 import { OrganizationSitePolicyDrawer } from "@/features/policies/components/OrganizationSitePolicyDrawer";
 import { useOrganizationSitePolicies } from "@/features/policies/queries";
@@ -39,7 +40,6 @@ import {
 import { CreateSiteDrawer } from "./CreateSiteDrawer";
 import {
   EmptyPanel,
-  Metric,
   SectionHeading,
   SiteMark,
   SiteStatusBadge,
@@ -266,13 +266,14 @@ export function OrganizationSiteDetail({ siteId }: { siteId: string }) {
                 </Button>
               ) : null}
             </div>
-            <div className="grid grid-cols-2 divide-x divide-[var(--vms-line)] border-t border-[var(--vms-line)] sm:grid-cols-3">
-              <Metric label="Places" value={placeCount} />
-              <Metric label="Child Sites" value={site.child_sites.length} />
-              <Metric
-                label="Operating type"
-                value={operatingTypeLabel(site.use_case)}
-                detail={site.timezone}
+            <div className="border-t border-[var(--vms-line)] p-3">
+              <MetricStrip
+                label="Site summary"
+                metrics={[
+                  { label: "Places", value: placeCount, detail: "Registered at this Site" },
+                  { label: "Child Sites", value: site.child_sites.length, detail: "Nested operating boundaries" },
+                  { label: "Operating type", value: operatingTypeLabel(site.use_case), detail: site.timezone },
+                ]}
               />
             </div>
           </SurfaceCard>

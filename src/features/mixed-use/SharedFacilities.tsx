@@ -21,6 +21,7 @@ import {
   type Column,
 } from "@/components/ui/DataTable";
 import { InlineAlert } from "@/components/ui/InlineAlert";
+import { MetricStrip } from "@/features/dashboard/MetricStrip";
 import { Modal } from "@/components/ui/Modal";
 import { parseApiError } from "@/lib/error-utils";
 import { useAppStore } from "@/store/app-store";
@@ -279,14 +280,18 @@ export function SharedFacilities() {
         ) : undefined
       }
     >
-      <section
-        aria-label="Shared facility summary"
-        className="grid gap-3 sm:grid-cols-3"
-      >
-        <Summary label="Facilities" value={rows.length} />
-        <Summary label="Active" value={activeCount} />
-        <Summary label="Combined capacity" value={totalCapacity} />
-      </section>
+      <MetricStrip
+          label="Shared facility summary"
+          metrics={[
+            { label: "Facilities", value: query.data?.total ?? "—", detail: "Across the Site register" },
+            { label: "Active", value: query.data ? activeCount : "—", detail: "On the current result page" },
+            { label: "Combined capacity", value: query.data ? totalCapacity : "—", detail: "Known capacity on the current page", hint: "Facilities without a capacity value are excluded from this total." },
+          ].map((metric) => ({
+            ...metric,
+            state: query.isError && !query.data ? "error" as const : query.isPending && !query.data ? "loading" as const : "ready" as const,
+            detail: query.isError && query.data ? "Last loaded; refresh failed" : metric.detail,
+          }))}
+      />
 
       {query.isError && query.data ? (
         <InlineAlert
@@ -475,12 +480,3 @@ export function SharedFacilities() {
 
 const fieldClass =
   "min-h-11 w-full rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-base outline-none focus:border-[var(--vms-ink)] focus:ring-2 focus:ring-[var(--vms-focus)] sm:text-sm";
-
-function Summary({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4">
-      <p className="text-xs font-medium text-[var(--vms-ink-muted)]">{label}</p>
-      <p className="mt-2 text-2xl font-semibold tracking-[-0.03em]">{value}</p>
-    </div>
-  );
-}

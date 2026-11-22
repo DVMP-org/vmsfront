@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ExternalLink, Image as ImageIcon, Save } from "lucide-react";
+import { ExternalLink, Image as ImageIcon, RotateCcw, Save } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Input } from "@/components/ui/Input";
+import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { parseApiError } from "@/lib/error-utils";
 import { useAppStore } from "@/store/app-store";
 import { useWorkspaceContext } from "@/features/context/use-workspace-context";
@@ -19,6 +20,7 @@ import {
     useHospitalityPublicPage,
     useUpdateHospitalityPublicPage,
 } from "../queries";
+import type { HospitalityPublicPage } from "../api";
 
 const SECTIONS: Array<{ key: string; label: string; hint: string }> = [
     { key: "description", label: "Description", hint: "A short introduction." },
@@ -50,6 +52,33 @@ const EMPTY: Draft = {
     is_published: true,
 };
 
+const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+
+function toDraft(page: HospitalityPublicPage): Draft {
+    return {
+        description: page.description ?? "",
+        contact_email: page.contact_email ?? "",
+        contact_phone: page.contact_phone ?? "",
+        contact_address: page.contact_address ?? "",
+        primary_color: page.primary_color,
+        secondary_color: page.secondary_color,
+        sections: page.sections,
+        is_published: page.is_published,
+    };
+}
+
+function draftsMatch(first: Draft, second: Draft): boolean {
+    return first.description === second.description &&
+        first.contact_email === second.contact_email &&
+        first.contact_phone === second.contact_phone &&
+        first.contact_address === second.contact_address &&
+        first.primary_color === second.primary_color &&
+        first.secondary_color === second.secondary_color &&
+        first.is_published === second.is_published &&
+        first.sections.length === second.sections.length &&
+        first.sections.every((section, index) => section === second.sections[index]);
+}
+
 /**
  * The booking page, configured as a form.
  *
@@ -59,46 +88,90 @@ const EMPTY: Draft = {
  */
 export function BookingPageSettings() {
     const selectedSite = useAppStore((state) => state.selectedSite);
+    const siteId = selectedSite?.id ?? "";
     const workspace = useWorkspaceContext();
     const siteSlug = workspace.data?.site_slug ?? null;
-    const query = useHospitalityPublicPage();
-    const update = useUpdateHospitalityPublicPage();
+    const query = useHospitalityPublicPage(siteId);
+    const update = useUpdateHospitalityPublicPage(siteId);
     const [draft, setDraft] = useState<Draft>(EMPTY);
+    const [saved, setSaved] = useState<Draft | null>(null);
+    const [loadedSiteId, setLoadedSiteId] = useState<string | null>(null);
+    const [errors, setErrors] = useState<Record<string, string>>({});
+    const seenPage = useRef<HospitalityPublicPage | null>(null);
     const gallery = useAttachments("site", selectedSite?.id, "gallery");
     const cover = useAttachments("site", selectedSite?.id, "cover");
     const logo = useAttachments("site", selectedSite?.id, "logo");
 
     useEffect(() => {
-        if (!query.data) return;
-        setDraft({
-            description: query.data.description ?? "",
-            contact_email: query.data.contact_email ?? "",
-            contact_phone: query.data.contact_phone ?? "",
-            contact_address: query.data.contact_address ?? "",
-            primary_color: query.data.primary_color || EMPTY.primary_color,
-            secondary_color: query.data.secondary_color || EMPTY.secondary_color,
-            sections: query.data.sections?.length
-                ? query.data.sections
-                : EMPTY.sections,
-            is_published: query.data.is_published,
-        });
-    }, [query.data]);
+        if (!query.data || query.data === seenPage.current) return;
+        seenPage.current = query.data;
+        if (loadedSiteId !== query.data.site_id || !saved || draftsMatch(draft, saved)) {
+            const next = toDraft(query.data);
+            setDraft(next);
+            setSaved(next);
+            setLoadedSiteId(query.data.site_id);
+            setErrors({});
+        }
+    }, [query.data, loadedSiteId, saved, draft]);
+
+    const dirty = saved !== null && !draftsMatch(draft, saved);
+
+    function applySaved(page: HospitalityPublicPage) {
+        const next = toDraft(page);
+        seenPage.current = page;
+        setDraft(next);
+        setSaved(next);
+        setLoadedSiteId(page.site_id);
+        setErrors({});
+    }
+
+    function validate(): boolean {
+        const next: Record<string, string> = {};
+        const email = draft.contact_email.trim();
+        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            next.contact_email = "Enter a valid contact email address.";
+        }
+        if (!HEX_COLOR.test(draft.primary_color)) {
+            next.primary_color = "Use a six-digit colour such as #213928.";
+        }
+        if (!HEX_COLOR.test(draft.secondary_color)) {
+            next.secondary_color = "Use a six-digit colour such as #64748B.";
+        }
+        setErrors(next);
+        return Object.keys(next).length === 0;
+    }
 
     function save() {
+        if (!dirty || !validate()) return;
         update.mutate(
             {
-                description: draft.description.trim() || null,
-                contact_email: draft.contact_email.trim() || null,
-                contact_phone: draft.contact_phone.trim() || null,
-                contact_address: draft.contact_address.trim() || null,
+                description: draft.description.trim(),
+                contact_email: draft.contact_email.trim(),
+                contact_phone: draft.contact_phone.trim(),
+                contact_address: draft.contact_address.trim(),
                 primary_color: draft.primary_color,
                 secondary_color: draft.secondary_color,
                 sections: draft.sections,
                 is_published: draft.is_published,
             },
             {
-                onSuccess: () => toast.success("Booking page saved."),
-                onError: (error) => toast.error(parseApiError(error).message),
+                onSuccess: (page) => {
+                    applySaved(page);
+                    toast.success("Booking page saved.");
+                },
+            },
+        );
+    }
+
+    function resetOrganizationBranding() {
+        if (dirty || update.isPending) return;
+        update.mutate(
+            { primary_color: "", secondary_color: "" },
+            {
+                onSuccess: (page) => {
+                    applySaved(page);
+                    toast.success("Using organization branding.");
+                },
             },
         );
     }
@@ -112,6 +185,21 @@ export function BookingPageSettings() {
     }
 
     if (query.isPending) {
+        return <p role="status">Loading booking page settings…</p>;
+    }
+
+    if (query.isError && !query.data) {
+        return (
+            <InlineAlert tone="danger" title="Booking page settings could not load">
+                <p>{parseApiError(query.error).message}</p>
+                <Button type="button" variant="outline" onClick={() => void query.refetch()}>
+                    <RotateCcw aria-hidden="true" className="size-4" /> Retry
+                </Button>
+            </InlineAlert>
+        );
+    }
+
+    if (!query.data || loadedSiteId !== siteId) {
         return <p role="status">Loading booking page settings…</p>;
     }
 
@@ -137,13 +225,21 @@ export function BookingPageSettings() {
                     save();
                 }}
             >
+                {query.isError ? (
+                    <InlineAlert tone="warning" title="The latest settings could not load">
+                        Your saved settings are still available. Retry the refresh before relying on this preview.
+                        <Button type="button" variant="outline" onClick={() => void query.refetch()}>
+                            <RotateCcw aria-hidden="true" className="size-4" /> Retry
+                        </Button>
+                    </InlineAlert>
+                ) : null}
                 <section className="rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-5">
                     <h2 className="text-base font-semibold">Page details</h2>
                     <div className="mt-4 space-y-4">
-                        <label className="block space-y-1.5 text-sm font-medium">
-                            <span>Short description</span>
-                            <textarea
-                                className="min-h-24 w-full rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 py-2 text-sm"
+                        <Field id="booking-page-description" label="Short description" description={`${draft.description.length}/2000 characters`}>
+                            {(control) => <textarea
+                                {...control}
+                                className={`${fieldControlClassName} min-h-24`}
                                 maxLength={2000}
                                 value={draft.description}
                                 onChange={(event) =>
@@ -153,22 +249,31 @@ export function BookingPageSettings() {
                                     }))
                                 }
                                 placeholder="A quiet harbour hotel with twelve rooms and a rooftop bar."
-                            />
-                        </label>
+                            />}
+                        </Field>
                         <div className="grid gap-4 sm:grid-cols-2">
                             <Input
                                 label="Contact email"
                                 type="email"
+                                inputMode="email"
+                                autoComplete="email"
+                                maxLength={255}
+                                error={errors.contact_email}
                                 value={draft.contact_email}
-                                onChange={(event) =>
+                                onChange={(event) => {
+                                    setErrors((current) => ({ ...current, contact_email: "" }));
                                     setDraft((current) => ({
                                         ...current,
                                         contact_email: event.target.value,
-                                    }))
-                                }
+                                    }));
+                                }}
                             />
                             <Input
                                 label="Contact phone"
+                                type="tel"
+                                inputMode="tel"
+                                autoComplete="tel"
+                                maxLength={50}
                                 value={draft.contact_phone}
                                 onChange={(event) =>
                                     setDraft((current) => ({
@@ -180,6 +285,8 @@ export function BookingPageSettings() {
                         </div>
                         <Input
                             label="Contact address"
+                            autoComplete="street-address"
+                            maxLength={255}
                             value={draft.contact_address}
                             onChange={(event) =>
                                 setDraft((current) => ({
@@ -204,34 +311,32 @@ export function BookingPageSettings() {
                             type="button"
                             variant="outline"
                             size="sm"
-                            onClick={() =>
-                                update.mutate(
-                                    { primary_color: "", secondary_color: "" },
-                                    {
-                                        onSuccess: () => toast.success("Using organization branding."),
-                                        onError: (error) =>
-                                            toast.error(parseApiError(error).message),
-                                    },
-                                )
-                            }
+                            onClick={resetOrganizationBranding}
+                            disabled={dirty || update.isPending}
+                            title={dirty ? "Save or discard changes before changing branding" : undefined}
                         >
                             Use organization branding
                         </Button>
                     </div>
+                    {dirty ? <p className="mt-2 text-xs text-[var(--vms-ink-muted)]">Save or discard changes before using organization branding.</p> : null}
                     <div className="mt-4 grid gap-4 sm:grid-cols-2">
                         <ColorField
                             label="Primary"
                             value={draft.primary_color}
-                            onChange={(primary_color) =>
-                                setDraft((current) => ({ ...current, primary_color }))
-                            }
+                            error={errors.primary_color}
+                            onChange={(primary_color) => {
+                                setErrors((current) => ({ ...current, primary_color: "" }));
+                                setDraft((current) => ({ ...current, primary_color }));
+                            }}
                         />
                         <ColorField
                             label="Secondary"
                             value={draft.secondary_color}
-                            onChange={(secondary_color) =>
-                                setDraft((current) => ({ ...current, secondary_color }))
-                            }
+                            error={errors.secondary_color}
+                            onChange={(secondary_color) => {
+                                setErrors((current) => ({ ...current, secondary_color: "" }));
+                                setDraft((current) => ({ ...current, secondary_color }));
+                            }}
                         />
                     </div>
                 </section>
@@ -326,17 +431,19 @@ export function BookingPageSettings() {
                     </InlineAlert>
                 ) : null}
 
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <Link
-                        href={siteSlug ? `/book/${siteSlug}` : "#"}
-                        target="_blank"
-                        aria-disabled={!siteSlug}
-                        className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium underline-offset-4 hover:underline aria-disabled:pointer-events-none aria-disabled:opacity-50"
-                    >
-                        <ExternalLink aria-hidden="true" className="size-4" />
-                        Open booking page
-                    </Link>
-                    <Button type="submit" isLoading={update.isPending}>
+                <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--vms-line)] bg-[var(--vms-surface)] py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                    {siteSlug ? (
+                        <Link
+                            href={`/book/${siteSlug}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium underline-offset-4 hover:underline"
+                        >
+                            <ExternalLink aria-hidden="true" className="size-4" />
+                            Open booking page
+                        </Link>
+                    ) : <span className="text-xs text-[var(--vms-ink-muted)]">Booking link unavailable</span>}
+                    <Button type="submit" isLoading={update.isPending} disabled={!dirty || update.isPending}>
                         <Save aria-hidden="true" className="size-4" />
                         Save booking page
                     </Button>
@@ -344,12 +451,14 @@ export function BookingPageSettings() {
             </form>
 
             <aside className="space-y-4">
-                <h2 className="text-sm font-semibold">Live preview</h2>
+                <h2 className="text-sm font-semibold">Page preview</h2>
                 <div className="overflow-hidden rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] shadow-sm">
                     <div
                         className="relative flex h-36 items-end p-4 text-white"
                         style={{
-                            backgroundColor: draft.primary_color,
+                            backgroundColor: HEX_COLOR.test(draft.primary_color)
+                                ? draft.primary_color
+                                : saved?.primary_color,
                             backgroundImage: coverUrl ? `url(${coverUrl})` : undefined,
                             backgroundSize: "cover",
                             backgroundPosition: "center",
@@ -403,7 +512,11 @@ export function BookingPageSettings() {
                         ) : null}
                         <span
                             className="inline-block rounded-full px-3 py-1 text-xs font-semibold text-white"
-                            style={{ backgroundColor: draft.secondary_color }}
+                            style={{
+                                backgroundColor: HEX_COLOR.test(draft.secondary_color)
+                                    ? draft.secondary_color
+                                    : saved?.secondary_color,
+                            }}
                         >
                             Book a stay
                         </span>
@@ -417,31 +530,40 @@ export function BookingPageSettings() {
 function ColorField({
     label,
     value,
+    error,
     onChange,
 }: {
     label: string;
     value: string;
+    error?: string;
     onChange: (value: string) => void;
 }) {
+    const id = `booking-page-${label.toLowerCase()}-color`;
+    const swatchValue = HEX_COLOR.test(value)
+        ? value
+        : label === "Primary" ? EMPTY.primary_color : EMPTY.secondary_color;
     return (
-        <label className="space-y-1.5 text-sm font-medium">
-            <span>{label}</span>
+        <div className="space-y-1.5">
+            <label htmlFor={id} className="block text-[13px] font-semibold leading-[18px] text-[var(--vms-ink)]">{label} colour</label>
             <span className="flex items-center gap-2">
                 <input
                     type="color"
-                    value={value}
+                    value={swatchValue}
                     onChange={(event) => onChange(event.target.value)}
                     className="size-11 cursor-pointer rounded-lg border border-[var(--vms-line)] bg-transparent p-1"
-                    aria-label={`${label} colour`}
+                    aria-label={`Choose ${label.toLowerCase()} colour`}
                 />
                 <input
+                    id={id}
                     value={value}
                     onChange={(event) => onChange(event.target.value)}
-                    className="h-11 w-full rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 font-mono text-sm uppercase"
+                    className={`${fieldControlClassName} font-mono uppercase`}
                     maxLength={7}
-                    aria-label={`${label} colour value`}
+                    aria-invalid={Boolean(error) || undefined}
+                    aria-describedby={error ? `${id}-error` : undefined}
                 />
             </span>
-        </label>
+            {error ? <p id={`${id}-error`} role="alert" className="text-xs font-medium text-[var(--vms-danger)]">{error}</p> : null}
+        </div>
     );
 }

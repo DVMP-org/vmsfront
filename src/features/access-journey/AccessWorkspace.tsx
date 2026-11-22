@@ -32,9 +32,18 @@ import {
 import { QRCodeSVG } from "qrcode.react";
 import { toast } from "sonner";
 import { parseApiError } from "@/lib/error-utils";
+import {
+  formatDate,
+  formatDateTime as formatTimestamp,
+  formatTime,
+  formatWeekday,
+  toDateTimeInputValue,
+} from "@/lib/datetime";
 import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/ui/Avatar";
+import { Button } from "@/components/ui/Button";
 import { FormDrawer, FormRecordSummary } from "@/components/ui/form/FormDrawer";
+import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormSection } from "@/components/ui/form/FormSection";
 import type { WorkspaceRelationship } from "@/types";
 import {
@@ -116,17 +125,8 @@ type VisitDateFilter = "all" | "today" | "week" | "month";
 type StatusFilter = "all" | VisitAuthorizationStatus;
 
 const dayLabel = (value: Date) =>
-  value.toLocaleDateString(undefined, {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-const timeLabel = (value: Date) =>
-  value.toLocaleTimeString(undefined, {
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  `${formatWeekday(value)}, ${formatDate(value)}`;
+const timeLabel = (value: Date) => formatTime(value);
 
 function filterInvitations(
   items: VisitAuthorization[],
@@ -456,7 +456,7 @@ export function AccessWorkspace({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 px-4 py-3 sm:px-5">
-          <label className="relative flex min-h-10 flex-1 items-center sm:max-w-sm">
+          <label className="relative flex min-h-11 flex-1 items-center sm:max-w-sm">
             <span className="sr-only">Search invitations</span>
             <Search
               aria-hidden
@@ -470,7 +470,7 @@ export function AccessWorkspace({
                 setPage(1);
               }}
               placeholder="Search by invitation ID or visitor name"
-              className="min-h-10 w-full rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface)] pl-9 pr-3 text-sm text-[var(--vms-ink)] transition hover:border-[var(--vms-line-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+              className={`${fieldControlClassName} pl-9 pr-3`}
             />
           </label>
           <label className="inline-flex items-center gap-2">
@@ -485,7 +485,7 @@ export function AccessWorkspace({
                 setVisitDate(event.target.value as VisitDateFilter);
                 setPage(1);
               }}
-              className="min-h-10 rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface)] px-3 text-sm text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+              className={cn(fieldControlClassName, "w-auto min-w-32")}
             >
               <option value="all">Visit date</option>
               <option value="today">Today</option>
@@ -501,7 +501,7 @@ export function AccessWorkspace({
                 setStatusFilter(event.target.value as StatusFilter);
                 setPage(1);
               }}
-              className="min-h-10 rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface)] px-3 text-sm text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+              className={cn(fieldControlClassName, "w-auto min-w-32")}
             >
               <option value="all">All status</option>
               <option value="requested">Awaiting approval</option>
@@ -779,9 +779,9 @@ function InvitationComposer({
   const [guests, setGuests] = useState<GuestDraft[]>([createGuestDraft()]);
   const [purpose, setPurpose] = useState("");
   const [maxUses, setMaxUses] = useState("1");
-  const [validFrom, setValidFrom] = useState(() => toLocalInput(new Date()));
+  const [validFrom, setValidFrom] = useState(() => toDateTimeInputValue(new Date()));
   const [validTo, setValidTo] = useState(() =>
-    toLocalInput(new Date(Date.now() + 4 * 60 * 60 * 1000)),
+    toDateTimeInputValue(new Date(Date.now() + 4 * 60 * 60 * 1000)),
   );
   const [error, setError] = useState<string | null>(null);
   const [invalidGuestIds, setInvalidGuestIds] = useState<string[]>([]);
@@ -815,8 +815,8 @@ function InvitationComposer({
     base.setSeconds(0, 0);
     if (dayOffset > 0) base.setHours(9, 0, 0, 0);
     else base.setMinutes(Math.floor(base.getMinutes() / 15) * 15, 0, 0);
-    setValidFrom(toLocalInput(base));
-    setValidTo(toLocalInput(new Date(base.getTime() + hours * 3_600_000)));
+    setValidFrom(toDateTimeInputValue(base));
+    setValidTo(toDateTimeInputValue(new Date(base.getTime() + hours * 3_600_000)));
   }
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -917,30 +917,43 @@ function InvitationComposer({
         title="Visit window"
         description="Everything the checkpoint operator needs to honour this invitation."
       >
-        <Field label="Purpose" hint="Shown on the invitation and at the gate.">
-          <input
-            value={purpose}
-            onChange={(event) => setPurpose(event.target.value)}
-            placeholder="Visit, delivery, meeting…"
-            className={inputClass}
-          />
+        <Field
+          id="invitation-purpose"
+          label="Purpose"
+          hint="Shown on the invitation and at the gate."
+        >
+          {(control) => (
+            <input
+              {...control}
+              value={purpose}
+              onChange={(event) => setPurpose(event.target.value)}
+              placeholder="Visit, delivery, meeting…"
+              className={fieldControlClassName}
+            />
+          )}
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Access starts" required>
-            <input
-              type="datetime-local"
-              value={validFrom}
-              onChange={(event) => setValidFrom(event.target.value)}
-              className={inputClass}
-            />
+          <Field id="invitation-valid-from" label="Access starts" required>
+            {(control) => (
+              <input
+                {...control}
+                type="datetime-local"
+                value={validFrom}
+                onChange={(event) => setValidFrom(event.target.value)}
+                className={fieldControlClassName}
+              />
+            )}
           </Field>
-          <Field label="Access ends" required>
-            <input
-              type="datetime-local"
-              value={validTo}
-              onChange={(event) => setValidTo(event.target.value)}
-              className={inputClass}
-            />
+          <Field id="invitation-valid-to" label="Access ends" required>
+            {(control) => (
+              <input
+                {...control}
+                type="datetime-local"
+                value={validTo}
+                onChange={(event) => setValidTo(event.target.value)}
+                className={fieldControlClassName}
+              />
+            )}
           </Field>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -956,27 +969,31 @@ function InvitationComposer({
               key={preset.label}
               type="button"
               onClick={() => applyWindow(preset.hours, preset.offset)}
-              className="inline-flex min-h-8 items-center rounded-full border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] px-2.5 text-xs font-semibold text-[var(--vms-ink)] transition hover:border-[var(--vms-line-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+              className="inline-flex min-h-11 items-center rounded-full border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] px-3 text-xs font-semibold text-[var(--vms-ink)] transition hover:border-[var(--vms-line-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
             >
               {preset.label}
             </button>
           ))}
         </div>
         <Field
+          id="invitation-max-uses"
           label="Maximum entries"
           hint="How many times the visitor may pass through a checkpoint."
         >
-          <input
-            type="number"
-            inputMode="numeric"
-            step={1}
-            min={1}
-            max={100}
-            value={maxUses}
-            onChange={(event) => setMaxUses(event.target.value)}
-            onBlur={() => setMaxUses(String(clampMaxUses(maxUses)))}
-            className={inputClass}
-          />
+          {(control) => (
+            <input
+              {...control}
+              type="number"
+              inputMode="numeric"
+              step={1}
+              min={1}
+              max={100}
+              value={maxUses}
+              onChange={(event) => setMaxUses(event.target.value)}
+              onBlur={() => setMaxUses(String(clampMaxUses(maxUses)))}
+              className={fieldControlClassName}
+            />
+          )}
         </Field>
       </FormSection>
 
@@ -994,7 +1011,7 @@ function InvitationComposer({
             onClick={() =>
               setGuests((current) => [...current, createGuestDraft()])
             }
-            className="inline-flex min-h-8 items-center gap-1.5 rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-2.5 text-xs font-semibold text-[var(--vms-ink)] transition hover:bg-[var(--vms-surface-subtle)] disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-xs font-semibold text-[var(--vms-ink)] transition hover:bg-[var(--vms-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden />
             Add another guest
@@ -1033,7 +1050,7 @@ function InvitationComposer({
                           current.filter((item) => item.id !== guest.id),
                         )
                       }
-                      className="text-xs font-semibold text-[var(--vms-danger)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--vms-radius-control)] px-2 text-xs font-semibold text-[var(--vms-danger)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
                     >
                       Remove
                     </button>
@@ -1041,74 +1058,92 @@ function InvitationComposer({
                 </div>
                 <div className="grid gap-3 sm:grid-cols-3">
                   <Field
+                    id={`invitation-guest-${guest.id}-name`}
                     label={
                       index === 0
                         ? "Visitor name"
                         : `Additional visitor ${index} name`
                     }
                     required
+                    error={invalid ? "Enter this visitor's name." : undefined}
                   >
-                    <input
-                      value={guest.display_name}
-                      aria-invalid={invalid || undefined}
-                      onChange={(event) =>
-                        updateGuest(
-                          setGuests,
-                          guest.id,
-                          "display_name",
-                          event.target.value,
-                        )
-                      }
-                      placeholder="Full name"
-                      autoComplete="name"
-                      className={inputClass}
-                    />
+                    {(control) => (
+                      <input
+                        {...control}
+                        value={guest.display_name}
+                        onChange={(event) => {
+                          updateGuest(
+                            setGuests,
+                            guest.id,
+                            "display_name",
+                            event.target.value,
+                          );
+                          if (event.target.value.trim()) {
+                            setInvalidGuestIds((current) =>
+                              current.filter((id) => id !== guest.id),
+                            );
+                            setError(null);
+                          }
+                        }}
+                        placeholder="Full name"
+                        autoComplete="name"
+                        className={fieldControlClassName}
+                      />
+                    )}
                   </Field>
                   <Field
+                    id={`invitation-guest-${guest.id}-email`}
                     label={
                       index === 0
                         ? "Email"
                         : `Additional visitor ${index} email`
                     }
                   >
-                    <input
-                      type="email"
-                      value={guest.email}
-                      onChange={(event) =>
-                        updateGuest(
-                          setGuests,
-                          guest.id,
-                          "email",
-                          event.target.value,
-                        )
-                      }
-                      placeholder="Optional"
-                      autoComplete="email"
-                      className={inputClass}
-                    />
+                    {(control) => (
+                      <input
+                        {...control}
+                        type="email"
+                        value={guest.email}
+                        onChange={(event) =>
+                          updateGuest(
+                            setGuests,
+                            guest.id,
+                            "email",
+                            event.target.value,
+                          )
+                        }
+                        placeholder="Optional"
+                        autoComplete="email"
+                        className={fieldControlClassName}
+                      />
+                    )}
                   </Field>
                   <Field
+                    id={`invitation-guest-${guest.id}-phone`}
                     label={
                       index === 0
                         ? "Phone"
                         : `Additional visitor ${index} phone`
                     }
                   >
-                    <input
-                      type="tel"
-                      value={guest.phone}
-                      onChange={(event) =>
-                        updateGuest(
-                          setGuests,
-                          guest.id,
-                          "phone",
-                          event.target.value,
-                        )
-                      }
-                      placeholder="Optional"
-                      autoComplete="tel"
-                      className={inputClass}
-                    />
+                    {(control) => (
+                      <input
+                        {...control}
+                        type="tel"
+                        value={guest.phone}
+                        onChange={(event) =>
+                          updateGuest(
+                            setGuests,
+                            guest.id,
+                            "phone",
+                            event.target.value,
+                          )
+                        }
+                        placeholder="Optional"
+                        autoComplete="tel"
+                        className={fieldControlClassName}
+                      />
+                    )}
                   </Field>
                 </div>
               </div>
@@ -1388,7 +1423,7 @@ function InvitationDetail({
                 </span>
               ) : null}
               <span className="text-xs text-zinc-500 ">
-                Requested {formatDateTime(data.requested_at)}
+                Requested {formatTimestamp(data.requested_at)}
               </span>
             </div>
 
@@ -1577,10 +1612,10 @@ function InvitationEditForm({
 }) {
   const [open, setOpen] = useState(false);
   const [validFrom, setValidFrom] = useState(() =>
-    toLocalInput(new Date(invitation.valid_from)),
+    toDateTimeInputValue(new Date(invitation.valid_from)),
   );
   const [validTo, setValidTo] = useState(() =>
-    toLocalInput(new Date(invitation.valid_to)),
+    toDateTimeInputValue(new Date(invitation.valid_to)),
   );
   const [maxUses, setMaxUses] = useState(String(invitation.max_uses ?? 1));
   const [purpose, setPurpose] = useState(invitation.purpose ?? "");
@@ -1631,42 +1666,54 @@ function InvitationEditForm({
         An invitation can be changed until a visitor checks in.
       </p>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Access starts" required>
-          <input
-            type="datetime-local"
-            value={validFrom}
-            onChange={(event) => setValidFrom(event.target.value)}
-            className={inputClass}
-          />
+        <Field id="edit-invitation-valid-from" label="Access starts" required>
+          {(control) => (
+            <input
+              {...control}
+              type="datetime-local"
+              value={validFrom}
+              onChange={(event) => setValidFrom(event.target.value)}
+              className={fieldControlClassName}
+            />
+          )}
         </Field>
-        <Field label="Access ends" required>
-          <input
-            type="datetime-local"
-            value={validTo}
-            onChange={(event) => setValidTo(event.target.value)}
-            className={inputClass}
-          />
+        <Field id="edit-invitation-valid-to" label="Access ends" required>
+          {(control) => (
+            <input
+              {...control}
+              type="datetime-local"
+              value={validTo}
+              onChange={(event) => setValidTo(event.target.value)}
+              className={fieldControlClassName}
+            />
+          )}
         </Field>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Maximum entries">
-          <input
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={100}
-            value={maxUses}
-            onChange={(event) => setMaxUses(event.target.value)}
-            onBlur={() => setMaxUses(String(clampMaxUses(maxUses)))}
-            className={inputClass}
-          />
+        <Field id="edit-invitation-max-uses" label="Maximum entries">
+          {(control) => (
+            <input
+              {...control}
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={100}
+              value={maxUses}
+              onChange={(event) => setMaxUses(event.target.value)}
+              onBlur={() => setMaxUses(String(clampMaxUses(maxUses)))}
+              className={fieldControlClassName}
+            />
+          )}
         </Field>
-        <Field label="Purpose">
-          <input
-            value={purpose}
-            onChange={(event) => setPurpose(event.target.value)}
-            className={inputClass}
-          />
+        <Field id="edit-invitation-purpose" label="Purpose">
+          {(control) => (
+            <input
+              {...control}
+              value={purpose}
+              onChange={(event) => setPurpose(event.target.value)}
+              className={fieldControlClassName}
+            />
+          )}
         </Field>
       </div>
       {error ? (
@@ -1675,21 +1722,23 @@ function InvitationEditForm({
         </p>
       ) : null}
       <div className="flex justify-end gap-2">
-        <button
+        <Button
           type="button"
+          variant="outline"
           onClick={() => setOpen(false)}
           disabled={saving}
-          className="rounded-lg border border-[var(--vms-line)] px-3 py-2 text-sm font-semibold"
+          className="min-h-11"
         >
           Cancel
-        </button>
-        <button
+        </Button>
+        <Button
           type="submit"
           disabled={saving}
-          className="rounded-lg bg-[var(--vms-action)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+          className="min-h-11"
+          isLoading={saving}
         >
           {saving ? "Saving…" : "Save changes"}
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -1714,58 +1763,6 @@ function DetailLine({
         <p className="mt-0.5 text-sm font-medium">{value}</p>
       </div>
     </div>
-  );
-}
-
-function Summary({
-  icon: Icon,
-  label,
-  value,
-  detail,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-  value: number;
-  detail: string;
-}) {
-  return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm  ">
-      <Icon className="h-5 w-5 text-[var(--vms-action)] " />
-      <p className="mt-4 text-xs font-medium text-zinc-500 ">{label}</p>
-      <p className="mt-1 text-2xl font-semibold">{value}</p>
-      <p className="mt-1 text-xs text-zinc-500 ">{detail}</p>
-    </div>
-  );
-}
-
-function Field({
-  label,
-  required = false,
-  hint,
-  children,
-}: {
-  label: string;
-  required?: boolean;
-  hint?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <label className="block text-[13px] font-semibold text-[var(--vms-ink)]">
-      <span>
-        {label}
-        {required ? (
-          <span aria-hidden className="ml-0.5 text-[var(--vms-danger)]">
-            *
-          </span>
-        ) : null}
-      </span>
-      <span className="mt-1.5 block font-normal">{children}</span>
-      {hint ? (
-        <span className="mt-1 block text-xs font-normal leading-5 text-[var(--vms-ink-muted)]">
-          {hint}
-        </span>
-      ) : null}
-    </label>
   );
 }
 
@@ -1811,28 +1808,5 @@ function LoadingRows() {
 }
 
 function formatWindow(from: string, to: string) {
-  const formatter = new Intl.DateTimeFormat(undefined, {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-  return `${formatter.format(new Date(from))} – ${formatter.format(new Date(to))}`;
+  return `${formatTimestamp(from)} – ${formatTimestamp(to)}`;
 }
-
-function formatDateTime(value: string) {
-  return new Intl.DateTimeFormat(undefined, {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(new Date(value));
-}
-
-function toLocalInput(date: Date) {
-  const offset = date.getTimezoneOffset() * 60_000;
-  return new Date(date.getTime() - offset).toISOString().slice(0, 16);
-}
-
-const inputClass =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-950 outline-none transition placeholder:text-zinc-400 focus:border-[var(--vms-focus)] focus:ring-2 focus:ring-[var(--vms-focus)]/20   ";

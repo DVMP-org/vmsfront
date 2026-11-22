@@ -1,16 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { Eye } from "lucide-react";
 
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { DataTable, type Column } from "@/components/ui/DataTable";
-import { invitationApprovalsApi } from "@/features/invitation-approvals/api";
 import { VisitorDetailDrawer } from "@/features/invitation-approvals/VisitorDetailDrawer";
 import { parseApiError } from "@/lib/error-utils";
-import { formatDateTime } from "@/lib/utils";
+import { formatDateTime } from "@/lib/datetime";
 import { useAppStore } from "@/store/app-store";
 
 import {
@@ -20,6 +18,7 @@ import {
   visitorStatusVariant,
   type VisitorRow,
 } from "./lib";
+import { useVisitors } from "./queries";
 
 /**
  * Every visitor at the selected property, one row each.
@@ -44,18 +43,7 @@ export function VisitorsRegister({
     guestId: string;
   } | null>(null);
 
-  const invitations = useQuery({
-    queryKey: ["visitors", siteId ?? "no-site", "all"],
-    queryFn: () =>
-      invitationApprovalsApi.list({
-        status: "all",
-        page: 1,
-        pageSize: 100,
-        site_id: siteId,
-      }),
-    enabled: !!siteId,
-    retry: false,
-  });
+  const invitations = useVisitors(siteId);
 
   const rows = useMemo(
     () => buildVisitorRows(invitations.data?.items ?? []),

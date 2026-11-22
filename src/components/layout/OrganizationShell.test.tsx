@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -43,7 +43,7 @@ describe("OrganizationShell", () => {
       </OrganizationShell>,
     );
     const active = view.container.querySelectorAll('a[aria-current="page"]');
-    expect(active).toHaveLength(2);
+    expect(active).toHaveLength(1);
     active.forEach((link) =>
       expect(link).toHaveAttribute("href", "/organization/sites"),
     );
@@ -66,7 +66,38 @@ describe("OrganizationShell", () => {
     );
   });
 
-  it("hydrates desktop, mobile and organization-switch links after host annotations", async () => {
+  it("opens a permission-filtered mobile navigation drawer and closes it", () => {
+    render(
+      <OrganizationShell>
+        <div>Site directory</div>
+      </OrganizationShell>,
+    );
+
+    const trigger = screen.getByRole("button", {
+      name: "Open organization navigation",
+    });
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+
+    const drawer = screen.getByRole("dialog", {
+      name: "Organization navigation",
+    });
+    expect(within(drawer).getByRole("link", { name: "Sites" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(within(drawer).queryByRole("link", { name: "Plugins" })).toBeNull();
+    expect(within(drawer).getByRole("link", { name: "All organizations" })).toHaveAttribute(
+      "href",
+      "/organizations",
+    );
+
+    fireEvent.click(within(drawer).getByRole("button", { name: "Close panel" }));
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("hydrates desktop and organization-switch links after host annotations", async () => {
     const tree = (
       <OrganizationShell>
         <div>Site directory</div>
@@ -76,7 +107,7 @@ describe("OrganizationShell", () => {
     container.innerHTML = renderToString(tree);
     document.body.appendChild(container);
     const anchors = Array.from(container.querySelectorAll("a"));
-    expect(anchors).toHaveLength(5);
+    expect(anchors).toHaveLength(3);
     for (const anchor of anchors) {
       anchor.setAttribute("contenteditable", "false");
       anchor.style.cursor = "pointer";
@@ -96,7 +127,7 @@ describe("OrganizationShell", () => {
       expect(recoverableError).not.toHaveBeenCalled();
       expect(Array.from(container.querySelectorAll("a"))).toEqual(anchors);
       expect(container.querySelectorAll('[aria-current="page"]')).toHaveLength(
-        2,
+        1,
       );
     } finally {
       act(() => root?.unmount());

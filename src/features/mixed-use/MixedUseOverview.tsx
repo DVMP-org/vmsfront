@@ -24,7 +24,12 @@ import {
   type MetricDefinition,
 } from "@/features/dashboard/MetricStrip";
 import { useSiteAccess } from "@/features/context/use-site-access";
-import { placesApi, type PlaceTreeNode } from "@/features/places/api";
+import {
+  placesApi,
+  placeKinds,
+  type PlaceKind,
+  type PlaceTreeNode,
+} from "@/features/places/api";
 import { useAppStore } from "@/store/app-store";
 import { mixedUseApi } from "./api";
 import { MixedUseShell } from "./MixedUseShell";
@@ -68,6 +73,12 @@ const modules = [
     icon: Calculator,
   },
 ];
+const placeKindLabels: Record<PlaceKind, string> = {
+  building: "Buildings",
+  unit: "Units",
+  room: "Rooms",
+  space: "Spaces",
+};
 
 export function MixedUseOverview() {
   const selectedSite = useAppStore((state) => state.selectedSite);
@@ -133,6 +144,7 @@ export function MixedUseOverview() {
     (count, node) => count + 1 + countDescendants(node),
     0,
   );
+  const structureCounts = countPlaceKinds(tree.data ?? []);
   const firstUse = canViewPlaces && tree.isSuccess && spaceCount === 0;
   const summaryMetrics: MetricDefinition[] = [];
   if (canViewPlaces) {
@@ -211,6 +223,47 @@ export function MixedUseOverview() {
           metrics={summaryMetrics}
         />
       )}
+      {tree.data?.length ? (
+        <ReportPanel
+          title="Place structure"
+          description="Physical inventory in the selected Site, grouped by Place type."
+        >
+          <dl className="space-y-4 p-4 sm:p-5">
+            {(Object.keys(placeKinds) as PlaceKind[]).map((kind) => {
+              const count = structureCounts[kind];
+              const share = spaceCount ? (count / spaceCount) * 100 : 0;
+              return (
+                <div
+                  key={kind}
+                  className="grid grid-cols-[minmax(5.5rem,7rem)_minmax(0,1fr)_2rem] items-center gap-3"
+                >
+                  <dt className="text-sm text-[var(--vms-ink-muted)]">
+                    {placeKindLabels[kind]}
+                  </dt>
+                  <dd>
+                    <div
+                      role="progressbar"
+                      aria-label={`${placeKinds[kind]} share of Site inventory`}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={Math.round(share)}
+                      className="h-2 overflow-hidden rounded-full bg-[var(--vms-surface-subtle)]"
+                    >
+                      <div
+                        className="h-full rounded-full bg-[var(--vms-data-primary)]"
+                        style={{ width: `${share}%` }}
+                      />
+                    </div>
+                  </dd>
+                  <dd className="text-right text-sm font-semibold tabular-nums text-[var(--vms-ink)]">
+                    {count}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
+        </ReportPanel>
+      ) : null}
       {tree.isError || facilities.isError || allocations.isError ? (
         <PanelState
           compact
@@ -275,4 +328,19 @@ function countDescendants(node: PlaceTreeNode): number {
     (total, child) => total + 1 + countDescendants(child),
     0,
   );
+}
+
+function countPlaceKinds(nodes: PlaceTreeNode[]): Record<PlaceKind, number> {
+  const counts: Record<PlaceKind, number> = {
+    building: 0,
+    unit: 0,
+    room: 0,
+    space: 0,
+  };
+  const visit = (node: PlaceTreeNode) => {
+    counts[node.kind] += 1;
+    node.children.forEach(visit);
+  };
+  nodes.forEach(visit);
+  return counts;
 }

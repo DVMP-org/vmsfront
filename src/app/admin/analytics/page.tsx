@@ -37,20 +37,13 @@ import {
   StaleDataBanner,
 } from "@/features/dashboard/DashboardPrimitives";
 import { useAdminAnalyticsSummary } from "@/hooks/use-admin";
-import { formatDate } from "@/lib/utils";
+import { formatCalendarDate, formatDate } from "@/lib/datetime";
 import type { AnalyticsTimeSeriesPoint } from "@/types";
 
 const numberFormatter = new Intl.NumberFormat();
 const formatNumber = (value?: number) => numberFormatter.format(value ?? 0);
 const formatSignedNumber = (value: number) =>
   `${value > 0 ? "+" : value < 0 ? "-" : ""}${formatNumber(Math.abs(value))}`;
-
-function formatDateLabel(date: string) {
-  return new Date(date).toLocaleDateString(undefined, {
-    month: "short",
-    day: "2-digit",
-  });
-}
 
 type TooltipPayload = {
   color?: string;
@@ -280,7 +273,7 @@ export default function AnalyticsPage() {
     ingest("visitAuthorizations", analytics.time_series.visit_authorizations);
     return Array.from(entries.values())
       .sort((left, right) => left.date.localeCompare(right.date))
-      .map((point) => ({ ...point, label: formatDateLabel(point.date) }));
+      .map((point) => ({ ...point, label: formatCalendarDate(point.date) }));
   }, [analytics]);
 
   const decisionSeries = useMemo(() => {
@@ -296,7 +289,7 @@ export default function AnalyticsPage() {
       .sort()
       .map((date) => ({
         date,
-        label: formatDateLabel(date),
+        label: formatCalendarDate(date),
         allowed:
           analytics.time_series?.allowed_passages.find(
             (item) => item.date.slice(0, 10) === date,
