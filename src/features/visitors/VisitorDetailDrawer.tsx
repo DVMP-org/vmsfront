@@ -12,7 +12,7 @@ import { VisitorJourneyPanel } from "@/features/access-journey/VisitorJourneyPan
 import { checkpointsApi } from "@/features/checkpoints/api";
 import { formatDateTime } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
-import { invitationApprovalsApi } from "@/features/invitation-approvals/api";
+import { invitationRegisterApi } from "@/features/invitation-register/api";
 
 import { visitorStatusLabel, visitorStatusVariant } from "./lib";
 
@@ -30,7 +30,7 @@ export function VisitorDetailDrawer({
 }) {
   const detail = useQuery({
     queryKey: ["admin-invitation-detail", invitationId],
-    queryFn: () => invitationApprovalsApi.get(invitationId as string),
+    queryFn: () => invitationRegisterApi.get(invitationId as string),
     enabled: Boolean(invitationId && guestId),
     retry: false,
   });
@@ -41,7 +41,7 @@ export function VisitorDetailDrawer({
 
   const events = useQuery({
     queryKey: ["admin-invitation-events", invitationId],
-    queryFn: () => invitationApprovalsApi.events(invitationId as string),
+    queryFn: () => invitationRegisterApi.events(invitationId as string),
     enabled: Boolean(invitationId && guestHasJourney),
     retry: false,
   });

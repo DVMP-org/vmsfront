@@ -73,7 +73,7 @@ function bucketFrom(
   validTo: string,
   onSite: boolean,
 ): VisitorBucket {
-  if (["declined", "cancelled", "revoked", "expired"].includes(status)) {
+  if (["cancelled", "revoked", "expired"].includes(status)) {
     return "history";
   }
   if (onSite) return "visiting";
@@ -93,11 +93,9 @@ function accessStatus(bucket: VisitorBucket, status: string) {
   if (bucket === "visiting")
     return { label: "Checked in", tone: "success" as StatusTone };
   if (bucket === "expected")
-    return status === "requested"
-      ? { label: "Awaiting approval", tone: "warning" as StatusTone }
-      : { label: "Expected", tone: "info" as StatusTone };
-  if (status === "declined" || status === "revoked")
-    return { label: "Denied", tone: "danger" as StatusTone };
+    return { label: "Expected", tone: "info" as StatusTone };
+  if (status === "revoked")
+    return { label: "Revoked", tone: "danger" as StatusTone };
   if (status === "cancelled")
     return { label: "Cancelled", tone: "neutral" as StatusTone };
   return { label: "Completed", tone: "neutral" as StatusTone };
@@ -337,7 +335,7 @@ export function VisitorsSection() {
                 {pageRows.map((record) => {
                   const status = accessStatus(
                     record.bucket,
-                    record.history[0]?.status ?? "approved",
+                    record.history[0]?.status ?? "pending",
                   );
                   const active = selected?.key === record.key;
                   return (
@@ -471,14 +469,14 @@ export function VisitorsSection() {
                     tone={
                       accessStatus(
                         selected.bucket,
-                        selected.history[0]?.status ?? "approved",
+                        selected.history[0]?.status ?? "pending",
                       ).tone
                     }
                   >
                     {
                       accessStatus(
                         selected.bucket,
-                        selected.history[0]?.status ?? "approved",
+                        selected.history[0]?.status ?? "pending",
                       ).label
                     }
                   </StatusBadge>
@@ -547,7 +545,7 @@ export function VisitorsSection() {
                     bucketFrom(visit.status, visit.to, visit.onSite),
                     visit.status,
                   );
-                  const open = ["approved", "requested"].includes(visit.status);
+                  const open = visit.status === "pending";
                   return (
                     <li key={visit.id} className="flex items-start gap-2.5">
                       <span
@@ -630,14 +628,14 @@ export function VisitorsSection() {
                       tone={
                         accessStatus(
                           selected.bucket,
-                          selected.history[0]?.status ?? "approved",
+                          selected.history[0]?.status ?? "pending",
                         ).tone
                       }
                     >
                       {
                         accessStatus(
                           selected.bucket,
-                          selected.history[0]?.status ?? "approved",
+                          selected.history[0]?.status ?? "pending",
                         ).label
                       }
                     </StatusBadge>
@@ -706,9 +704,7 @@ export function VisitorsSection() {
                       bucketFrom(visit.status, visit.to, visit.onSite),
                       visit.status,
                     );
-                    const open = ["approved", "requested"].includes(
-                      visit.status,
-                    );
+                    const open = visit.status === "pending";
                     return (
                       <li key={visit.id} className="flex items-start gap-2.5">
                         <span

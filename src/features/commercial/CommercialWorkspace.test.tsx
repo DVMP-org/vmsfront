@@ -105,8 +105,8 @@ vi.mock("@/components/facets/FacetPicker", () => ({
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
-vi.mock("@/features/invitation-approvals/api", () => ({
-  invitationApprovalsApi: { list: mocks.invitations },
+vi.mock("@/features/invitation-register/api", () => ({
+  invitationRegisterApi: { list: mocks.invitations },
 }));
 vi.mock("@/features/maintenance/api", () => ({
   maintenanceApi: { list: mocks.maintenance },
@@ -386,15 +386,15 @@ describe("commercial operations", () => {
     mount(<CommercialAccess />);
 
     expect(await screen.findByText("37")).toBeVisible();
-    expect(screen.getByText("Visitor approvals")).toBeVisible();
+    expect(screen.getByText("Pending invitations")).toBeVisible();
     expect(mocks.invitations).toHaveBeenCalledWith({
-      status: "requested",
+      status: "approved",
       page: 1,
       pageSize: 1,
     });
     expect(
-      screen.getByRole("link", { name: "Visitor invitation queue" }),
-    ).toHaveAttribute("href", "/admin/invitations?status=requested");
+      screen.getByRole("link", { name: "Invitation register" }),
+    ).toHaveAttribute("href", "/admin/invitations?status=approved");
   });
 
   it("shows a retry only when the invitation count request fails", async () => {
@@ -403,9 +403,9 @@ describe("commercial operations", () => {
     mount(<CommercialAccess />);
 
     expect(
-      await screen.findByText("Visitor approval count could not be loaded"),
+      await screen.findByText("Pending invitation count could not be loaded"),
     ).toBeVisible();
-    expect(screen.queryByText("Visitor approvals")).not.toBeInTheDocument();
+    expect(screen.queryByText("Pending invitations")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     await waitFor(() => expect(mocks.invitations).toHaveBeenCalledTimes(2));
   });

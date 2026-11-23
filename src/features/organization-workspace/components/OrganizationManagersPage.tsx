@@ -79,6 +79,14 @@ export function OrganizationManagersPage() {
     );
   }, [managers.data?.managers, search]);
 
+  const managerCountsBySite = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const manager of managers.data?.managers ?? []) {
+      counts.set(manager.site.id, (counts.get(manager.site.id) ?? 0) + 1);
+    }
+    return counts;
+  }, [managers.data?.managers]);
+
   const filteredSite = siteFilter
     ? (sites.data?.find((site) => site.id === siteFilter) ?? null)
     : null;
@@ -162,14 +170,24 @@ export function OrganizationManagersPage() {
             </Button>
           ) : null}
           {can("admins.update") ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => setRemoving(manager)}
-            >
-              Remove
-            </Button>
+            (managerCountsBySite.get(manager.site.id) ?? 0) <= 1 ? (
+              <Badge
+                variant="neutral"
+                title="A Site must retain one direct manager"
+                aria-label="Only manager assigned to this Site"
+              >
+                Only manager
+              </Badge>
+            ) : (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setRemoving(manager)}
+              >
+                Remove
+              </Button>
+            )
           ) : null}
         </span>
       ),
@@ -206,7 +224,7 @@ export function OrganizationManagersPage() {
         </InlineAlert>
       ) : null}
 
-      {managers.isError ? (
+      {managers.isError && !managers.data ? (
         <InlineAlert
           tone="danger"
           title="Site managers could not be loaded"
@@ -214,7 +232,9 @@ export function OrganizationManagersPage() {
             <Button
               size="sm"
               variant="outline"
-              onClick={() => managers.refetch()}
+              className="min-h-11"
+              isLoading={managers.isFetching}
+              onClick={() => void managers.refetch()}
             >
               Retry
             </Button>
@@ -223,7 +243,28 @@ export function OrganizationManagersPage() {
           {parseApiError(managers.error).message}
         </InlineAlert>
       ) : (
-        <SurfaceCard>
+        <>
+          {managers.isError ? (
+            <InlineAlert
+              tone="warning"
+              title="Site managers could not be refreshed"
+              action={
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="min-h-11"
+                  isLoading={managers.isFetching}
+                  onClick={() => void managers.refetch()}
+                >
+                  Retry
+                </Button>
+              }
+            >
+              {parseApiError(managers.error).message} Showing the last available
+              assignments.
+            </InlineAlert>
+          ) : null}
+          <SurfaceCard>
           <DataTable
             data={filtered}
             columns={columns}
@@ -274,7 +315,8 @@ export function OrganizationManagersPage() {
               </span>
             )}
           />
-        </SurfaceCard>
+          </SurfaceCard>
+        </>
       )}
 
       <AddOrganizationManagerDrawer
@@ -288,13 +330,18 @@ export function OrganizationManagersPage() {
       <OrganizationManagerRolesDrawer
         manager={editing}
         roles={roles.data ?? []}
+        rolesLoading={roles.isPending}
+        rolesError={roles.isError ? parseApiError(roles.error).message : null}
+        rolesStale={roles.isError && !!roles.data}
+        rolesRetrying={roles.isFetching}
+        onRetryRoles={() => void roles.refetch()}
         slug={slug}
         onClose={() => setEditing(null)}
       />
 
       <Modal
         isOpen={Boolean(removing)}
-        onClose={() => setRemoving(null)}
+        onClose={() => (remove.isPending ? undefined : setRemoving(null))}
         title="Remove Site manager"
       >
         <div className="space-y-4 p-1">
@@ -309,12 +356,20 @@ export function OrganizationManagersPage() {
             </InlineAlert>
           ) : null}
           <div className="flex justify-end gap-2">
-            <Button variant="ghost" onClick={() => setRemoving(null)}>
+            <Button
+              type="button"
+              variant="ghost"
+              className="min-h-11"
+              disabled={remove.isPending}
+              onClick={() => setRemoving(null)}
+            >
               Cancel
             </Button>
             <Button
+              type="button"
               variant="destructive"
-              disabled={remove.isPending}
+              className="min-h-11"
+              isLoading={remove.isPending}
               onClick={() => {
                 if (!removing) return;
                 remove.mutate(removing.assignment_id, {
@@ -322,7 +377,7 @@ export function OrganizationManagersPage() {
                 });
               }}
             >
-              {remove.isPending ? "Removing…" : "Remove manager"}
+              Remove manager
             </Button>
           </div>
         </div>

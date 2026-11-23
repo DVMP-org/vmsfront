@@ -127,7 +127,6 @@ it("lists only visits that are still upcoming and not yet active", async () => {
     uses_count: 0,
     purpose: null,
     additional_information: null,
-    decline_reason: null,
     requested_at: past,
     decided_at: null,
     host_party: { display_name: "Resident" },

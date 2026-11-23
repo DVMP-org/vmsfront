@@ -206,7 +206,7 @@ export function VisitorsRegister({
       <VisitorDetailDrawer
         invitationId={active?.invitationId ?? null}
         guestId={active?.guestId ?? null}
-        visitorStatus={active?.visitorStatus ?? "requested"}
+        visitorStatus={active?.visitorStatus ?? "pending"}
         onClose={() => setActive(null)}
       />
     </>

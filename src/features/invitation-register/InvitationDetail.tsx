@@ -29,32 +29,30 @@ import { VisitorJourneyPanel } from "@/features/access-journey/VisitorJourneyPan
 import { checkpointsApi } from "@/features/checkpoints/api";
 import { parseApiError } from "@/lib/error-utils";
 import { useSiteAccess } from "@/features/context/use-site-access";
-import { invitationApprovalsApi, type VisitSession } from "./api";
-import { guestNames, StatusBadge } from "./InvitationApprovals";
+import { invitationRegisterApi, type VisitSession } from "./api";
+import { guestNames, StatusBadge } from "./InvitationRegister";
 
 export function InvitationDetail({ invitationId }: { invitationId: string }) {
   const { confirmAction, confirmationDialog } = useConfirmAction();
   const queryClient = useQueryClient();
-  const [declineOpen, setDeclineOpen] = useState(false);
-  const [declineReason, setDeclineReason] = useState("");
   const [success, setSuccess] = useState("");
   const [actionError, setActionError] = useState("");
   const access = useSiteAccess();
   const profile = access.workspace;
   const invitation = useQuery({
     queryKey: ["admin-invitation-detail", invitationId],
-    queryFn: () => invitationApprovalsApi.get(invitationId),
+    queryFn: () => invitationRegisterApi.get(invitationId),
     retry: false,
   });
   const events = useQuery({
     queryKey: ["admin-invitation-events", invitationId],
-    queryFn: () => invitationApprovalsApi.events(invitationId),
+    queryFn: () => invitationRegisterApi.events(invitationId),
     enabled: !!invitation.data,
     retry: false,
   });
   const sessions = useQuery({
     queryKey: ["admin-invitation-sessions", invitationId],
-    queryFn: () => invitationApprovalsApi.sessions(invitationId),
+    queryFn: () => invitationRegisterApi.sessions(invitationId),
     enabled: !!invitation.data,
     retry: false,
   });
@@ -78,7 +76,7 @@ export function InvitationDetail({ invitationId }: { invitationId: string }) {
         queryKey: ["admin-invitation-detail", invitationId],
       }),
       queryClient.invalidateQueries({
-        queryKey: ["admin-invitation-approvals"],
+        queryKey: ["admin-invitation-register"],
       }),
       queryClient.invalidateQueries({
         queryKey: ["admin-invitation-events", invitationId],
@@ -89,33 +87,12 @@ export function InvitationDetail({ invitationId }: { invitationId: string }) {
     ]);
   }
 
-  const decline = useMutation({
-    mutationFn: (reason: string) =>
-      invitationApprovalsApi.decline(invitationId, reason),
-    onSuccess: async () => {
-      setDeclineOpen(false);
-      setDeclineReason("");
-      await refreshAfterAction("Invitation declined.");
-    },
-    onError: (error) =>
-      setActionError(parseApiError(error).message || "Decline failed."),
-  });
   const revoke = useMutation({
-    mutationFn: () => invitationApprovalsApi.revoke(invitationId),
+    mutationFn: () => invitationRegisterApi.revoke(invitationId),
     onSuccess: () => refreshAfterAction("Invitation revoked."),
     onError: (error) =>
       setActionError(parseApiError(error).message || "Revocation failed."),
   });
-
-  function submitDecline(event: FormEvent) {
-    event.preventDefault();
-    const reason = declineReason.trim();
-    if (!reason) {
-      setActionError("Enter a reason before declining the invitation.");
-      return;
-    }
-    decline.mutate(reason);
-  }
 
   if (invitation.isPending || profile.isPending) {
     return <DetailSkeleton />;
@@ -141,10 +118,9 @@ export function InvitationDetail({ invitationId }: { invitationId: string }) {
 
   const item = invitation.data;
   const effectiveStatus = item.display_status ?? item.status;
-  const requested = effectiveStatus === "requested";
   const revocable =
-    effectiveStatus === "approved" || effectiveStatus === "active";
-  const actionPending = decline.isPending || revoke.isPending;
+    effectiveStatus === "pending" || effectiveStatus === "active";
+  const actionPending = revoke.isPending;
 
   return (
     <main className="space-y-5 pb-10 text-[var(--vms-ink)]">
@@ -177,7 +153,7 @@ export function InvitationDetail({ invitationId }: { invitationId: string }) {
               displayStatus={item.display_status}
             />
             <span>
-              Requested{" "}
+              Issued{" "}
               <time dateTime={item.requested_at}>
                 {formatDateTime(item.requested_at)}
               </time>
@@ -206,21 +182,7 @@ export function InvitationDetail({ invitationId }: { invitationId: string }) {
             </Button>
           ) : undefined
         }
-        secondaryActions={
-          requested && can("decline") ? (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                setActionError("");
-                setDeclineOpen(true);
-              }}
-              disabled={actionPending}
-            >
-              Decline
-            </Button>
-          ) : undefined
-        }
+        secondaryActions={undefined}
       />
 
       {success ? (
@@ -308,14 +270,6 @@ export function InvitationDetail({ invitationId }: { invitationId: string }) {
               ))}
             </ul>
           </DetailPanel>
-
-          {item.decline_reason ? (
-            <DetailPanel title="Decision note">
-              <p className="text-sm text-[var(--vms-danger)]">
-                {item.decline_reason}
-              </p>
-            </DetailPanel>
-          ) : null}
         </div>
 
         <aside className="space-y-4">
@@ -388,57 +342,6 @@ export function InvitationDetail({ invitationId }: { invitationId: string }) {
         />
       </DetailPanel>
 
-      <Modal
-        isOpen={declineOpen && requested && can("decline")}
-        onClose={() => {
-          if (!decline.isPending) setDeclineOpen(false);
-        }}
-        title="Decline invitation"
-        description={`Decline access for ${guestNames(item)}. The host will be able to see the reason.`}
-        size="sm"
-      >
-        <form className="space-y-4 p-5" onSubmit={submitDecline}>
-          {actionError ? (
-            <div
-              role="alert"
-              className="rounded-[var(--vms-radius-control)] border border-[color-mix(in_srgb,var(--vms-danger)_30%,transparent)] bg-[var(--vms-danger-subtle)] p-3 text-sm text-[var(--vms-danger)]"
-            >
-              {actionError}
-            </div>
-          ) : null}
-          <label className="grid gap-1.5 text-[13px] font-semibold">
-            Decline reason
-            <textarea
-              required
-              maxLength={255}
-              rows={4}
-              value={declineReason}
-              onChange={(event) => setDeclineReason(event.target.value)}
-              className="min-h-28 rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 py-2 text-base font-normal outline-none focus:border-[var(--vms-focus)] focus:ring-2 focus:ring-[var(--vms-focus)] sm:text-sm"
-              placeholder="Explain why this invitation cannot be approved."
-            />
-          </label>
-          <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => setDeclineOpen(false)}
-              disabled={decline.isPending}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              variant="destructive"
-              isLoading={decline.isPending}
-              loadingLabel="Declining"
-              disabled={!declineReason.trim()}
-            >
-              Confirm decline
-            </Button>
-          </div>
-        </form>
-      </Modal>
       {confirmationDialog}
     </main>
   );

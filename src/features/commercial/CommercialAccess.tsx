@@ -34,7 +34,7 @@ import {
 import { formatDate } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
 import { titleCase } from "@/lib/strings";
-import { invitationApprovalsApi } from "@/features/invitation-approvals/api";
+import { invitationRegisterApi } from "@/features/invitation-register/api";
 import type { WorkspaceRelationship } from "@/types";
 import { CommercialShell, useCommercialAccess } from "./CommercialShell";
 import {
@@ -82,10 +82,10 @@ export default function CommercialAccess() {
     enabled: !!placeId,
   });
   const invitations = useQuery({
-    queryKey: ["commercial", contextKey, "visitor-approvals"],
+    queryKey: ["commercial", contextKey, "pending-invitations"],
     queryFn: () =>
-      invitationApprovalsApi.list({
-        status: "requested",
+      invitationRegisterApi.list({
+        status: "pending",
         page: 1,
         pageSize: 1,
       }),
@@ -354,7 +354,7 @@ export default function CommercialAccess() {
             ? [
                 {
                   icon: DoorOpen,
-                  label: "Visitor approvals",
+                  label: "Pending invitations",
                   value: invitations.data?.total ?? 0,
                   detail: invitations.isError && invitations.data
                     ? "Last loaded; refresh failed"
@@ -368,7 +368,7 @@ export default function CommercialAccess() {
       {canReadInvitations && invitations.isError ? (
         <InlineAlert
           tone="warning"
-          title="Visitor approval count could not be loaded"
+          title="Pending invitation count could not be loaded"
           action={
             <Button
               variant="outline"
@@ -394,9 +394,9 @@ export default function CommercialAccess() {
           </div>
           {canReadInvitations ? (
             <Button asChild variant="outline" size="sm">
-              <Link href="/admin/invitations?status=requested">
+              <Link href="/admin/invitations?status=approved">
                 <DoorOpen className="h-4 w-4" aria-hidden="true" />
-                Visitor invitation queue
+                Invitation register
               </Link>
             </Button>
           ) : null}

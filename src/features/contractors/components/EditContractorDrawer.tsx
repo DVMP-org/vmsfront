@@ -10,6 +10,11 @@ import { AttachmentManager } from "@/features/files/components/AttachmentManager
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { Switch } from "@/components/ui/Switch";
+import {
+  fromDateInputValue,
+  toDateInputValue,
+  toDateTimeInputValue,
+} from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
 
 import type { Contractor, ContractorStatus } from "../api";
@@ -24,20 +29,6 @@ const MANAGEABLE_STATUSES: ContractorStatus[] = [
   "revoked",
 ];
 
-function toLocalInput(value: string | null): string {
-  if (!value) return "";
-  const date = new Date(value);
-  const pad = (part: number) => String(part).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(
-    date.getDate(),
-  )}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-function toDateInput(value: string | null): string {
-  if (!value) return "";
-  return new Date(value).toISOString().slice(0, 10);
-}
-
 interface Draft {
   access_from: string;
   access_to: string;
@@ -51,12 +42,14 @@ interface Draft {
 
 function draftFrom(contractor: Contractor): Draft {
   return {
-    access_from: toLocalInput(contractor.access_from),
-    access_to: toLocalInput(contractor.access_to),
+    access_from: toDateTimeInputValue(contractor.access_from),
+    access_to: toDateTimeInputValue(contractor.access_to),
     status: contractor.status,
     requires_permit: contractor.requires_permit,
     permit_reference: contractor.permit_reference ?? "",
-    permit_expires_at: toDateInput(contractor.permit_expires_at),
+    permit_expires_at: contractor.permit_expires_at
+      ? toDateInputValue(contractor.permit_expires_at.slice(0, 10))
+      : "",
     purpose: contractor.purpose ?? "",
     notes: contractor.notes ?? "",
   };
@@ -122,7 +115,7 @@ export function EditContractorDrawer({
       if (!draft.permit_reference.trim()) {
         next.permit_reference = "Record the permit reference.";
       }
-      if (!draft.permit_expires_at) {
+      if (!fromDateInputValue(draft.permit_expires_at)) {
         next.permit_expires_at = "Record when the permit expires.";
       }
     }
@@ -143,7 +136,7 @@ export function EditContractorDrawer({
           : null,
         permit_expires_at:
           draft.requires_permit && draft.permit_expires_at
-            ? new Date(draft.permit_expires_at).toISOString()
+            ? fromDateInputValue(draft.permit_expires_at)?.toISOString() ?? null
             : null,
         purpose: draft.purpose.trim() || null,
         notes: draft.notes.trim() || null,
@@ -229,7 +222,7 @@ export function EditContractorDrawer({
                 const end = new Date();
                 end.setDate(end.getDate() + days);
                 end.setHours(18, 0, 0, 0);
-                update("access_to", toLocalInput(end.toISOString()));
+                update("access_to", toDateTimeInputValue(end));
               }}
             >
               +{days} days

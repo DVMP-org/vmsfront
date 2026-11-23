@@ -8,9 +8,7 @@ import { humanize } from "@/lib/strings";
  */
 const reasonMessages: Record<string, string> = {
   authorization_valid: "Invitation is valid. The visitor may pass.",
-  authorization_requested:
-    "This invitation is still awaiting approval, so nobody can check in yet. Approve the visit first, then scan the same ID again.",
-  authorization_approved: "Invitation is approved.",
+  authorization_approved: "Invitation is valid.",
   authorization_declined:
     "The host declined this invitation. Nobody can check in with it.",
   authorization_cancelled:
@@ -74,7 +72,6 @@ export function reasonMessage(code?: string | null): string {
 
 /** Short label for tables, e.g. "Not approved yet". */
 const reasonLabels: Record<string, string> = {
-  authorization_requested: "Not approved yet",
   authorization_declined: "Declined",
   authorization_cancelled: "Cancelled",
   authorization_revoked: "Revoked",

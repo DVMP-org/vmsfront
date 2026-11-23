@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { Badge } from "@/components/ui/Badge";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { cn } from "@/lib/utils";
 import { ForumStatus } from "./ForumStatus";
 import { field, surface, age, ErrorText, Pagination } from "./ForumPrimitives";
@@ -118,168 +119,196 @@ export function Discussion({
   const deleting = action?.type === "remove" || action?.type === "remove-topic";
   return (
     <>
-      <Link
-        href={basePath}
-        className="inline-flex min-h-11 items-center gap-2 text-sm text-[var(--vms-ink-muted)] hover:text-[var(--vms-ink)]"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        All discussions
-      </Link>
-      <header className="space-y-3">
-        <div className="flex flex-wrap gap-2">
-          <Badge variant="neutral">{topic.category_name}</Badge>
-          {topic.is_pinned && (
-            <Badge variant="neutral">
-              <Pin className="mr-1 h-3 w-3" />
-              Pinned
-            </Badge>
-          )}
-          {topic.is_locked && (
-            <Badge variant="neutral">
-              <Lock className="mr-1 h-3 w-3" />
-              Locked
-            </Badge>
-          )}
-        </div>
-        <h1 className="break-words text-2xl font-semibold tracking-tight sm:text-[28px]">
-          {topic.title}
-        </h1>
-        <p className="text-sm text-[var(--vms-ink-muted)]">
-          {context.site_name} · Started by{" "}
-          {topic.author_name || "Community member"} ·{" "}
-          {Math.max(0, topic.posts_count - 1)} replies
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {!topic.is_locked && (ownTopic || context.can_moderate_topics) && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => open({ type: "edit-topic" })}
-            >
-              Edit discussion
-            </Button>
-          )}
-          {context.can_moderate_topics && (
-            <>
+      <PageHeader
+        eyebrow="Community forum"
+        title={<span className="break-words">{topic.title}</span>}
+        description={
+          <>
+            {context.site_name} · Started by{" "}
+            {topic.author_name || "Community member"} ·{" "}
+            {Math.max(0, topic.posts_count - 1)} replies
+          </>
+        }
+        breadcrumbs={
+          <Link
+            href={basePath}
+            className="mb-3 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[var(--vms-ink-muted)] transition-colors hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            All discussions
+          </Link>
+        }
+        metadata={
+          <div className="flex flex-wrap gap-2">
+            <Badge variant="neutral">{topic.category_name}</Badge>
+            {topic.is_pinned && (
+              <Badge variant="neutral">
+                <Pin className="mr-1 h-3 w-3" aria-hidden="true" />
+                Pinned
+              </Badge>
+            )}
+            {topic.is_locked && (
+              <Badge variant="neutral">
+                <Lock className="mr-1 h-3 w-3" aria-hidden="true" />
+                Locked
+              </Badge>
+            )}
+          </div>
+        }
+        secondaryActions={
+          <>
+            {!topic.is_locked && (ownTopic || context.can_moderate_topics) && (
               <Button
                 variant="outline"
                 size="sm"
-                className="gap-2"
-                disabled={moderate.isPending}
-                onClick={() => moderate.mutate({ is_pinned: !topic.is_pinned })}
+                onClick={() => open({ type: "edit-topic" })}
               >
-                <Pin className="h-3.5 w-3.5" />
-                {topic.is_pinned ? "Unpin" : "Pin discussion"}
+                Edit discussion
               </Button>
+            )}
+            {context.can_moderate_topics && (
+              <>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-2"
+                  disabled={moderate.isPending}
+                  onClick={() =>
+                    moderate.mutate({ is_pinned: !topic.is_pinned })
+                  }
+                >
+                  <Pin className="h-3.5 w-3.5" aria-hidden="true" />
+                  {topic.is_pinned ? "Unpin" : "Pin discussion"}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-2"
+                  disabled={moderate.isPending}
+                  onClick={() =>
+                    moderate.mutate({ is_locked: !topic.is_locked })
+                  }
+                >
+                  <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                  {topic.is_locked ? "Unlock discussion" : "Lock discussion"}
+                </Button>
+              </>
+            )}
+            {context.can_delete_topics || (ownTopic && !topic.is_locked) ? (
               <Button
-                variant="outline"
+                variant="ghost"
                 size="sm"
-                className="gap-2"
-                disabled={moderate.isPending}
-                onClick={() => moderate.mutate({ is_locked: !topic.is_locked })}
+                onClick={() => open({ type: "remove-topic" })}
               >
-                <Lock className="h-3.5 w-3.5" />
-                {topic.is_locked ? "Unlock discussion" : "Lock discussion"}
+                Remove discussion
               </Button>
-            </>
-          )}
-          {context.can_delete_topics || (ownTopic && !topic.is_locked) ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => open({ type: "remove-topic" })}
-            >
-              Remove discussion
-            </Button>
-          ) : null}
-        </div>
-        <ErrorText error={moderate.error} />
-      </header>
+            ) : null}
+          </>
+        }
+      />
+      <ErrorText error={moderate.error} />
       <section
         className={cn(surface, "overflow-hidden")}
         aria-label="Discussion contributions"
       >
         <ol className="divide-y divide-[var(--vms-line)]">
-          {query.data.items.map((post, index) => (
-            <li key={post.id} id={`post-${post.id}`} className="p-4 sm:p-6">
-              <article>
-                <header className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--vms-surface-subtle)] text-sm font-semibold"
-                      aria-hidden="true"
-                    >
-                      {post.author_name?.charAt(0) || "M"}
-                    </span>
-                    <div>
-                      <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-                        {post.author_name || "Community member"}
-                        {post.posted_by_admin && (
-                          <Badge variant="neutral">Site admin</Badge>
-                        )}
-                        {post.author_id === topic.author_id && (
-                          <span className="text-xs font-normal text-[var(--vms-ink-muted)]">
-                            Author
-                          </span>
-                        )}
-                      </p>
-                      <p className="mt-0.5 text-xs text-[var(--vms-ink-muted)]">
-                        <time dateTime={post.created_at}>
-                          {age(post.created_at)}
-                        </time>
-                        {post.edited_at && " · Edited"}
-                      </p>
-                    </div>
-                  </div>
-                  <span className="text-xs tabular-nums text-[var(--vms-ink-muted)]">
-                    #{(page - 1) * 20 + index + 1}
-                  </span>
-                </header>
-                <p
-                  className={cn(
-                    "mt-5 whitespace-pre-wrap break-words text-sm leading-7 [overflow-wrap:anywhere]",
-                    post.is_deleted && "italic text-[var(--vms-ink-muted)]",
-                  )}
-                >
-                  {post.content}
-                </p>
-                {!post.is_deleted && (
-                  <footer className="mt-4 flex flex-wrap gap-1">
-                    {post.author_id === context.user_id && !topic.is_locked && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => open({ type: "edit", post })}
-                      >
-                        Edit
-                      </Button>
-                    )}
-                    {context.can_moderate_posts ||
-                    (post.author_id === context.user_id && !topic.is_locked) ? (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => open({ type: "remove", post })}
-                      >
-                        Remove
-                      </Button>
-                    ) : null}
-                    {post.author_id !== context.user_id && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="gap-1.5"
-                        onClick={() => open({ type: "report", post })}
-                      >
-                        <Flag className="h-3.5 w-3.5" />
-                        Report
-                      </Button>
-                    )}
-                  </footer>
+          {query.data.items.map((post, index) => {
+            const postNumber = (page - 1) * 20 + index + 1;
+            const isOriginalPost = postNumber === 1;
+            return (
+              <li
+                key={post.id}
+                id={`post-${post.id}`}
+                className={cn(
+                  "p-4 sm:p-6",
+                  isOriginalPost && "bg-[var(--vms-surface-subtle)] sm:p-7",
                 )}
-              </article>
-            </li>
-          ))}
+              >
+                <article>
+                  <header className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--vms-surface-subtle)] text-sm font-semibold"
+                        aria-hidden="true"
+                      >
+                        {post.author_name?.charAt(0) || "M"}
+                      </span>
+                      <div>
+                        <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+                          {post.author_name || "Community member"}
+                          {post.posted_by_admin && (
+                            <Badge variant="neutral">Site admin</Badge>
+                          )}
+                          {isOriginalPost && (
+                            <Badge variant="neutral">Original post</Badge>
+                          )}
+                          {post.author_id === topic.author_id && (
+                            <span className="text-xs font-normal text-[var(--vms-ink-muted)]">
+                              Author
+                            </span>
+                          )}
+                        </p>
+                        <p className="mt-0.5 text-xs text-[var(--vms-ink-muted)]">
+                          <time dateTime={post.created_at}>
+                            {age(post.created_at)}
+                          </time>
+                          {post.edited_at && " · Edited"}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="text-xs tabular-nums text-[var(--vms-ink-muted)]">
+                      #{postNumber}
+                    </span>
+                  </header>
+                  <p
+                    className={cn(
+                      "mt-5 whitespace-pre-wrap break-words text-sm leading-7 [overflow-wrap:anywhere]",
+                      isOriginalPost && "text-[15px]",
+                      post.is_deleted && "italic text-[var(--vms-ink-muted)]",
+                    )}
+                  >
+                    {post.content}
+                  </p>
+                  {!post.is_deleted && (
+                    <footer className="mt-4 flex flex-wrap gap-1">
+                      {post.author_id === context.user_id &&
+                        !topic.is_locked && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => open({ type: "edit", post })}
+                          >
+                            Edit
+                          </Button>
+                        )}
+                      {context.can_moderate_posts ||
+                      (post.author_id === context.user_id &&
+                        !topic.is_locked) ? (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => open({ type: "remove", post })}
+                        >
+                          Remove
+                        </Button>
+                      ) : null}
+                      {post.author_id !== context.user_id && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="gap-1.5"
+                          onClick={() => open({ type: "report", post })}
+                        >
+                          <Flag className="h-3.5 w-3.5" />
+                          Report
+                        </Button>
+                      )}
+                    </footer>
+                  )}
+                </article>
+              </li>
+            );
+          })}
         </ol>
         <Pagination page={page} total={query.data.total} onChange={setPage} />
       </section>

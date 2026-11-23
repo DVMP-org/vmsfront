@@ -197,12 +197,10 @@ export function OperationsDashboard({
             icon: Users,
           },
           {
-            label: "Pending approvals",
-            value: metrics.pending_visit_authorizations,
-            detail: `${metrics.active_visit_authorizations} valid invitations`,
+            label: "Active invitations",
+            value: metrics.active_visit_authorizations,
+            detail: "Valid right now",
             icon: ShieldAlert,
-            attention: metrics.pending_visit_authorizations > 0,
-            href: "/admin/invitations",
           },
           {
             label: "On site",

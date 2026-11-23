@@ -46,7 +46,6 @@ const dashboard = {
     total_parties: 3,
     active_relationships: 3,
     active_visit_authorizations: 2,
-    pending_visit_authorizations: 1,
     active_visit_sessions: 1,
     active_checkpoint_presences: 1,
     checkpoint_events_today: 5,
@@ -126,27 +125,8 @@ const attention = {
   site_id: "place",
   site_name: "Harbour Hotel",
   generated_at: "2026-01-01T10:00:00Z",
-  total: 5,
+  total: 4,
   categories: [
-    {
-      kind: "access",
-      count: 1,
-      items: [
-        {
-          code: "access.awaiting_approval",
-          kind: "access",
-          subject_type: "visit_authorization",
-          subject_id: "visit",
-          site_id: "place",
-          place_id: "place",
-          place_name: "Harbour Hotel",
-          party_name: "Alex Host",
-          due_at: "2026-01-01T12:00:00Z",
-          amount: null,
-          currency: null,
-        },
-      ],
-    },
     {
       kind: "billing",
       count: 4,
@@ -252,9 +232,6 @@ describe("operating dashboard", () => {
       within(placeScope).queryByRole("link", { name: /Harbour Hotel/ }),
     ).not.toBeInTheDocument();
     expect(within(placeScope).getByText("Harbour Hotel")).toBeInTheDocument();
-    expect(
-      screen.getByText("Invitation awaiting approval"),
-    ).toBeInTheDocument();
     const activityTable = screen.getByRole("table", {
       name: "Recent checkpoint activity for Harbour Hotel",
     });
@@ -274,10 +251,7 @@ describe("operating dashboard", () => {
     render(<AdminDashboardPage />);
 
     const queue = screen.getByRole("region", { name: "Attention required" });
-    expect(within(queue).getByText("5 open")).toBeInTheDocument();
-    expect(
-      within(queue).getByText("Invitation awaiting approval"),
-    ).toBeInTheDocument();
+    expect(within(queue).getByText("4 open")).toBeInTheDocument();
     expect(within(queue).getByText("Charge past due")).toBeInTheDocument();
     expect(within(queue).getByText("3 more in Billing")).toBeInTheDocument();
   });
@@ -370,9 +344,6 @@ describe("operating dashboard", () => {
     render(<AdminDashboardPage />);
 
     expect(screen.getByText("Access trend unavailable")).toBeInTheDocument();
-    expect(
-      screen.getByText("Invitation awaiting approval"),
-    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(mocks.analyticsRefetch).toHaveBeenCalledOnce();
   });

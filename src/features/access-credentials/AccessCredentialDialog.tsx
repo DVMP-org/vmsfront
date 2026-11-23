@@ -2,13 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Copy, KeyRound, QrCode } from "lucide-react";
+import { Copy, KeyRound, QrCode, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { Modal } from "@/components/ui/Modal";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { useConfirmAction } from "@/components/ui/useConfirmAction";
 import { parseApiError } from "@/lib/error-utils";
 import { formatDateTime } from "@/lib/datetime";
 import { humanize } from "@/lib/strings";
@@ -27,6 +29,7 @@ export function AccessCredentialDialog({
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
+  const { confirmAction, confirmationDialog } = useConfirmAction();
   const [credentialType, setCredentialType] =
     useState<AccessCredentialType>("permanent_code");
   const [label, setLabel] = useState("");
@@ -70,8 +73,33 @@ export function AccessCredentialDialog({
       });
       toast.success(`Credential ${variables.action}d`);
     },
-    onError: (error) => toast.error(parseApiError(error).message),
   });
+
+  function requestLifecycleAction(
+    credential: AccessCredential,
+    action: "revoke" | "replace",
+  ) {
+    const credentialName =
+      credential.label || humanize(credential.credential_type);
+    confirmAction({
+      title: action === "revoke" ? "Revoke this credential?" : "Replace this credential?",
+      description:
+        action === "revoke"
+          ? `“${credentialName}” will stop granting access immediately. This credential cannot be restored.`
+          : `“${credentialName}” will be replaced with a new secret. The current secret will stop working.`,
+      confirmLabel:
+        action === "revoke" ? "Revoke credential" : "Replace credential",
+      onConfirm: () => lifecycle.mutateAsync({ credential, action }),
+    });
+  }
+
+  async function suspendCredential(credential: AccessCredential) {
+    try {
+      await lifecycle.mutateAsync({ credential, action: "suspend" });
+    } catch (error) {
+      toast.error(parseApiError(error).message);
+    }
+  }
 
   useEffect(() => {
     if (!person) {
@@ -84,14 +112,15 @@ export function AccessCredentialDialog({
   if (!person) return null;
   const credentials = query.data ?? [];
   return (
-    <Modal
-      isOpen
-      onClose={onClose}
-      title={`Access credentials for ${person.party.display_name}`}
-      description="Permanent codes and badge QR credentials are revocable. Authorization is still evaluated against active property membership and checkpoint policy."
-      size="lg"
-    >
-      <div className="space-y-5 p-5">
+    <>
+      <Modal
+        isOpen
+        onClose={onClose}
+        title={`Access credentials for ${person.party.display_name}`}
+        description="Permanent codes and badge QR credentials are revocable. Authorization is still evaluated against active property membership and checkpoint policy."
+        size="lg"
+      >
+      <div className="space-y-5">
         {issuedSecret ? (
           <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-success)] bg-[var(--vms-success-subtle)] p-4 text-sm text-[var(--vms-success)]">
             <strong>New credential shown once</strong>
@@ -101,7 +130,7 @@ export function AccessCredentialDialog({
             <Button
               variant="outline"
               size="sm"
-              className="mt-3"
+              className="mt-3 min-h-11"
               onClick={async () => {
                 await navigator.clipboard.writeText(issuedSecret);
                 toast.success("Credential copied");
@@ -141,7 +170,11 @@ export function AccessCredentialDialog({
               />
             )}
           </Field>
-          <Button onClick={() => issue.mutate()} isLoading={issue.isPending}>
+          <Button
+            className="min-h-11"
+            onClick={() => issue.mutate()}
+            isLoading={issue.isPending}
+          >
             {credentialType === "badge_qr" ? (
               <QrCode className="h-4 w-4" />
             ) : (
@@ -156,7 +189,15 @@ export function AccessCredentialDialog({
             <h3 className="font-semibold">Credential lifecycle</h3>
           </header>
           {query.isPending ? (
-            <p className="p-4 text-sm">Loading credentials…</p>
+            <div
+              className="space-y-3 p-4"
+              role="status"
+              aria-label="Loading credential history"
+            >
+              <Skeleton className="h-5 w-2/5" />
+              <Skeleton className="h-4 w-3/5" />
+              <Skeleton className="h-11 w-full" />
+            </div>
           ) : query.isError ? (
             <div className="flex flex-col items-start gap-2 p-4" role="alert">
               <p className="text-sm font-medium text-[var(--vms-danger)]">
@@ -169,6 +210,7 @@ export function AccessCredentialDialog({
                 type="button"
                 size="sm"
                 variant="outline"
+                className="min-h-11"
                 isLoading={query.isFetching}
                 onClick={() => void query.refetch()}
               >
@@ -190,7 +232,13 @@ export function AccessCredentialDialog({
                       </strong>
                       <Badge
                         variant={
-                          credential.status === "active" ? "success" : "neutral"
+                          credential.status === "active"
+                            ? "success"
+                            : credential.status === "suspended"
+                              ? "warning"
+                              : credential.status === "revoked"
+                                ? "danger"
+                                : "neutral"
                         }
                       >
                         {humanize(credential.status)}
@@ -208,39 +256,27 @@ export function AccessCredentialDialog({
                       <Button
                         variant="outline"
                         size="sm"
-                        isLoading={lifecycle.isPending}
-                        onClick={() =>
-                          lifecycle.mutate({
-                            credential,
-                            action: "replace",
-                          })
-                        }
+                        className="min-h-11 sm:min-h-9"
+                        disabled={lifecycle.isPending}
+                        onClick={() => requestLifecycleAction(credential, "replace")}
                       >
                         Replace
                       </Button>
                       <Button
                         variant="outline"
                         size="sm"
-                        isLoading={lifecycle.isPending}
-                        onClick={() =>
-                          lifecycle.mutate({
-                            credential,
-                            action: "suspend",
-                          })
-                        }
+                        className="min-h-11 sm:min-h-9"
+                        disabled={lifecycle.isPending}
+                        onClick={() => void suspendCredential(credential)}
                       >
                         Suspend
                       </Button>
                       <Button
                         variant="destructive-outlined"
                         size="sm"
-                        isLoading={lifecycle.isPending}
-                        onClick={() =>
-                          lifecycle.mutate({
-                            credential,
-                            action: "revoke",
-                          })
-                        }
+                        className="min-h-11 sm:min-h-9"
+                        disabled={lifecycle.isPending}
+                        onClick={() => requestLifecycleAction(credential, "revoke")}
                       >
                         Revoke
                       </Button>
@@ -250,12 +286,25 @@ export function AccessCredentialDialog({
               ))}
             </ul>
           ) : (
-            <p className="p-4 text-sm text-[var(--vms-ink-muted)]">
-              No access credentials have been issued.
-            </p>
+            <div className="flex items-start gap-3 p-4">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--vms-surface-subtle)] text-[var(--vms-ink-muted)]">
+                <ShieldAlert aria-hidden="true" className="h-4 w-4" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-[var(--vms-ink)]">
+                  No credentials issued
+                </p>
+                <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
+                  Issue a permanent code or badge QR above to give this person
+                  a credential for checkpoint verification.
+                </p>
+              </div>
+            </div>
           )}
         </section>
-      </div>
-    </Modal>
+        </div>
+      </Modal>
+      {confirmationDialog}
+    </>
   );
 }

@@ -41,20 +41,21 @@ import type {
 } from "@/features/access-journey/api";
 import { parseApiError } from "@/lib/error-utils";
 import { useSiteAccess } from "@/features/context/use-site-access";
-import { invitationApprovalsApi, type ApprovalFilter } from "./api";
+import { invitationRegisterApi, type InvitationFilter } from "./api";
 
 const PAGE_SIZE = 25;
 const MAX_GROUP_GUESTS = 20;
-const statusFilters: Array<{ value: ApprovalFilter; label: string }> = [
+const statusFilters: Array<{ value: InvitationFilter; label: string }> = [
   { value: "all", label: "All invitations" },
-  { value: "requested", label: "Awaiting approval" },
-  { value: "approved", label: "Approved" },
-  { value: "declined", label: "Declined" },
+  { value: "pending", label: "Pending" },
+  { value: "expired", label: "Expired" },
+  { value: "cancelled", label: "Cancelled" },
+  { value: "revoked", label: "Revoked" },
 ];
 
-function validStatus(value: string | null): ApprovalFilter {
+function validStatus(value: string | null): InvitationFilter {
   return statusFilters.some((item) => item.value === value)
-    ? (value as ApprovalFilter)
+    ? (value as InvitationFilter)
     : "all";
 }
 
@@ -63,7 +64,7 @@ function validPage(value: string | null) {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
 }
 
-export function InvitationApprovals() {
+export function InvitationRegister() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -89,14 +90,14 @@ export function InvitationApprovals() {
 
   const invitations = useQuery({
     queryKey: [
-      "admin-invitation-approvals",
+      "admin-invitation-register",
       access.contextKey,
       status,
       page,
       search,
     ],
     queryFn: () =>
-      invitationApprovalsApi.list({
+      invitationRegisterApi.list({
         status,
         page,
         pageSize: PAGE_SIZE,
@@ -107,31 +108,31 @@ export function InvitationApprovals() {
     retry: false,
   });
   const summary = useQuery({
-    queryKey: ["admin-invitation-approvals", access.contextKey, "summary"],
+    queryKey: ["admin-invitation-register", access.contextKey, "summary"],
     queryFn: async () => {
-      const [all, requested, approved, declined] = await Promise.all([
-        invitationApprovalsApi.list({ status: "all", page: 1, pageSize: 1 }),
-        invitationApprovalsApi.list({
-          status: "requested",
+      const [all, pending, expired, revoked] = await Promise.all([
+        invitationRegisterApi.list({ status: "all", page: 1, pageSize: 1 }),
+        invitationRegisterApi.list({
+          status: "pending",
           page: 1,
           pageSize: 1,
         }),
-        invitationApprovalsApi.list({
-          status: "approved",
+        invitationRegisterApi.list({
+          status: "expired",
           page: 1,
           pageSize: 1,
         }),
-        invitationApprovalsApi.list({
-          status: "declined",
+        invitationRegisterApi.list({
+          status: "revoked",
           page: 1,
           pageSize: 1,
         }),
       ]);
       return {
         all: all.total,
-        requested: requested.total,
-        approved: approved.total,
-        declined: declined.total,
+        pending: pending.total,
+        expired: expired.total,
+        revoked: revoked.total,
       };
     },
     enabled: canList,
@@ -172,14 +173,14 @@ export function InvitationApprovals() {
   }
 
   const items = invitations.data?.items || [];
-  const summaryCounts: Record<ApprovalFilter, number | undefined> | null =
+  const summaryCounts: Record<InvitationFilter, number | undefined> | null =
     summary.data
       ? {
-          ...summary.data,
-          expired: undefined,
-          cancelled: undefined,
-          revoked: undefined,
-        }
+        ...summary.data,
+        expired: undefined,
+        cancelled: undefined,
+        revoked: undefined,
+      }
       : null;
   const activeLabel =
     statusFilters.find((item) => item.value === status)?.label || "Invitations";
@@ -280,15 +281,15 @@ export function InvitationApprovals() {
       <PageHeader
         eyebrow="Access / Invitations"
         title="Visitor invitations"
-        description="Review invitations against host, destination, validity and prior checkpoint history before deciding access."
+        description={`Every invitation issued for ${humanize(access.siteTitle ?? "this Site")}, with its host, destination, window and checkpoint history.`}
         metadata={
           <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--vms-ink-muted)]">
             <span className="inline-flex items-center gap-1.5">
               <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
               <strong className="font-semibold tabular-nums text-[var(--vms-ink)]">
-                {summary.data?.requested ?? "—"}
+                {summary.data?.pending ?? "—"}
               </strong>
-              awaiting approval
+              pending use
             </span>
             <span aria-hidden="true">·</span>
             <span>Canonical visit authorizations</span>
@@ -321,9 +322,9 @@ export function InvitationApprovals() {
         label="Invitation summary"
         metrics={[
           { icon: CalendarDays, label: "All invitations", value: summary.data?.all ?? "—", detail: "Every invitation recorded for this Site" },
-          { icon: Clock3, label: "Awaiting approval", value: summary.data?.requested ?? "—", detail: "Needs a SiteAdmin decision", attention: Boolean(summary.data?.requested) },
-          { icon: CheckCircle2, label: "Approved", value: summary.data?.approved ?? "—", detail: "Eligible at active Site checkpoints" },
-          { icon: XCircle, label: "Declined", value: summary.data?.declined ?? "—", detail: "Access was not granted" },
+          { icon: Clock3, label: "Pending", value: summary.data?.pending ?? "—", detail: "Usable, not yet presented at a gate" },
+          { icon: CheckCircle2, label: "Expired", value: summary.data?.expired ?? "—", detail: "Window closed before entry" },
+          { icon: XCircle, label: "Revoked", value: summary.data?.revoked ?? "—", detail: "Withdrawn before entry" },
         ].map((metric) => ({
           ...metric,
           state: summary.isError && !summary.data ? "error" as const : summary.isPending && !summary.data ? "loading" as const : "ready" as const,
@@ -463,7 +464,7 @@ export function InvitationApprovals() {
         onSaved={async () => {
           setCreateOpen(false);
           await queryClient.invalidateQueries({
-            queryKey: ["admin-invitation-approvals"],
+            queryKey: ["admin-invitation-register"],
           });
         }}
       />
@@ -523,14 +524,13 @@ function CreateInvitationDrawer({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const create = useMutation({
     mutationFn: () => {
-      return invitationApprovalsApi.create({
+      return invitationRegisterApi.create({
         host_party_id: host!.value,
         site_id: siteId,
         destination_place_id: destination!.value,
         valid_from: new Date(validFrom).toISOString(),
         valid_to: new Date(validTo).toISOString(),
         max_uses: maxUses,
-        status: "approved",
         purpose: purpose.trim() || undefined,
         guests: guests.map((guest, index) => ({
           display_name: guest.name.trim(),
@@ -606,7 +606,7 @@ function CreateInvitationDrawer({
       isOpen={open}
       onClose={onClose}
       title="New invitation"
-      description="Create an approved visitor pass for this Site."
+      description="Create a usable visitor pass for this Site."
       className="max-w-2xl"
       footer={
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
@@ -863,19 +863,19 @@ export function StatusBadge({
   const effective = displayStatus ?? status;
   const variant =
     effective === "active"
-      ? "info"
-      : effective === "approved"
-        ? "success"
-        : effective === "requested"
-          ? "warning"
-          : effective === "declined" ||
-              effective === "revoked" ||
-              effective === "expired"
-            ? "danger"
-            : "neutral";
+      ? "success"
+      : effective === "pending"
+        ? "warning"
+        : effective === "revoked" || effective === "expired"
+          ? "danger"
+          : "neutral";
   return (
     <Badge variant={variant}>
-      {effective === "active" ? "Active" : humanize(effective)}
+      {effective === "active"
+        ? "Active"
+        : effective === "pending"
+          ? "Pending"
+          : humanize(effective)}
     </Badge>
   );
 }

@@ -16,20 +16,26 @@ export function SettingsSaveBar({
   onSave: () => void;
 }) {
   return (
-    <div className="pointer-events-none sticky bottom-4 z-20 flex justify-end">
-      <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-[var(--vms-line)] bg-[var(--vms-surface)] p-1.5 pl-3 shadow-[var(--vms-shadow-overlay)]">
-        <span className="text-xs text-[var(--vms-ink-muted)]">
+    <div className="pointer-events-none sticky bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 flex justify-end">
+      <div className="pointer-events-auto grid w-full grid-cols-2 gap-2 rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-2 shadow-[var(--vms-shadow-overlay)] sm:flex sm:w-auto sm:items-center sm:gap-2 sm:rounded-full sm:p-1.5 sm:pl-3">
+        <span className="col-span-full text-xs text-[var(--vms-ink-muted)] sm:col-span-auto">
           Unsaved changes
         </span>
         <Button
           variant="ghost"
           size="sm"
+          className="min-h-11 sm:min-h-9"
           onClick={onDiscard}
           disabled={isSaving}
         >
           Discard
         </Button>
-        <Button size="sm" isLoading={isSaving} onClick={onSave}>
+        <Button
+          size="sm"
+          className="min-h-11 sm:min-h-9"
+          isLoading={isSaving}
+          onClick={onSave}
+        >
           Save changes
         </Button>
       </div>

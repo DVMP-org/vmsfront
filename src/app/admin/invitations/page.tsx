@@ -1,5 +1,5 @@
-import { InvitationApprovals } from "@/features/invitation-approvals/InvitationApprovals";
+import { InvitationRegister } from "@/features/invitation-register/InvitationRegister";
 
-export default function InvitationApprovalsPage() {
-  return <InvitationApprovals />;
+export default function InvitationRegisterPage() {
+  return <InvitationRegister />;
 }

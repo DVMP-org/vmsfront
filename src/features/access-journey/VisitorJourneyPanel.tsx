@@ -5,8 +5,8 @@ import { Check, CircleDashed, LogIn, LogOut } from "lucide-react";
 
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatDateTime, formatTime } from "@/lib/datetime";
-import { humanize } from "@/lib/strings";
 import { cn } from "@/lib/utils";
+import { reasonLabel } from "@/features/checkpoints/reasons";
 import type { CheckpointEvent } from "./api";
 
 export interface JourneyGate {
@@ -343,19 +343,26 @@ export function VisitorJourneyPanel({
               return (
                 <li
                   key={event.id}
-                  className="flex items-start justify-between gap-3 py-2"
+                  className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 border-l-2 border-[var(--vms-line-strong)] py-3 pl-3 first:pt-2"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-sm">
-                      {event.gate_name || `Gate ${event.gate_id.slice(0, 8)}`} ·{" "}
-                      {event.direction === "entry"
-                        ? "Checked in"
-                        : "Checked out"}
+                    <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
+                      <span className="min-w-0 truncate">
+                        {event.gate_name || `Gate ${event.gate_id.slice(0, 8)}`} ·{" "}
+                        {event.direction === "entry" ? "Check in" : "Check out"}
+                      </span>
+                      <StatusBadge tone={allowed ? "success" : "danger"}>
+                        {allowed ? "Allowed" : "Denied"}
+                      </StatusBadge>
                     </p>
-                    <p className="text-[11px] text-[var(--vms-ink-muted)]">
-                      {allowed ? humanize(event.reason_code) : "Denied"} ·{" "}
-                      {event.reason_code}
+                    <p className="mt-1 text-xs leading-5 text-[var(--vms-ink-muted)]">
+                      {reasonLabel(event.reason_code)}
                     </p>
+                    {event.place_name ? (
+                      <p className="mt-0.5 text-[11px] text-[var(--vms-ink-muted)]">
+                        {event.place_name}
+                      </p>
+                    ) : null}
                   </div>
                   <time
                     dateTime={event.occurred_at}

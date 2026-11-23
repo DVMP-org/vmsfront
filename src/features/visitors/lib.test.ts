@@ -31,10 +31,8 @@ describe("visitor register rows", () => {
   });
 
   it("turns machine states into the words the office uses", () => {
-    expect(visitorStatusLabel({ status: "requested" })).toBe(
-      "Awaiting approval",
-    );
-    expect(visitorStatusLabel({ status: "approved" })).toBe("Expected");
+    expect(visitorStatusLabel({ status: "pending" })).toBe("Expected");
+    expect(visitorStatusLabel({ status: "checked_in" })).toBe("Checked in");
     expect(visitorStatusVariant("expired")).toBe("danger");
     expect(visitorStatusVariant("checked_in")).toBe("info");
   });

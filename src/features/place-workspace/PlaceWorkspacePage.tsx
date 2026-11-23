@@ -338,17 +338,46 @@ function State({
   query,
   children,
   rows = 3,
+  showStaleWarning = true,
 }: {
   query: {
     isPending: boolean;
     isError: boolean;
     error: unknown;
+    data?: unknown;
     refetch: () => unknown;
   };
   children: React.ReactNode;
   rows?: number;
+  showStaleWarning?: boolean;
 }) {
   if (query.isPending) return <PlaceRowSkeleton rows={rows} />;
+  if (query.isError && query.data !== undefined) {
+    if (!showStaleWarning) return <>{children}</>;
+    return (
+      <div className="space-y-3">
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--vms-warning-accent)] bg-[var(--vms-warning-subtle)] px-3 py-2.5 text-sm text-[var(--vms-ink)]"
+        >
+          <p className="min-w-0">
+            These are the latest available records. Refresh failed:{" "}
+            {parseApiError(query.error).message}
+          </p>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              void query.refetch();
+            }}
+          >
+            Retry
+          </Button>
+        </div>
+        {children}
+      </div>
+    );
+  }
   if (query.isError)
     return (
       <div
@@ -616,7 +645,7 @@ function Overview() {
   );
   const upcoming = useMemo(() => {
     const now = Date.now();
-    const terminal = new Set(["declined", "cancelled", "revoked", "expired"]);
+    const terminal = new Set(["cancelled", "revoked", "expired"]);
     return (invitations.data?.items ?? [])
       .filter((item) => {
         // Approval status is not the signal: a visitor who is already on site
@@ -774,6 +803,27 @@ function Overview() {
     (hasAccess && (movements.isPending || invitations.isPending)) ||
     (hasMaintenance && maintenance.isPending) ||
     (hasCharges && charges.isPending);
+  const dashboardSources = [
+    ...(hasAnnouncements
+      ? [{ label: "Announcements", query: announcements }]
+      : []),
+    ...(hasCharges ? [{ label: "Charges", query: charges }] : []),
+    ...(hasAccess
+      ? [
+          { label: "Invitations", query: invitations },
+          { label: "Access activity", query: movements },
+        ]
+      : []),
+    ...(hasMaintenance
+      ? [{ label: "Maintenance", query: maintenance }]
+      : []),
+  ];
+  const failedDashboardSources = dashboardSources.filter(
+    ({ query }) => query.isError,
+  );
+  const failedActivitySources = failedDashboardSources.filter(
+    ({ label }) => label !== "Announcements",
+  );
   const activityHref = hasAccess
     ? `/workspace/${place.id}/movements`
     : hasMaintenance
@@ -817,6 +867,30 @@ function Overview() {
             );
           })}
         </ol>
+      ) : null}
+
+      {failedDashboardSources.length ? (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--vms-warning-accent)] bg-[var(--vms-warning-subtle)] px-3 py-2.5 text-sm text-[var(--vms-ink)]"
+        >
+          <p className="min-w-0">
+            Some dashboard information could not be refreshed. Showing the
+            latest available records where possible. Affected:{" "}
+            {failedDashboardSources.map(({ label }) => label).join(", ")}.
+          </p>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              void Promise.all(
+                failedDashboardSources.map(({ query }) => query.refetch()),
+              );
+            }}
+          >
+            Retry failed sections
+          </Button>
+        </div>
       ) : null}
 
       <section className={cn(surfaceClass, "overflow-hidden")}>
@@ -920,7 +994,9 @@ function Overview() {
                       </>
                     ) : (
                       <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
-                        Nothing scheduled
+                        {charges.isError
+                          ? "Payment details are unavailable."
+                          : "Nothing scheduled"}
                       </p>
                     )}
                   </div>
@@ -1033,7 +1109,7 @@ function Overview() {
           actionHref={`/workspace/${place.id}/invitations`}
           actionLabel="All visits"
         >
-          <State query={invitations} rows={2}>
+          <State query={invitations} rows={2} showStaleWarning={false}>
             {upcoming.length ? (
               <ul>
                 {upcoming.map((invitation) => {
@@ -1074,7 +1150,7 @@ function Overview() {
               <EmptyRow
                 icon={Ticket}
                 title="No upcoming visits"
-                description="Invite a visitor and they will appear here once approved."
+                description="Invite a visitor and they can enter as soon as the invitation is created."
               />
             )}
           </State>
@@ -1133,8 +1209,12 @@ function Overview() {
           ) : (
             <EmptyRow
               icon={Clock3}
-              title="Nothing recorded yet"
-              description="Access, service and account updates will appear here."
+              title={failedActivitySources.length ? "Activity could not be confirmed" : "Nothing recorded yet"}
+              description={
+                failedActivitySources.length
+                  ? "One or more activity sources could not be refreshed. Retry the affected dashboard sections above."
+                  : "Access, service and account updates will appear here."
+              }
             />
           )}
         </SectionCard>
@@ -1151,7 +1231,7 @@ function Overview() {
           actionHref={`/workspace/${place.id}/maintenance`}
           actionLabel="All requests"
         >
-          <State query={maintenance} rows={2}>
+          <State query={maintenance} rows={2} showStaleWarning={false}>
             {requests.length ? (
               <ul>
                 {requests.map((item) => (

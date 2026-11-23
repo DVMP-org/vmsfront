@@ -33,8 +33,7 @@ export function toVisitorRow(item: VisitorRegisterItem): VisitorRow {
 
 export function visitorStatusLabel(row: Pick<VisitorRow, "status">): string {
   if (row.status === "checked_in") return "Checked in";
-  if (row.status === "requested") return "Awaiting approval";
-  if (row.status === "approved") return "Expected";
+  if (row.status === "pending") return "Expected";
   return row.status.replaceAll("_", " ");
 }
 
@@ -42,9 +41,8 @@ export function visitorStatusVariant(
   status: string,
 ): "info" | "success" | "warning" | "danger" | "neutral" {
   if (status === "checked_in") return "info";
-  if (status === "approved") return "success";
-  if (status === "requested") return "warning";
-  if (status === "declined" || status === "revoked" || status === "expired") {
+  if (status === "pending") return "success";
+  if (status === "revoked" || status === "expired" || status === "cancelled") {
     return "danger";
   }
   return "neutral";
@@ -57,9 +55,7 @@ export const visitorFilters: FilterDefinition[] = [
     type: "select",
     options: [
       { value: "checked_in", label: "Checked in" },
-      { value: "requested", label: "Awaiting approval" },
-      { value: "approved", label: "Expected" },
-      { value: "declined", label: "Declined" },
+      { value: "pending", label: "Expected" },
       { value: "expired", label: "Expired" },
       { value: "cancelled", label: "Cancelled" },
       { value: "revoked", label: "Revoked" },

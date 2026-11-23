@@ -2,7 +2,7 @@ import { apiClient } from "@/lib/api-client";
 import type { ApiResponse, PaginatedResponse } from "@/types";
 
 export type VisitAuthorizationStatus =
-  "requested" | "approved" | "declined" | "expired" | "cancelled" | "revoked";
+  "pending" | "expired" | "cancelled" | "revoked";
 
 export interface VisitGuest {
   id: string;
@@ -34,7 +34,6 @@ export interface VisitAuthorization {
   uses_count: number;
   purpose: string | null;
   additional_information: string | null;
-  decline_reason: string | null;
   requested_at: string;
   decided_at: string | null;
   host_party: {

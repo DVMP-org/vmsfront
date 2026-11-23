@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useParams, usePathname, useRouter } from "next/navigation";
+import Link from "next/link";
+import { useParams, usePathname } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { integrationService } from "@/services/integration-service";
 import {
-  Integration,
   CredentialFormValues,
   IntegrationCredentials,
   INTEGRATION_TYPE_LABELS,
@@ -15,6 +15,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { InlineAlert } from "@/components/ui/InlineAlert";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Skeleton } from "@/components/ui/Skeleton";
 import {
   Card,
   CardContent,
@@ -55,12 +57,14 @@ import { parseApiError } from "@/lib/error-utils";
 
 export default function IntegrationDetailsPage() {
   const params = useParams();
-  const router = useRouter();
   const pathname = usePathname();
   const integrationId = params?.id as string;
   const listPath = pathname?.startsWith("/organization")
     ? "/organization/integrations"
     : "/admin/integrations";
+  const scopeLabel = pathname?.startsWith("/organization")
+    ? "Organization integrations"
+    : "Site integrations";
 
   const [credentialValues, setCredentialValues] =
     useState<CredentialFormValues>({});
@@ -130,22 +134,13 @@ export default function IntegrationDetailsPage() {
       if (!integration) throw new Error("Integration not found");
       return integrationService.checkHealth(integration.name);
     },
-    onSuccess: (response) => {
-      if (response.data.is_healthy) {
-        toast.success(response.data.detail || "Credentials verified");
-      } else {
-        toast.error(response.data.detail || "Credentials are not valid");
-      }
-    },
-    onError: (error: any) => {
-      toast.error(error?.message || "Health check failed");
-    },
   });
 
   const handleCredentialChange = (
     key: string,
     value: string | number | boolean,
   ) => {
+    healthCheckMutation.reset();
     setCredentialValues((prev) => ({ ...prev, [key]: value }));
     setDirtyKeys((prev) => new Set(prev).add(key));
     hasChangesRef.current = true;
@@ -247,22 +242,49 @@ export default function IntegrationDetailsPage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-16">
-        <Loader2 className="h-6 w-6 animate-spin text-[var(--vms-ink-muted)]" />
-      </div>
+      <main className="space-y-6" aria-busy="true">
+        <PageHeader
+          eyebrow={scopeLabel}
+          title="Integration"
+          description="Loading integration details…"
+          breadcrumbs={
+            <Link
+              href={listPath}
+              className="mb-3 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[var(--vms-ink-muted)] hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              Integrations
+            </Link>
+          }
+        />
+        <span className="sr-only" role="status">
+          Loading integration details
+        </span>
+        <Skeleton className="h-36 w-full" />
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
+          <Skeleton className="h-[30rem] w-full" />
+          <Skeleton className="h-56 w-full" />
+        </div>
+      </main>
     );
   }
 
   if (!integration) {
     return (
       <div className="space-y-4">
-        <button
-          onClick={() => router.push(listPath)}
-          className="inline-flex min-h-9 items-center gap-1.5 text-sm text-[var(--vms-ink-muted)] transition-colors hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Back to Integrations
-        </button>
+        <PageHeader
+          eyebrow={scopeLabel}
+          title="Integration details"
+          breadcrumbs={
+            <Link
+              href={listPath}
+              className="mb-3 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[var(--vms-ink-muted)] hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              Integrations
+            </Link>
+          }
+        />
         <div className="flex flex-col items-center justify-center py-12 text-center">
           {isError ? (
             <InlineAlert
@@ -300,7 +322,7 @@ export default function IntegrationDetailsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <main className="space-y-6 pb-8 text-[var(--vms-ink)]">
       {isError ? (
         <InlineAlert
           tone="warning"
@@ -320,73 +342,44 @@ export default function IntegrationDetailsPage() {
           The latest refresh failed. Current values and unsaved credential edits are preserved.
         </InlineAlert>
       ) : null}
-      {/* Back Button */}
-      <button
-        onClick={() => router.push(listPath)}
-        className="inline-flex min-h-9 items-center gap-1.5 text-sm text-[var(--vms-ink-muted)] transition-colors hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        Back to Integrations
-      </button>
-
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-start gap-4">
-        {/* Logo & Info */}
-        <div className="flex items-start gap-4 flex-1">
-          <IntegrationTypeIcon
-            type={integration.provider}
-            logoUrl={integration.logo_url}
-            className="h-14 w-14"
-          />
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-3 flex-wrap">
-              <h1 className="text-xl font-semibold text-foreground">
-                {integration.name}
-              </h1>
-              {integration.version && (
-                <Badge variant="secondary" className="text-xs">
-                  v{integration.version}
-                </Badge>
-              )}
-              <IntegrationTypeBadge type={integration.provider} />
-            </div>
-            <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
-              {integration?.config?.description}
-            </p>
-            {/* External Links */}
-            <div className="flex items-center gap-4 mt-2">
-              {integration?.config?.website_url && (
-                <a
-                  href={integration?.config?.website_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  <ExternalLink className="h-3 w-3" />
-                  Website
-                </a>
-              )}
-              {integration?.config?.docs_url && (
-                <a
-                  href={integration?.config?.docs_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  <FileText className="h-3 w-3" />
-                  Docs
-                </a>
-              )}
-            </div>
+      <PageHeader
+        eyebrow={scopeLabel}
+        title={
+          <span className="flex min-w-0 items-center gap-3">
+            <IntegrationTypeIcon
+              type={integration.provider}
+              logoUrl={integration.logo_url}
+              className="h-10 w-10 shrink-0"
+            />
+            <span className="break-words">{integration.name}</span>
+          </span>
+        }
+        description={integration.config?.description}
+        breadcrumbs={
+          <Link
+            href={listPath}
+            className="mb-3 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[var(--vms-ink-muted)] transition-colors hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Integrations
+          </Link>
+        }
+        metadata={
+          <div className="flex flex-wrap items-center gap-2">
+            <IntegrationTypeBadge type={integration.provider} />
+            {integration.version ? (
+              <Badge variant="neutral">Version {integration.version}</Badge>
+            ) : null}
+            <Badge variant={integration.configured ? "success" : "warning"}>
+              {integration.configured ? "Configured" : "Needs setup"}
+            </Badge>
           </div>
-        </div>
-
-        {/* Status Toggle */}
-        <div className="flex items-center gap-4 p-4 border border-[var(--vms-line)] rounded-lg bg-muted/30">
-          <div className="pr-4 border-r border-[var(--vms-line)]">
-            <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">
-              Status
-            </p>
+        }
+        secondaryActions={
+          <div className="flex items-center gap-3 rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface)] px-3 py-2">
+            <span className="text-xs font-semibold text-[var(--vms-ink-muted)]">
+              Integration status
+            </span>
             <IntegrationStatusToggle
               enabled={integration.enabled}
               onToggle={handleToggle}
@@ -395,38 +388,42 @@ export default function IntegrationDetailsPage() {
               size="md"
             />
           </div>
-          <div>
-            <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">
-              Configuration
-            </p>
-            {integration.configured ? (
-              <div className="flex items-center gap-1.5 text-sm text-emerald-600">
-                <CheckCircle2 className="h-4 w-4" />
-                Configured
-                {configuredKeys.size ? (
-                  <span className="text-xs text-muted-foreground">
-                    · {configuredKeys.size} saved
-                  </span>
-                ) : null}
-              </div>
-            ) : (
-              <div className="flex items-center gap-1.5 text-sm text-amber-600">
-                <AlertCircle className="h-4 w-4" />
-                Needs Setup
-              </div>
-            )}
-          </div>
-        </div>
+        }
+      />
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+        {integration.config?.website_url ? (
+          <a
+            href={integration.config.website_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-10 items-center gap-1.5 text-xs font-medium text-[var(--vms-ink-muted)] transition-colors hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+          >
+            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            Provider website
+          </a>
+        ) : null}
+        {integration.config?.docs_url ? (
+          <a
+            href={integration.config.docs_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-10 items-center gap-1.5 text-xs font-medium text-[var(--vms-ink-muted)] transition-colors hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+          >
+            <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+            Provider documentation
+          </a>
+        ) : null}
       </div>
 
       {/* Content Grid */}
-      <div className="grid lg:grid-cols-3 gap-6">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
         {/* Main Content - Credentials Form */}
-        <div className="lg:col-span-2 space-y-6">
+        <div className="min-w-0 space-y-6">
           <Card>
             <CardHeader className="pb-4 border-b border-[var(--vms-line)]">
               <div className="flex items-center gap-2">
-                <Settings className="h-4 w-4 text-muted-foreground" />
+                <Settings className="h-4 w-4 text-[var(--vms-ink-muted)]" />
                 <CardTitle className="text-base">
                   Credentials Configuration
                 </CardTitle>
@@ -449,12 +446,40 @@ export default function IntegrationDetailsPage() {
               />
 
               {/* Save Button */}
-              <div className="flex items-center justify-between mt-6 pt-4 border-t border-[var(--vms-line)]">
+              {healthCheckMutation.isSuccess ? (
+                <InlineAlert
+                  className="mt-5"
+                  tone={healthCheckMutation.data.data.is_healthy ? "success" : "warning"}
+                  title={
+                    healthCheckMutation.data.data.is_healthy
+                      ? "Saved credentials verified"
+                      : "Saved credentials need attention"
+                  }
+                >
+                  {healthCheckMutation.data.data.detail ||
+                    (healthCheckMutation.data.data.is_healthy
+                      ? "The provider accepted the saved configuration."
+                      : "The provider could not verify the saved configuration.")}
+                </InlineAlert>
+              ) : null}
+              {healthCheckMutation.isError ? (
+                <InlineAlert
+                  className="mt-5"
+                  tone="danger"
+                  title="Credential check failed"
+                >
+                  {parseApiError(healthCheckMutation.error).message}
+                </InlineAlert>
+              ) : null}
+
+              <div className="mt-6 flex flex-col-reverse justify-between gap-3 border-t border-[var(--vms-line)] pt-4 sm:flex-row sm:items-center">
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => healthCheckMutation.mutate()}
-                  disabled={healthCheckMutation.isPending}
+                  disabled={
+                    healthCheckMutation.isPending || updateMutation.isPending
+                  }
                   leftNode={
                     healthCheckMutation.isPending ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -463,7 +488,7 @@ export default function IntegrationDetailsPage() {
                     )
                   }
                 >
-                  Test credentials
+                  Test saved credentials
                 </Button>
 
                 <Button
@@ -485,13 +510,13 @@ export default function IntegrationDetailsPage() {
           <Card>
             <CardHeader className="pb-3 mb-2 border-b border-[var(--vms-line)]">
               <div className="flex items-center gap-2">
-                <Info className="h-4 w-4 text-muted-foreground" />
+                <Info className="h-4 w-4 text-[var(--vms-ink-muted)]" />
                 <CardTitle className="text-base">Details</CardTitle>
               </div>
             </CardHeader>
             <CardContent className="pt-4 space-y-4">
               <div>
-                <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">
+                <p className="text-xs text-[var(--vms-ink-muted)] uppercase tracking-wide mb-1">
                   Type
                 </p>
                 <p className="text-sm font-medium">
@@ -501,7 +526,7 @@ export default function IntegrationDetailsPage() {
 
               {integration.last_synced_at && (
                 <div>
-                  <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">
+                  <p className="text-xs text-[var(--vms-ink-muted)] uppercase tracking-wide mb-1">
                     Last Synced
                   </p>
                   <p className="text-sm">
@@ -512,7 +537,7 @@ export default function IntegrationDetailsPage() {
 
               {integration.created_at && (
                 <div>
-                  <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">
+                  <p className="text-xs text-[var(--vms-ink-muted)] uppercase tracking-wide mb-1">
                     Added
                   </p>
                   <p className="text-sm">
@@ -523,7 +548,7 @@ export default function IntegrationDetailsPage() {
 
               {integration.updated_at && (
                 <div>
-                  <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">
+                  <p className="text-xs text-[var(--vms-ink-muted)] uppercase tracking-wide mb-1">
                     Last Updated
                   </p>
                   <p className="text-sm">
@@ -539,12 +564,12 @@ export default function IntegrationDetailsPage() {
             <Card>
               <CardHeader className="pb-3 border-b border-[var(--vms-line)]">
                 <div className="flex items-center gap-2">
-                  <CreditCard className="h-4 w-4 text-muted-foreground" />
+                  <CreditCard className="h-4 w-4 text-[var(--vms-ink-muted)]" />
                   <CardTitle className="text-base">Charge payments</CardTitle>
                 </div>
               </CardHeader>
               <CardContent className="pt-4 space-y-3">
-                <p className="text-xs leading-5 text-muted-foreground">
+                <p className="text-xs leading-5 text-[var(--vms-ink-muted)]">
                   The selected payment integration collects charge payments for
                   this organization.
                 </p>
@@ -576,7 +601,7 @@ export default function IntegrationDetailsPage() {
                 ) : (
                   <>
                     {paymentSelection.data ? (
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-xs text-[var(--vms-ink-muted)]">
                         Current: {paymentSelection.data.name}
                       </p>
                     ) : null}
@@ -632,7 +657,7 @@ export default function IntegrationDetailsPage() {
               <Card>
               <CardHeader className="pb-3 mb-2 border-b border-[var(--vms-line)]">
                   <div className="flex items-center gap-2">
-                    <Zap className="h-4 w-4 text-muted-foreground" />
+                    <Zap className="h-4 w-4 text-[var(--vms-ink-muted)]" />
                     <CardTitle className="text-base">Capabilities</CardTitle>
                   </div>
                 </CardHeader>
@@ -641,9 +666,9 @@ export default function IntegrationDetailsPage() {
                     {integration?.capabilities?.map((capability) => (
                       <li
                         key={capability}
-                        className="flex items-center gap-2 text-sm text-muted-foreground"
+                        className="flex items-center gap-2 text-sm text-[var(--vms-ink-muted)]"
                       >
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+                        <CheckCircle2 className="h-3.5 w-3.5 text-[var(--vms-success)]" />
                         {INTEGRATION_CAPABILITY_LABELS[capability] ||
                           capability}
                       </li>
@@ -654,6 +679,6 @@ export default function IntegrationDetailsPage() {
             )}
         </div>
       </div>
-    </div>
+    </main>
   );
 }

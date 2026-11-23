@@ -17,6 +17,23 @@ export interface StoredAuthTokenOptions {
   storage?: Pick<Storage, "getItem" | "removeItem"> | null;
 }
 
+export interface ApiHttpErrorInfo {
+  /** The HTTP status the server answered with. */
+  status: number;
+  /** The request path, without the base URL. */
+  url?: string;
+  error: AxiosError;
+}
+
+/** Request config with the key that makes a money post safe to retry. */
+export interface ApiIdempotentRequestConfig extends AxiosRequestConfig {
+  /**
+   * A key that identifies *this* money action. Reuse the returned value when a
+   * retry is needed; never derive a new one per attempt.
+   */
+  idempotencyKey?: string;
+}
+
 export interface ApiClientOptions {
   baseURL?: string;
   axiosInstance?: AxiosInstance;
@@ -25,6 +42,15 @@ export interface ApiClientOptions {
   /** The active Site id. Every Site-scoped request carries it as ``X-Site``. */
   getSiteId?: () => string | null;
   onUnauthorized?: () => void | Promise<void>;
+  /**
+   * Observe any failed response before the client acts on it.
+   *
+   * Lets a caller distinguish the 401 sign-out (already handled) from the
+   * statuses that mean something else: a revoked membership (403), a
+   * workspace relationship that ended (403 on a scoped route) or a service in
+   * maintenance (503). Listeners never decide whether the 401 path runs.
+   */
+  onHttpError?: (info: ApiHttpErrorInfo) => void | Promise<void>;
   getLocation?: () => ApiBrowserLocation;
   navigate?: (url: string) => void;
 }
@@ -67,6 +93,26 @@ function addHeader(
   config.headers[name] = value;
 }
 
+/**
+ * A key for one money action.
+ *
+ * Prefers a real UUID when the runtime has one; the timestamp form keeps older
+ * runtimes working and is still unique enough for a per-action key.
+ */
+export function newIdempotencyKey(prefix = "mut"): string {
+  const runtime = globalThis.crypto as Crypto | undefined;
+  if (typeof runtime?.randomUUID === "function") {
+    return `${prefix}-${runtime.randomUUID()}`;
+  }
+  const random = Math.random().toString(36).slice(2, 10);
+  return `${prefix}-${Date.now().toString(36)}-${random}`;
+}
+
+/** No response means the request never reached the server. */
+function isTransportFailure(error: unknown): boolean {
+  return axios.isAxiosError(error) && !error.response;
+}
+
 export class ApiClient {
   private readonly client: AxiosInstance;
   private readonly options: ApiClientOptions;
@@ -107,7 +153,19 @@ export class ApiClient {
     this.client.interceptors.response.use(
       (response) => response,
       async (error: AxiosError) => {
-        if (error.response?.status === 401) {
+        const status = error.response?.status;
+        if (status !== undefined) {
+          try {
+            await this.options.onHttpError?.({
+              status,
+              url: error.config?.url,
+              error,
+            });
+          } catch {
+            // A listener must never turn one failed request into two.
+          }
+        }
+        if (status === 401) {
           await this.handleUnauthorized();
         }
         return Promise.reject(error);
@@ -171,6 +229,35 @@ export class ApiClient {
   ): Promise<T> {
     const response = await this.client.post<T>(url, data, config);
     return response.data;
+  }
+
+  /**
+   * A POST that moves money, safe to retry.
+   *
+   * The server requires an `Idempotency-Key`: it claims the key before charging
+   * and replays the stored answer for a retry. So one key is generated per
+   * action and reused for the single automatic retry that a transport failure
+   * earns — a request the server never received cannot have charged anyone.
+   */
+  async postIdempotent<T>(
+    url: string,
+    data?: unknown,
+    options: ApiIdempotentRequestConfig = {},
+  ): Promise<T> {
+    const { idempotencyKey, ...config } = options;
+    const key = idempotencyKey ?? newIdempotencyKey();
+    const send = () =>
+      this.post<T>(url, data, {
+        ...config,
+        headers: { ...(config.headers ?? {}), "Idempotency-Key": key },
+      });
+
+    try {
+      return await send();
+    } catch (error) {
+      if (!isTransportFailure(error)) throw error;
+      return await send();
+    }
   }
 
   async put<T>(

@@ -29,7 +29,6 @@ export function clampMaxUses(value: string | number) {
 }
 
 const TERMINAL_INVITATION_STATUSES = new Set([
-  "declined",
   "cancelled",
   "revoked",
   "expired",

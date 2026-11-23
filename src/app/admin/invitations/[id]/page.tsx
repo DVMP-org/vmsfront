@@ -1,4 +1,4 @@
-import { InvitationDetail } from "@/features/invitation-approvals/InvitationDetail";
+import { InvitationDetail } from "@/features/invitation-register/InvitationDetail";
 
 export default async function InvitationDetailPage({
   params,

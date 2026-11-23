@@ -1,7 +1,7 @@
 "use client";
 
 import { queryKeys, type QueryContext } from "@/lib/query-keys";
-import { FormEvent, useState } from "react";
+import { FormEvent, useId, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -55,6 +55,7 @@ export function PlaceAssignmentModal({
   onSaved: () => void;
 }) {
   const client = useQueryClient();
+  const formId = useId().replace(/:/g, "");
   const roleOptions = roles?.length ? roles : placeRolesFor(useCase);
   const labels = {
     ...placeAssignmentCopyFor(useCase),
@@ -75,6 +76,15 @@ export function PlaceAssignmentModal({
   const [rentAmount, setRentAmount] = useState("");
   const [rentCadence, setRentCadence] = useState<ChargeRecurrence>("monthly");
   const [errors, setErrors] = useState<Record<string, string>>({});
+  function clearFieldError(field: string) {
+    setErrors((current) => {
+      if (!current[field] && !current.form) return current;
+      const next = { ...current };
+      delete next[field];
+      delete next.form;
+      return next;
+    });
+  }
   const save = useMutation({
     mutationFn: async () => {
       const effective = {
@@ -188,12 +198,36 @@ export function PlaceAssignmentModal({
   return (
     <Modal
       isOpen={open}
-      onClose={onClose}
+      onClose={() => {
+        if (!save.isPending) onClose();
+      }}
       title={labels.title}
       description={labels.description}
       size="md"
+      footer={
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11 sm:min-w-24"
+            onClick={onClose}
+            disabled={save.isPending}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            form={formId}
+            className="min-h-11 sm:min-w-32"
+            isLoading={save.isPending}
+            disabled={!places.length}
+          >
+            {labels.action}
+          </Button>
+        </div>
+      }
     >
-      <form className="space-y-4" onSubmit={submit} noValidate>
+      <form id={formId} className="space-y-4" onSubmit={submit} noValidate>
         {!places.length ? (
           <div className="rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] p-4 text-sm">
             <p className="font-semibold">Choose a place first.</p>
@@ -227,7 +261,10 @@ export function PlaceAssignmentModal({
                 {...control}
                 className={fieldControlClassName}
                 value={placeId}
-                onChange={(event) => setPlaceId(event.target.value)}
+                onChange={(event) => {
+                  setPlaceId(event.target.value);
+                  clearFieldError("household-unit");
+                }}
               >
                 {places.map((place) => (
                   <option key={place.id} value={place.id}>
@@ -271,7 +308,10 @@ export function PlaceAssignmentModal({
             facet="parties"
             label={labels.partyLabel}
             value={party}
-            onChange={setParty}
+            onChange={(value) => {
+              setParty(value);
+              clearFieldError("party");
+            }}
             contextKey={contextKey}
             error={errors.party}
           />
@@ -288,7 +328,10 @@ export function PlaceAssignmentModal({
                   {...control}
                   className={fieldControlClassName}
                   value={displayName}
-                  onChange={(event) => setDisplayName(event.target.value)}
+                  onChange={(event) => {
+                    setDisplayName(event.target.value);
+                    clearFieldError("resident-name");
+                  }}
                   autoComplete="name"
                 />
               )}
@@ -306,7 +349,10 @@ export function PlaceAssignmentModal({
                   inputMode="email"
                   className={fieldControlClassName}
                   value={email}
-                  onChange={(event) => setEmail(event.target.value)}
+                  onChange={(event) => {
+                    setEmail(event.target.value);
+                    clearFieldError("resident-email");
+                  }}
                   autoComplete="email"
                 />
               )}
@@ -319,7 +365,10 @@ export function PlaceAssignmentModal({
                   inputMode="tel"
                   className={fieldControlClassName}
                   value={phone}
-                  onChange={(event) => setPhone(event.target.value)}
+                  onChange={(event) => {
+                    setPhone(event.target.value);
+                    clearFieldError("phone");
+                  }}
                   autoComplete="tel"
                 />
               )}
@@ -332,7 +381,10 @@ export function PlaceAssignmentModal({
               {...control}
               className={fieldControlClassName}
               value={role}
-              onChange={(event) => setRole(event.target.value)}
+              onChange={(event) => {
+                setRole(event.target.value);
+                clearFieldError("role");
+              }}
             >
               {roleOptions.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -350,7 +402,10 @@ export function PlaceAssignmentModal({
                 type="date"
                 className={fieldControlClassName}
                 value={effectiveFrom}
-                onChange={(event) => setEffectiveFrom(event.target.value)}
+                onChange={(event) => {
+                  setEffectiveFrom(event.target.value);
+                  clearFieldError("effective_to");
+                }}
               />
             )}
           </Field>
@@ -366,7 +421,10 @@ export function PlaceAssignmentModal({
                 type="date"
                 className={fieldControlClassName}
                 value={effectiveTo}
-                onChange={(event) => setEffectiveTo(event.target.value)}
+                onChange={(event) => {
+                  setEffectiveTo(event.target.value);
+                  clearFieldError("effective_to");
+                }}
               />
             )}
           </Field>
@@ -374,7 +432,10 @@ export function PlaceAssignmentModal({
         <LabelledSwitch
           id="also-draft-lease"
           checked={withLease}
-          onChange={setWithLease}
+          onChange={(checked) => {
+            setWithLease(checked);
+            clearFieldError("lease-rent");
+          }}
           label="Also draft a lease for this party"
           description="Creates a draft using the dates above, with a Rent charge line. A draft bills nothing until you confirm it on the lease register, where you can add other charges first."
         />
@@ -395,7 +456,10 @@ export function PlaceAssignmentModal({
                   step="0.01"
                   className={fieldControlClassName}
                   value={rentAmount}
-                  onChange={(event) => setRentAmount(event.target.value)}
+                  onChange={(event) => {
+                    setRentAmount(event.target.value);
+                    clearFieldError("lease-rent");
+                  }}
                   placeholder="500000.00"
                 />
               )}
@@ -406,9 +470,10 @@ export function PlaceAssignmentModal({
                   {...control}
                   className={fieldControlClassName}
                   value={rentCadence}
-                  onChange={(event) =>
-                    setRentCadence(event.target.value as ChargeRecurrence)
-                  }
+                  onChange={(event) => {
+                    setRentCadence(event.target.value as ChargeRecurrence);
+                    clearFieldError("lease-rent");
+                  }}
                 >
                   <option value="monthly">Monthly</option>
                   <option value="quarterly">Quarterly</option>
@@ -419,14 +484,6 @@ export function PlaceAssignmentModal({
             </Field>
           </div>
         ) : null}
-        <div className="flex flex-col-reverse gap-2 border-t border-[var(--vms-line)] pt-4 sm:flex-row sm:justify-end">
-          <Button type="button" variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button type="submit" disabled={save.isPending}>
-            {save.isPending ? "Saving…" : labels.action}
-          </Button>
-        </div>
       </form>
     </Modal>
   );

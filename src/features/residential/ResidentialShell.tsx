@@ -33,7 +33,9 @@ export function useResidentialAccess() {
       can("announcements.create") ||
       can("forum_posts.create") ||
       can("places.update"),
-    canManageVisitors: can("visit_authorizations.approve"),
+    canManageVisitors:
+      can("visit_authorizations.create") ||
+      can("visit_authorizations.revoke"),
   };
 }
 

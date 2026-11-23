@@ -117,6 +117,40 @@ describe("@vms/api-client", () => {
     );
   });
 
+  it("reports failing statuses without treating them as a sign-out", async () => {
+    const onHttpError = vi.fn();
+    const onUnauthorized = vi.fn();
+    const http = axios.create();
+    http.defaults.adapter = async (config) => {
+      throw new AxiosError(
+        "Request failed with status code 403",
+        AxiosError.ERR_BAD_REQUEST,
+        config,
+        undefined,
+        {
+          data: { detail: "Membership revoked" },
+          status: 403,
+          statusText: "Forbidden",
+          headers: {},
+          config,
+        },
+      );
+    };
+
+    const client = createApiClient({
+      axiosInstance: http,
+      onHttpError,
+      onUnauthorized,
+    });
+
+    await expect(client.get("/user/me")).rejects.toBeInstanceOf(AxiosError);
+    expect(onHttpError).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 403, url: "/user/me" }),
+    );
+    // A 403 keeps the session: the token is still valid elsewhere.
+    expect(onUnauthorized).not.toHaveBeenCalled();
+  });
+
   it("preserves FastAPI details, field errors and custom errors", () => {
     const error = new AxiosError(
       "Request failed",
@@ -147,5 +181,84 @@ describe("@vms/api-client", () => {
         name: "Required",
       },
     });
+  });
+
+  it("sends one idempotency key and retries a transport failure once", async () => {
+    const keys: string[] = [];
+    let attempt = 0;
+    const http = axios.create();
+    http.defaults.adapter = async (config) => {
+      keys.push(String(config.headers.toJSON()["Idempotency-Key"]));
+      attempt += 1;
+      if (attempt === 1) {
+        throw new AxiosError("socket hang up", AxiosError.ERR_NETWORK, config);
+      }
+      return {
+        data: { reference: "pay-1" },
+        status: 200,
+        statusText: "OK",
+        headers: {},
+        config,
+      };
+    };
+
+    const client = createApiClient({ axiosInstance: http });
+
+    await expect(
+      client.postIdempotent("/charges/schedules/s1/pay"),
+    ).resolves.toEqual({ reference: "pay-1" });
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).toBeTruthy();
+    expect(keys[1]).toBe(keys[0]);
+  });
+
+  it("does not retry a payment the server refused", async () => {
+    let calls = 0;
+    const http = axios.create();
+    http.defaults.adapter = async (config) => {
+      calls += 1;
+      throw new AxiosError(
+        "Insufficient funds",
+        AxiosError.ERR_BAD_REQUEST,
+        config,
+        undefined,
+        {
+          data: { detail: "Insufficient funds" },
+          status: 400,
+          statusText: "Bad Request",
+          headers: {},
+          config,
+        },
+      );
+    };
+
+    const client = createApiClient({ axiosInstance: http });
+
+    await expect(
+      client.postIdempotent("/charges/schedules/s1/pay"),
+    ).rejects.toBeInstanceOf(AxiosError);
+    expect(calls).toBe(1);
+  });
+
+  it("honours a caller-supplied key so a manual retry replays", async () => {
+    const keys: string[] = [];
+    const http = axios.create();
+    http.defaults.adapter = async (config) => {
+      keys.push(String(config.headers.toJSON()["Idempotency-Key"]));
+      return {
+        data: { reference: "pay-2" },
+        status: 200,
+        statusText: "OK",
+        headers: {},
+        config,
+      };
+    };
+
+    const client = createApiClient({ axiosInstance: http });
+
+    await client.postIdempotent("/charges/schedules/s1/pay", undefined, {
+      idempotencyKey: "chosen-key",
+    });
+    expect(keys).toEqual(["chosen-key"]);
   });
 });

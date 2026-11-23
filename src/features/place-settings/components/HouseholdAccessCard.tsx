@@ -1,19 +1,19 @@
 "use client";
 
-import { useState } from "react";
-import { MoreHorizontal, UserPlus } from "lucide-react";
+import { UserPlus } from "lucide-react";
 
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { roleLabel } from "@/features/workspaces/catalog";
-import { humanize } from "@/lib/strings";
 import {
   ACCESS_LEVELS,
+  accessLevelFor,
   type HouseholdAccessLevel,
   type HouseholdMember,
 } from "../api";
-import { SettingsCard, SettingsSelect } from "./SettingsPrimitives";
+import { SettingsCard } from "./SettingsPrimitives";
 
 export function HouseholdAccessCard({
   members,
@@ -25,8 +25,6 @@ export function HouseholdAccessCard({
   canManage,
   onAdd,
   onRemove,
-  onAccessLevelChange,
-  accessLevels,
 }: {
   members: HouseholdMember[];
   isLoading: boolean;
@@ -38,18 +36,14 @@ export function HouseholdAccessCard({
   canManage: boolean;
   onAdd: () => void;
   onRemove: (member: HouseholdMember) => void;
-  onAccessLevelChange: (memberId: string, level: HouseholdAccessLevel) => void;
-  accessLevels: Record<string, HouseholdAccessLevel>;
 }) {
-  const [menuFor, setMenuFor] = useState<string | null>(null);
-
   return (
     <SettingsCard
       title="Household access"
       description="People in your household who can access this Place."
       action={
         canManage ? (
-          <Button onClick={onAdd} className="gap-2">
+          <Button onClick={onAdd} className="min-h-11 gap-2">
             <UserPlus aria-hidden="true" className="h-4 w-4" />
             Add household member
           </Button>
@@ -60,7 +54,11 @@ export function HouseholdAccessCard({
       {error ? (
         <InlineAlert
           tone={isStale ? "warning" : "danger"}
-          title={isStale ? "Household list could not be refreshed" : "Household list could not be loaded"}
+          title={
+            isStale
+              ? "Household list could not be refreshed"
+              : "Household list could not be loaded"
+          }
           action={
             <Button
               variant="outline"
@@ -79,89 +77,73 @@ export function HouseholdAccessCard({
         </InlineAlert>
       ) : null}
       {isLoading ? (
-        <p role="status" className="py-6 text-sm text-[var(--vms-ink-muted)]">
-          Loading household members…
-        </p>
+        <div
+          className="space-y-3 py-3"
+          role="status"
+          aria-label="Loading household members"
+        >
+          {[0, 1, 2].map((row) => (
+            <div key={row} className="flex items-center gap-3 py-2">
+              <Skeleton className="h-10 w-10 rounded-full" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <Skeleton className="h-4 w-2/5" />
+                <Skeleton className="h-3 w-3/5" />
+              </div>
+              <Skeleton className="h-10 w-20" />
+            </div>
+          ))}
+        </div>
       ) : error && !members.length ? null : !members.length ? (
-        <p className="py-6 text-sm text-[var(--vms-ink-muted)]">
-          No one is linked to this Place yet.
-        </p>
+        <div className="py-6">
+          <p className="text-sm font-semibold text-[var(--vms-ink)]">
+            No household members yet
+          </p>
+          <p className="mt-1 max-w-md text-sm text-[var(--vms-ink-muted)]">
+            People linked to this Place appear here with the access their
+            relationship provides.
+          </p>
+        </div>
       ) : (
         <ul className="divide-y divide-[var(--vms-line)]">
           {members.map((member) => {
-            const level =
-              accessLevels[member.id] ?? member.access_level ?? "view_only";
+            const level = member.access_level ?? accessLevelFor(member.role);
             const name = member.party?.display_name ?? "Household member";
             const role = member.is_super_admin
               ? "Super admin · Full access"
-              : humanize(member.role);
+              : `${roleLabel(member.role)} · ${levelLabel(level)}`;
             return (
               <li
                 key={member.id}
-                className="flex flex-wrap items-center gap-3 py-3"
+                className="flex flex-wrap items-center gap-3 py-3 sm:flex-nowrap"
               >
                 <Avatar name={name} size="md" tone="ink" decorative />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold leading-5 text-[var(--vms-ink)]">
+                  <p
+                    className="truncate text-sm font-semibold leading-5 text-[var(--vms-ink)]"
+                    title={name}
+                  >
                     {name}
                   </p>
                   <p className="truncate text-xs text-[var(--vms-ink-muted)]">
-                    {member.is_super_admin
-                      ? role
-                      : `${role} · ${levelLabel(level)}`}
+                    {role}
                   </p>
+                  {member.party?.email ? (
+                    <p className="truncate text-xs text-[var(--vms-ink-muted)]">
+                      {member.party.email}
+                    </p>
+                  ) : null}
                 </div>
-                <SettingsSelect
-                  ariaLabel={`Access level for ${name}`}
-                  value={level}
-                  onChange={(value) =>
-                    onAccessLevelChange(
-                      member.id,
-                      value as HouseholdAccessLevel,
-                    )
-                  }
-                  options={ACCESS_LEVELS.map((option) => ({
-                    value: option.value,
-                    label: option.label,
-                  }))}
-                  shape="inline"
-                />
-                {canManage ? (
-                  <div className="relative">
-                    <button
-                      type="button"
-                      aria-label={`More options for ${name}`}
-                      aria-expanded={menuFor === member.id}
-                      onClick={() =>
-                        setMenuFor(menuFor === member.id ? null : member.id)
-                      }
-                      className="grid h-9 w-9 place-items-center rounded-[var(--vms-radius-control)] text-[var(--vms-ink-muted)] transition hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
-                    >
-                      <MoreHorizontal aria-hidden="true" className="h-4 w-4" />
-                    </button>
-                    {menuFor === member.id ? (
-                      <div
-                        role="menu"
-                        className="absolute right-0 z-10 mt-1 w-48 overflow-hidden rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface)] shadow-[var(--vms-shadow-overlay)]"
-                      >
-                        <p className="border-b border-[var(--vms-line)] px-3 py-2 text-[11px] text-[var(--vms-ink-muted)]">
-                          {member.party?.email || roleLabel(member.role)}
-                        </p>
-                        <button
-                          type="button"
-                          role="menuitem"
-                          disabled={member.is_super_admin}
-                          onClick={() => {
-                            setMenuFor(null);
-                            onRemove(member);
-                          }}
-                          className="block w-full px-3 py-2 text-left text-sm text-[var(--vms-danger)] transition hover:bg-[var(--vms-surface-subtle)] disabled:cursor-not-allowed disabled:text-[var(--vms-ink-muted)]"
-                        >
-                          Remove from household
-                        </button>
-                      </div>
-                    ) : null}
-                  </div>
+                {canManage && !member.is_super_admin ? (
+                  <Button
+                    type="button"
+                    variant="destructive-outlined"
+                    size="sm"
+                    className="min-h-11 sm:min-h-9"
+                    onClick={() => onRemove(member)}
+                  >
+                    Remove
+                    <span className="sr-only"> {name} from this Place</span>
+                  </Button>
                 ) : null}
               </li>
             );

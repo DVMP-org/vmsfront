@@ -204,8 +204,13 @@ function consoleInitials(value?: string | null) {
   );
 }
 
-function hasNoAssignedCheckpoint(error: unknown) {
-  return /no checkpoint is assigned/i.test(parseApiError(error).message);
+function hasUnresolvedCheckpoint(error: unknown) {
+  // The console may open any checkpoint of the Site, so the only refusals left
+  // are Site-level: no checkpoint at all, or several without a chosen one, or
+  // no active Site management holding the check-in role.
+  return /no checkpoint is assigned|several checkpoints|has no checkpoint|checkpoint_events\.record/i.test(
+    parseApiError(error).message,
+  );
 }
 
 /** Compact visit-window date, e.g. "10 Nov, 09:00". */
@@ -758,10 +763,16 @@ function Console({
   );
   const [selectedLaneId, setSelectedLaneId] = useState("");
   const [online, setOnline] = useState(true);
-  const noAssignment = gate.isError && hasNoAssignedCheckpoint(gate.error);
+  const noAssignment = gate.isError && hasUnresolvedCheckpoint(gate.error);
   const checkpointReady = gate.isSuccess && !!gate.data;
+  // Opening a checkpoint needs the check-in role; recording needs the operator
+  // posted there. The server states both, so the console never offers a scan it
+  // would refuse.
+  const readOnly = checkpointReady && gate.data.can_record === false;
   const canRecord =
-    checkpointReady && (online || gate.data.offline_policy !== "deny");
+    checkpointReady &&
+    gate.data.can_record !== false &&
+    (online || gate.data.offline_policy !== "deny");
   const canAssignCheckpoint =
     access.allowed("gates.update") || access.allowed("places.update");
   const storageKey = queueStorageKey(context, gateId);
@@ -1026,14 +1037,16 @@ function Console({
               {gate.isPending
                 ? "Checking assignment"
                 : noAssignment
-                  ? "Assignment required"
+                  ? "Checkpoint unavailable"
                   : !checkpointReady
                     ? "Not ready"
-                    : !online
-                      ? gate.data.offline_policy === "deny"
-                        ? "Connection required"
-                        : "Provisional queue only"
-                      : "Ready to scan"}
+                    : readOnly
+                      ? "View only"
+                      : !online
+                        ? gate.data.offline_policy === "deny"
+                          ? "Connection required"
+                          : "Provisional queue only"
+                        : "Ready to scan"}
             </strong>
           </span>
         </div>
@@ -1041,20 +1054,41 @@ function Console({
       {noAssignment ? (
         <InlineAlert
           tone="warning"
-          title="Checkpoint assignment required"
+          title="No checkpoint to open"
           action={
             canAssignCheckpoint ? (
               <Link
                 href="/admin/gates"
                 className="inline-flex min-h-10 items-center px-2 text-sm font-semibold text-[var(--vms-action)] underline-offset-4 hover:underline"
               >
-                Assign a checkpoint
+                Open checkpoints
               </Link>
             ) : undefined
           }
         >
-          This operator has no assigned checkpoint. Ask a Site manager to assign
-          one before scanning or recording a passage.
+          This Site has no checkpoint available to this console, or it has
+          several and none is selected. Open the checkpoint you are operating
+          from the checkpoints page, or ask a Site manager to assign an
+          operator.
+        </InlineAlert>
+      ) : null}
+      {readOnly ? (
+        <InlineAlert
+          tone="info"
+          title="Only assigned operators can record"
+          action={
+            canAssignCheckpoint ? (
+              <Link
+                href="/admin/gates"
+                className="inline-flex min-h-10 items-center px-2 text-sm font-semibold text-[var(--vms-action)] underline-offset-4 hover:underline"
+              >
+                Assign an operator
+              </Link>
+            ) : undefined
+          }
+        >
+          You can see this checkpoint, but only the operator assigned to it can
+          record entries and exits.
         </InlineAlert>
       ) : null}
       {queued.length ? (

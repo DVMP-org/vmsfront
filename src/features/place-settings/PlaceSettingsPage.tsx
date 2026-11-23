@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Modal } from "@/components/ui/Modal";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormDrawer } from "@/components/ui/form/FormDrawer";
 import { FormSection } from "@/components/ui/form/FormSection";
@@ -13,7 +14,6 @@ import { roleLabel } from "@/features/workspaces/catalog";
 import { parseApiError } from "@/lib/error-utils";
 import { cn } from "@/lib/utils";
 import {
-  type HouseholdAccessLevel,
   type HouseholdMember,
   type PlacePreferences,
   type SettingsTab,
@@ -49,10 +49,8 @@ const tabs: Array<{ value: SettingsTab; label: string }> = [
 export function PlaceSettingsPage() {
   const { place, party, is_place_admin } = usePlaceWorkspace();
   const [tab, setTab] = useState<SettingsTab>("notifications");
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [draft, setDraft] = useState<PlacePreferences | null>(null);
-  const [accessLevels, setAccessLevels] = useState<
-    Record<string, HouseholdAccessLevel>
-  >({});
   const [addOpen, setAddOpen] = useState(false);
   const [pendingRemoval, setPendingRemoval] = useState<HouseholdMember | null>(
     null,
@@ -62,7 +60,7 @@ export function PlaceSettingsPage() {
   const savePreferences = useSavePlacePreferences(place.id);
   const members = useHouseholdMembers(place.id, {
     enabled:
-      tab === "household" || tab === "notifications" || tab === "privacy",
+      tab === "household" || tab === "notifications",
   });
 
   const current = draft ?? preferences.data ?? null;
@@ -84,29 +82,58 @@ export function PlaceSettingsPage() {
 
   return (
     <div className="space-y-4">
-      <nav aria-label="Place settings sections">
-        <ul className="-mb-px flex flex-wrap gap-6 border-b border-[var(--vms-line)]">
+      <nav aria-label="Place settings">
+        <div
+          role="tablist"
+          aria-label="Sections"
+          className="grid grid-cols-2 gap-x-2 border-b border-[var(--vms-line)] sm:flex sm:gap-5"
+        >
           {tabs.map((item) => {
             const active = tab === item.value;
+            const index = tabs.indexOf(item);
             return (
-              <li key={item.value}>
-                <button
-                  type="button"
-                  aria-current={active ? "page" : undefined}
-                  onClick={() => setTab(item.value)}
-                  className={cn(
-                    "relative -mb-px block whitespace-nowrap border-b-2 px-0.5 pb-2.5 pt-1 text-sm font-semibold transition-colors",
-                    active
-                      ? "border-[var(--vms-coral)] text-[var(--vms-ink)]"
-                      : "border-transparent text-[var(--vms-ink-muted)] hover:text-[var(--vms-ink)]",
-                  )}
-                >
-                  {item.label}
-                </button>
-              </li>
+              <button
+                key={item.value}
+                ref={(element) => {
+                  tabRefs.current[index] = element;
+                }}
+                type="button"
+                id={`place-settings-tab-${item.value}`}
+                role="tab"
+                aria-selected={active}
+                aria-controls={`place-settings-panel-${item.value}`}
+                tabIndex={active ? 0 : -1}
+                onClick={() => setTab(item.value)}
+                onKeyDown={(event) => {
+                  let nextIndex = index;
+                  if (event.key === "ArrowRight") {
+                    nextIndex = (index + 1) % tabs.length;
+                  } else if (event.key === "ArrowLeft") {
+                    nextIndex = (index - 1 + tabs.length) % tabs.length;
+                  } else if (event.key === "Home") {
+                    nextIndex = 0;
+                  } else if (event.key === "End") {
+                    nextIndex = tabs.length - 1;
+                  } else {
+                    return;
+                  }
+                  event.preventDefault();
+                  const nextTab = tabs[nextIndex];
+                  setTab(nextTab.value);
+                  tabRefs.current[nextIndex]?.focus();
+                }}
+                className={cn(
+                  "relative -mb-px flex min-h-11 w-full items-center justify-start whitespace-normal border-b-2 px-2 py-2 text-left text-sm font-semibold leading-5 transition-colors sm:w-auto sm:whitespace-nowrap sm:px-1",
+                  active
+                    ? "border-[var(--vms-coral)] text-[var(--vms-ink)]"
+                    : "border-transparent text-[var(--vms-ink-muted)] hover:text-[var(--vms-ink)]",
+                )}
+              >
+                {item.label}
+              </button>
             );
           })}
-        </ul>
+        </div>
       </nav>
 
       {savePreferences.isSuccess && !dirty ? (
@@ -142,10 +169,36 @@ export function PlaceSettingsPage() {
         </InlineAlert>
       ) : null}
 
+      {tabs
+        .filter((item) => item.value !== tab)
+        .map((item) => (
+          <div
+            key={item.value}
+            role="tabpanel"
+            id={`place-settings-panel-${item.value}`}
+            aria-labelledby={`place-settings-tab-${item.value}`}
+            hidden
+          />
+        ))}
+      <div
+        role="tabpanel"
+        id={`place-settings-panel-${tab}`}
+        aria-labelledby={`place-settings-tab-${tab}`}
+        tabIndex={0}
+        className="outline-none focus-visible:rounded-[var(--vms-radius-surface)] focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+      >
       {preferences.isPending && !current ? (
-        <p role="status" className="text-sm text-[var(--vms-ink-muted)]">
-          Loading preferences…
-        </p>
+        <div
+          className="grid gap-4 xl:grid-cols-[minmax(0,1.18fr)_minmax(0,1fr)]"
+          role="status"
+          aria-label="Loading Place settings"
+        >
+          <div className="space-y-4">
+            <Skeleton className="h-56 w-full" />
+            <Skeleton className="h-36 w-full" />
+          </div>
+          <Skeleton className="h-80 w-full" />
+        </div>
       ) : !current ? null : (
         <>
           {tab === "notifications" ? (
@@ -173,10 +226,6 @@ export function PlaceSettingsPage() {
                   canManage={is_place_admin}
                   onAdd={() => setAddOpen(true)}
                   onRemove={remove}
-                  onAccessLevelChange={(id, level) =>
-                    setAccessLevels((state) => ({ ...state, [id]: level }))
-                  }
-                  accessLevels={accessLevels}
                 />
                 <SitePolicyNotice siteName={siteLabel} />
               </div>
@@ -205,10 +254,6 @@ export function PlaceSettingsPage() {
               canManage={is_place_admin}
               onAdd={() => setAddOpen(true)}
               onRemove={remove}
-              onAccessLevelChange={(id, level) =>
-                setAccessLevels((state) => ({ ...state, [id]: level }))
-              }
-              accessLevels={accessLevels}
             />
           ) : null}
 
@@ -220,6 +265,7 @@ export function PlaceSettingsPage() {
           ) : null}
         </>
       )}
+      </div>
 
       {dirty ? (
         <SettingsSaveBar
@@ -268,7 +314,40 @@ function AddMemberDrawer({
     email: "",
     role: "household_member",
   });
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const add = useAddHouseholdMember(placeId);
+
+  function update<Key extends keyof typeof values>(key: Key, value: (typeof values)[Key]) {
+    setValues((current) => ({ ...current, [key]: value }));
+    if (add.isError) add.reset();
+    setErrors((current) => {
+      if (!current[key]) return current;
+      const next = { ...current };
+      delete next[key];
+      return next;
+    });
+  }
+
+  function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const next: Record<string, string> = {};
+    if (values.display_name.trim().length < 2) {
+      next.display_name = "Enter the person's full name.";
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) {
+      next.email = "Enter a valid email address.";
+    }
+    setErrors(next);
+    if (Object.keys(next).length) return;
+    add.mutate(
+      {
+        ...values,
+        display_name: values.display_name.trim(),
+        email: values.email.trim(),
+      },
+      { onSuccess: onClose },
+    );
+  }
 
   return (
     <FormDrawer
@@ -276,10 +355,7 @@ function AddMemberDrawer({
       onClose={() => (add.isPending ? undefined : onClose())}
       title="Add household member"
       description={`Create a Place relationship at ${placeLabel}. Place relationships never grant Site administration.`}
-      onSubmit={(event) => {
-        event.preventDefault();
-        add.mutate(values, { onSuccess: onClose });
-      }}
+      onSubmit={submit}
       submitLabel="Add member"
       isSubmitting={add.isPending}
       error={add.isError ? parseApiError(add.error).message : null}
@@ -289,32 +365,32 @@ function AddMemberDrawer({
         title="Person"
         description="We use the email to link their account."
       >
-        <Field id="member-name" label="Full name" required>
+        <Field
+          id="member-name"
+          label="Full name"
+          required
+          error={errors.display_name}
+        >
           {(control) => (
             <input
               {...control}
               autoComplete="name"
               className={fieldControlClassName}
-              required
               value={values.display_name}
-              onChange={(event) =>
-                setValues({ ...values, display_name: event.target.value })
-              }
+              onChange={(event) => update("display_name", event.target.value)}
             />
           )}
         </Field>
-        <Field id="member-email" label="Email" required>
+        <Field id="member-email" label="Email" required error={errors.email}>
           {(control) => (
             <input
               {...control}
               type="email"
+              inputMode="email"
               autoComplete="email"
               className={fieldControlClassName}
-              required
               value={values.email}
-              onChange={(event) =>
-                setValues({ ...values, email: event.target.value })
-              }
+              onChange={(event) => update("email", event.target.value)}
             />
           )}
         </Field>
@@ -329,9 +405,7 @@ function AddMemberDrawer({
               {...control}
               className={fieldControlClassName}
               value={values.role}
-              onChange={(event) =>
-                setValues({ ...values, role: event.target.value })
-              }
+              onChange={(event) => update("role", event.target.value)}
             >
               {[
                 "household_member",
@@ -383,13 +457,17 @@ function RemoveMemberDialog({
         ) : null}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button
+            type="button"
             variant="outline"
+            className="min-h-11"
             disabled={removeMember.isPending}
             onClick={onClose}
           >
             Cancel
           </Button>
           <Button
+            type="button"
+            className="min-h-11"
             isLoading={removeMember.isPending}
             onClick={() =>
               removeMember.mutate(member.id, { onSuccess: onClose })

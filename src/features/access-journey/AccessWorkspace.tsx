@@ -64,24 +64,11 @@ import {
   useUpdateInvitation,
 } from "./queries";
 
-const statusMeta: Record<
-  VisitAuthorizationStatus,
-  { label: string; className: string }
-> = {
-  requested: {
-    label: "Awaiting approval",
+const statusMeta: Record<string, { label: string; className: string }> = {
+  pending: {
+    label: "Pending",
     className:
-      "border-[var(--vms-warning)] bg-[var(--vms-warning-subtle)] text-[var(--vms-warning)]   ",
-  },
-  approved: {
-    label: "Approved",
-    className:
-      "border-[var(--vms-success)] bg-[var(--vms-success-subtle)] text-[var(--vms-success)]   ",
-  },
-  declined: {
-    label: "Declined",
-    className:
-      "border-[var(--vms-danger)] bg-[var(--vms-danger-subtle)] text-[var(--vms-danger)]   ",
+      "border-[var(--vms-info)] bg-[color-mix(in_srgb,var(--vms-info)_10%,white)] text-[var(--vms-info)]",
   },
   expired: {
     label: "Expired",
@@ -505,9 +492,7 @@ export function AccessWorkspace({
               className={cn(fieldControlClassName, "w-auto min-w-32")}
             >
               <option value="all">All status</option>
-              <option value="requested">Awaiting approval</option>
-              <option value="approved">Approved</option>
-              <option value="declined">Declined</option>
+              <option value="pending">Pending</option>
               <option value="expired">Expired</option>
               <option value="cancelled">Cancelled</option>
               <option value="revoked">Revoked</option>
@@ -1203,7 +1188,7 @@ function InvitationRow({
 }) {
   const status = statusMeta[invitation.status];
   const cancellable =
-    invitation.status === "requested" || invitation.status === "approved";
+    invitation.status === "pending";
   return (
     <article className="grid gap-4 p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
       <div className="min-w-0">
@@ -1295,7 +1280,7 @@ function InvitationDetail({
   // Owners may change an invitation until a visitor has used it.
   const canEdit =
     !!data &&
-    (data.status === "requested" || data.status === "approved") &&
+    data.status === "pending" &&
     data.uses_count === 0 &&
     (data.display_status ?? data.status) !== "active";
 
@@ -1424,7 +1409,7 @@ function InvitationDetail({
                 </span>
               ) : null}
               <span className="text-xs text-zinc-500 ">
-                Requested {formatTimestamp(data.requested_at)}
+                Issued {formatTimestamp(data.requested_at)}
               </span>
             </div>
 
@@ -1545,13 +1530,6 @@ function InvitationDetail({
                 />
               </div>
             </section>
-
-            {data.decline_reason ? (
-              <div className="rounded-lg border border-[var(--vms-danger)] bg-[var(--vms-danger-subtle)] p-3 text-sm text-[var(--vms-danger)]   ">
-                <p className="font-semibold">Declined</p>
-                <p className="mt-1">{data.decline_reason}</p>
-              </div>
-            ) : null}
 
             {canEdit ? (
               <InvitationEditForm

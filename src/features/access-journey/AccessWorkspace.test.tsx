@@ -56,16 +56,15 @@ const invitation: VisitAuthorization = {
   destination_place_id: "place",
   code: "VISIT-ABC123",
   qr_code_url: null,
-  status: "approved",
+  status: "pending",
   valid_from: new Date(Date.now() + 3_600_000).toISOString(),
   valid_to: new Date(Date.now() + 3 * 3_600_000).toISOString(),
   max_uses: 2,
   uses_count: 0,
   purpose: "Family visit",
   additional_information: null,
-  decline_reason: null,
   requested_at: "2026-01-01",
-  decided_at: "2026-01-01",
+  decided_at: null,
   host_party: { display_name: "Alex Morgan" },
   destination_place: {
     id: "place",
@@ -138,7 +137,7 @@ describe("AccessWorkspace", () => {
       0,
     );
     expect(screen.getAllByText("VISIT-ABC123").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Approved").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Pending").length).toBeGreaterThan(0);
     expect(
       screen.getByRole("button", { name: /invite visitor/i }),
     ).toBeInTheDocument();
@@ -175,7 +174,7 @@ describe("AccessWorkspace", () => {
     fireEvent.change(screen.getByLabelText(/visitor name/i), {
       target: { value: "New Guest" },
     });
-    fireEvent.change(screen.getByLabelText(/purpose/i), {
+    fireEvent.change(screen.getByLabelText(/^purpose$/i), {
       target: { value: "Meeting" },
     });
     fireEvent.click(screen.getByRole("button", { name: /submit invitation/i }));
@@ -201,7 +200,7 @@ describe("AccessWorkspace", () => {
     fireEvent.change(screen.getByLabelText(/visitor name/i), {
       target: { value: "New Guest" },
     });
-    const maxEntries = screen.getByLabelText(/maximum entries/i);
+    const maxEntries = screen.getByLabelText(/^maximum entries$/i);
     fireEvent.change(maxEntries, { target: { value: "7" } });
     fireEvent.click(screen.getByRole("button", { name: /submit invitation/i }));
 
@@ -245,9 +244,7 @@ describe("AccessWorkspace", () => {
     fireEvent.click(screen.getByRole("button", { name: /add another guest/i }));
     fireEvent.click(screen.getByRole("button", { name: /submit invitation/i }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Enter visitor 2’s name.",
-    );
+    expect(await screen.findByText("Enter visitor 2’s name.")).toBeInTheDocument();
     expect(accessJourneyApi.create).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: /remove guest 2/i }));

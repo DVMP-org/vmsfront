@@ -1,7 +1,14 @@
-export { ApiClient, createApiClient, getStoredAuthToken } from "./api-client";
+export {
+  ApiClient,
+  createApiClient,
+  getStoredAuthToken,
+  newIdempotencyKey,
+} from "./api-client";
 export type {
   ApiBrowserLocation,
   ApiClientOptions,
+  ApiHttpErrorInfo,
+  ApiIdempotentRequestConfig,
   StoredAuthTokenOptions,
 } from "./api-client";
 export { createCookieUtilities } from "./cookies";

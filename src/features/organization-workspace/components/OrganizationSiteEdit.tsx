@@ -114,12 +114,25 @@ export function OrganizationSiteEdit({ siteId }: { siteId: string }) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [nameError, setNameError] = useState("");
   const timezones = useMemo(() => timezoneOptions(), []);
+  const original = useMemo(
+    () => (detail.data ? draftFrom(detail.data) : null),
+    [detail.data],
+  );
 
   useEffect(() => {
-    if (detail.data && !draft) {
-      setDraft(draftFrom(detail.data));
+    if (original && !draft) {
+      setDraft(original);
     }
-  }, [detail.data, draft]);
+  }, [original, draft]);
+
+  const isDirty = Boolean(
+    draft && original && JSON.stringify(draft) !== JSON.stringify(original),
+  );
+
+  function patchDraft(patch: Partial<Draft>) {
+    if (update.isError) update.reset();
+    setDraft((current) => (current ? { ...current, ...patch } : current));
+  }
 
   const canUpdate =
     profile.isSuccess &&
@@ -169,27 +182,27 @@ export function OrganizationSiteEdit({ siteId }: { siteId: string }) {
   const currentParent = site.parent_site_id
     ? (portfolio.data?.find((item) => item.id === site.parent_site_id) ?? null)
     : null;
+  const parentDescription = currentParent
+    ? ` under ${currentParent.name}`
+    : site.parent_site_id
+      ? " under its parent Site"
+      : " at the organization root";
 
   function setNotification(
     key: keyof OrganizationSiteNotificationSettings,
     value: boolean,
   ) {
-    setDraft((current) =>
-      current
-        ? {
-            ...current,
-            notifications: { ...current.notifications, [key]: value },
-          }
-        : current,
-    );
+    patchDraft({
+      notifications: { ...draft!.notifications, [key]: value },
+    });
   }
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!draft) return;
+    if (!draft || !isDirty) return;
     const name = draft.name.trim();
-    if (!name) {
-      setNameError("Enter a Site name.");
+    if (name.length < 2) {
+      setNameError("Enter a Site name with at least 2 characters.");
       return;
     }
     setNameError("");
@@ -239,7 +252,7 @@ export function OrganizationSiteEdit({ siteId }: { siteId: string }) {
       <OrganizationAdminHeader
         eyebrow="Portfolio"
         title={`Edit ${site.name}`}
-        description={`Update the portfolio metadata for this Site${currentParent ? ` under ${currentParent.name}` : " at the organization root"}.`}
+        description={`Update the portfolio metadata for this Site${parentDescription}.`}
         backHref={`/organization/sites/${site.id}`}
         backLabel="Back to Site"
       />
@@ -261,6 +274,34 @@ export function OrganizationSiteEdit({ siteId }: { siteId: string }) {
         >
           The latest refresh failed. Your loaded Site details and unsaved edits
           remain available.
+        </InlineAlert>
+      ) : null}
+
+      {portfolio.isError ? (
+        <InlineAlert
+          tone={portfolio.data ? "warning" : "info"}
+          title={
+            portfolio.data
+              ? "Parent Site details could not be refreshed"
+              : "Parent Site name is unavailable"
+          }
+          action={
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="min-h-11"
+              isLoading={portfolio.isFetching}
+              onClick={() => void portfolio.refetch()}
+            >
+              Retry
+            </Button>
+          }
+        >
+          {parseApiError(portfolio.error).message}{" "}
+          {portfolio.data
+            ? "The saved Site and your current edits remain available."
+            : "This does not block editing Site details."}
         </InlineAlert>
       ) : null}
 
@@ -292,9 +333,10 @@ export function OrganizationSiteEdit({ siteId }: { siteId: string }) {
                     type="text"
                     value={draft.name}
                     maxLength={255}
-                    onChange={(event) =>
-                      setDraft({ ...draft, name: event.target.value })
-                    }
+                    onChange={(event) => {
+                      patchDraft({ name: event.target.value });
+                      setNameError("");
+                    }}
                     className={fieldControlClassName}
                   />
                 )}
@@ -333,7 +375,7 @@ export function OrganizationSiteEdit({ siteId }: { siteId: string }) {
                     value={draft.address}
                     maxLength={255}
                     onChange={(event) =>
-                      setDraft({ ...draft, address: event.target.value })
+                      patchDraft({ address: event.target.value })
                     }
                     className={fieldControlClassName}
                   />
@@ -347,7 +389,7 @@ export function OrganizationSiteEdit({ siteId }: { siteId: string }) {
                     maxLength={255}
                     rows={3}
                     onChange={(event) =>
-                      setDraft({ ...draft, description: event.target.value })
+                      patchDraft({ description: event.target.value })
                     }
                     className={fieldControlClassName}
                   />
@@ -369,7 +411,7 @@ export function OrganizationSiteEdit({ siteId }: { siteId: string }) {
                   {...control}
                   value={draft.timezone}
                   onChange={(event) =>
-                    setDraft({ ...draft, timezone: event.target.value })
+                    patchDraft({ timezone: event.target.value })
                   }
                   className={fieldControlClassName}
                 >
@@ -437,14 +479,18 @@ export function OrganizationSiteEdit({ siteId }: { siteId: string }) {
           </div>
         </SurfaceCard>
 
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button variant="outline" asChild>
+        <div className="sticky bottom-0 z-20 -mx-4 flex flex-col-reverse gap-2 border-t border-[var(--vms-line)] bg-[var(--vms-surface)] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[var(--vms-shadow-overlay)] sm:static sm:mx-0 sm:flex-row sm:justify-end sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none">
+          <Button type="button" variant="outline" className="min-h-11" asChild>
             <Link href={`/organization/sites/${site.id}`}>
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Cancel
             </Link>
           </Button>
-          <Button type="submit" disabled={update.isPending}>
+          <Button
+            type="submit"
+            className="min-h-11"
+            disabled={update.isPending || !isDirty}
+          >
             {update.isPending ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
             ) : (

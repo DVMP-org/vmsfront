@@ -31,6 +31,8 @@ export interface ActiveCheckpoint {
   operator_name: string;
 }
 export interface CheckpointConsoleContext extends ActiveCheckpoint {
+  /** False when the manager may read this checkpoint but is not posted to it. */
+  can_record: boolean;
   lanes: import("@/services/access-control-service").AccessLane[];
 }
 export interface CheckpointOperatorAssignment {

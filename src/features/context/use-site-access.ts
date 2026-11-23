@@ -31,6 +31,7 @@ export function useSiteAccess() {
     workspace,
     siteTimezone: workspace.data?.site_timezone ?? null,
     permissions,
+    siteTitle: activeSite?.name || "Site",
     contextKey: `${organization?.id || "organization"}:${
       activeSite?.id || "site"
     }:${user?.id || "user"}`,

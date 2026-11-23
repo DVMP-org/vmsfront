@@ -107,9 +107,6 @@ export function useUpdateOrganizationSite(slug?: string | null) {
       }
       toast.success(`${site.name} updated`);
     },
-    onError: (error) => {
-      toast.error(parseApiError(error).message);
-    },
   });
 }
 
@@ -134,9 +131,6 @@ export function useMoveOrganizationSite(slug?: string | null) {
         });
       }
       toast.success(`${site.name} moved`);
-    },
-    onError: (error) => {
-      toast.error(parseApiError(error).message);
     },
   });
 }
@@ -171,9 +165,6 @@ export function useAddOrganizationManager(slug?: string | null) {
       queryClient.invalidateQueries({ queryKey: ["organization-workspace"] });
       toast.success(`${manager.user.name} assigned to ${manager.site.name}`);
     },
-    onError: (error) => {
-      toast.error(parseApiError(error).message);
-    },
   });
 }
 
@@ -196,9 +187,6 @@ export function useReplaceOrganizationManagerRoles(slug?: string | null) {
       queryClient.invalidateQueries({ queryKey: ["organization-workspace"] });
       toast.success("Manager roles updated");
     },
-    onError: (error) => {
-      toast.error(parseApiError(error).message);
-    },
   });
 }
 
@@ -210,9 +198,6 @@ export function useRemoveOrganizationManager(slug?: string | null) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["organization-workspace"] });
       toast.success("Manager access removed");
-    },
-    onError: (error) => {
-      toast.error(parseApiError(error).message);
     },
   });
 }

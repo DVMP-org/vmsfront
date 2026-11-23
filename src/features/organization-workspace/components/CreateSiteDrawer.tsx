@@ -72,7 +72,8 @@ export function CreateSiteDrawer({
 }) {
   const mutation = useCreateOrganizationSite(slug);
   const managers = useOrganizationManagers(slug, null);
-  const detectedTimezone = useMemo(() => timezoneOptions()[0] ?? "UTC", []);
+  const timezones = useMemo(() => timezoneOptions(), []);
+  const detectedTimezone = timezones[0] ?? "UTC";
   const [draft, setDraft] = useState<Draft>(() =>
     emptyDraft(detectedTimezone, parentSite),
   );
@@ -138,18 +139,37 @@ export function CreateSiteDrawer({
       next.timezone = "Choose the Site time zone.";
     }
     if (draft.authority === "existing" && !draft.adminUserId) {
-      next.authority = "Choose the manager who will lead this Site.";
+      next.adminUserId = "Choose the manager who will lead this Site.";
+    } else if (
+      draft.authority === "existing" &&
+      !managerOptions.some((manager) => manager.user.id === draft.adminUserId)
+    ) {
+      next.adminUserId = "Choose a manager available in this organization.";
     }
     if (draft.authority === "invite") {
       const email = draft.adminEmail.trim();
       if (!email) {
-        next.authority = "Enter the manager email address.";
+        next.adminEmail = "Enter the manager email address.";
       } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        next.authority = "Enter a valid manager email address.";
+        next.adminEmail = "Enter a valid manager email address.";
       }
     }
     setErrors(next);
     return Object.keys(next).length === 0;
+  }
+
+  function updateDraft<Key extends keyof Draft>(key: Key, value: Draft[Key]) {
+    if (mutation.isError) mutation.reset();
+    setDraft((current) => ({ ...current, [key]: value }));
+    setErrors((current) => {
+      const next = { ...current };
+      delete next[key];
+      if (key === "authority") {
+        delete next.adminUserId;
+        delete next.adminEmail;
+      }
+      return next;
+    });
   }
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -232,12 +252,7 @@ export function CreateSiteDrawer({
               {...control}
               className={fieldControlClassName}
               value={draft.name}
-              onChange={(event) =>
-                setDraft((current) => ({
-                  ...current,
-                  name: event.target.value,
-                }))
-              }
+              onChange={(event) => updateDraft("name", event.target.value)}
               placeholder="Harbour Residences"
               autoFocus
               maxLength={255}
@@ -258,10 +273,7 @@ export function CreateSiteDrawer({
               className={fieldControlClassName}
               value={draft.useCase}
               onChange={(event) =>
-                setDraft((current) => ({
-                  ...current,
-                  useCase: event.target.value as UseCase,
-                }))
+                updateDraft("useCase", event.target.value as UseCase)
               }
             >
               <option value="">Choose an operating type</option>
@@ -292,12 +304,7 @@ export function CreateSiteDrawer({
               className={fieldControlClassName}
               value={parentSite?.id ?? draft.parentId}
               disabled={Boolean(parentSite)}
-              onChange={(event) =>
-                setDraft((current) => ({
-                  ...current,
-                  parentId: event.target.value,
-                }))
-              }
+              onChange={(event) => updateDraft("parentId", event.target.value)}
             >
               <option value="">No parent (organization root)</option>
               {parents.map((site) => (
@@ -326,12 +333,7 @@ export function CreateSiteDrawer({
               {...control}
               className={fieldControlClassName}
               value={draft.address}
-              onChange={(event) =>
-                setDraft((current) => ({
-                  ...current,
-                  address: event.target.value,
-                }))
-              }
+              onChange={(event) => updateDraft("address", event.target.value)}
               placeholder="12 Marina Road, Lagos"
               autoComplete="street-address"
               maxLength={255}
@@ -351,14 +353,9 @@ export function CreateSiteDrawer({
               {...control}
               className={fieldControlClassName}
               value={draft.timezone}
-              onChange={(event) =>
-                setDraft((current) => ({
-                  ...current,
-                  timezone: event.target.value,
-                }))
-              }
+              onChange={(event) => updateDraft("timezone", event.target.value)}
             >
-              {timezoneOptions().map((zone) => (
+              {timezones.map((zone) => (
                 <option key={zone} value={zone}>
                   {zone.replaceAll("_", " ")}
                 </option>
@@ -384,10 +381,7 @@ export function CreateSiteDrawer({
               className={fieldControlClassName}
               value={draft.authority}
               onChange={(event) =>
-                setDraft((current) => ({
-                  ...current,
-                  authority: event.target.value as Draft["authority"],
-                }))
+                updateDraft("authority", event.target.value as Draft["authority"])
               }
             >
               {parentSite ? (
@@ -423,7 +417,7 @@ export function CreateSiteDrawer({
             id="site-existing-manager"
             label="Existing manager"
             required
-            error={errors.authority}
+            error={errors.adminUserId}
             description="The manager keeps their existing identity and receives the default Site administration role."
           >
             {(control) => (
@@ -432,10 +426,7 @@ export function CreateSiteDrawer({
                 className={fieldControlClassName}
                 value={draft.adminUserId}
                 onChange={(event) =>
-                  setDraft((current) => ({
-                    ...current,
-                    adminUserId: event.target.value,
-                  }))
+                  updateDraft("adminUserId", event.target.value)
                 }
               >
                 <option value="">Choose a manager</option>
@@ -455,7 +446,7 @@ export function CreateSiteDrawer({
               id="site-admin-email"
               label="Manager email"
               required
-              error={errors.authority}
+              error={errors.adminEmail}
               description="We create or reuse the User and grant the default Site administration role."
             >
               {(control) => (
@@ -467,10 +458,7 @@ export function CreateSiteDrawer({
                   autoComplete="email"
                   value={draft.adminEmail}
                   onChange={(event) =>
-                    setDraft((current) => ({
-                      ...current,
-                      adminEmail: event.target.value,
-                    }))
+                    updateDraft("adminEmail", event.target.value)
                   }
                 />
               )}
@@ -483,10 +471,7 @@ export function CreateSiteDrawer({
                   autoComplete="name"
                   value={draft.adminName}
                   onChange={(event) =>
-                    setDraft((current) => ({
-                      ...current,
-                      adminName: event.target.value,
-                    }))
+                    updateDraft("adminName", event.target.value)
                   }
                 />
               )}
@@ -501,10 +486,7 @@ export function CreateSiteDrawer({
                   autoComplete="tel"
                   value={draft.adminPhone}
                   onChange={(event) =>
-                    setDraft((current) => ({
-                      ...current,
-                      adminPhone: event.target.value,
-                    }))
+                    updateDraft("adminPhone", event.target.value)
                   }
                 />
               )}
@@ -537,6 +519,12 @@ export function CreateSiteDrawer({
               ? "The previously loaded manager choices remain available. Retry to refresh them."
               : "You can still create this Site and invite a manager by email."}
           </InlineAlert>
+        ) : null}
+        {managers.isPending ? (
+          <p role="status" className="text-xs text-[var(--vms-ink-muted)]">
+            Loading existing manager choices. You can still invite a manager by
+            email.
+          </p>
         ) : null}
       </FormSection>
     </FormDrawer>

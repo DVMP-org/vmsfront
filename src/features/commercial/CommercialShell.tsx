@@ -36,7 +36,8 @@ export function useCommercialAccess() {
     canManageAccess:
       administrator ||
       can("place_relationships.create") ||
-      can("visit_authorizations.approve"),
+      can("visit_authorizations.create") ||
+      can("visit_authorizations.revoke"),
     canReadInvitations: administrator || can("visit_authorizations.list"),
     canManageMaintenance:
       administrator ||

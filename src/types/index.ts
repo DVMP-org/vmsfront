@@ -765,7 +765,6 @@ export interface AdminDashboard {
     total_parties: number;
     active_relationships: number;
     active_visit_authorizations: number;
-    pending_visit_authorizations: number;
     active_visit_sessions: number;
     active_checkpoint_presences: number;
     checkpoint_events_today: number;

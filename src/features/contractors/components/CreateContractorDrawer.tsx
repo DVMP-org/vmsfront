@@ -3,12 +3,12 @@
 import { useEffect, useState } from "react";
 import { ShieldCheck, UserRoundPlus } from "lucide-react";
 
-import { Button } from "@/components/ui/Button";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormDrawer } from "@/components/ui/form/FormDrawer";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { Switch } from "@/components/ui/Switch";
+import { fromDateInputValue, toDateTimeInputValue } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
 
 import { useCreateContractor } from "../queries";
@@ -27,13 +27,6 @@ interface Draft {
   notes: string;
 }
 
-function toLocalInput(date: Date): string {
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(
-    date.getDate(),
-  )}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
 function defaultDraft(): Draft {
   const start = new Date();
   start.setHours(8, 0, 0, 0);
@@ -46,8 +39,8 @@ function defaultDraft(): Draft {
     company_name: "",
     phone: "",
     purpose: "",
-    access_from: toLocalInput(start),
-    access_to: toLocalInput(end),
+    access_from: toDateTimeInputValue(start),
+    access_to: toDateTimeInputValue(end),
     requires_permit: false,
     permit_reference: "",
     permit_expires_at: "",
@@ -116,7 +109,7 @@ export function CreateContractorDrawer({
       if (!draft.permit_reference.trim()) {
         next.permit_reference = "Record the permit reference.";
       }
-      if (!draft.permit_expires_at) {
+      if (!fromDateInputValue(draft.permit_expires_at)) {
         next.permit_expires_at = "Record when the permit expires.";
       }
     }
@@ -138,7 +131,7 @@ export function CreateContractorDrawer({
           : null,
         permit_expires_at:
           draft.requires_permit && draft.permit_expires_at
-            ? new Date(draft.permit_expires_at).toISOString()
+            ? fromDateInputValue(draft.permit_expires_at)?.toISOString() ?? null
             : null,
         access_from: new Date(draft.access_from).toISOString(),
         access_to: new Date(draft.access_to).toISOString(),
@@ -362,11 +355,6 @@ export function CreateContractorDrawer({
         </Field>
       </FormSection>
 
-      <div className="sm:hidden">
-        <Button type="submit" className="w-full" isLoading={mutation.isPending}>
-          Register contractor
-        </Button>
-      </div>
     </FormDrawer>
   );
 }

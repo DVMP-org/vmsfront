@@ -40,6 +40,7 @@ export type IntegrationCapability =
   | "receive_media"
   | "voice_call"
   | "video_call"
+  | "send_push"
   | "process_payment"
   | "verify_identity"
   | "access_control"
@@ -131,6 +132,7 @@ export const INTEGRATION_CAPABILITY_LABELS: Record<
   receive_media: "Receive media",
   voice_call: "Voice calls",
   video_call: "Video calls",
+  send_push: "Send push notifications",
   process_payment: "Process payments",
   verify_identity: "Verify identity",
   access_control: "Access control",

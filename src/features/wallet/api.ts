@@ -97,7 +97,7 @@ export const walletApi = {
         (await apiClient.get<ApiResponse<WalletSummary>>(path(placeId))).data,
     topUp: async (placeId: string, body: WalletTopUpRequest) =>
         (
-            await apiClient.post<ApiResponse<WalletTopUpResponse>>(
+            await apiClient.postIdempotent<ApiResponse<WalletTopUpResponse>>(
                 `${path(placeId)}/top-up`,
                 body,
             )

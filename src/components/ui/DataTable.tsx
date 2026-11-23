@@ -51,6 +51,7 @@ function stableRowId(row: unknown, explicit: unknown): string {
   return toRowId(row);
 }
 import { Button } from "./Button";
+import { Drawer } from "./Drawer";
 import {
   ChevronLeft,
   ChevronRight,
@@ -263,6 +264,11 @@ export function DataTable<T extends Record<string, any>>({
   hierarchy,
 }: DataTableProps<T>) {
   const useCompactPagination = useMediaQuery("(max-width: 479px)");
+  const isTabletOrLarger = useMediaQuery("(min-width: 768px)");
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  useEffect(() => {
+    if (isTabletOrLarger) setMobileFiltersOpen(false);
+  }, [isTabletOrLarger]);
   // Validate and normalize inputs to prevent runtime errors
   const safeData = useMemo(() => (Array.isArray(data) ? data : []), [data]);
   const safeColumns = useMemo(
@@ -841,6 +847,10 @@ export function DataTable<T extends Record<string, any>>({
     setFilterValues({});
     setCurrentPage(1);
   };
+  const clearFilters = () => {
+    setFilterValues({});
+    setCurrentPage(1);
+  };
 
   const hasActiveFilters = currentFilters.length > 0 || localSearchTerm;
   const hasSelectedRows = selected.size > 0;
@@ -985,6 +995,11 @@ export function DataTable<T extends Record<string, any>>({
     );
   };
 
+  // Three or more filters compete with search and row actions in the shared
+  // toolbar at tablet and compact desktop widths. Keep those sets grouped until
+  // the toolbar has enough room to show every control without compressing.
+  const denseFilterLayout = availableFilters.length >= 3;
+
   const generatedMobileSummary = (row: T) => {
     const summaryColumns = visibleColumns
       .filter((column) => !column.mobileHide)
@@ -1034,6 +1049,39 @@ export function DataTable<T extends Record<string, any>>({
       )}
     >
       {confirmationDialog}
+      {availableFilters.length > 0 ? (
+        <Drawer
+          isOpen={mobileFiltersOpen}
+          onClose={() => setMobileFiltersOpen(false)}
+          title={`${tableLabel} filters`}
+          description="Filter the records shown in this table. Changes apply immediately."
+          className="max-w-md"
+          footer={
+            <div className="flex items-center justify-between gap-3">
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={clearFilters}
+                disabled={currentFilters.length === 0}
+              >
+                Clear filters
+              </Button>
+              <Button
+                type="button"
+                onClick={() => setMobileFiltersOpen(false)}
+              >
+                Done
+              </Button>
+            </div>
+          }
+        >
+          <div className="grid gap-3">
+            {availableFilters.map((filter) => (
+              <div key={filter.field}>{renderFilterControl(filter)}</div>
+            ))}
+          </div>
+        </Drawer>
+      ) : null}
       {(searchable || availableFilters.length > 0 || enableViewControls) && (
         <div className="m-2 flex flex-wrap items-center gap-2 p-2 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
           {searchable ? (
@@ -1055,11 +1103,38 @@ export function DataTable<T extends Record<string, any>>({
 
           {availableFilters.length > 0 ? (
             <>
-              <div className="hidden flex-wrap items-center gap-2 md:flex">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="min-h-11 gap-2 md:hidden"
+                onClick={() => setMobileFiltersOpen(true)}
+                aria-haspopup="dialog"
+                aria-expanded={mobileFiltersOpen}
+              >
+                <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+                Filters
+                {currentFilters.length ? (
+                  <span className="rounded-full bg-[var(--vms-ink)] px-1.5 text-[10px] text-[var(--vms-surface)]">
+                    {currentFilters.length}
+                  </span>
+                ) : null}
+              </Button>
+              <div
+                className={cn(
+                  "hidden flex-wrap items-center gap-2",
+                  denseFilterLayout ? "xl:flex" : "md:flex",
+                )}
+              >
                 {availableFilters.map(renderFilterControl)}
               </div>
-              <details className="order-last w-full md:hidden">
-                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] [&::-webkit-details-marker]:hidden">
+              <details
+                className={cn(
+                  "order-last hidden w-full",
+                  denseFilterLayout && "md:block xl:hidden",
+                )}
+              >
+                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] md:min-h-9 [&::-webkit-details-marker]:hidden">
                   <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
                   Filters
                   {currentFilters.length ? (
@@ -1068,7 +1143,7 @@ export function DataTable<T extends Record<string, any>>({
                     </span>
                   ) : null}
                 </summary>
-                <div className="mt-2 grid max-h-[60dvh] gap-3 overflow-y-auto rounded-md border border-[var(--vms-line)] bg-[var(--vms-surface)] p-3">
+                <div className="mt-2 grid max-h-[60dvh] gap-3 overflow-y-auto rounded-md border border-[var(--vms-line)] bg-[var(--vms-surface)] p-3 md:grid-cols-2">
                   {availableFilters.map(renderFilterControl)}
                 </div>
               </details>

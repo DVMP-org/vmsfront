@@ -33,9 +33,10 @@ export interface ChargeCheckout {
 export const myChargesApi = {
   list: async () =>
     (await apiClient.get<ApiResponse<CurrentCharge[]>>("/charges")).data,
+  /** The server claims the idempotency key, so a retry cannot charge twice. */
   pay: async (scheduleId: string) =>
     (
-      await apiClient.post<ApiResponse<ChargeCheckout>>(
+      await apiClient.postIdempotent<ApiResponse<ChargeCheckout>>(
         `/charges/schedules/${scheduleId}/pay`,
       )
     ).data,

@@ -87,6 +87,35 @@ const event = {
   state_after: "checked_in",
   occurred_at: "2026-11-07T10:00:00Z",
 };
+const consoleContext = {
+  id: "gate",
+  name: "Main entrance",
+  place_id: "site",
+  place_name: "North Campus",
+  allowed_entry: true,
+  allowed_exit: true,
+  automatic_direction: true,
+  manual_direction_override: false,
+  policy_version: 1,
+  operator_site_admin_id: "site-admin",
+  operator_name: "Operator",
+  can_record: true,
+  lanes: [
+    {
+      id: "lane",
+      place_id: "site",
+      gate_id: "gate",
+      name: "Entry barrier",
+      slug: "entry-barrier",
+      kind: "barrier",
+      driver_name: "simulator",
+      availability: "online",
+      observed_state: "closed",
+      created_at: "2026-11-07T10:00:00Z",
+      updated_at: "2026-11-07T10:00:00Z",
+    },
+  ],
+};
 beforeEach(() => {
   vi.resetAllMocks();
   m.permissions = ["*"];
@@ -107,34 +136,7 @@ beforeEach(() => {
     ],
   });
   m.gate.mockResolvedValue({ id: "gate", name: "Main entrance" });
-  m.console.mockResolvedValue({
-    id: "gate",
-    name: "Main entrance",
-    place_id: "site",
-    place_name: "North Campus",
-    allowed_entry: true,
-    allowed_exit: true,
-    automatic_direction: true,
-    manual_direction_override: false,
-    policy_version: 1,
-    operator_site_admin_id: "site-admin",
-    operator_name: "Operator",
-    lanes: [
-      {
-        id: "lane",
-        place_id: "site",
-        gate_id: "gate",
-        name: "Entry barrier",
-        slug: "entry-barrier",
-        kind: "barrier",
-        driver_name: "simulator",
-        availability: "online",
-        observed_state: "closed",
-        created_at: "2026-11-07T10:00:00Z",
-        updated_at: "2026-11-07T10:00:00Z",
-      },
-    ],
-  });
+  m.console.mockResolvedValue(consoleContext);
   m.history.mockResolvedValue({ items: [], total_pages: 0 });
   m.accessEvents.mockResolvedValue({
     items: [],
@@ -346,10 +348,10 @@ it("queues offline passages provisionally and verifies them after reconnect", as
   await waitFor(() => expect(m.record).toHaveBeenCalledTimes(1));
   expect(screen.queryByText(/provisional passage queued/i)).toBeNull();
 });
-it("keeps an unassigned console visible but blocks scans until assignment", async () => {
+it("keeps a console visible but blocks scans when no checkpoint can be opened", async () => {
   m.permissions = [];
   m.console.mockRejectedValue(
-    new Error("No checkpoint is assigned to the signed-in Site manager"),
+    new Error("This Site has several checkpoints; open the one you are operating"),
   );
   m.record.mockRejectedValue(
     new Error("Checkpoint recording permission is required"),
@@ -359,7 +361,7 @@ it("keeps an unassigned console visible but blocks scans until assignment", asyn
   expect(
     screen.getByRole("heading", { name: "Check-in console" }),
   ).toBeVisible();
-  expect(screen.getByText("Assignment required")).toBeVisible();
+  expect(screen.getByText("Checkpoint unavailable")).toBeVisible();
   expect(screen.getByText("Connected")).toBeVisible();
   expect(screen.getByLabelText("Credential")).toBeDisabled();
   expect(screen.getByRole("button", { name: "Check in" })).toBeDisabled();
@@ -369,6 +371,23 @@ it("keeps an unassigned console visible but blocks scans until assignment", asyn
   expect(m.record).not.toHaveBeenCalled();
   expect(m.preview).not.toHaveBeenCalled();
   expect(m.console).toHaveBeenCalledWith();
+});
+it("opens a checkpoint for a manager who is not its posted operator, read only", async () => {
+  // A Site manager may look at any checkpoint of the Site; recording there still
+  // needs the operator posted to it, so the server answers can_record: false.
+  m.console.mockResolvedValue({
+    ...consoleContext,
+    can_record: false,
+  });
+  mount(<CheckpointConsole />);
+  await screen.findAllByText("Main entrance");
+  expect(screen.getByText("View only")).toBeVisible();
+  expect(
+    screen.getByText(/only the operator assigned to it can record/i),
+  ).toBeVisible();
+  expect(screen.getByRole("button", { name: "Check in" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Check out" })).toBeDisabled();
+  expect(m.record).not.toHaveBeenCalled();
 });
 it("does not show a passage fetched under another gate route", async () => {
   m.event.mockResolvedValue({ ...event, gate_id: "other" });
@@ -512,7 +531,7 @@ it("explains an unapproved invitation instead of a bare reason code", async () =
     suggested_direction: null,
     can_check_in: false,
     can_check_out: false,
-    blocking_reason: "authorization_requested",
+    blocking_reason: "authorization_expired",
   });
 
   mount(<CheckpointConsole />);
@@ -524,7 +543,7 @@ it("explains an unapproved invitation instead of a bare reason code", async () =
   expect(
     (
       await screen.findAllByText(
-        /still awaiting approval, so nobody can check in yet/i,
+        /This invitation has expired/i,
       )
     ).length,
   ).toBeGreaterThan(0);

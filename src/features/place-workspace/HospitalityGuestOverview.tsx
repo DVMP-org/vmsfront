@@ -49,7 +49,7 @@ export function HospitalityGuestOverview() {
 
     const notices = (announcements.data ?? []).slice(0, 3);
     const now = Date.now();
-    const terminal = new Set(["declined", "cancelled", "revoked", "expired"]);
+    const terminal = new Set(["cancelled", "revoked", "expired"]);
     const upcoming = (invitations.data?.items ?? [])
         .filter((invitation) => {
             const effective = invitation.display_status ?? invitation.status;

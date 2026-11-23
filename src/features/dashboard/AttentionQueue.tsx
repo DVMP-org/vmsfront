@@ -25,7 +25,6 @@ import { PanelState, ReportPanel, SeeAllLink } from "./DashboardPrimitives";
  * machine code. Adding a new code on the server means adding its copy here.
  */
 const CODE_COPY: Record<string, string> = {
-  "access.awaiting_approval": "Invitation awaiting approval",
   "billing.charge_overdue": "Charge past due",
   "maintenance.past_due": "Maintenance past due",
   "maintenance.sla_response_breached": "Maintenance not picked up in time",
@@ -39,11 +38,6 @@ const KIND_COPY: Record<
   string,
   { label: string; href: string; Icon: typeof ShieldAlert }
 > = {
-  access: {
-    label: "Access",
-    href: "/admin/invitations",
-    Icon: ShieldAlert,
-  },
   billing: {
     label: "Billing",
     href: "/admin/charges",
