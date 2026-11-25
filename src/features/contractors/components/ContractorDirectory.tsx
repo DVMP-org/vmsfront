@@ -293,8 +293,8 @@ export function ContractorDirectory() {
                     aria-pressed={isActive}
                     className={
                       isActive
-                        ? "min-h-11 rounded-full bg-[var(--vms-action)] px-3 py-1.5 text-xs font-semibold text-[var(--vms-on-action)]"
-                        : "min-h-11 rounded-full bg-[var(--vms-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--vms-ink-muted)] hover:text-[var(--vms-ink)]"
+                        ? "rounded-full bg-[var(--vms-action)] px-3 py-1.5 text-xs font-semibold text-[var(--vms-on-action)]"
+                        : "rounded-full bg-[var(--vms-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--vms-ink-muted)] hover:text-[var(--vms-ink)]"
                     }
                   >
                     {value === "all" ? "All" : contractorStatusLabel(value)}
