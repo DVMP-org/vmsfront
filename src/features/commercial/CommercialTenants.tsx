@@ -33,7 +33,7 @@ import {
   MetricStrip,
   type MetricDefinition,
 } from "@/features/dashboard/MetricStrip";
-import { formatDate } from "@/lib/datetime";
+import { formatDate, toDateInputValue } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
 import { titleCase } from "@/lib/strings";
 import type { WorkspaceRelationship } from "@/types";
@@ -471,7 +471,7 @@ function AssignTenantModal({
   const [spaceId, setSpaceId] = useState(spaces[0]?.id || "");
   const [party, setParty] = useState<FacetItem | null>(null);
   const [role, setRole] = useState<string>("tenant");
-  const [starts, setStarts] = useState(new Date().toISOString().slice(0, 10));
+  const [starts, setStarts] = useState(() => toDateInputValue(new Date()));
   const [ends, setEnds] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const save = useMutation({

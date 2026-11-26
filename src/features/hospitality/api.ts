@@ -13,6 +13,7 @@ import {
   type HousekeepingTask,
   type RoomAvailability,
   type RoomOperationalStatus,
+  type StayExtensionRequest,
   type Stay,
 } from "./contracts";
 const base = "/admin/hospitality/stays";
@@ -96,6 +97,26 @@ export const hospitalityApi = {
   action: async (id: string, action: string, body?: unknown) =>
     (await apiClient.post<ApiResponse<Stay>>(`${base}/${id}/${action}`, body))
       .data,
+  extensionRequests: {
+    list: async (params?: { status?: string; stay_id?: string }) =>
+      (
+        await apiClient.get<ApiResponse<StayExtensionRequest[]>>(
+          `${moduleBase}/stay-extension-requests`,
+          { params },
+        )
+      ).data,
+    decide: async (
+      requestId: string,
+      decision: "approve" | "decline",
+      resolution_note?: string,
+    ) =>
+      (
+        await apiClient.post<ApiResponse<StayExtensionRequest>>(
+          `${moduleBase}/stay-extension-requests/${requestId}/${decision}`,
+          { resolution_note },
+        )
+      ).data,
+  },
   /**
    * The vocabulary a room's amenities are chosen from.
    *

@@ -4,6 +4,7 @@ import type {
   GuestFolio,
   GuestHousekeepingRequest,
   GuestRoomHousekeeping,
+  StayExtensionRequest,
   Stay,
 } from "@/features/hospitality/contracts";
 
@@ -24,6 +25,16 @@ export const guestStayApi = {
     (
       await apiClient.get<ApiResponse<Stay>>(
         `/workspace/hospitality/stays/${stayId}`,
+      )
+    ).data,
+  requestExtension: async (
+    stayId: string,
+    body: { requested_check_out: string; message?: string },
+  ) =>
+    (
+      await apiClient.post<ApiResponse<StayExtensionRequest>>(
+        `/workspace/hospitality/stays/${stayId}/extension-requests`,
+        body,
       )
     ).data,
   /**

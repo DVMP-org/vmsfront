@@ -94,10 +94,10 @@ export function ContractorDirectory() {
       key: "access_to",
       header: "Access window",
       sortable: true,
-      minWidth: 175,
+      minWidth: 280,
       accessor: (row) => (
         <div>
-          <p className="text-sm">{contractorWindow(row)}</p>
+          <p className="text-sm">{contractorWindow(row, access.siteTimezone)}</p>
           {contractorNeedsAttention(row) ? (
             <span className="text-xs font-medium text-[var(--vms-warning)]">
               Ending soon
@@ -376,10 +376,12 @@ export function ContractorDirectory() {
         isOpen={createOpen}
         onClose={() => setCreateOpen(false)}
         siteId={selectedSite?.id}
+        siteTimezone={access.siteTimezone}
       />
       <EditContractorDrawer
         contractor={managed}
         siteId={selectedSite?.id}
+        siteTimezone={access.siteTimezone}
         onClose={() => setManaged(null)}
       />
       {confirmationDialog}

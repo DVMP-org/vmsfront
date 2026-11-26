@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BedDouble,
   CalendarCheck2,
@@ -9,7 +9,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
@@ -19,6 +19,7 @@ import {
   toDateInputValue,
 } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
+import { humanize } from "@/lib/strings";
 import { hospitalityApi } from "@/features/hospitality/api";
 import {
   HospitalityAdminPage,
@@ -26,7 +27,8 @@ import {
   ModulePanel,
   StatusPill,
 } from "@/features/hospitality/HospitalityAdminPage";
-import type { AvailabilityCell } from "@/features/hospitality/contracts";
+import type { AvailabilityCell, Stay } from "@/features/hospitality/contracts";
+import { StayReviewDrawer } from "@/features/hospitality/StayReviewDrawer";
 import { useHospitalityAccess } from "@/features/hospitality/use-hospitality-access";
 
 function dateInput(date: Date) {
@@ -72,6 +74,10 @@ export default function HospitalityAvailabilityPage() {
 function HospitalityAvailabilityContent() {
   const access = useHospitalityAccess();
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const queryClient = useQueryClient();
+  const requestedStayId = searchParams.get("stayId");
   const today = useMemo(() => new Date(), []);
   const requestedFrom = requestedDate(searchParams?.get("from") ?? null);
   const requestedTo = requestedDate(searchParams?.get("to") ?? null);
@@ -93,6 +99,30 @@ function HospitalityAvailabilityContent() {
     enabled: !!access.organization?.id && access.allowed("list") && rangeValid,
     retry: false,
   });
+  const requestedStay = useQuery({
+    queryKey: ["hospitality", access.contextKey, "detail", requestedStayId],
+    queryFn: () => hospitalityApi.get(requestedStayId!),
+    enabled: Boolean(requestedStayId) && access.allowed("show"),
+    retry: false,
+  });
+  const handleStayChanged = async (stay: Stay) => {
+    queryClient.setQueryData(
+      ["hospitality", access.contextKey, "detail", stay.id],
+      stay,
+    );
+    await queryClient.invalidateQueries({
+      queryKey: ["hospitality", access.contextKey],
+    });
+    await queryClient.invalidateQueries({
+      queryKey: ["hospitality-availability", access.contextKey],
+    });
+  };
+  const closeRequestedStay = () => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("stayId");
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname);
+  };
   const rooms = useMemo(() => {
     const needle = roomSearch.trim().toLowerCase();
     return (availability.data ?? []).filter(({ room }) => {
@@ -328,6 +358,26 @@ function HospitalityAvailabilityContent() {
           </div>
         </ModulePanel>
       </div>
+      <StayReviewDrawer
+        contextKey={access.contextKey}
+        siteTimezone={access.siteTimezone}
+        isOpen={Boolean(requestedStayId)}
+        onClose={closeRequestedStay}
+        stay={requestedStay.data}
+        isLoading={requestedStay.isPending && access.allowed("show")}
+        error={
+          requestedStay.isError
+            ? parseApiError(requestedStay.error).message
+            : requestedStayId && !access.allowed("show")
+              ? "Hospitality stay view permission is required."
+              : null
+        }
+        onRetry={() => void requestedStay.refetch()}
+        canCheckIn={access.allowed("checkin")}
+        canCheckOut={access.allowed("checkout")}
+        canUpdate={access.allowed("update")}
+        onChanged={async (stay) => handleStayChanged(stay)}
+      />
     </HospitalityAdminPage>
   );
 }
@@ -351,7 +401,7 @@ function AvailabilityCellView({ cell }: { cell?: AvailabilityCell }) {
   return (
     <div
       className="min-h-14 min-w-24 rounded bg-[var(--vms-surface-subtle)] px-2 py-1.5"
-      title={`${cell.status}${cell.guest_name ? `: ${cell.guest_name}` : ""}`}
+      title={`${humanize(cell.status)}${cell.guest_name ? `: ${cell.guest_name}` : ""}`}
     >
       <StatusPill tone={tone}>{cellLabel(cell)}</StatusPill>
       {cell.stay_id ? (

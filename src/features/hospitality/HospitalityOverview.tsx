@@ -201,7 +201,14 @@ function HospitalityWorkspace({
       key: "status",
       header: "Status",
       sortable: true,
-      accessor: (stay) => <StayStatusBadge status={stay.status} />,
+      accessor: (stay) =>
+        stay.is_overstay ? (
+          <span className="inline-flex rounded-full border border-[color-mix(in_srgb,var(--vms-danger)_35%,white)] bg-[var(--vms-danger-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--vms-danger)]">
+            Overstay · access expired
+          </span>
+        ) : (
+          <StayStatusBadge status={stay.status} />
+        ),
     },
     {
       key: "actions",
@@ -231,7 +238,7 @@ function HospitalityWorkspace({
         const selectedStays =
           list.data?.items.filter((stay) => ids.includes(stay.id)) ?? [];
         const rows = [
-          ["Guest", "Check in", "Check out", "Room", "Status"],
+          ["Guest", "Hotel arrival", "Hotel departure", "Room", "Status"],
           ...selectedStays.map((stay) => [
             guestName(stay),
             new Date(stay.planned_check_in).toISOString(),
@@ -410,7 +417,13 @@ function HospitalityWorkspace({
                       )}
                     </span>
                   </div>
-                  <StayStatusBadge status={stay.status} />
+                  {stay.is_overstay ? (
+                    <span className="rounded-full border border-[color-mix(in_srgb,var(--vms-danger)_35%,white)] bg-[var(--vms-danger-subtle)] px-2 py-1 text-xs font-semibold text-[var(--vms-danger)]">
+                      Overstay
+                    </span>
+                  ) : (
+                    <StayStatusBadge status={stay.status} />
+                  )}
                 </div>
                 <p className="mt-2 text-xs text-[var(--vms-ink-muted)]">
                   {stay.room_assignments.at(-1)?.room.name
@@ -436,6 +449,7 @@ function HospitalityWorkspace({
         </section>
       </div>
       <StayReviewDrawer
+        contextKey={context}
         siteTimezone={workspaceContext.data?.site_timezone}
         isOpen={!!selected}
         onClose={() => setSelected(null)}

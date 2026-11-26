@@ -28,6 +28,7 @@ export function FileUploader({
   kind = "image",
   multiple = true,
   disabled = false,
+  accept,
   label,
   helper,
   buttonLabel = "Choose files",
@@ -37,6 +38,8 @@ export function FileUploader({
   kind?: Kind;
   multiple?: boolean;
   disabled?: boolean;
+  /** Narrow the file dialog when a screen allows a subset of the kind. */
+  accept?: string;
   label?: string;
   helper?: string;
   buttonLabel?: string;
@@ -78,7 +81,7 @@ export function FileUploader({
     [onUpload, onUploaded, update],
   );
 
-  const accept = useCallback(
+  const acceptFiles = useCallback(
     (files: FileList | File[]) => {
       setMessage(null);
       const selected = Array.from(files);
@@ -109,7 +112,7 @@ export function FileUploader({
     event.preventDefault();
     setDragging(false);
     if (disabled) return;
-    if (event.dataTransfer.files.length) accept(event.dataTransfer.files);
+    if (event.dataTransfer.files.length) acceptFiles(event.dataTransfer.files);
   };
 
   return (
@@ -135,16 +138,17 @@ export function FileUploader({
           type="file"
           className="sr-only"
           accept={
-            kind === "image"
+            accept ??
+            (kind === "image"
               ? "image/png,image/jpeg,image/webp,image/gif"
               : kind === "document"
                 ? ".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.ppt,.pptx"
-                : "image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt"
+                : "image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt")
           }
           multiple={multiple}
           disabled={disabled}
           onChange={(event) => {
-            if (event.target.files?.length) accept(event.target.files);
+            if (event.target.files?.length) acceptFiles(event.target.files);
             event.target.value = "";
           }}
         />

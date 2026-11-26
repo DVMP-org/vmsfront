@@ -7,15 +7,11 @@
  */
 
 import { formatMoney } from "@/lib/currency";
+import { toDateInputValue } from "@/lib/datetime";
 
 /** Check-in from 15:00, check-out by 11:00 — the times a hotel actually runs on. */
 const CHECK_IN_HOUR = 15;
 const CHECK_OUT_HOUR = 11;
-
-function toLocalInput(date: Date) {
-  const offset = date.getTimezoneOffset() * 60_000;
-  return new Date(date.getTime() - offset).toISOString().slice(0, 10);
-}
 
 /** A sensible default window: tomorrow for one night. */
 export function defaultStayDates(now: Date = new Date()) {
@@ -23,7 +19,10 @@ export function defaultStayDates(now: Date = new Date()) {
   start.setDate(start.getDate() + 1);
   const end = new Date(start);
   end.setDate(end.getDate() + 1);
-  return { checkIn: toLocalInput(start), checkOut: toLocalInput(end) };
+  return {
+    checkIn: toDateInputValue(start),
+    checkOut: toDateInputValue(end),
+  };
 }
 
 /**

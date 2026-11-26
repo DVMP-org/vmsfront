@@ -42,7 +42,8 @@ import {
 } from "./lib";
 
 export default function CommercialOverview() {
-  const { selectedSite, contextKey } = useCommercialAccess();
+  const { selectedSite, contextKey, canManageInventory } =
+    useCommercialAccess();
   const placeId = selectedSite?.id || "";
   const enabled = Boolean(placeId);
 
@@ -146,6 +147,17 @@ export default function CommercialOverview() {
     maintenance.isError ? maintenance.error : null,
     contractors.isError ? contractors.error : null,
   ].filter(Boolean);
+  const firstUse =
+    tree.isSuccess &&
+    inventory.length === 0 &&
+    relationships.isSuccess &&
+    relationshipsComplete &&
+    tenants.length === 0 &&
+    assignments.isSuccess &&
+    assignmentsInScope.length === 0 &&
+    maintenance.isSuccess &&
+    maintenanceComplete &&
+    maintenanceRows.length === 0;
 
   const leaseColumns: Column<LeaseAttention>[] = [
     {
@@ -199,12 +211,22 @@ export default function CommercialOverview() {
       primaryAction={
         <Button asChild>
           <Link href="/admin/commercial/inventory">
-            Open inventory
+            {firstUse && canManageInventory ? "Set up spaces" : "Open inventory"}
             <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
           </Link>
         </Button>
       }
     >
+      {firstUse ? (
+        <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] px-5 py-5 sm:px-6">
+          <h2 className="text-base font-semibold">Set up commercial inventory</h2>
+          <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--vms-ink-muted)]">
+            {canManageInventory
+              ? "Add leasable offices, retail units or standalone commercial spaces. Once spaces exist, this dashboard can show occupancy, tenancies, collections and work orders for the Site."
+              : "A Site administrator can add leasable offices, retail units or standalone commercial spaces. Once spaces exist, this dashboard can show occupancy, tenancies, collections and work orders for the Site."}
+          </p>
+        </section>
+      ) : (
       <MetricStrip
         label="Commercial operating summary"
         metrics={[
@@ -272,6 +294,7 @@ export default function CommercialOverview() {
           },
         ]}
       />
+      )}
 
       <AttentionQueueSection
         useCase="commercial"
@@ -306,7 +329,7 @@ export default function CommercialOverview() {
         </section>
       ) : null}
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      {!firstUse ? <div className="grid gap-4 xl:grid-cols-2">
         <ReportPanel
           title="Occupancy by building"
           description="Occupied spaces against everything currently lettable."
@@ -446,9 +469,9 @@ export default function CommercialOverview() {
             </div>
           )}
         </ReportPanel>
-      </div>
+      </div> : null}
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      {!firstUse ? <div className="grid gap-4 xl:grid-cols-2">
         <ReportPanel
           title="Outstanding charges"
           description="Positive assignment balances at this property, due dates first."
@@ -572,9 +595,9 @@ export default function CommercialOverview() {
             />
           )}
         </ReportPanel>
-      </div>
+      </div> : null}
 
-      <ReportPanel
+      {!firstUse || contractorRows.length > 0 || contractors.isPending || contractors.isError ? <ReportPanel
         title="Contractor access"
         description="Selected Site registrations and access or permit records needing attention."
         action={<SeeAllLink href="/admin/contractors">Contractors</SeeAllLink>}
@@ -625,9 +648,9 @@ export default function CommercialOverview() {
             label="Register one"
           />
         )}
-      </ReportPanel>
+      </ReportPanel> : null}
 
-      <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-3 sm:p-4">
+      {!firstUse ? <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-3 sm:p-4">
         <div className="mb-3 border-b border-[var(--vms-line)] pb-4">
           <h2 className="text-base font-semibold">Lease attention</h2>
           <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
@@ -682,7 +705,7 @@ export default function CommercialOverview() {
             </div>
           )}
         />
-      </section>
+      </section> : null}
     </CommercialShell>
   );
 }

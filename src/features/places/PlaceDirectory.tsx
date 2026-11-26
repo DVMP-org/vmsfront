@@ -11,7 +11,7 @@ import { Modal } from "@/components/ui/Modal";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { isModuleEnabled } from "@/config/admin-routes";
-import { contextApi } from "@/features/context/api";
+import { contextApi, type UseCase } from "@/features/context/api";
 import { useSiteAccess } from "@/features/context/use-site-access";
 import { useAppStore } from "@/store/app-store";
 import { parseApiError } from "@/lib/error-utils";
@@ -28,6 +28,37 @@ import {
 
 type BuildingOption = { id: string; label: string };
 
+const placeGuidance: Record<
+  UseCase,
+  { description: string; setupTitle: string; setupDescription: string }
+> = {
+  residential: {
+    description: "Buildings, residences, units and shared spaces",
+    setupTitle: "Set up your first residence",
+    setupDescription:
+      "Create a building or residence, then add units and connect households to the right home.",
+  },
+  commercial: {
+    description: "Buildings, offices, shops and commercial spaces",
+    setupTitle: "Set up your first commercial space",
+    setupDescription:
+      "Create a building or leasable space, then connect tenant relationships and agreements to the right location.",
+  },
+  hospitality: {
+    description: "Hotel buildings, guest rooms and shared service spaces",
+    setupTitle: "Set up your room inventory",
+    setupDescription:
+      "Create a hotel building or room so availability, housekeeping and guest stays use the right inventory.",
+  },
+  mixed_use: {
+    description:
+      "Buildings, residential units, commercial spaces, rooms and shared areas",
+    setupTitle: "Set up your mixed-use spaces",
+    setupDescription:
+      "Start with buildings, units, rooms or shared spaces. Add the locations your Site operates, then connect people and work to the right places.",
+  },
+};
+
 export function PlaceDirectory() {
   const { allowed, contextKey, workspace } = useSiteAccess();
   const site = useAppStore((state) => state.selectedSite);
@@ -38,7 +69,16 @@ export function PlaceDirectory() {
   const [status, setStatus] = useState<"" | "active" | "archived">("");
   const [createOpen, setCreateOpen] = useState(false);
   const canCreate = allowed("places.create");
-  const isMixedUse = workspace.data?.effective_use_case === "mixed_use";
+  const useCase = workspace.data?.effective_use_case;
+  const isMixedUse = useCase === "mixed_use";
+  const guidance = useCase
+    ? placeGuidance[useCase]
+    : {
+        description: "Buildings, units, rooms and spaces",
+        setupTitle: "Set up the first Place",
+        setupDescription:
+          "Start with a building or a top-level space, then add the locations people and operations need.",
+      };
   const canOpenFacilities =
     isMixedUse &&
     allowed("places.show") &&
@@ -211,9 +251,7 @@ export function PlaceDirectory() {
       <PageHeader
         title="Places"
         description={
-          isMixedUse
-            ? `Buildings, residential units, commercial spaces, rooms and shared areas at ${site.name}.`
-            : `Buildings, units, rooms and spaces at ${site.name}.`
+          `${guidance.description} at ${site.name}.`
         }
         primaryAction={
           canCreate && !firstUse ? (
@@ -227,13 +265,11 @@ export function PlaceDirectory() {
 
       {firstUse ? (
         <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] px-5 py-6 sm:px-6">
-          <h2 className="text-lg font-semibold">Set up the first Place</h2>
+          <h2 className="text-lg font-semibold">{guidance.setupTitle}</h2>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--vms-ink-muted)]">
-            Start with a building or a top-level space. Add units and rooms
-            within a building, then connect people and operations to the right
-            locations.
+            {guidance.setupDescription}
           </p>
-          {isMixedUse ? (
+          {useCase === "mixed_use" ? (
             <p className="mt-3 text-xs leading-5 text-[var(--vms-ink-muted)]">
               Residential unit · Commercial space · Hospitality room · Shared
               area

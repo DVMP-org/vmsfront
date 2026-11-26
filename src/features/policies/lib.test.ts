@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import type { PolicyEntry, PolicyValue } from "./api";
 import {
+    MAINTENANCE_SLA_GROUP_KEY,
     formatPolicyValue,
+    maintenanceSlaPriorities,
     policyDraftChanges,
     policySourceLabel,
     policyValuesEqual,
@@ -69,6 +71,56 @@ describe("policy formatting", () => {
     it("labels configuration sources for people", () => {
         expect(policySourceLabel("site_override")).toBe("This site");
         expect(policySourceLabel("platform_default")).toBe("Platform default");
+    });
+});
+
+describe("maintenance SLA layout", () => {
+    const sla = (
+        priority: string,
+        target: "response" | "resolution",
+    ): PolicyEntry =>
+        policy({
+            key: `maintenance.sla.${priority}.${target}_minutes`,
+            name: `${priority} ${target} target`,
+            group: MAINTENANCE_SLA_GROUP_KEY,
+            group_label: "Maintenance SLA",
+            unit: "minutes",
+        });
+
+    it("orders priorities low to urgent and pairs both targets", () => {
+        const buckets = maintenanceSlaPriorities([
+            sla("urgent", "resolution"),
+            sla("urgent", "response"),
+            sla("low", "response"),
+            sla("low", "resolution"),
+            sla("high", "response"),
+            sla("normal", "response"),
+        ]);
+
+        expect(buckets?.map((bucket) => bucket.priority)).toEqual([
+            "low",
+            "normal",
+            "high",
+            "urgent",
+        ]);
+        expect(buckets?.[3].response?.key).toBe(
+            "maintenance.sla.urgent.response_minutes",
+        );
+        expect(buckets?.[3].resolution?.key).toBe(
+            "maintenance.sla.urgent.resolution_minutes",
+        );
+        expect(buckets?.[1].resolution).toBeNull();
+    });
+
+    it("falls back to the plain list when a key does not parse", () => {
+        expect(
+            maintenanceSlaPriorities([sla("low", "response"), policy({})]),
+        ).toBeNull();
+    });
+
+    it("keeps a priority the screen does not know about", () => {
+        const buckets = maintenanceSlaPriorities([sla("critical", "response")]);
+        expect(buckets?.[0].label).toBe("Critical");
     });
 });
 

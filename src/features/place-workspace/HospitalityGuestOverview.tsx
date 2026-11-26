@@ -17,6 +17,7 @@ import {
     PlaceRowSkeleton,
     SectionCard,
     StatusPill,
+    WorkspaceActionList,
     listRowClass,
     surfaceClass,
 } from "./ui";
@@ -35,15 +36,17 @@ import { cn } from "@/lib/utils";
  * saying — below it. Nothing here offers an action the guest cannot finish.
  */
 export function HospitalityGuestOverview() {
-    const { place, party } = usePlaceWorkspace();
+    const { place, party, guest_access_expired } = usePlaceWorkspace();
     const announcements = useQuery({
         queryKey: ["place-announcements", place.id, party.id],
         queryFn: () => placeWorkspaceApi.announcements(place.id),
+        enabled: !guest_access_expired,
         retry: false,
     });
     const invitations = useQuery({
         queryKey: ["workspace", "visit-authorizations", place.id, party.id],
         queryFn: () => accessJourneyApi.list(place.id),
+        enabled: !guest_access_expired,
         retry: false,
     });
 
@@ -67,6 +70,14 @@ export function HospitalityGuestOverview() {
         )
         .slice(0, 3);
 
+    if (guest_access_expired) {
+        return (
+            <div className="space-y-4">
+                <GuestStayDashboard placeId={place.id} />
+            </div>
+        );
+    }
+
     return (
         <div className="space-y-4">
             <GuestStayDashboard placeId={place.id} />
@@ -75,8 +86,9 @@ export function HospitalityGuestOverview() {
                 title="During your stay"
                 description="The things a guest does most, without leaving the workspace."
             >
-                <div className="grid gap-2 sm:grid-cols-2">
-                    {[
+                <WorkspaceActionList
+                    label="Guest stay tasks"
+                    items={[
                         {
                             href: `/workspace/${place.id}/invitations`,
                             icon: Plus,
@@ -105,49 +117,8 @@ export function HospitalityGuestOverview() {
                             detail: "Notices for guests",
                             primary: false,
                         },
-                    ].map((action) => {
-                        const Icon = action.icon;
-                        return (
-                            <Link
-                                key={action.href}
-                                href={action.href}
-                                className={cn(
-                                    "group flex min-h-[4.5rem] min-w-0 items-start gap-3 rounded-[var(--vms-radius-control)] border px-3 py-3 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] focus-visible:ring-offset-2",
-                                    action.primary
-                                        ? "border-[var(--vms-action)] bg-[var(--vms-action)] text-[var(--vms-on-action)] hover:bg-[var(--vms-action-hover)]"
-                                        : "border-[var(--vms-line)] bg-[var(--vms-surface)] text-[var(--vms-ink)] hover:border-[var(--vms-line-strong)] hover:bg-[var(--vms-surface-subtle)]",
-                                )}
-                            >
-                                <span
-                                    aria-hidden
-                                    className={cn(
-                                        "grid h-9 w-9 shrink-0 place-items-center rounded-lg",
-                                        action.primary
-                                            ? "bg-white/15 text-[var(--vms-on-action)]"
-                                            : "bg-[var(--vms-surface-subtle)] text-[var(--vms-ink)]",
-                                    )}
-                                >
-                                    <Icon className="h-4 w-4" />
-                                </span>
-                                <span className="min-w-0 flex-1">
-                                    <span className="block break-words text-[13px] font-semibold leading-5">
-                                        {action.title}
-                                    </span>
-                                    <span
-                                        className={cn(
-                                            "mt-0.5 block break-words text-[11px] leading-4",
-                                            action.primary
-                                                ? "text-white/70"
-                                                : "text-[var(--vms-ink-muted)]",
-                                        )}
-                                    >
-                                        {action.detail}
-                                    </span>
-                                </span>
-                            </Link>
-                        );
-                    })}
-                </div>
+                    ]}
+                />
             </SectionCard>
 
             <div className="grid gap-4 lg:grid-cols-2">

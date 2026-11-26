@@ -19,13 +19,13 @@
           "icon": "home"
         },
         {
-          "label": "Places",
+          "label": "Buildings & spaces",
           "href": "/admin/places",
           "icon": "building",
           "module": "properties",
           "children": [
             {
-              "label": "Places directory",
+              "label": "Place directory",
               "href": "/admin/places",
               "icon": "building",
               "module": "properties"

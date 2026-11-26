@@ -42,6 +42,7 @@ const mocks = vi.hoisted(() => ({
   create: vi.fn(),
   update: vi.fn(),
   tree: vi.fn(),
+  thumbnail: vi.fn(),
 }));
 
 vi.mock("@/store/app-store", () => ({
@@ -113,6 +114,7 @@ vi.mock("./api", () => ({
     get: mocks.get,
     create: mocks.create,
     update: mocks.update,
+    attachmentThumbnail: mocks.thumbnail,
   },
 }));
 
@@ -195,6 +197,42 @@ describe("shared maintenance workspace", () => {
         .getAllByRole("img", { hidden: true })
         .some((image) => image.getAttribute("src")?.includes("avatar.png")),
     ).toBe(true);
+  });
+
+  it("shows the evidence count and a photo thumbnail on a request row", async () => {
+    const createObjectURL = vi.fn(() => "blob:evidence-preview");
+    vi.stubGlobal(
+      "URL",
+      class extends URL {
+        static createObjectURL = createObjectURL;
+        static revokeObjectURL = vi.fn();
+      },
+    );
+    mocks.thumbnail.mockResolvedValue(new Blob(["webp"], { type: "image/webp" }));
+    mocks.list.mockResolvedValue({
+      items: [
+        {
+          ...request,
+          attachment_count: 2,
+          attachment_thumbnail: {
+            id: "attachment-1",
+            content_type: "image/png",
+          },
+        },
+      ],
+      total: 1,
+    });
+
+    mount(<MaintenanceWorkspace domain="residential" />);
+
+    expect((await screen.findAllByText("2")).length).toBeGreaterThan(0);
+    expect(
+      (await screen.findAllByRole("img", { hidden: true })).some(
+        (image) => image.getAttribute("src") === "blob:evidence-preview",
+      ),
+    ).toBe(true);
+    expect(mocks.thumbnail).toHaveBeenCalledWith("request-1", "attachment-1");
+    vi.unstubAllGlobals();
   });
 
   it("creates a request for the selected site", async () => {

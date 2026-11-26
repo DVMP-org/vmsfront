@@ -15,12 +15,14 @@ import {
 import { parseApiError } from "@/lib/error-utils";
 
 import { hospitalityApi } from "./api";
+import { StayExtensionRequestsPanel } from "./StayExtensionRequestsPanel";
 import { guestName, type Stay } from "./contracts";
 import { StayStatusBadge } from "./components/StayStatusBadge";
 
 type StayAction = "check-in" | "check-out";
 
 export function StayReviewDrawer({
+  contextKey,
   siteTimezone,
   isOpen,
   onClose,
@@ -33,6 +35,7 @@ export function StayReviewDrawer({
   canUpdate,
   onChanged,
 }: {
+  contextKey: string;
   siteTimezone?: string | null;
   isOpen: boolean;
   onClose: () => void;
@@ -51,6 +54,9 @@ export function StayReviewDrawer({
   const [departure, setDeparture] = useState("");
   const [notes, setNotes] = useState("");
   const [formError, setFormError] = useState("");
+  const expiredBeforeCheckIn =
+    stay?.status === "reserved" &&
+    new Date(stay.planned_check_out).getTime() <= Date.now();
 
   useEffect(() => {
     if (!stay || !siteTimezone) return;
@@ -69,7 +75,9 @@ export function StayReviewDrawer({
       setFormError("");
       await onChanged(
         updated,
-        action === "check-in" ? "Guest checked in." : "Guest checked out.",
+        action === "check-in"
+          ? "Hotel check-in complete."
+          : "Hotel check-out complete.",
       );
     },
     onError: (cause) => setFormError(parseApiError(cause).message),
@@ -157,6 +165,33 @@ export function StayReviewDrawer({
             </span>
           </div>
 
+          {stay.is_overstay ? (
+            <div
+              role="alert"
+              className="rounded-[var(--vms-radius-control)] border border-[color-mix(in_srgb,var(--vms-danger)_35%,white)] bg-[var(--vms-danger-subtle)] p-3 text-sm text-[var(--vms-ink)]"
+            >
+              <p className="font-semibold text-[var(--vms-danger)]">
+                Guest is overstaying; hotel access expired
+              </p>
+              <p className="mt-1 text-[var(--vms-ink-muted)]">
+                Extend the stay or complete hotel check-out. Gate checkout is recorded separately.
+              </p>
+            </div>
+          ) : null}
+          {expiredBeforeCheckIn ? (
+            <div
+              role="alert"
+              className="rounded-[var(--vms-radius-control)] border border-[color-mix(in_srgb,var(--vms-danger)_35%,white)] bg-[var(--vms-danger-subtle)] p-3 text-sm text-[var(--vms-ink)]"
+            >
+              <p className="font-semibold text-[var(--vms-danger)]">
+                Hotel check-in is no longer available
+              </p>
+              <p className="mt-1 text-[var(--vms-ink-muted)]">
+                The planned departure has passed. Extend the stay dates before checking this guest in.
+              </p>
+            </div>
+          ) : null}
+
           <dl className="grid grid-cols-2 gap-x-5 gap-y-4 border-y border-[var(--vms-line)] py-4 text-sm">
             <Fact
               label="Planned arrival"
@@ -206,6 +241,15 @@ export function StayReviewDrawer({
               </Link>
             </Button>
           </div>
+
+          <StayExtensionRequestsPanel
+            contextKey={contextKey}
+            stayId={stay.id}
+            status="all"
+            siteTimezone={siteTimezone}
+            canReview={canUpdate}
+            hideWhileLoading
+          />
 
           {formError && (
             <p
@@ -300,22 +344,25 @@ export function StayReviewDrawer({
             <div className="flex flex-wrap gap-2 border-t border-[var(--vms-line)] pt-4">
               {stay.status === "reserved" && canCheckIn && (
                 <Button size="sm" onClick={() => setPendingAction("check-in")}>
-                  Check in
+                  Hotel check-in
                 </Button>
               )}
               {stay.status === "checked_in" && canCheckOut && (
                 <Button size="sm" onClick={() => setPendingAction("check-out")}>
-                  Check out
+                  Complete hotel check-out
                 </Button>
               )}
-              {stay.status === "reserved" && canUpdate && (
+              {(stay.status === "reserved" || stay.status === "checked_in") &&
+                canUpdate && (
                 <Button
                   size="sm"
                   variant="outline"
                   disabled={!siteTimezone}
                   onClick={() => setEditing(true)}
                 >
-                  Reschedule / edit
+                  {stay.is_overstay || expiredBeforeCheckIn
+                    ? "Extend hotel stay"
+                    : "Edit stay dates"}
                 </Button>
               )}
               {stay.status === "reserved" && canUpdate && !siteTimezone && (

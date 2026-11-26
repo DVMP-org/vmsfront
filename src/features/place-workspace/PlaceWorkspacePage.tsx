@@ -76,6 +76,7 @@ import {
   SectionCard,
   StatusPill,
   Tabs,
+  WorkspaceActionList,
   listRowClass,
   surfaceClass,
   surfacePad,
@@ -697,16 +698,6 @@ function Overview() {
           tone: (item.outcome === "allowed" ? "success" : "danger") as
             "success" | "danger",
         })),
-      ...(hasMaintenance ? (maintenance.data?.items ?? []) : [])
-        .slice(0, 2)
-        .map((item) => ({
-          id: `request-${item.id}`,
-          icon: Wrench,
-          title: item.title,
-          meta: `Maintenance · ${titleCase(item.status)}`,
-          when: item.created_at,
-          tone: "neutral" as const,
-        })),
       ...(hasCharges ? (charges.data?.items ?? []) : [])
         .slice(0, 2)
         .map((item) => ({
@@ -744,9 +735,7 @@ function Overview() {
     charges.data,
     hasAccess,
     hasCharges,
-    hasMaintenance,
     invitations.data,
-    maintenance.data,
     movements.data,
   ]);
   const activityGroups = useMemo(() => {
@@ -798,10 +787,9 @@ function Overview() {
         ]
       : []),
   ];
-  const hasActivity = hasAccess || hasMaintenance || hasCharges;
+  const hasActivity = hasAccess || hasCharges;
   const activityLoading =
     (hasAccess && (movements.isPending || invitations.isPending)) ||
-    (hasMaintenance && maintenance.isPending) ||
     (hasCharges && charges.isPending);
   const dashboardSources = [
     ...(hasAnnouncements
@@ -826,9 +814,7 @@ function Overview() {
   );
   const activityHref = hasAccess
     ? `/workspace/${place.id}/movements`
-    : hasMaintenance
-      ? `/workspace/${place.id}/maintenance`
-      : `/workspace/${place.id}/charges`;
+    : `/workspace/${place.id}/charges`;
 
   return (
     <div className="space-y-4">
@@ -1045,8 +1031,7 @@ function Overview() {
 
       {hasLeases ? <AgreementCard placeId={place.id} partyId={party.id} /> : null}
 
-      {quickActions.length || hasAccess ? <div className="grid gap-4 lg:grid-cols-2">
-        {quickActions.length ? (
+      {quickActions.length ? (
         <SectionCard
           title="Your next steps"
           description={
@@ -1057,114 +1042,164 @@ function Overview() {
                 : "Available tasks for this Place."
           }
         >
-          <div className="grid gap-2">
-            {quickActions.map((action) => {
-              const Icon = action.icon;
-              return (
-                <Link
-                  key={action.href}
-                  href={action.href}
-                  className={cn(
-                    "group flex min-h-[4.5rem] min-w-0 items-start gap-3 rounded-[var(--vms-radius-control)] border px-3 py-3 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] focus-visible:ring-offset-2",
-                    action.primary
-                      ? "border-[var(--vms-action)] bg-[var(--vms-action)] text-[var(--vms-on-action)] hover:bg-[var(--vms-action-hover)]"
-                      : "border-[var(--vms-line)] bg-[var(--vms-surface)] text-[var(--vms-ink)] hover:border-[var(--vms-line-strong)] hover:bg-[var(--vms-surface-subtle)]",
-                  )}
-                >
-                  <span
-                    aria-hidden
-                    className={cn(
-                      "grid h-9 w-9 shrink-0 place-items-center rounded-lg",
-                      action.primary
-                        ? "bg-white/15 text-[var(--vms-on-action)]"
-                        : "bg-[var(--vms-surface-subtle)] text-[var(--vms-ink)]",
-                    )}
-                  >
-                    <Icon className="h-4 w-4" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block break-words text-[13px] font-semibold leading-5">
-                      {action.title}
-                    </span>
-                    <span
-                      className={cn(
-                        "mt-0.5 block break-words text-[11px] leading-4",
-                        action.primary
-                          ? "text-white/70"
-                          : "text-[var(--vms-ink-muted)]",
-                      )}
-                    >
-                      {action.detail}
-                    </span>
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
+          <WorkspaceActionList items={quickActions} label="Place tasks" />
         </SectionCard>
-        ) : null}
-        {hasAccess ? (
-        <SectionCard
-          title="Upcoming visits"
-          actionHref={`/workspace/${place.id}/invitations`}
-          actionLabel="All visits"
-        >
-          <State query={invitations} rows={2} showStaleWarning={false}>
-            {upcoming.length ? (
-              <ul>
-                {upcoming.map((invitation) => {
-                  const guest = invitation.guests[0];
-                  const extra = invitation.guests.length - 1;
-                  return (
-                    <li key={invitation.id} className={listRowClass}>
-                      <Avatar
-                        name={guest?.display_name_snapshot || "Visitor"}
-                        size="md"
-                        tone="ink"
-                        decorative
-                      />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-[var(--vms-ink)]">
-                          {guest?.display_name_snapshot || "Visitor"}
-                          {extra > 0 ? (
-                            <span className="font-normal text-[var(--vms-ink-muted)]">
-                              {" "}
-                              +{extra} more
-                            </span>
-                          ) : null}
-                        </p>
-                        <p className="mt-0.5 text-xs text-[var(--vms-ink-muted)]">
-                          <span className="font-semibold text-[var(--vms-ink)]">
-                            {visitCountdown(invitation.valid_from)}
-                          </span>{" "}
-                          · {formatDate(invitation.valid_from)} ·{" "}
-                          {formatTime(invitation.valid_from)}
-                        </p>
-                      </div>
-                      <StatusPill status={invitation.status} />
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : (
-              <EmptyRow
-                icon={Ticket}
-                title="No upcoming visits"
-                description="Invite a visitor and they can enter as soon as the invitation is created."
-              />
-            )}
-          </State>
-        </SectionCard>
-        ) : null}
-      </div> : null}
+      ) : null}
 
-      {hasActivity || hasMaintenance ? <div className="grid gap-4 lg:grid-cols-2">
-        {hasActivity ? (
+      {hasAccess || hasActivity || hasMaintenance ? (
         <SectionCard
-          title="Recent activity"
-          actionHref={activityHref}
-          actionLabel="View all"
+          title="Your updates"
+          description="Upcoming visits, service requests and recent account activity."
         >
+          <div className="grid gap-x-6 gap-y-5 md:grid-cols-2">
+            {hasAccess ? (
+              <section aria-labelledby="place-upcoming-visits-heading" className="min-w-0">
+                <div className="mb-1 flex items-center justify-between gap-3">
+                  <h3 id="place-upcoming-visits-heading" className="text-sm font-semibold text-[var(--vms-ink)]">
+                    Upcoming visits
+                  </h3>
+                  <Link
+                    href={`/workspace/${place.id}/invitations`}
+                    className="inline-flex min-h-9 shrink-0 items-center gap-1 text-xs font-semibold text-[var(--vms-ink)] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+                  >
+                    All visits <ArrowRight aria-hidden className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+                <State query={invitations} rows={2} showStaleWarning={false}>
+                  {upcoming.length ? (
+                    <ul>
+                      {upcoming.map((invitation) => {
+                        const guest = invitation.guests[0];
+                        const extra = invitation.guests.length - 1;
+                        return (
+                          <li key={invitation.id} className={listRowClass}>
+                            <Avatar
+                              name={guest?.display_name_snapshot || "Visitor"}
+                              size="md"
+                              tone="ink"
+                              decorative
+                            />
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-sm font-semibold text-[var(--vms-ink)]">
+                                {guest?.display_name_snapshot || "Visitor"}
+                                {extra > 0 ? (
+                                  <span className="font-normal text-[var(--vms-ink-muted)]">
+                                    {" "}+{extra} more
+                                  </span>
+                                ) : null}
+                              </p>
+                              <p className="mt-0.5 text-xs text-[var(--vms-ink-muted)]">
+                                <span className="font-semibold text-[var(--vms-ink)]">
+                                  {visitCountdown(invitation.valid_from)}
+                                </span>{" "}
+                                · {formatDate(invitation.valid_from)} ·{" "}
+                                {formatTime(invitation.valid_from)}
+                              </p>
+                            </div>
+                            <StatusPill status={invitation.status} />
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ) : (
+                    <EmptyRow
+                      icon={Ticket}
+                      title="No upcoming visits"
+                      description="Invite a visitor and they can enter as soon as the invitation is created."
+                    />
+                  )}
+                </State>
+              </section>
+            ) : null}
+
+            {hasMaintenance ? (
+              <section aria-labelledby="place-service-requests-heading" className="min-w-0">
+                <div className="mb-1 flex items-center justify-between gap-3">
+                  <h3 id="place-service-requests-heading" className="text-sm font-semibold text-[var(--vms-ink)]">
+                    {context.effective_use_case === "hospitality"
+                      ? "Room issues"
+                      : context.effective_use_case === "commercial"
+                        ? "Service requests"
+                        : "Maintenance requests"}
+                  </h3>
+                  <Link
+                    href={`/workspace/${place.id}/maintenance`}
+                    className="inline-flex min-h-9 shrink-0 items-center gap-1 text-xs font-semibold text-[var(--vms-ink)] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+                  >
+                    All requests <ArrowRight aria-hidden className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+                <State query={maintenance} rows={2} showStaleWarning={false}>
+                  {requests.length ? (
+                    <ul>
+                      {requests.map((item) => (
+                        <li key={item.id} className={listRowClass}>
+                          <IconTile
+                            icon={Wrench}
+                            tone={
+                              item.status === "resolved" || item.status === "closed"
+                                ? "success"
+                                : "coral"
+                            }
+                          />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-semibold text-[var(--vms-ink)]">
+                              {item.title}
+                            </p>
+                            <p className="mt-0.5 text-xs text-[var(--vms-ink-muted)]">
+                              Raised {formatDate(item.created_at)} ·{" "}
+                              {titleCase(item.category)}
+                            </p>
+                          </div>
+                          <StatusPill status={item.status} />
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <EmptyRow
+                      icon={Wrench}
+                      title={
+                        context.effective_use_case === "hospitality"
+                          ? "No room issues"
+                          : context.effective_use_case === "commercial"
+                            ? "No service requests"
+                            : "No maintenance requests"
+                      }
+                      description="Report an issue and track how it is resolved."
+                      action={
+                        <Button asChild variant="outline" className="mt-2">
+                          <Link href={`/workspace/${place.id}/maintenance`}>
+                            Make a request
+                          </Link>
+                        </Button>
+                      }
+                    />
+                  )}
+                </State>
+              </section>
+            ) : null}
+
+            {hasActivity ? (
+              <section
+                aria-labelledby="place-recent-activity-heading"
+                className={cn(
+                  "min-w-0 border-t border-[var(--vms-line)] pt-4",
+                  (hasAccess || hasMaintenance) && "md:col-span-2",
+                )}
+              >
+                <div className="mb-1 flex items-center justify-between gap-3">
+                  <h3 id="place-recent-activity-heading" className="text-sm font-semibold text-[var(--vms-ink)]">
+                    {hasAccess
+                      ? "Recent access and account activity"
+                      : "Recent account activity"}
+                  </h3>
+                  <Link
+                    href={activityHref}
+                    className="inline-flex min-h-9 shrink-0 items-center gap-1 text-xs font-semibold text-[var(--vms-ink)] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+                  >
+                    View all <ArrowRight aria-hidden className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
           {activityLoading ? (
             <PlaceRowSkeleton rows={3} />
           ) : activityGroups.length ? (
@@ -1182,12 +1217,7 @@ function Overview() {
                       >
                         <IconTile
                           icon={entry.icon}
-                          tone={
-                            entry.tone === "neutral"
-                              ? "neutral"
-                              : (entry.tone as
-                                  "success" | "warning" | "danger" | "info")
-                          }
+                          tone={entry.tone}
                         />
                         <div className="min-w-0 flex-1">
                           <p className="break-words text-[13px] font-semibold leading-5 text-[var(--vms-ink)]">
@@ -1213,80 +1243,15 @@ function Overview() {
               description={
                 failedActivitySources.length
                   ? "One or more activity sources could not be refreshed. Retry the affected dashboard sections above."
-                  : "Access, service and account updates will appear here."
+                  : "Access and account updates will appear here."
               }
             />
           )}
+              </section>
+            ) : null}
+          </div>
         </SectionCard>
-        ) : null}
-        {hasMaintenance ? (
-        <SectionCard
-          title={
-            context.effective_use_case === "hospitality"
-              ? "Room issues"
-              : context.effective_use_case === "commercial"
-                ? "Service requests"
-                : "Maintenance requests"
-          }
-          actionHref={`/workspace/${place.id}/maintenance`}
-          actionLabel="All requests"
-        >
-          <State query={maintenance} rows={2} showStaleWarning={false}>
-            {requests.length ? (
-              <ul>
-                {requests.map((item) => (
-                  <li key={item.id} className={listRowClass}>
-                    <IconTile
-                      icon={Wrench}
-                      tone={
-                        item.status === "resolved" || item.status === "closed"
-                          ? "success"
-                          : "coral"
-                      }
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-[var(--vms-ink)]">
-                        {item.title}
-                      </p>
-                      <p className="mt-0.5 text-xs text-[var(--vms-ink-muted)]">
-                        Raised {formatDate(item.created_at)} ·{" "}
-                        {titleCase(item.category)}
-                      </p>
-                    </div>
-                    <StatusPill status={item.status} />
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <EmptyRow
-                icon={Wrench}
-                title={
-                  context.effective_use_case === "hospitality"
-                    ? "No room issues"
-                    : context.effective_use_case === "commercial"
-                      ? "No service requests"
-                      : "No maintenance requests"
-                }
-                description={
-                  context.effective_use_case === "hospitality"
-                    ? "Report a room issue and follow its progress."
-                    : context.effective_use_case === "commercial"
-                      ? "Report a service issue and follow its progress."
-                      : "Report an issue and track how it is resolved."
-                }
-                action={
-                  <Button asChild variant="outline" className="mt-2">
-                    <Link href={`/workspace/${place.id}/maintenance`}>
-                      Make a request
-                    </Link>
-                  </Button>
-                }
-              />
-            )}
-          </State>
-        </SectionCard>
-        ) : null}
-      </div> : null}
+      ) : null}
 
     </div>
   );

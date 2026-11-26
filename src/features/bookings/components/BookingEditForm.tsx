@@ -165,7 +165,7 @@ export function BookingEditForm({
                             htmlFor="edit-booking-check-in"
                             className="text-xs font-medium text-[var(--vms-ink)]"
                         >
-                            Check-in
+                            Hotel arrival
                         </label>
                         <Input
                             id="edit-booking-check-in"
@@ -179,7 +179,7 @@ export function BookingEditForm({
                             htmlFor="edit-booking-check-out"
                             className="text-xs font-medium text-[var(--vms-ink)]"
                         >
-                            Check-out
+                            Hotel departure
                         </label>
                         <Input
                             id="edit-booking-check-out"

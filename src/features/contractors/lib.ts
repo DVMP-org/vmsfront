@@ -1,4 +1,8 @@
-import { formatDate } from "@/lib/datetime";
+import {
+  formatCalendarDate,
+  formatDateTime,
+  toZonedDateTimeInputValue,
+} from "@/lib/datetime";
 
 import type { Contractor, ContractorStatus } from "./api";
 
@@ -33,14 +37,39 @@ export function contractorStatusTone(status: ContractorStatus): ContractorTone {
   }
 }
 
-/** `11 Nov 2026 – 25 Nov 2026`, collapsing a same-day window. */
-export function contractorWindow(contractor: Contractor): string {
-  const start = formatDate(contractor.access_from);
-  const end = formatDate(contractor.access_to);
-  const sameDay =
-    new Date(contractor.access_from).toDateString() ===
-    new Date(contractor.access_to).toDateString();
-  return sameDay ? start : `${start} – ${end}`;
+/** Full gate window with the Site time-zone abbreviation when available. */
+export function contractorWindow(
+  contractor: Contractor,
+  timeZone?: string | null,
+): string {
+  const start = formatDateTime(contractor.access_from, timeZone);
+  const end = formatDateTime(contractor.access_to, timeZone);
+  return `${start} – ${end}`;
+}
+
+export function contractorDefaultAccessWindow(timeZone?: string | null) {
+  if (!timeZone) return { access_from: "", access_to: "" };
+  const siteNow = toZonedDateTimeInputValue(new Date(), timeZone);
+  const [year, month, day] = siteNow.slice(0, 10).split("-").map(Number);
+  const departureDate = new Date(Date.UTC(year, month - 1, day + 14));
+  const departureDay = departureDate.toISOString().slice(0, 10);
+  return {
+    access_from: `${siteNow.slice(0, 10)}T08:00`,
+    access_to: `${departureDay}T18:00`,
+  };
+}
+
+export function contractorExtendedAccessEnd(
+  currentEnd: string,
+  days: number,
+  timeZone?: string | null,
+) {
+  const baseDate = currentEnd.slice(0, 10) ||
+    (timeZone ? toZonedDateTimeInputValue(new Date(), timeZone).slice(0, 10) : "");
+  if (!baseDate) return "";
+  const [year, month, day] = baseDate.split("-").map(Number);
+  const departureDate = new Date(Date.UTC(year, month - 1, day + days));
+  return `${departureDate.toISOString().slice(0, 10)}T18:00`;
 }
 
 export type PermitState = "not_required" | "missing" | "expired" | "valid";
@@ -62,10 +91,12 @@ export function contractorPermitSummary(contractor: Contractor): string {
     case "missing":
       return "Permit details missing";
     case "expired":
-      return `Permit expired ${formatDate(contractor.permit_expires_at)}`;
+      return `Permit expired ${formatCalendarDate(
+        contractor.permit_expires_at?.slice(0, 10),
+      )}`;
     case "valid":
-      return `${contractor.permit_reference} · to ${formatDate(
-        contractor.permit_expires_at,
+      return `${contractor.permit_reference} · to ${formatCalendarDate(
+        contractor.permit_expires_at?.slice(0, 10),
       )}`;
   }
 }

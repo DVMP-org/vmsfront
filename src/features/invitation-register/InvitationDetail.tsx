@@ -28,6 +28,7 @@ import type { CheckpointEvent } from "@/features/access-journey/api";
 import { VisitorJourneyPanel } from "@/features/access-journey/VisitorJourneyPanel";
 import { checkpointsApi } from "@/features/checkpoints/api";
 import { parseApiError } from "@/lib/error-utils";
+import { humanize } from "@/lib/strings";
 import { useSiteAccess } from "@/features/context/use-site-access";
 import { invitationRegisterApi, type VisitSession } from "./api";
 import { guestNames, StatusBadge } from "./InvitationRegister";
@@ -437,7 +438,7 @@ function SessionRow({ session }: { session: VisitSession }) {
         </p>
       </div>
       <Badge variant={session.status === "active" ? "warning" : "neutral"}>
-        {session.status}
+        {humanize(session.status)}
       </Badge>
     </li>
   );

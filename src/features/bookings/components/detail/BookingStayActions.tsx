@@ -58,7 +58,7 @@ export function BookingStayActions({ booking }: { booking: BookingDetailDto }) {
                         isLoading={checkIn.isPending}
                         onClick={() => void run(() => checkIn.mutateAsync(stayId))}
                     >
-                        Check in guest
+                        Hotel check-in
                     </Button>
                 ) : null}
                 {canCheckOut ? (
@@ -68,7 +68,7 @@ export function BookingStayActions({ booking }: { booking: BookingDetailDto }) {
                         isLoading={checkOut.isPending}
                         onClick={() => void run(() => checkOut.mutateAsync(stayId))}
                     >
-                        Check out guest
+                        Complete hotel check-out
                     </Button>
                 ) : null}
             </div>

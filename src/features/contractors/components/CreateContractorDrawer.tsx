@@ -4,14 +4,18 @@ import { useEffect, useState } from "react";
 import { ShieldCheck, UserRoundPlus } from "lucide-react";
 
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
-import { FormDrawer } from "@/components/ui/form/FormDrawer";
+import { FormDrawer, FormHint } from "@/components/ui/form/FormDrawer";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { Switch } from "@/components/ui/Switch";
-import { fromDateInputValue, toDateTimeInputValue } from "@/lib/datetime";
+import {
+  fromDateInputValue,
+  fromZonedDateTimeInputValue,
+} from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
 
 import { useCreateContractor } from "../queries";
+import { contractorDefaultAccessWindow } from "../lib";
 
 interface Draft {
   contact_name: string;
@@ -27,20 +31,14 @@ interface Draft {
   notes: string;
 }
 
-function defaultDraft(): Draft {
-  const start = new Date();
-  start.setHours(8, 0, 0, 0);
-  const end = new Date(start);
-  end.setDate(end.getDate() + 14);
-  end.setHours(18, 0, 0, 0);
+function defaultDraft(timeZone?: string | null): Draft {
   return {
     contact_name: "",
     email: "",
     company_name: "",
     phone: "",
     purpose: "",
-    access_from: toDateTimeInputValue(start),
-    access_to: toDateTimeInputValue(end),
+    ...contractorDefaultAccessWindow(timeZone),
     requires_permit: false,
     permit_reference: "",
     permit_expires_at: "",
@@ -57,10 +55,12 @@ export function CreateContractorDrawer({
   isOpen,
   onClose,
   siteId,
+  siteTimezone,
 }: {
   isOpen: boolean;
   onClose: () => void;
   siteId?: string | null;
+  siteTimezone?: string | null;
 }) {
   const [draft, setDraft] = useState<Draft>(defaultDraft);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -68,12 +68,12 @@ export function CreateContractorDrawer({
 
   useEffect(() => {
     if (!isOpen) return;
-    setDraft(defaultDraft());
+    setDraft(defaultDraft(siteTimezone));
     setErrors({});
     mutation.reset();
-    // Reset only when the drawer opens; changing the draft must not reset it.
+    // Reset on open or Site-zone change, never while the draft is being edited.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen]);
+  }, [isOpen, siteTimezone]);
 
   function update<Key extends keyof Draft>(key: Key, value: Draft[Key]) {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -94,16 +94,37 @@ export function CreateContractorDrawer({
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email.trim())) {
       next.email = "Enter a valid email address.";
     }
-    if (!draft.access_from) {
+    let accessFrom: Date | null = null;
+    let accessTo: Date | null = null;
+    if (!siteTimezone) {
+      next.access_from = "Wait for the Site time zone before setting access.";
+    } else if (!draft.access_from) {
       next.access_from = "Set when the contractor may start on Site.";
+    } else {
+      try {
+        accessFrom = fromZonedDateTimeInputValue(
+          draft.access_from,
+          siteTimezone,
+        );
+      } catch (error) {
+        next.access_from =
+          error instanceof Error ? error.message : "Enter a valid Site time.";
+      }
     }
-    if (!draft.access_to) {
+    if (!siteTimezone) {
+      next.access_to = "Wait for the Site time zone before setting access.";
+    } else if (!draft.access_to) {
       next.access_to = "Set when the contractor must leave the Site.";
-    } else if (
-      new Date(draft.access_to).getTime() <=
-      new Date(draft.access_from).getTime()
-    ) {
-      next.access_to = "Access must end after it starts.";
+    } else {
+      try {
+        accessTo = fromZonedDateTimeInputValue(draft.access_to, siteTimezone);
+      } catch (error) {
+        next.access_to =
+          error instanceof Error ? error.message : "Enter a valid Site time.";
+      }
+      if (accessFrom && accessTo && accessTo <= accessFrom) {
+        next.access_to = "Access must end after it starts.";
+      }
     }
     if (draft.requires_permit) {
       if (!draft.permit_reference.trim()) {
@@ -113,7 +134,7 @@ export function CreateContractorDrawer({
         next.permit_expires_at = "Record when the permit expires.";
       }
     }
-    if (Object.keys(next).length) {
+    if (Object.keys(next).length || !accessFrom || !accessTo) {
       setErrors(next);
       return;
     }
@@ -133,8 +154,8 @@ export function CreateContractorDrawer({
           draft.requires_permit && draft.permit_expires_at
             ? fromDateInputValue(draft.permit_expires_at)?.toISOString() ?? null
             : null,
-        access_from: new Date(draft.access_from).toISOString(),
-        access_to: new Date(draft.access_to).toISOString(),
+        access_from: accessFrom.toISOString(),
+        access_to: accessTo.toISOString(),
         notes: draft.notes.trim() || null,
       },
       { onSuccess: onClose },
@@ -154,7 +175,7 @@ export function CreateContractorDrawer({
       onSubmit={submit}
       submitLabel="Register contractor"
       isSubmitting={mutation.isPending}
-      canSubmit={Boolean(siteId)}
+      canSubmit={Boolean(siteId && siteTimezone)}
       error={serverError}
       footerNote="Contractors never appear in the tenant or employee directories."
       size="lg"
@@ -248,6 +269,11 @@ export function CreateContractorDrawer({
         title="Access window"
         description="Contractors are time-bounded by definition; the window is enforced at the gate."
       >
+        <FormHint>
+          {siteTimezone
+            ? `Enter times in the Site time zone (${siteTimezone}).`
+            : "Loading the Site time zone before access can be set."}
+        </FormHint>
         <div className="grid gap-4">
           <Field
             id="contractor-access-from"
@@ -262,6 +288,7 @@ export function CreateContractorDrawer({
                 className={`${fieldControlClassName} min-w-0`}
                 value={draft.access_from}
                 onChange={(event) => update("access_from", event.target.value)}
+                disabled={!siteTimezone}
               />
             )}
           </Field>
@@ -278,6 +305,7 @@ export function CreateContractorDrawer({
                 className={`${fieldControlClassName} min-w-0`}
                 value={draft.access_to}
                 onChange={(event) => update("access_to", event.target.value)}
+                disabled={!siteTimezone}
               />
             )}
           </Field>

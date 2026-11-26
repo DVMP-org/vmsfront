@@ -33,6 +33,8 @@ import { useAppStore } from "@/store/app-store";
 import { formatDateTime as formatTimestamp, toDateTimeInputValue as toDateTimeInput } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
 import { humanize } from "@/lib/strings";
+import { MaintenanceAttachments } from "./MaintenanceAttachments";
+import { MaintenanceEvidence } from "./MaintenanceEvidence";
 import {
   type MaintenanceCreateInput,
   type MaintenanceRequest,
@@ -67,6 +69,13 @@ export function MaintenanceWorkspace({ domain }: { domain: DomainUseCase }) {
   const experience = domainExperience(domain)!;
   const access = useSiteAccess();
   const canCreate = access.isAdministrator || access.allowed("maintenance.create");
+  const canEdit =
+    access.isAdministrator ||
+    access.allowed([
+      "maintenance.update",
+      "maintenance.manage",
+      "places.update",
+    ]);
   const selectedSite = useAppStore((state) => state.selectedSite);
   const [filters, setFilters] = useState<FilterConfig[]>([]);
   const [page, setPage] = useState(1);
@@ -122,6 +131,12 @@ export function MaintenanceWorkspace({ domain }: { domain: DomainUseCase }) {
           </span>
         </div>
       ),
+    },
+    {
+      key: "evidence",
+      header: "Evidence",
+      minWidth: 95,
+      accessor: (item) => <MaintenanceEvidence request={item} />,
     },
     {
       key: "reported_by",
@@ -336,6 +351,9 @@ export function MaintenanceWorkspace({ domain }: { domain: DomainUseCase }) {
                 {humanize(item.priority)} priority ·{" "}
                 {item.assigned_to?.display_name || "Unassigned"}
               </p>
+              <div className="flex items-center gap-2 text-xs text-[var(--vms-ink-muted)]">
+                Evidence <MaintenanceEvidence request={item} />
+              </div>
               <Button
                 size="sm"
                 variant="outline"
@@ -362,6 +380,7 @@ export function MaintenanceWorkspace({ domain }: { domain: DomainUseCase }) {
         contextKey={selectedSite.id}
         workflow={experience.maintenance.workflow}
         pending={update.isPending}
+        canEdit={canEdit}
         onClose={() => setActiveRequest(null)}
         onUpdate={(body) =>
           activeRequest && update.mutate(
@@ -581,6 +600,7 @@ function MaintenanceDetailDialog({
   contextKey,
   workflow,
   pending,
+  canEdit,
   onClose,
   onUpdate,
 }: {
@@ -588,6 +608,7 @@ function MaintenanceDetailDialog({
   contextKey: QueryContext;
   workflow: string[];
   pending: boolean;
+  canEdit: boolean;
   onClose: () => void;
   onUpdate: (body: MaintenanceUpdateInput) => void;
 }) {
@@ -787,6 +808,8 @@ function MaintenanceDetailDialog({
             {current.description}
           </p>
         </section>
+
+        <MaintenanceAttachments requestId={current.id} canEdit={canEdit} />
 
         <section className="space-y-4 rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] p-4">
           <div>

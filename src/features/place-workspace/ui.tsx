@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Inbox } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Inbox } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 import { StatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
@@ -186,6 +186,90 @@ export function SectionCard({
         {children}
       </div>
     </section>
+  );
+}
+
+export type WorkspaceActionItem = {
+  href: string;
+  icon: LucideIcon;
+  title: string;
+  detail: string;
+  primary?: boolean;
+};
+
+/** A compact task list inside Place home sections, rather than cards nested in cards. */
+export function WorkspaceActionList({
+  items,
+  label,
+}: {
+  items: WorkspaceActionItem[];
+  label: string;
+}) {
+  const primary = items.find((item) => item.primary);
+  const secondary = items.filter((item) => !item.primary);
+
+  return (
+    <nav aria-label={label} className="space-y-2">
+      {primary ? (
+        <Link
+          href={primary.href}
+          className="group flex min-h-[3.25rem] min-w-0 items-center gap-3 rounded-lg border border-[var(--vms-action)] bg-[var(--vms-action)] px-3 py-2.5 text-[var(--vms-on-action)] transition-colors hover:bg-[var(--vms-action-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] focus-visible:ring-offset-2"
+        >
+          <span
+            aria-hidden
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-white/15"
+          >
+            <primary.icon className="h-4 w-4" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block break-words text-[13px] font-semibold leading-5">
+              {primary.title}
+            </span>
+            <span className="block break-words text-[11px] leading-4 text-white/70">
+              {primary.detail}
+            </span>
+          </span>
+          <ArrowRight
+            aria-hidden
+            className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5"
+          />
+        </Link>
+      ) : null}
+      {secondary.length ? (
+        <ul className="grid gap-x-4 sm:grid-cols-2">
+          {secondary.map((item) => {
+            const Icon = item.icon;
+            return (
+              <li key={item.href} className="min-w-0 border-b border-[var(--vms-line)] last:border-b-0">
+                <Link
+                  href={item.href}
+                  className="group flex min-h-12 min-w-0 items-center gap-2.5 py-2 text-[var(--vms-ink)] transition-colors hover:text-[var(--vms-action-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+                >
+                  <span
+                    aria-hidden
+                    className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-[var(--vms-surface-subtle)] text-[var(--vms-ink-muted)]"
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block break-words text-xs font-semibold leading-4">
+                      {item.title}
+                    </span>
+                    <span className="block break-words text-[10px] leading-4 text-[var(--vms-ink-muted)]">
+                      {item.detail}
+                    </span>
+                  </span>
+                  <ArrowUpRight
+                    aria-hidden
+                    className="h-3.5 w-3.5 shrink-0 text-[var(--vms-ink-muted)] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                  />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+    </nav>
   );
 }
 

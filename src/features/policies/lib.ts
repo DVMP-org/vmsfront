@@ -89,6 +89,61 @@ export function formatPolicyValue(
     return String(value);
 }
 
+export const MAINTENANCE_SLA_GROUP_KEY = "maintenance_sla";
+
+/** The two promises one maintenance priority may make. */
+export interface MaintenanceSlaPriority {
+    priority: string;
+    label: string;
+    response: PolicyEntry | null;
+    resolution: PolicyEntry | null;
+}
+
+const SLA_KEY_PATTERN =
+    /^maintenance\.sla\.([a-z_]+)\.(response|resolution)_minutes$/;
+
+/** Order the promises are read in: the least urgent work first. */
+export const MAINTENANCE_SLA_PRIORITY_ORDER = [
+    "low",
+    "normal",
+    "high",
+    "urgent",
+] as const;
+
+/**
+ * Split the maintenance SLA group into one bucket per priority so the screen
+ * reads as four promises instead of eight unrelated numbers. Returns null when
+ * any key does not parse, so an unexpected definition falls back to the plain
+ * list rather than disappearing from the screen.
+ */
+export function maintenanceSlaPriorities(
+    policies: PolicyEntry[],
+): MaintenanceSlaPriority[] | null {
+    const buckets = new Map<string, MaintenanceSlaPriority>();
+    for (const policy of policies) {
+        const match = SLA_KEY_PATTERN.exec(policy.key);
+        if (!match) return null;
+        const [, priority, target] = match;
+        const bucket: MaintenanceSlaPriority = buckets.get(priority) ?? {
+            priority,
+            label: priority.charAt(0).toUpperCase() + priority.slice(1),
+            response: null,
+            resolution: null,
+        };
+        if (target === "response") bucket.response = policy;
+        else bucket.resolution = policy;
+        buckets.set(priority, bucket);
+    }
+
+    const known = MAINTENANCE_SLA_PRIORITY_ORDER.filter((priority) =>
+        buckets.has(priority),
+    ) as string[];
+    const extra = [...buckets.keys()].filter(
+        (priority) => !known.includes(priority),
+    );
+    return [...known, ...extra].map((priority) => buckets.get(priority)!);
+}
+
 export function policyDraftChanges(
     policies: PolicyEntry[],
     drafts: Record<string, PolicyValue>,

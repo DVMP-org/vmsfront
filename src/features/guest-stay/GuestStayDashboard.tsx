@@ -7,6 +7,7 @@ import {
   DoorOpen,
   RefreshCw,
 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { formatDateTime } from "@/lib/datetime";
 import { titleCase } from "@/lib/strings";
 import { parseApiError } from "@/lib/error-utils";
@@ -25,6 +26,25 @@ const STAY_RANK: Record<string, number> = {
 
 export function GuestStayDashboard({ placeId }: { placeId?: string } = {}) {
   const stays = useGuestStays();
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const departures = (stays.data?.items ?? [])
+      .filter((stay) => stay.status === "checked_in" || stay.status === "reserved")
+      .map((stay) => new Date(stay.planned_check_out).getTime())
+      .filter((departure) => departure > now)
+      .map((departure) =>
+        departure - now > 24 * 60 * 60 * 1000
+          ? departure - 24 * 60 * 60 * 1000
+          : departure,
+      );
+    if (!departures.length) return;
+    const nextChange = Math.min(...departures);
+    const timeout = window.setTimeout(
+      () => setNow(Date.now()),
+      Math.max(1, nextChange - now + 50),
+    );
+    return () => window.clearTimeout(timeout);
+  }, [now, stays.data?.items]);
   const items = [...(stays.data?.items || [])]
     .filter(
       (stay) =>
@@ -44,7 +64,7 @@ export function GuestStayDashboard({ placeId }: { placeId?: string } = {}) {
     <>
       {!stays.isPending && !stays.isError ? (
         <div className="mb-4">
-          <GuestStayAttention stays={items} />
+          <GuestStayAttention stays={items} now={now} />
         </div>
       ) : null}
     <ReportPanel
@@ -115,8 +135,17 @@ export function GuestStayDashboard({ placeId }: { placeId?: string } = {}) {
 
 function StayCard({ stay }: { stay: Stay }) {
   const room = currentRoom(stay);
+  const accessExpired =
+    stay.is_overstay ||
+    (stay.status === "checked_in" &&
+      new Date(stay.planned_check_out).getTime() <= Date.now());
   const phase =
-    stay.status === "checked_in"
+    stay.is_overstay
+      ? "Overstay · access expired"
+      : stay.status === "reserved" &&
+          new Date(stay.planned_check_out).getTime() <= Date.now()
+        ? "Stay expired"
+      : stay.status === "checked_in"
       ? "Currently checked in"
       : stay.status === "reserved"
         ? "Arrival scheduled"
@@ -178,7 +207,7 @@ function StayCard({ stay }: { stay: Stay }) {
         </div>
       </article>
 
-      {stay.status === "checked_in" && room ? (
+      {stay.status === "checked_in" && !accessExpired && room ? (
         <GuestStayHousekeeping stayId={stay.id} roomName={room.room.name} />
       ) : null}
 

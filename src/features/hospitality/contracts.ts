@@ -8,6 +8,8 @@ export interface Stay {
   planned_check_out: string;
   actual_check_in: string | null;
   actual_check_out: string | null;
+  is_overstay: boolean;
+  extension_request?: StayExtensionRequest | null;
   notes: string | null;
   guests: {
     id: string;
@@ -25,6 +27,18 @@ export interface Stay {
     assigned_to: string | null;
     room: { id: string; name: string };
   }[];
+}
+export interface StayExtensionRequest {
+  id: string;
+  hospitality_stay_id: string;
+  requested_check_out: string;
+  message: string | null;
+  status: "pending" | "approved" | "declined";
+  resolution_note: string | null;
+  created_at: string;
+  reviewed_at: string | null;
+  guest_name?: string | null;
+  room_name?: string | null;
 }
 export interface BillingStay extends Stay {
   folio_summary: {

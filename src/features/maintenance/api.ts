@@ -45,6 +45,10 @@ export interface MaintenanceRequest {
   expense_allocation_required: boolean;
   created_at: string;
   updated_at: string;
+  /** Evidence attached to the request, shown on the list row. */
+  attachment_count: number;
+  /** The first photo on the request; documents are counted but not previewed. */
+  attachment_thumbnail: MaintenanceAttachmentPreview | null;
   activities: Array<{
     id: string;
     event_type: string;
@@ -77,6 +81,32 @@ export interface MaintenanceCreateInput {
   requires_access_authorization?: boolean;
   affects_room_availability?: boolean;
   expense_allocation_required?: boolean;
+}
+
+export type MaintenanceAttachmentKind =
+  | "photo"
+  | "document"
+  | "completion_evidence"
+  | "invoice";
+
+/** The file a list row previews, with no storage location exposed. */
+export interface MaintenanceAttachmentPreview {
+  id: string;
+  content_type: string;
+}
+
+/** One file attached to a request as evidence. No public URL is returned. */
+export interface MaintenanceAttachment {
+  id: string;
+  maintenance_request_id: string;
+  kind: MaintenanceAttachmentKind;
+  file_name: string;
+  content_type: string;
+  size_bytes: number;
+  is_completion_evidence: boolean;
+  uploaded_by_party_id: string | null;
+  uploaded_by_site_admin_id: string | null;
+  created_at: string;
 }
 
 export type MaintenanceUpdateInput = Partial<
@@ -135,4 +165,59 @@ export const maintenanceApi = {
         body,
       )
     ).data,
+
+  attachments: async (id: string) =>
+    (
+      await apiClient.get<ApiResponse<MaintenanceAttachment[]>>(
+        `/admin/maintenance/${id}/attachments`,
+      )
+    ).data,
+
+  uploadAttachment: async (
+    id: string,
+    file: File,
+    kind: MaintenanceAttachmentKind,
+    onProgress?: (percent: number) => void,
+  ) => {
+    const form = new FormData();
+    form.append("file", file);
+    form.append("kind", kind);
+    return (
+      await apiClient.post<ApiResponse<MaintenanceAttachment>>(
+        `/admin/maintenance/${id}/attachments`,
+        form,
+        {
+          // Overrides the client's JSON default so the multipart body is sent
+          // as a file upload rather than serialized to `{}`.
+          headers: { "Content-Type": "multipart/form-data" },
+          onUploadProgress: (event) => {
+            if (!onProgress) return;
+            const total = event.total ?? file.size;
+            if (!total) return;
+            onProgress(Math.min(100, Math.round((event.loaded / total) * 100)));
+          },
+        },
+      )
+    ).data;
+  },
+
+  /** A small preview, read through the same permission-checked route. */
+  attachmentThumbnail: async (id: string, attachmentId: string) =>
+    apiClient.get<Blob>(
+      `/admin/maintenance/${id}/attachments/${attachmentId}/thumbnail`,
+      { responseType: "blob" },
+    ),
+
+  /** Read the file through its permission-checked route, not a public link. */
+  attachmentBlob: async (id: string, attachmentId: string) =>
+    apiClient.get<Blob>(
+      `/admin/maintenance/${id}/attachments/${attachmentId}`,
+      { responseType: "blob" },
+    ),
+
+  deleteAttachment: async (id: string, attachmentId: string) => {
+    await apiClient.delete(
+      `/admin/maintenance/${id}/attachments/${attachmentId}`,
+    );
+  },
 };

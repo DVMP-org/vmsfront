@@ -31,6 +31,7 @@ const CODE_COPY: Record<string, string> = {
   "maintenance.sla_resolution_breached":
     "Maintenance past its resolution target",
   "stay.expiring": "Guest stay ending soon",
+  "stay.extension_requested": "Guest requested a stay extension",
   "lease.expiring": "Lease ending soon",
 };
 
@@ -82,6 +83,11 @@ function maintenanceHref(
 }
 
 function hrefFor(item: AttentionItem, useCase: string) {
+  if (item.code === "stay.extension_requested") {
+    return item.booking_id
+      ? `/admin/bookings/${item.booking_id}?tab=extension-request`
+      : `/admin/hospitality/calendar?stayId=${item.subject_id}`;
+  }
   if (item.kind === "maintenance") return maintenanceHref(item.domain, useCase);
   return KIND_COPY[item.kind]?.href ?? "/admin";
 }

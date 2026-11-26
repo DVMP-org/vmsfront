@@ -813,6 +813,7 @@ export interface AttentionItem {
   due_at?: string | null;
   amount?: string | number | null;
   currency?: string | null;
+  booking_id?: string | null;
 }
 
 export interface AttentionCategory {

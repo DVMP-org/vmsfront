@@ -1,93 +1,207 @@
 "use client";
 
-import { AlertTriangle, ArrowRight } from "lucide-react";
+import { AlertTriangle, Clock3 } from "lucide-react";
+import { FormEvent, useState } from "react";
 
-import { formatDateTime, relativeTime } from "@/lib/datetime";
+import { Button } from "@/components/ui/Button";
+import { formatDateTime, relativeTime, toDateTimeInputValue } from "@/lib/datetime";
 import type { Stay } from "@/features/hospitality/contracts";
+import { useRequestGuestStayExtension } from "./queries";
 
-/** How soon a departure becomes something the guest must act on. */
 const DEPARTURE_WARNING_MS = 24 * 60 * 60 * 1000;
 
-/**
- * The guest's attention queue.
- *
- * Site administrators see expiring stays in their operations queue; the guest
- * sees the one consequence that belongs to them: their room is about to be due
- * back. It is derived from the same stay dates the desk uses, so the two views
- * cannot disagree about when the stay ends.
- */
-export function GuestStayAttention({ stays }: { stays: Stay[] }) {
-    const now = Date.now();
-    const departures = stays
-        .filter(
-            (stay) =>
-                stay.status === "checked_in" &&
-                new Date(stay.planned_check_out).getTime() <=
-                now + DEPARTURE_WARNING_MS,
-        )
-        .sort(
-            (left, right) =>
-                new Date(left.planned_check_out).getTime() -
-                new Date(right.planned_check_out).getTime(),
-        );
-
-    if (!departures.length) {
-        return null;
-    }
-
-    return (
-        <section
-            aria-labelledby="guest-attention-title"
-            className="rounded-[var(--vms-radius-surface)] border border-[color-mix(in_srgb,var(--vms-warning)_35%,white)] bg-[var(--vms-warning-subtle)]"
-        >
-            <div className="border-b border-[color-mix(in_srgb,var(--vms-warning)_25%,white)] px-4 py-3 sm:px-5">
-                <h2
-                    id="guest-attention-title"
-                    className="flex items-center gap-2 text-sm font-semibold text-[var(--vms-ink)]"
-                >
-                    <AlertTriangle
-                        aria-hidden
-                        className="h-4 w-4 text-[var(--vms-warning)]"
-                    />
-                    Needs attention
-                </h2>
-            </div>
-            <ul className="divide-y divide-[color-mix(in_srgb,var(--vms-warning)_25%,white)]">
-                {departures.map((stay) => {
-                    const checkout = new Date(stay.planned_check_out).getTime();
-                    const overdue = checkout <= now;
-                    return (
-                        <li
-                            key={stay.id}
-                            className="flex flex-wrap items-start gap-3 px-4 py-3 sm:px-5"
-                        >
-                            <div className="min-w-0 flex-1">
-                                <p className="text-sm font-semibold text-[var(--vms-ink)]">
-                                    {overdue ? "Your stay was due to end" : "Your stay ends soon"}
-                                </p>
-                                <p className="mt-1 text-sm leading-6 text-[var(--vms-ink-muted)]">
-                                    {overdue
-                                        ? `Checkout was scheduled for ${formatDateTime(
-                                            stay.planned_check_out,
-                                        )}. Contact reception to extend or check out.`
-                                        : `Checkout is ${relativeTime(
-                                            stay.planned_check_out,
-                                        )} (${formatDateTime(
-                                            stay.planned_check_out,
-                                        )}). Contact reception if you need to extend.`}
-                                </p>
-                            </div>
-                            <a
-                                href="#guest-stays-title"
-                                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-xs font-semibold text-[var(--vms-ink)] hover:bg-[var(--vms-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
-                            >
-                                View stay
-                                <ArrowRight aria-hidden className="h-3.5 w-3.5" />
-                            </a>
-                        </li>
-                    );
-                })}
-            </ul>
-        </section>
+export function GuestStayAttention({
+  stays,
+  now,
+}: {
+  stays: Stay[];
+  now: number;
+}) {
+  const departures = stays
+    .filter(
+      (stay) =>
+        (stay.status === "checked_in" || stay.status === "reserved") &&
+        (stay.is_overstay ||
+          new Date(stay.planned_check_out).getTime() <= now ||
+          new Date(stay.planned_check_out).getTime() <=
+            now + DEPARTURE_WARNING_MS),
+    )
+    .sort(
+      (left, right) =>
+        new Date(left.planned_check_out).getTime() -
+        new Date(right.planned_check_out).getTime(),
     );
+
+  if (!departures.length) return null;
+  const hasOverstay = departures.some(
+    (stay) => stay.is_overstay || new Date(stay.planned_check_out).getTime() <= now,
+  );
+
+  return (
+    <section
+      aria-labelledby="guest-attention-title"
+      className={`overflow-hidden rounded-[var(--vms-radius-surface)] border ${
+        hasOverstay
+          ? "border-[color-mix(in_srgb,var(--vms-danger)_35%,white)] bg-[var(--vms-danger-subtle)]"
+          : "border-[color-mix(in_srgb,var(--vms-warning)_35%,white)] bg-[var(--vms-warning-subtle)]"
+      }`}
+    >
+      <div
+        className={`border-b px-4 py-3 sm:px-5 ${
+          hasOverstay
+            ? "border-[color-mix(in_srgb,var(--vms-danger)_25%,white)]"
+            : "border-[color-mix(in_srgb,var(--vms-warning)_25%,white)]"
+        }`}
+      >
+        <h2
+          id="guest-attention-title"
+          className="flex items-center gap-2 text-sm font-semibold text-[var(--vms-ink)]"
+        >
+          <AlertTriangle
+            aria-hidden
+            className={`h-4 w-4 ${hasOverstay ? "text-[var(--vms-danger)]" : "text-[var(--vms-warning)]"}`}
+          />
+          Stay departure
+        </h2>
+      </div>
+      <ul
+        className={`divide-y ${
+          hasOverstay
+            ? "divide-[color-mix(in_srgb,var(--vms-danger)_25%,white)]"
+            : "divide-[color-mix(in_srgb,var(--vms-warning)_25%,white)]"
+        }`}
+      >
+        {departures.map((stay) => (
+          <DepartureItem key={stay.id} stay={stay} now={now} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function DepartureItem({ stay, now }: { stay: Stay; now: number }) {
+  const checkout = new Date(stay.planned_check_out).getTime();
+  const overdue = stay.is_overstay || checkout <= now;
+  const extension = stay.extension_request;
+  const [editing, setEditing] = useState(false);
+  const [requestedDeparture, setRequestedDeparture] = useState("");
+  const request = useRequestGuestStayExtension(stay.id);
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const requested = new Date(requestedDeparture);
+    if (!Number.isFinite(requested.getTime())) return;
+    try {
+      await request.mutateAsync({
+        requested_check_out: requested.toISOString(),
+      });
+      setEditing(false);
+    } catch {
+      // The query mutation reports the API error as a toast.
+    }
+  };
+
+  return (
+    <li className="px-4 py-4 sm:px-5">
+      <div className="flex flex-wrap items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-2 text-sm font-semibold text-[var(--vms-ink)]">
+            {overdue ? "Access expired" : "Your stay ends soon"}
+          </p>
+          <p className="mt-1 text-sm leading-6 text-[var(--vms-ink-muted)]">
+              {overdue ? stay.status === "checked_in" ? (
+              <>
+                Your hotel access ended at the planned departure time of{" "}
+                <strong className="font-semibold text-[var(--vms-ink)]">
+                  {formatDateTime(stay.planned_check_out)}
+                </strong>
+                . You can remain on this dashboard and request an extension
+                from hotel staff.
+              </>
+              ) : (
+                <>Your confirmed hotel stay's access window ended at {formatDateTime(stay.planned_check_out)}. Check-in is no longer available until hotel staff updates your stay dates.</>
+            ) : (
+              <>
+                Your hotel departure is {relativeTime(stay.planned_check_out)}{" "}
+                ({formatDateTime(stay.planned_check_out)}). Request an extension
+                here or complete hotel check-out at reception.
+              </>
+            )}
+          </p>
+        </div>
+        {extension?.status === "pending" ? (
+          <span className="inline-flex min-h-9 items-center gap-2 rounded-full border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-xs font-semibold text-[var(--vms-ink)]">
+            <Clock3 aria-hidden className="h-3.5 w-3.5" />
+            Extension awaiting review
+          </span>
+        ) : (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              setRequestedDeparture(
+                toDateTimeInputValue(
+                  new Date(Math.max(checkout + 24 * 60 * 60 * 1000, now + 60 * 60 * 1000)),
+                ),
+              );
+              setEditing((value) => !value);
+            }}
+          >
+            Request extension
+          </Button>
+        )}
+      </div>
+
+      {extension?.status === "approved" ? (
+        <p className="mt-3 text-sm font-medium text-[var(--vms-success)]">
+          Your extension was approved. New departure: {formatDateTime(extension.requested_check_out)}.
+        </p>
+      ) : extension?.status === "declined" ? (
+        <p className="mt-3 text-sm text-[var(--vms-ink-muted)]">
+          Your last extension request was declined. Contact hotel reception for help.
+        </p>
+      ) : null}
+
+      {editing && extension?.status !== "pending" ? (
+        <form
+          onSubmit={submit}
+          className="mt-4 grid gap-3 rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"
+        >
+          <label className="grid gap-1.5 text-xs font-semibold text-[var(--vms-ink)]">
+            Requested new hotel departure
+            <input
+              required
+              type="datetime-local"
+              min={toDateTimeInputValue(new Date(now + 60_000))}
+              value={requestedDeparture}
+              onChange={(event) => setRequestedDeparture(event.target.value)}
+              className="min-h-11 rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-sm font-normal"
+            />
+            <span className="font-normal text-[var(--vms-ink-muted)]">
+              Hotel staff will confirm room availability before approving.
+            </span>
+          </label>
+          <div className="flex gap-2">
+            <Button
+              type="submit"
+              size="sm"
+              isLoading={request.isPending}
+              disabled={!requestedDeparture}
+            >
+              Send request
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => setEditing(false)}
+            >
+              Cancel
+            </Button>
+          </div>
+        </form>
+      ) : null}
+    </li>
+  );
 }

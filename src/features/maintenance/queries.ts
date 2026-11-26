@@ -7,6 +7,7 @@ import { placesApi } from "@/features/places/api";
 import { parseApiError } from "@/lib/error-utils";
 import {
   maintenanceApi,
+  type MaintenanceAttachmentKind,
   type MaintenanceCreateInput,
   type MaintenanceDomain,
   type MaintenanceUpdateInput,
@@ -21,6 +22,10 @@ const maintenanceKeys = {
     ["maintenance", siteId, domain, "summary"] as const,
   detail: (siteId: string, requestId?: string) =>
     ["maintenance", siteId, "detail", requestId] as const,
+  attachments: (requestId?: string) =>
+    ["maintenance", "attachments", requestId] as const,
+  thumbnail: (requestId?: string, attachmentId?: string) =>
+    ["maintenance", "thumbnail", requestId, attachmentId] as const,
 };
 
 export function useMaintenanceTree(siteId?: string) {
@@ -72,6 +77,66 @@ export function useMaintenanceDetail(siteId: string, requestId?: string) {
     queryKey: maintenanceKeys.detail(siteId, requestId),
     queryFn: () => maintenanceApi.get(requestId!),
     enabled: Boolean(requestId),
+  });
+}
+
+export function useMaintenanceAttachments(requestId?: string) {
+  return useQuery({
+    queryKey: maintenanceKeys.attachments(requestId),
+    queryFn: () => maintenanceApi.attachments(requestId!),
+    enabled: Boolean(requestId),
+  });
+}
+
+export function useMaintenanceAttachmentThumbnail(
+  requestId?: string,
+  attachmentId?: string,
+) {
+  return useQuery({
+    queryKey: maintenanceKeys.thumbnail(requestId, attachmentId),
+    queryFn: () => maintenanceApi.attachmentThumbnail(requestId!, attachmentId!),
+    enabled: Boolean(requestId && attachmentId),
+    // An attachment's bytes never change, so a fetched preview stays valid.
+    staleTime: Infinity,
+    retry: false,
+  });
+}
+
+export function useUploadMaintenanceAttachment(requestId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      file,
+      kind,
+      onProgress,
+    }: {
+      file: File;
+      kind: MaintenanceAttachmentKind;
+      onProgress?: (percent: number) => void;
+    }) =>
+      maintenanceApi.uploadAttachment(requestId, file, kind, onProgress),
+    onSuccess: async () => {
+      await client.invalidateQueries({
+        queryKey: maintenanceKeys.attachments(requestId),
+      });
+      toast.success("Evidence attached");
+    },
+    onError: (error) => toast.error(parseApiError(error).message),
+  });
+}
+
+export function useDeleteMaintenanceAttachment(requestId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (attachmentId: string) =>
+      maintenanceApi.deleteAttachment(requestId, attachmentId),
+    onSuccess: async () => {
+      await client.invalidateQueries({
+        queryKey: maintenanceKeys.attachments(requestId),
+      });
+      toast.success("Evidence removed");
+    },
+    onError: (error) => toast.error(parseApiError(error).message),
   });
 }
 

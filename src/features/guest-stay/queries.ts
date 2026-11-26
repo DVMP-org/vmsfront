@@ -1,4 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+
+import { parseApiError } from "@/lib/error-utils";
 
 import { guestStayApi } from "./api";
 
@@ -32,5 +35,18 @@ export function useGuestStayFolio(stayId: string) {
     queryKey: guestStayKeys.folio(stayId),
     queryFn: () => guestStayApi.folio(stayId),
     retry: false,
+  });
+}
+
+export function useRequestGuestStayExtension(stayId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { requested_check_out: string; message?: string }) =>
+      guestStayApi.requestExtension(stayId, body),
+    onSuccess: async () => {
+      toast.success("Your extension request was sent to hotel staff.");
+      await queryClient.invalidateQueries({ queryKey: guestStayKeys.all });
+    },
+    onError: (error) => toast.error(parseApiError(error).message),
   });
 }

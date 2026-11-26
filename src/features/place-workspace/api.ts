@@ -10,6 +10,7 @@ export interface PlaceContext {
   party: WorkspaceParty;
   relationships: WorkspaceRelationship[];
   is_place_admin: boolean;
+  guest_access_expired: boolean;
   effective_use_case:
     "residential" | "commercial" | "hospitality" | "mixed_use";
   modules: string[];

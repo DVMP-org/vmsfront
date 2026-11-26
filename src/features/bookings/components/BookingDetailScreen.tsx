@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 
 import { PanelState } from "@/features/dashboard/DashboardPrimitives";
@@ -18,6 +19,9 @@ import { BookingFolioSection } from "./detail/BookingFolioSection";
 import { BookingOverviewSection } from "./detail/BookingOverviewSection";
 import { BookingPaymentsSection } from "./detail/BookingPaymentsSection";
 import { BookingRoomsSection } from "./detail/BookingRoomsSection";
+import { StayExtensionRequestsPanel } from "@/features/hospitality/StayExtensionRequestsPanel";
+import { useStayExtensionRequests } from "@/features/hospitality/queries";
+import { useSiteAccess } from "@/features/context/use-site-access";
 import type { BookingDetailDto } from "../api-types";
 import { useBooking, useBookingPayments } from "../queries";
 import { outstandingBalance, paymentStatusView, stayNights } from "../lib";
@@ -44,7 +48,23 @@ const TABS: BookingDetailTab[] = [
 export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
   const booking = useBooking(bookingId);
   const payments = useBookingPayments(bookingId);
+  const siteAccess = useSiteAccess();
+  const searchParams = useSearchParams();
+  const requestedTab = searchParams.get("tab");
   const [tab, setTab] = useState("overview");
+  const extensionRequests = useStayExtensionRequests(
+    booking.data?.site_id ?? "",
+    booking.data?.domain === "hospitality" &&
+      Boolean(booking.data.hospitality_stay_id) &&
+      siteAccess.allowed("hospitality_stays.list"),
+    {
+      stayId: booking.data?.hospitality_stay_id ?? undefined,
+      status: "all",
+    },
+  );
+  useEffect(() => {
+    if (requestedTab === "extension-request") setTab(requestedTab);
+  }, [requestedTab]);
 
   if (booking.isPending) {
     return (
@@ -70,6 +90,15 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
   }
 
   const data: BookingDetailDto = booking.data;
+  const showExtensionTab = Boolean(
+    siteAccess.allowed("hospitality_stays.list") &&
+    data.domain === "hospitality" &&
+      data.hospitality_stay_id &&
+      (extensionRequests.data?.length || requestedTab === "extension-request"),
+  );
+  const tabs: BookingDetailTab[] = showExtensionTab
+    ? [...TABS, { key: "extension-request", label: "Extension request" }]
+    : TABS;
   const balance = outstandingBalance(data.total, payments.data ?? []);
   const payment = paymentStatusView(data.financials);
   const nights = stayNights(data.check_in_at, data.check_out_at);
@@ -105,7 +134,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start">
         <div className="flex min-w-0 flex-col rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)]">
           <BookingDetailTabs
-            tabs={TABS}
+            tabs={tabs}
             active={tab}
             onChange={setTab}
             label="Booking sections"
@@ -115,7 +144,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
             // The tab ids are generated inside the tablist, so the panel is
             // labelled by the tab's own accessible name via aria-label instead
             // of duplicating that id derivation here.
-            aria-label={TABS.find((entry) => entry.key === tab)?.label}
+            aria-label={tabs.find((entry) => entry.key === tab)?.label}
             className="flex flex-col gap-4 p-4 sm:p-5"
           >
             {tab === "overview" ? (
@@ -128,6 +157,15 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
             ) : null}
             {tab === "activity" ? (
               <BookingActivitySection booking={data} />
+            ) : null}
+            {tab === "extension-request" && data.hospitality_stay_id ? (
+              <StayExtensionRequestsPanel
+                contextKey={siteAccess.contextKey}
+                stayId={data.hospitality_stay_id}
+                status="all"
+                showEmptyState
+                canReview={siteAccess.allowed("hospitality_stays.update")}
+              />
             ) : null}
           </div>
         </div>

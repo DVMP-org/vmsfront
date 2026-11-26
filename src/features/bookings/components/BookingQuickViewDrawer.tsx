@@ -290,7 +290,7 @@ export function BookingQuickViewDrawer({
                                         onClick={() => void runStay(() => checkIn.mutateAsync(stayId))}
                                     >
                                         <LogIn className="h-4 w-4" aria-hidden="true" />
-                                        Check in guest
+                                        Hotel check-in
                                     </Button>
                                 ) : null}
                                 {canCheckOut && stayId ? (
@@ -301,7 +301,7 @@ export function BookingQuickViewDrawer({
                                         onClick={() => void runStay(() => checkOut.mutateAsync(stayId))}
                                     >
                                         <LogOut className="h-4 w-4" aria-hidden="true" />
-                                        Check out guest
+                                        Complete hotel check-out
                                     </Button>
                                 ) : null}
                                 {canManageMoney && !closed ? (
@@ -418,8 +418,8 @@ export function BookingQuickViewDrawer({
                                 <Field label="Room">
                                     {roomName ?? (data.place_id ? "Room assigned" : "Not assigned")}
                                 </Field>
-                                <Field label="Check-in">{formatDate(data.check_in_at)}</Field>
-                                <Field label="Check-out">{formatDate(data.check_out_at)}</Field>
+                                <Field label="Hotel arrival">{formatDate(data.check_in_at)}</Field>
+                                <Field label="Hotel departure">{formatDate(data.check_out_at)}</Field>
                                 <Field label="Nights">
                                     {nights === null ? "—" : `${nights}`}
                                 </Field>

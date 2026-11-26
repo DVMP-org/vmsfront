@@ -57,12 +57,14 @@ export function RoomReadinessPanel({
         <SeeAllLink href="/admin/hospitality/rooms">View rooms</SeeAllLink>
       }
       footer={
-        <Link
-          href="/admin/hospitality/housekeeping"
-          className="inline-flex items-center gap-1 font-semibold text-[var(--vms-ink)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
-        >
-          Open housekeeping <ArrowRight className="size-3.5" aria-hidden />
-        </Link>
+        !isLoading && !error && rooms.length > 0 ? (
+          <Link
+            href="/admin/hospitality/housekeeping"
+            className="inline-flex items-center gap-1 font-semibold text-[var(--vms-ink)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+          >
+            Open housekeeping <ArrowRight className="size-3.5" aria-hidden />
+          </Link>
+        ) : undefined
       }
     >
       {isLoading ? (

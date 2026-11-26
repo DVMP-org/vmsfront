@@ -22,6 +22,7 @@ const toneClass = {
 
 export function SitePolicyRow({
     policy,
+    heading,
     value,
     onChange,
     onReset,
@@ -30,6 +31,8 @@ export function SitePolicyRow({
     isResetting,
 }: {
     policy: PolicyEntry;
+    /** Short label for layouts that already name the group, e.g. SLA targets. */
+    heading?: string;
     value: PolicyValue;
     onChange: (value: PolicyValue) => void;
     onReset: () => void;
@@ -48,7 +51,7 @@ export function SitePolicyRow({
             <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                     <h4 className="text-sm font-semibold text-[var(--vms-ink)]">
-                        {policy.name}
+                        {heading ?? policy.name}
                     </h4>
                     <span
                         className={cn(

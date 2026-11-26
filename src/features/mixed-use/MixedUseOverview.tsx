@@ -185,7 +185,7 @@ export function MixedUseOverview() {
 
   return (
     <MixedUseShell
-      title="Operations"
+      title="Mixed-use operations"
       description="One operating view across residential, commercial, hospitality and shared spaces."
     >
       {access.workspace.isPending ? (

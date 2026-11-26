@@ -181,6 +181,7 @@ export default function ResidentialOverview() {
     relationshipsComplete && units.length
       ? Math.round((occupiedUnitIds.size / units.length) * 100)
       : null;
+  const firstUse = tree.isSuccess && units.length === 0;
 
   return (
     <ResidentialShell
@@ -203,33 +204,38 @@ export default function ResidentialOverview() {
         metrics={[
           {
             icon: Building2,
-            label: "Units",
-            value: units.length,
-            detail: "Units in the selected Site hierarchy",
+            label: firstUse ? "Unit inventory" : "Units",
+            value: firstUse ? "Not set up" : units.length,
+            detail: firstUse
+              ? "Add the first unit to begin tracking occupancy and households"
+              : "Units in the selected Site hierarchy",
             state: tree.isPending
               ? "loading"
               : tree.isError
                 ? "error"
                 : "ready",
           },
-          {
-            icon: UsersRound,
-            label: "Occupied",
-            value: relationshipsComplete
-              ? occupiedUnitIds.size
-              : `≥${occupiedUnitIds.size}`,
-            detail: units.length
-              ? occupancyPercent === null
-                ? "Known occupied units; full rate unavailable"
-                : `${occupancyPercent}% of units occupied`
-              : "No units configured",
-            state:
-              tree.isPending || relationships.isPending
-                ? "loading"
-                : tree.isError || relationships.isError
-                  ? "error"
-                  : "ready",
-          },
+          ...(firstUse
+            ? []
+            : [
+                {
+                  icon: UsersRound,
+                  label: "Occupied",
+                  value: relationshipsComplete
+                    ? occupiedUnitIds.size
+                    : `≥${occupiedUnitIds.size}`,
+                  detail:
+                    occupancyPercent === null
+                      ? "Known occupied units; full rate unavailable"
+                      : `${occupancyPercent}% of units occupied`,
+                  state:
+                    tree.isPending || relationships.isPending
+                      ? ("loading" as const)
+                      : tree.isError || relationships.isError
+                        ? ("error" as const)
+                        : ("ready" as const),
+                },
+              ]),
           {
             icon: WalletCards,
             label: "Charges due",
@@ -289,23 +295,31 @@ export default function ResidentialOverview() {
         </section>
       ) : null}
 
-      <div className="grid items-stretch gap-4 lg:grid-cols-2">
-        <PendingHouseholdsPanel
-          relationships={pendingRelationships}
-          isLoading={tree.isPending || relationships.isPending}
-          error={
-            tree.isError
-              ? parseApiError(tree.error).message
-              : relationships.isError
-                ? parseApiError(relationships.error).message
-                : null
-          }
-          isComplete={relationshipsComplete}
-          onRetry={() => {
-            void tree.refetch();
-            void relationships.refetch();
-          }}
-        />
+      <div
+        className={
+          firstUse
+            ? "grid items-stretch gap-4"
+            : "grid items-stretch gap-4 lg:grid-cols-2"
+        }
+      >
+        {!firstUse ? (
+          <PendingHouseholdsPanel
+            relationships={pendingRelationships}
+            isLoading={tree.isPending || relationships.isPending}
+            error={
+              tree.isError
+                ? parseApiError(tree.error).message
+                : relationships.isError
+                  ? parseApiError(relationships.error).message
+                  : null
+            }
+            isComplete={relationshipsComplete}
+            onRetry={() => {
+              void tree.refetch();
+              void relationships.refetch();
+            }}
+          />
+        ) : null}
 
         <section className="flex h-full flex-col rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4">
           <div className="flex items-start justify-between gap-3">
@@ -320,22 +334,21 @@ export default function ResidentialOverview() {
               </p>
             </div>
           </div>
-          {tree.isPending || relationships.isPending ? (
+          {tree.isPending ? (
             <PanelState
               compact
               kind="loading"
               title="Loading occupancy"
               description="Checking units and household relationships."
             />
-          ) : tree.isError || relationships.isError ? (
+          ) : tree.isError ? (
             <PanelState
               compact
               kind="error"
               title="Occupancy is unavailable"
-              description="The unit or household data could not be loaded."
+              description="Unit data could not be loaded."
               onRetry={() => {
                 void tree.refetch();
-                void relationships.refetch();
               }}
             />
           ) : units.length === 0 ? (
@@ -344,6 +357,21 @@ export default function ResidentialOverview() {
               kind="empty"
               title="No units configured"
               description="Add units to start tracking occupancy."
+            />
+          ) : relationships.isPending ? (
+            <PanelState
+              compact
+              kind="loading"
+              title="Loading occupancy"
+              description="Checking household relationships for these units."
+            />
+          ) : relationships.isError ? (
+            <PanelState
+              compact
+              kind="error"
+              title="Occupancy is unavailable"
+              description="Household data could not be loaded."
+              onRetry={() => void relationships.refetch()}
             />
           ) : occupancyPercent === null ? (
             <div
@@ -422,26 +450,36 @@ export default function ResidentialOverview() {
         </section>
       </div>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(18rem,1fr)]">
-        <UnitActivity
-          rows={unitRows}
-          loading={loading}
-          maintenanceError={
-            maintenance.isError
-              ? parseApiError(maintenance.error).message
-              : null
-          }
-          onRetry={() => maintenance.refetch()}
-        />
-        <RecentActivity
-          entries={recentActivity}
-          announcementsError={
-            announcements.isError
-              ? parseApiError(announcements.error).message
-              : null
-          }
-          canManageVisitors={canManageVisitors}
-        />
+      <div
+        className={
+          firstUse
+            ? "grid items-start gap-4"
+            : "grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(18rem,1fr)]"
+        }
+      >
+        {!firstUse ? (
+          <UnitActivity
+            rows={unitRows}
+            loading={loading}
+            maintenanceError={
+              maintenance.isError
+                ? parseApiError(maintenance.error).message
+                : null
+            }
+            onRetry={() => maintenance.refetch()}
+          />
+        ) : null}
+        {!firstUse || recentActivity.length || announcements.isError ? (
+          <RecentActivity
+            entries={recentActivity}
+            announcementsError={
+              announcements.isError
+                ? parseApiError(announcements.error).message
+                : null
+            }
+            canManageVisitors={canManageVisitors}
+          />
+        ) : null}
       </div>
     </ResidentialShell>
   );

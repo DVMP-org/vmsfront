@@ -1,5 +1,8 @@
 import { BedDouble, CalendarClock, CircleAlert, DoorOpen } from "lucide-react";
-import { MetricStrip } from "@/features/dashboard/MetricStrip";
+import {
+  MetricStrip,
+  type MetricDefinition,
+} from "@/features/dashboard/MetricStrip";
 import type { HospitalityRoom } from "./contracts";
 import { roomReadiness } from "./room-readiness";
 
@@ -34,6 +37,37 @@ export function HospitalityMetricStrip({
 }) {
   const roomState = roomsLoading ? "loading" : roomsError ? "error" : "ready";
   const readiness = roomReadiness(rooms);
+  const roomMetrics: MetricDefinition[] =
+    roomState === "ready" && rooms.length === 0
+      ? [
+          {
+            icon: BedDouble,
+            label: "Room inventory",
+            value: "Not set up",
+            detail: "Add rooms to track availability and housekeeping",
+            href: "/admin/hospitality/rooms",
+          },
+        ]
+      : [
+          {
+            icon: BedDouble,
+            label: "Ready rooms",
+            value: readiness.ready,
+            detail: "Available, clean and without open issues",
+            hint: "Rooms that are available, clean or inspected, and have no open maintenance request.",
+            href: "/admin/hospitality/rooms",
+            state: roomState,
+          },
+          {
+            icon: CircleAlert,
+            label: "Rooms needing work",
+            value: readiness.issues.length,
+            detail: "Cleaning, maintenance or out of service",
+            hint: "Rooms that are dirty or in progress, out of service, or have open maintenance.",
+            href: "/admin/hospitality/rooms",
+            state: roomState,
+          },
+        ];
   return (
     <MetricStrip
       label="Hospitality operating summary"
@@ -73,31 +107,14 @@ export function HospitalityMetricStrip({
           icon: DoorOpen,
           label: "Departures today",
           value: departuresToday,
-          detail: "Checked-in stays due to check out today",
+          detail: "Guests due to depart the hotel today",
           state: dailyFlowLoading
             ? "loading"
             : dailyFlowError
               ? "error"
               : "ready",
         },
-        {
-          icon: DoorOpen,
-          label: "Ready rooms",
-          value: readiness.ready,
-          detail: "Available, clean and without open issues",
-          hint: "Rooms that are available, clean or inspected, and have no open maintenance request.",
-          href: "/admin/hospitality/rooms",
-          state: roomState,
-        },
-        {
-          icon: CircleAlert,
-          label: "Rooms needing work",
-          value: readiness.issues.length,
-          detail: "Cleaning, maintenance or out of service",
-          hint: "Rooms that are dirty or in progress, out of service, or have open maintenance.",
-          href: "/admin/hospitality/rooms",
-          state: roomState,
-        },
+        ...roomMetrics,
       ]}
     />
   );

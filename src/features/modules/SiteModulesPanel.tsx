@@ -24,6 +24,7 @@ import {
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/Button";
+import { Switch } from "@/components/ui/Switch";
 import {
   DataTable,
   type BulkAction,
@@ -195,35 +196,11 @@ export function SiteModulesPanel({
       minWidth: 145,
       sortable: true,
       accessor: (module) => (
-        <button
-          type="button"
-          role="switch"
-          aria-checked={module.stagedEnabled}
-          aria-label={`${module.label} ${
-            module.stagedEnabled ? "enabled" : "disabled"
-          }`}
+        <ModuleStatusControl
+          module={module}
           disabled={!canEdit || save.isPending}
-          onClick={() => setModulesEnabled([module.key], !module.stagedEnabled)}
-          className="inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-[var(--vms-radius-control)] px-1 text-sm font-semibold text-[var(--vms-ink)] disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <span
-            aria-hidden="true"
-            className={[
-              "relative h-6 w-11 rounded-full border transition-colors",
-              module.stagedEnabled
-                ? "border-[var(--vms-action)] bg-[var(--vms-action)]"
-                : "border-[var(--vms-line-strong)] bg-[var(--vms-surface-subtle)]",
-            ].join(" ")}
-          >
-            <span
-              className={[
-                "absolute top-0.5 h-[18px] w-[18px] rounded-full bg-white shadow-sm transition-transform",
-                module.stagedEnabled ? "translate-x-[22px]" : "translate-x-0.5",
-              ].join(" ")}
-            />
-          </span>
-          {module.stagedEnabled ? "Enabled" : "Disabled"}
-        </button>
+          onChange={(enabled) => setModulesEnabled([module.key], enabled)}
+        />
       ),
     },
     {
@@ -349,9 +326,13 @@ export function SiteModulesPanel({
                       {module.description}
                     </p>
                   </div>
-                  <span className="shrink-0 text-xs font-semibold">
-                    {module.stagedEnabled ? "Enabled" : "Disabled"}
-                  </span>
+                  <ModuleStatusControl
+                    module={module}
+                    disabled={!canEdit || save.isPending}
+                    onChange={(enabled) =>
+                      setModulesEnabled([module.key], enabled)
+                    }
+                  />
                 </div>
               </div>
             )}
@@ -365,5 +346,30 @@ export function SiteModulesPanel({
 
       </div>
     </section>
+  );
+}
+
+function ModuleStatusControl({
+  module,
+  disabled,
+  onChange,
+}: {
+  module: ModuleRow;
+  disabled: boolean;
+  onChange: (enabled: boolean) => void;
+}) {
+  return (
+    <span className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap">
+      <Switch
+        checked={module.stagedEnabled}
+        onChange={onChange}
+        label={module.label}
+        description={`${module.stagedEnabled ? "Enabled" : "Disabled"} for this Site`}
+        disabled={disabled}
+      />
+      <span className="text-xs font-semibold text-[var(--vms-ink)]">
+        {module.stagedEnabled ? "Enabled" : "Disabled"}
+      </span>
+    </span>
   );
 }

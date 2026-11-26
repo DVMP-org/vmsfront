@@ -16,6 +16,55 @@ export const hospitalityRoomKeys = {
   all: ["hospitality", "rooms"] as const,
 };
 
+export function useStayExtensionRequests(
+  contextKey: string,
+  enabled: boolean,
+  options: { stayId?: string; status?: string } = {},
+) {
+  return useQuery({
+    queryKey: [
+      "hospitality",
+      contextKey,
+      "stay-extension-requests",
+      options.stayId ?? "all",
+      options.status ?? "pending",
+    ],
+    queryFn: () =>
+      hospitalityApi.extensionRequests.list({
+        ...(options.stayId ? { stay_id: options.stayId } : {}),
+        ...(options.status ? { status: options.status } : {}),
+      }),
+    enabled,
+  });
+}
+
+export function useDecideStayExtensionRequest(contextKey: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: {
+      requestId: string;
+      decision: "approve" | "decline";
+    }) =>
+      hospitalityApi.extensionRequests.decide(
+        input.requestId,
+        input.decision,
+      ),
+    onSuccess: async (_result, input) => {
+      toast.success(
+        input.decision === "approve"
+          ? "Guest stay extension approved"
+          : "Guest stay extension declined",
+      );
+      await queryClient.invalidateQueries({
+        queryKey: ["hospitality", contextKey],
+      });
+      await queryClient.invalidateQueries({ queryKey: ["bookings"] });
+      await queryClient.invalidateQueries({ queryKey: guestKeys.all });
+    },
+    onError: (error) => toast.error(parseApiError(error).message),
+  });
+}
+
 /** Active and completed stays available from the guest billing register. */
 export function useBillingStays(
   contextKey: string,
@@ -116,7 +165,9 @@ function useStayTransition(action: "check-in" | "check-out") {
     },
     onSuccess: async () => {
       toast.success(
-        action === "check-in" ? "Guest checked in" : "Guest checked out",
+        action === "check-in"
+          ? "Hotel check-in complete"
+          : "Hotel check-out complete",
       );
       await queryClient.invalidateQueries({ queryKey: ["bookings"] });
       await queryClient.invalidateQueries({

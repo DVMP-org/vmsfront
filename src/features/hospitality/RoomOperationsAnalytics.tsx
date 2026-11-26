@@ -55,6 +55,8 @@ export function RoomOperationsAnalytics({
   error: string | null;
   onRetry: () => void;
 }) {
+  if (!isLoading && !error && rooms.length === 0) return null;
+
   const inventory = operationalStates.map((state) => ({
     label: state.label,
     count: rooms.filter((room) => room.status === state.key).length,

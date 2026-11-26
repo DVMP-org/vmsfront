@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { BookOpen, History, ShieldCheck } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
@@ -8,8 +8,10 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { formatDateTime } from "@/lib/datetime";
 
-import type { PolicyValue } from "../api";
+import type { PolicyEntry, PolicyValue } from "../api";
 import {
+    MAINTENANCE_SLA_GROUP_KEY,
+    maintenanceSlaPriorities,
     policyDraftChanges,
     policySourceLabel,
     policyValuesEqual,
@@ -20,6 +22,7 @@ import {
     useSitePolicies,
     useSitePolicyHistory,
 } from "../queries";
+import { MaintenanceSlaPriorityLayout } from "./MaintenanceSlaPriorityLayout";
 import { SitePolicyRow } from "./SitePolicyRow";
 
 export function SitePoliciesPanel({
@@ -71,6 +74,24 @@ export function SitePoliciesPanel({
             setResetting(null);
         }
     };
+
+    const renderPolicy = (policy: PolicyEntry, heading?: string) => (
+        <SitePolicyRow
+            policy={policy}
+            heading={heading}
+            value={drafts[policy.key] ?? policy.effective_value}
+            isDirty={
+                policy.key in drafts &&
+                !policyValuesEqual(drafts[policy.key], policy.effective_value)
+            }
+            isResetting={resetting === policy.key}
+            disabled={!canEdit || isSaving}
+            onChange={(value) =>
+                setDrafts((current) => ({ ...current, [policy.key]: value }))
+            }
+            onReset={() => reset(policy.key)}
+        />
+    );
 
     if (catalog.isPending) {
         return <p role="status">Loading policies…</p>;
@@ -149,47 +170,51 @@ export function SitePoliciesPanel({
             ) : null}
 
             <div className="space-y-5">
-                {catalog.data.groups.map((group) => (
-                    <section
-                        key={group.key}
-                        className="overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]"
-                    >
-                        <header className="flex items-center gap-2 border-b border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] px-4 py-3 sm:px-5">
-                            <ShieldCheck
-                                className="h-4 w-4 text-[var(--vms-ink-muted)]"
-                                aria-hidden="true"
-                            />
-                            <h3 className="text-sm font-semibold text-[var(--vms-ink)]">
-                                {group.label}
-                            </h3>
-                        </header>
-                        <ul>
-                            {group.policies.map((policy) => (
-                                <SitePolicyRow
-                                    key={policy.key}
-                                    policy={policy}
-                                    value={drafts[policy.key] ?? policy.effective_value}
-                                    isDirty={
-                                        policy.key in drafts &&
-                                        !policyValuesEqual(
-                                            drafts[policy.key],
-                                            policy.effective_value,
-                                        )
-                                    }
-                                    isResetting={resetting === policy.key}
-                                    disabled={!canEdit || isSaving}
-                                    onChange={(value) =>
-                                        setDrafts((current) => ({
-                                            ...current,
-                                            [policy.key]: value,
-                                        }))
-                                    }
-                                    onReset={() => reset(policy.key)}
+                {catalog.data.groups.map((group) => {
+                    const slaPriorities =
+                        group.key === MAINTENANCE_SLA_GROUP_KEY
+                            ? maintenanceSlaPriorities(group.policies)
+                            : null;
+                    return (
+                        <section
+                            key={group.key}
+                            className="overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]"
+                        >
+                            <header className="border-b border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] px-4 py-3 sm:px-5">
+                                <div className="flex items-center gap-2">
+                                    <ShieldCheck
+                                        className="h-4 w-4 text-[var(--vms-ink-muted)]"
+                                        aria-hidden="true"
+                                    />
+                                    <h3 className="text-sm font-semibold text-[var(--vms-ink)]">
+                                        {group.label}
+                                    </h3>
+                                </div>
+                                {slaPriorities ? (
+                                    <p className="mt-1 pl-6 text-xs leading-5 text-[var(--vms-ink-muted)]">
+                                        Each priority states two promises: how soon a request is
+                                        answered and how long the work may take. Both targets
+                                        must be set for the promise to apply.
+                                    </p>
+                                ) : null}
+                            </header>
+                            {slaPriorities ? (
+                                <MaintenanceSlaPriorityLayout
+                                    priorities={slaPriorities}
+                                    renderPolicy={renderPolicy}
                                 />
-                            ))}
-                        </ul>
-                    </section>
-                ))}
+                            ) : (
+                                <ul>
+                                    {group.policies.map((policy) => (
+                                        <Fragment key={policy.key}>
+                                            {renderPolicy(policy)}
+                                        </Fragment>
+                                    ))}
+                                </ul>
+                            )}
+                        </section>
+                    );
+                })}
             </div>
 
             {changes.length > 0 ? (
