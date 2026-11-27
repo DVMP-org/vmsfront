@@ -240,12 +240,15 @@ it("creates idempotency keys without crypto.randomUUID on local HTTP", () => {
 });
 it("lists every Site checkpoint with a direct console action", async () => {
   mount(<CheckpointDirectory />);
-  expect(await screen.findByText("Main entrance")).toBeVisible();
+  const gateNames = await screen.findAllByText("Main entrance");
+  expect(gateNames.length).toBeGreaterThan(0);
+  expect(gateNames[0]).toBeVisible();
   expect(screen.getByRole("button", { name: "Assign managers" })).toBeVisible();
-  expect(screen.getByRole("link", { name: "Open console" })).toHaveAttribute(
-    "href",
-    "/admin/checkpoints/console",
-  );
+  expect(
+    screen
+      .getAllByRole("link", { name: "Gate actions" })
+      .find((link) => link.getAttribute("href") === "/admin/checkpoints/gate"),
+  ).toHaveAttribute("href", "/admin/checkpoints/gate");
   expect(
     screen
       .getAllByRole("link", { name: "Movement log" })

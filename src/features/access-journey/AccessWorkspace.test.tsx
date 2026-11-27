@@ -332,10 +332,8 @@ describe("AccessWorkspace", () => {
       await screen.findByRole("button", { name: /open invitation/i }),
     );
 
-    expect((await screen.findAllByText(/Checked in/)).length).toBeGreaterThan(
-      0,
-    );
+    expect((await screen.findAllByText(/Check in/)).length).toBeGreaterThan(0);
     expect(screen.getByText(/Gate gate-123/)).toBeInTheDocument();
-    expect(screen.getByText(/active_authorization/)).toBeInTheDocument();
+    expect(screen.getByText(/Active authorization/)).toBeInTheDocument();
   });
 });

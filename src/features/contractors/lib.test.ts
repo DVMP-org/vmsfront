@@ -83,11 +83,14 @@ describe("contractor helpers", () => {
     ).toBe(true);
   });
 
-  it("collapses a same-day window", () => {
+  it("keeps both ends of a same-day gate window", () => {
     const sameDay = contractor({
       access_from: "2026-11-20T08:00:00.000Z",
       access_to: "2026-11-20T18:00:00.000Z",
     });
-    expect(contractorWindow(sameDay)).not.toContain("–");
+    const label = contractorWindow(sameDay);
+    // The gate needs the exact opening and closing time, not just the day.
+    expect(label).toContain(" – ");
+    expect(label.match(/Nov 20, 2026/g)).toHaveLength(2);
   });
 });

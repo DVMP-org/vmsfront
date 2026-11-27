@@ -72,7 +72,7 @@ describe("personal charges", () => {
       }),
     ).toBeInTheDocument();
     expect(screen.getByText("Monthly service charge")).toBeInTheDocument();
-    expect(screen.getAllByText("NGN 25,000.00")).toHaveLength(2);
+    expect(screen.getAllByText("NGN 25,000")).toHaveLength(2);
     expect(screen.queryByText("Other unit")).toBeNull();
   });
 

@@ -236,7 +236,7 @@ describe("operating dashboard", () => {
       name: "Recent checkpoint activity for Harbour Hotel",
     });
     expect(within(activityTable).getByText("Entry")).toBeInTheDocument();
-    expect(within(activityTable).getByText("allowed")).toBeInTheDocument();
+    expect(within(activityTable).getByText("Allowed")).toBeInTheDocument();
     expect(screen.getByText(/6 allowed/)).toBeInTheDocument();
     expect(screen.getByText(/4 denied/)).toBeInTheDocument();
   });
@@ -272,7 +272,7 @@ describe("operating dashboard", () => {
     });
     render(<AdminDashboardPage />);
 
-    const queue = screen.getByRole("region", { name: "Attention required" });
+    const queue = screen.getByRole("status", { name: "Attention required" });
     expect(
       within(queue).getByText("Nothing is overdue or waiting for a decision."),
     ).toBeInTheDocument();

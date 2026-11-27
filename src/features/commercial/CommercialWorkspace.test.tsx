@@ -388,7 +388,7 @@ describe("commercial operations", () => {
     expect(await screen.findByText("37")).toBeVisible();
     expect(screen.getByText("Pending invitations")).toBeVisible();
     expect(mocks.invitations).toHaveBeenCalledWith({
-      status: "approved",
+      status: "pending",
       page: 1,
       pageSize: 1,
     });
@@ -405,7 +405,8 @@ describe("commercial operations", () => {
     expect(
       await screen.findByText("Pending invitation count could not be loaded"),
     ).toBeVisible();
-    expect(screen.queryByText("Pending invitations")).not.toBeInTheDocument();
+    // The metric stays put with its last known state; the alert explains why.
+    expect(screen.getByText("Pending invitations")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     await waitFor(() => expect(mocks.invitations).toHaveBeenCalledTimes(2));
   });
@@ -557,6 +558,9 @@ describe("commercial operations", () => {
       name: "Add party to a space",
     });
 
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Business party" }),
+    );
     fireEvent.change(within(dialog).getByLabelText(/^Lease end/), {
       target: { value: "2027-12-31" },
     });

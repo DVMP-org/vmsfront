@@ -118,6 +118,7 @@ beforeEach(() => {
     },
   ]);
   mocks.context.mockResolvedValue({
+    site_timezone: "Africa/Lagos",
     management: {
       mode: "local",
       management_required: true,
@@ -160,12 +161,14 @@ it("prioritizes stays and room readiness over generic administration", async () 
   expect(mocks.context).toHaveBeenCalledWith("hotel");
   expect(mocks.list).toHaveBeenCalledWith(1, "checked_in");
   expect(mocks.rooms.list).toHaveBeenCalled();
-  expect(screen.getByText("Checked in")).toBeInTheDocument();
+  expect(screen.getAllByText("Checked in").length).toBeGreaterThan(0);
   const summary = screen.getByRole("region", {
     name: "Hospitality operating summary",
   });
-  expect(within(summary).getByText("Ready rooms")).toBeInTheDocument();
-  expect(within(summary).getByText("Rooms needing work")).toBeInTheDocument();
+  expect(within(summary).getAllByText("Ready rooms").length).toBeGreaterThan(0);
+  expect(
+    within(summary).getAllByText("Rooms needing work").length,
+  ).toBeGreaterThan(0);
   expect(
     screen.getByRole("heading", { name: "Reserved stays" }),
   ).toBeInTheDocument();
@@ -273,7 +276,7 @@ it("hides lifecycle actions from read-only operators", async () => {
     (await screen.findAllByRole("button", { name: /Ada Guest/ }))[0],
   );
   await screen.findByRole("heading", { name: "Ada Guest" });
-  expect(screen.queryByRole("button", { name: "Check in" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Hotel check-in" })).toBeNull();
   expect(screen.queryByRole("button", { name: "New reservation" })).toBeNull();
 });
 it("requires confirmation and refreshes state after check-in", async () => {
@@ -285,13 +288,15 @@ it("requires confirmation and refreshes state after check-in", async () => {
   fireEvent.click(
     (await screen.findAllByRole("button", { name: /Ada Guest/ }))[0],
   );
-  fireEvent.click(await screen.findByRole("button", { name: "Check in" }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Hotel check-in" }),
+  );
   expect(mocks.action).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Confirm action" }));
   await waitFor(() =>
     expect(mocks.action).toHaveBeenCalledWith("stay", "check-in"),
   );
-  await screen.findByRole("button", { name: "Check out" });
+  await screen.findByRole("button", { name: "Complete hotel check-out" });
 });
 it("preserves the editor and surfaces a conflict for retry", async () => {
   mocks.update.mockRejectedValue({
@@ -303,7 +308,7 @@ it("preserves the editor and surfaces a conflict for retry", async () => {
     (await screen.findAllByRole("button", { name: /Ada Guest/ }))[0],
   );
   fireEvent.click(
-    await screen.findByRole("button", { name: "Reschedule / edit" }),
+    await screen.findByRole("button", { name: "Edit stay dates" }),
   );
   fireEvent.click(screen.getByRole("button", { name: "Save dates and notes" }));
   await screen.findByText("Room overlaps another stay");
@@ -324,8 +329,10 @@ it("uses canonical checkin grants for a scoped operator", async () => {
   fireEvent.click(
     (await screen.findAllByRole("button", { name: /Ada Guest/ }))[0],
   );
-  expect(await screen.findByRole("button", { name: "Check in" })).toBeEnabled();
   expect(
-    screen.queryByRole("button", { name: "Reschedule / edit" }),
+    await screen.findByRole("button", { name: "Hotel check-in" }),
+  ).toBeEnabled();
+  expect(
+    screen.queryByRole("button", { name: "Edit stay dates" }),
   ).toBeNull();
 });

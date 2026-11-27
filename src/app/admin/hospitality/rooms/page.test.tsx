@@ -115,7 +115,7 @@ describe("hospitality room inventory", () => {
     expect(
       (await screen.findAllByText("Harbour Suite")).length,
     ).toBeGreaterThan(0);
-    expect((await screen.findAllByText("$180.00")).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("USD 180")).length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole("button", { name: "Add room" }));
     expect(await screen.findByRole("dialog")).toBeInTheDocument();

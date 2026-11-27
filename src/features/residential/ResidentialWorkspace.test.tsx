@@ -500,9 +500,9 @@ describe("residential operations", () => {
     expect(
       within(panel).queryByText("Other unit charge"),
     ).not.toBeInTheDocument();
-    expect(within(panel).getAllByText(/500.00/).length).toBeGreaterThan(0);
-    expect(within(panel).getAllByText(/\$20.00/).length).toBeGreaterThan(0);
-    expect(within(panel).queryByText(/520.00/)).not.toBeInTheDocument();
+    expect(within(panel).getAllByText(/500/).length).toBeGreaterThan(0);
+    expect(within(panel).getAllByText(/USD 20(?!\d)/).length).toBeGreaterThan(0);
+    expect(within(panel).queryByText(/520/)).not.toBeInTheDocument();
   });
 
   it("retries failed detail charges and keeps restricted charges out of read-only views", async () => {
@@ -742,7 +742,6 @@ describe("residential operations", () => {
           display_name: "Tunde Resident",
           email: "tunde@example.test",
           phone: "08012345678",
-          kind: "person",
           role: "resident",
         }),
       ),

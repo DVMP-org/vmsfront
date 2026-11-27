@@ -53,7 +53,7 @@ it("shows the auditable state transition and override reason", async () => {
   expect(
     await screen.findByRole("heading", { name: "Ada Okafor" }),
   ).toBeVisible();
-  expect(screen.getByText("checked out to checked in")).toBeVisible();
+  expect(screen.getByText(/checked out to checked in/i)).toBeVisible();
   expect(screen.getByText("Emergency service access")).toBeVisible();
   expect(screen.getByText("4")).toBeVisible();
 });

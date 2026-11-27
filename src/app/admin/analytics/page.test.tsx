@@ -84,7 +84,7 @@ describe("Operations Hub analytics", () => {
     expect(
       screen.getByRole("region", { name: "Daily activity data" }),
     ).toBeInTheDocument();
-    expect(screen.getAllByText("Nov 01").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Nov 1, 2026").length).toBeGreaterThan(0);
   });
 
   it("preserves a retryable failure state", () => {
