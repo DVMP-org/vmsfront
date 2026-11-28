@@ -11,6 +11,7 @@ import {
     configurationFields,
     contributionSummary,
     domainLabel,
+    mobileContributionSummary,
     pluginContributions,
     pluginDomains,
     pluginRequirements,
@@ -46,6 +47,7 @@ export function PluginOverview({ plugin }: { plugin: PluginRecord }) {
     const contributions = pluginContributions(plugin);
     const domains = pluginDomains(plugin);
     const summary = contributionSummary(plugin);
+    const mobileSummary = mobileContributionSummary(plugin);
     const organizationFields = configurationFields(plugin, "organization");
     const siteFields = configurationFields(plugin, "site");
     const documentationUrl = plugin.details?.documentationUrl;
@@ -160,6 +162,27 @@ export function PluginOverview({ plugin }: { plugin: PluginRecord }) {
                         ))}
                     </ul>
                 ) : null}
+            </section>
+
+            <section>
+                <h3 className="text-sm font-semibold">Mobile contributions</h3>
+                {mobileSummary.total === 0 ? (
+                    <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
+                        No mobile screens or actions are declared.
+                    </p>
+                ) : (
+                    <div className="mt-1 space-y-1 text-sm text-[var(--vms-ink-muted)]">
+                        <p>
+                            {mobileSummary.screens} screens · {mobileSummary.home} home · {mobileSummary.quickActions} quick actions · {mobileSummary.services} services · {mobileSummary.notifications} notifications · {mobileSummary.deepLinks} deep links
+                        </p>
+                        {mobileSummary.workspaces.length ? (
+                            <p>Workspaces: {mobileSummary.workspaces.join(" · ")}</p>
+                        ) : null}
+                        {mobileSummary.minClientVersion ? (
+                            <p>Minimum app version: {mobileSummary.minClientVersion}</p>
+                        ) : null}
+                    </div>
+                )}
             </section>
 
             <DetailList title="Use cases" items={plugin.details?.useCases} />

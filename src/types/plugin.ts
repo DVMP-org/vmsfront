@@ -1,4 +1,22 @@
 import { ComponentType } from "react";
+import type {
+  MobilePluginManifest,
+  MobileWorkspaceContribution,
+} from "@vms/plugin-sdk";
+
+export type {
+  MobileContributionDeclarationBase,
+  MobileDeepLinkDeclaration,
+  MobileHomeDeclaration,
+  MobileNativeCapability,
+  MobileNotificationDeclaration,
+  MobilePluginManifest,
+  MobilePluginWorkspace,
+  MobileQuickActionDeclaration,
+  MobileScreenDeclaration,
+  MobileServiceDeclaration,
+  MobileWorkspaceContribution,
+} from "@vms/plugin-sdk";
 
 export interface PluginRoute {
   path: string;
@@ -54,6 +72,9 @@ export interface PluginContribution {
   domains?: string[] | null;
 }
 
+/** Compatibility name for the normalized workspace-context projection. */
+export type MobilePluginContribution = MobileWorkspaceContribution;
+
 export interface PluginManifestData {
   supported_domains?: string[];
   requires?: PluginRequirement[];
@@ -61,6 +82,7 @@ export interface PluginManifestData {
     navigation?: PluginContribution[];
     dashboard?: PluginContribution[];
     actions?: PluginContribution[];
+    mobile?: MobilePluginManifest;
   };
   configuration?: Partial<PluginConfigurationSchema>;
 }

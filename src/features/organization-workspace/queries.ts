@@ -31,7 +31,27 @@ export const organizationWorkspaceKeys = {
     ["organization-workspace", slug, "site-roles"] as const,
   overview: (slug: string) =>
     ["organization-workspace", slug, "overview"] as const,
+  activation: (slug: string) =>
+    ["organization-workspace", slug, "activation"] as const,
 };
+
+/**
+ * Activation milestones for the organization overview.
+ *
+ * The server derives every milestone from stored records, so this read is
+ * refreshed alongside the portfolio rather than kept as a long-lived cache.
+ */
+export function useOrganizationActivation(
+  slug?: string | null,
+  options?: { enabled?: boolean },
+) {
+  return useQuery({
+    queryKey: organizationWorkspaceKeys.activation(slug ?? "unknown"),
+    queryFn: () => organizationWorkspaceApi.activation(slug as string),
+    enabled: Boolean(slug) && (options?.enabled ?? true),
+    staleTime: 60_000,
+  });
+}
 
 export function useOrganizationSites(slug?: string | null) {
   return useQuery({
@@ -303,7 +323,14 @@ export function useOrganizationOverview() {
     "admins.list",
     "organizations.show",
   ]);
+  const canSeeActivation = hasAdminPermission(
+    profile.data,
+    "organizations.show",
+  );
   const sites = useOrganizationSites(slug);
+  const activation = useOrganizationActivation(slug, {
+    enabled: canSeeActivation,
+  });
   const integrations = useIntegrations(
     { page: 1, pageSize: 100 },
     { enabled: canSeeIntegrations },
@@ -344,6 +371,8 @@ export function useOrganizationOverview() {
     ...current,
     slug,
     sites,
+    activation,
+    canSeeActivation,
     integrations,
     profile,
     metrics,

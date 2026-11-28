@@ -18,6 +18,9 @@ import { toast } from "sonner";
 
 import { queryKeys } from "@/lib/query-keys";
 import { parseApiError } from "@/lib/error-utils";
+import { useAppStore } from "@/store/app-store";
+import { useAuthStore } from "@/store/auth-store";
+import { contextApi } from "@/features/context/api";
 import {
   accessJourneyApi,
   type CreateVisitAuthorizationInput,
@@ -25,6 +28,22 @@ import {
 } from "./api";
 
 export const accessJourneyKeys = queryKeys.invitations;
+
+export function useInvitationSiteTimezone(siteId?: string | null) {
+  const organizationId = useAppStore((state) => state.organization?.id ?? null);
+  const userId = useAuthStore((state) => state.user?.id ?? null);
+  return useQuery({
+    queryKey: [
+      "workspace-context",
+      queryKeys.scope(organizationId, siteId, userId),
+      "invitation-site-timezone",
+    ],
+    queryFn: async () => (await contextApi.workspace(siteId)).site_timezone,
+    enabled: Boolean(siteId && organizationId && userId),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
+}
 
 /** Thrown when a query is enabled without the id it needs. */
 const required = (value: string | null | undefined, label: string) => {

@@ -161,7 +161,36 @@ export interface AddOrganizationManagerInput {
   role_ids?: string[];
 }
 
+/**
+ * One first-value step. `key` is a machine value; the interface owns the
+ * sentence. `count` and `first_at` are measured from stored records.
+ */
+export interface OrganizationActivationMilestone {
+  key: string;
+  complete: boolean;
+  count: number;
+  first_at: string | null;
+}
+
+/** `GET /organizations/{slug}/activation` — read-only activation state. */
+export interface OrganizationActivation {
+  organization_id: string;
+  organization_slug: string;
+  completed: number;
+  total: number;
+  next_step: string | null;
+  milestones: OrganizationActivationMilestone[];
+}
+
 export const organizationWorkspaceApi = {
+  /** How far the organization has actually reached first value. */
+  activation: async (slug: string) => {
+    const response = await apiClient.get<ApiResponse<OrganizationActivation>>(
+      `/organizations/${slug}/activation`,
+    );
+    return response.data;
+  },
+
   /** Organization-owned portfolio directory. */
   sites: async (slug: string) => {
     const response = await apiClient.get<

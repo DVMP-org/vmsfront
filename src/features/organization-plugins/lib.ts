@@ -4,6 +4,7 @@ import { capabilityLabel as sharedCapabilityLabel } from "@/types/integration";
 import type {
   BackendPlugin,
   MarketplacePlugin,
+  MobilePluginWorkspace,
   PluginConfig,
   PluginConfigOption,
   PluginContribution,
@@ -140,5 +141,46 @@ export function contributionSummary(plugin: PluginRecord): {
     navigation: contributes?.navigation?.length ?? 0,
     dashboard: contributes?.dashboard?.length ?? 0,
     actions: contributes?.actions?.length ?? 0,
+  };
+}
+
+export function mobileContributionSummary(plugin: PluginRecord): {
+  screens: number;
+  home: number;
+  quickActions: number;
+  services: number;
+  notifications: number;
+  deepLinks: number;
+  total: number;
+  workspaces: string[];
+  minClientVersion: string | null;
+} {
+  const mobile = manifestOf(plugin).contributes?.mobile;
+  const summary = {
+    screens: mobile?.screens?.length ?? 0,
+    home: mobile?.home?.length ?? 0,
+    quickActions: mobile?.quickActions?.length ?? 0,
+    services: mobile?.services?.length ?? 0,
+    notifications: mobile?.notifications?.length ?? 0,
+    deepLinks: mobile?.deepLinks?.length ?? 0,
+  };
+  const declarations = [
+    ...(mobile?.screens ?? []),
+    ...(mobile?.home ?? []),
+    ...(mobile?.quickActions ?? []),
+    ...(mobile?.services ?? []),
+    ...(mobile?.notifications ?? []),
+    ...(mobile?.deepLinks ?? []),
+  ];
+  const workspaces = new Set<MobilePluginWorkspace>(mobile?.workspaces ?? []);
+  for (const declaration of declarations) {
+    if (declaration.workspace) workspaces.add(declaration.workspace);
+    for (const workspace of declaration.workspaces ?? []) workspaces.add(workspace);
+  }
+  return {
+    ...summary,
+    total: Object.values(summary).reduce((total, count) => total + count, 0),
+    workspaces: [...workspaces].sort(),
+    minClientVersion: mobile?.minClientVersion ?? null,
   };
 }

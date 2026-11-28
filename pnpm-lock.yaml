@@ -47,6 +47,9 @@ importers:
       '@vms/api-client':
         specifier: workspace:*
         version: link:packages/api-client
+      '@vms/plugin-sdk':
+        specifier: workspace:*
+        version: link:packages/plugin-sdk
       '@vms/ui':
         specifier: workspace:*
         version: link:packages/ui

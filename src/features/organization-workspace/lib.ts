@@ -1,8 +1,13 @@
 import type { Admin, Organization } from "@/types";
 import type { Integration } from "@/types/integration";
 import type { UseCase } from "@/features/context/api";
+import { humanize, pluralize } from "@/lib/strings";
 
-import type { OrganizationSiteSummary, OrganizationImportModel } from "./api";
+import type {
+  OrganizationSiteSummary,
+  OrganizationImportModel,
+  OrganizationActivation,
+} from "./api";
 
 export const ORGANIZATION_WORKSPACE_PATH = "/organization";
 export const ORGANIZATION_SITES_PATH = "/organization/sites";
@@ -378,4 +383,111 @@ export function importTemplateFileName(
   scope: "organization" | "site" = "organization",
 ): string {
   return `${scope === "site" ? "site-" : ""}${model}-import-template.csv`;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Activation                                                                 */
+/* -------------------------------------------------------------------------- */
+
+export interface ActivationStep {
+  key: string;
+  label: string;
+  description: string;
+  /** Where the step is worked, when the organization owns a destination. */
+  action: { label: string; href: string };
+  /** Singular and plural noun for the records the milestone counts. */
+  unit: [string, string];
+}
+
+/**
+ * The sentences for the server's machine keys. This is the only place a step
+ * is described, so the panel and its tests cannot drift from the contract.
+ */
+const ACTIVATION_STEPS: Record<string, ActivationStep> = {
+  site: {
+    key: "site",
+    label: "Create your first Site",
+    description:
+      "A Site is the operating boundary that owns Places, people and access.",
+    action: { label: "Create Site", href: ORGANIZATION_SITES_PATH },
+    unit: ["Site", "Sites"],
+  },
+  place: {
+    key: "place",
+    label: "Add a Place",
+    description:
+      "Places are the buildings, units and rooms operations run against inside a Site.",
+    action: { label: "Open Sites", href: ORGANIZATION_SITES_PATH },
+    unit: ["Place", "Places"],
+  },
+  manager: {
+    key: "manager",
+    label: "Appoint a Site administrator",
+    description:
+      "Site administrators run day-to-day operations for the Sites they are assigned.",
+    action: { label: "Manage managers", href: "/organization/managers" },
+    unit: ["Site administrator", "Site administrators"],
+  },
+  occupant: {
+    key: "occupant",
+    label: "Onboard an occupant",
+    description:
+      "Connect a resident, tenant or guest to the Place they occupy.",
+    action: { label: "Open Sites", href: ORGANIZATION_SITES_PATH },
+    unit: ["occupant", "occupants"],
+  },
+  invitation: {
+    key: "invitation",
+    label: "Send a visitor invitation",
+    description:
+      "Invitations show the access path from the gate to the door works end to end.",
+    action: { label: "Open Sites", href: ORGANIZATION_SITES_PATH },
+    unit: ["invitation", "invitations"],
+  },
+  charge: {
+    key: "charge",
+    label: "Collect the first payment",
+    description:
+      "A settled charge payment is the first proof the money path works.",
+    action: { label: "Open Sites", href: ORGANIZATION_SITES_PATH },
+    unit: ["payment", "payments"],
+  },
+};
+
+/** Copy for a milestone key; unknown keys still render a readable sentence. */
+export function activationStep(key: string): ActivationStep {
+  const known = ACTIVATION_STEPS[key];
+  if (known) return known;
+  return {
+    key,
+    label: humanize(key),
+    description: "A first-value step for this organization.",
+    action: { label: "Open Sites", href: ORGANIZATION_SITES_PATH },
+    unit: ["record", "records"],
+  };
+}
+
+/** `3 of 6 steps complete`. */
+export function activationProgress(
+  activation: Pick<OrganizationActivation, "completed" | "total">,
+): string {
+  return `${activation.completed} of ${activation.total} steps complete`;
+}
+
+/** The step to encourage next, or `null` when every step is complete. */
+export function activationNextStep(
+  activation: Pick<OrganizationActivation, "next_step" | "milestones">,
+): ActivationStep | null {
+  const key =
+    activation.next_step ??
+    activation.milestones.find((milestone) => !milestone.complete)?.key;
+  return key ? activationStep(key) : null;
+}
+
+/** `4 Places` — the measured evidence behind one milestone. */
+export function activationCount(
+  count: number,
+  unit: ActivationStep["unit"],
+): string {
+  return pluralize(count, unit[0], unit[1]);
 }
