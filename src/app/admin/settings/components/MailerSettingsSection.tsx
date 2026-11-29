@@ -15,7 +15,6 @@ import {
   Eye,
   EyeOff,
   Server,
-  FileText,
   Settings,
   CheckCircle2,
   XCircle,
@@ -24,8 +23,9 @@ import {
 import { UpdateMailerSettingsRequest } from "@/types";
 import { cn } from "@/lib/utils";
 import { parseApiError } from "@/lib/error-utils";
+import { FormSection } from "@/components/ui/form/FormSection";
 
-type MailerSubTab = "smtp" | "templates" | "sender";
+type MailerSubTab = "smtp" | "sender";
 
 interface SubTabConfig {
   id: MailerSubTab;
@@ -35,7 +35,6 @@ interface SubTabConfig {
 
 const SUB_TABS: SubTabConfig[] = [
   { id: "smtp", label: "SMTP Credentials", icon: Server },
-  { id: "templates", label: "Templates", icon: FileText },
   { id: "sender", label: "Sender Settings", icon: Settings },
 ];
 
@@ -79,13 +78,13 @@ function EmailStatus({ formState }: { formState: MailerFormState }) {
 
   if (isConfigured) {
     return (
-      <div className="flex items-center gap-3 p-4 bg-emerald-50 border border-emerald-200 rounded-lg">
-        <CheckCircle2 className="h-5 w-5 text-emerald-600 flex-shrink-0" />
+      <div className="flex items-center gap-3 rounded-[var(--vms-radius-control)] border border-[var(--vms-success)]/20 bg-[var(--vms-success-subtle)] p-4">
+        <CheckCircle2 className="h-5 w-5 shrink-0 text-[var(--vms-success)]" />
         <div>
-          <p className="text-sm font-medium text-emerald-800 ">
+          <p className="text-sm font-medium text-[var(--vms-ink)]">
             Email Sending Enabled
           </p>
-          <p className="text-xs text-emerald-600 ">
+          <p className="text-xs text-[var(--vms-success)]">
             Your SMTP configuration is complete. Emails can be sent from this
             platform.
           </p>
@@ -95,16 +94,16 @@ function EmailStatus({ formState }: { formState: MailerFormState }) {
   }
 
   return (
-    <div className="flex items-start gap-3 p-4 bg-amber-50 border border-amber-200 rounded-lg">
-      <AlertCircle className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" />
+    <div className="flex items-start gap-3 rounded-[var(--vms-radius-control)] border border-[var(--vms-warning)]/20 bg-[var(--vms-warning-subtle)] p-4">
+      <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--vms-warning)]" />
       <div>
-        <p className="text-sm font-medium text-amber-800 ">
+        <p className="text-sm font-medium text-[var(--vms-ink)]">
           Email Sending Disabled
         </p>
-        <p className="text-xs text-amber-600 mt-1">
+        <p className="mt-1 text-xs text-[var(--vms-warning)]">
           Complete the following to enable email sending:
         </p>
-        <ul className="text-xs text-amber-600 mt-1 list-disc list-inside">
+        <ul className="mt-1 list-inside list-disc text-xs text-[var(--vms-warning)]">
           {missingFields.map((field) => (
             <li key={field}>{field}</li>
           ))}
@@ -157,14 +156,15 @@ function SmtpCredentialsTab({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="border border-[var(--vms-line)] rounded-lg p-6 space-y-5">
+      <div className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4 sm:p-6">
+        <FormSection title="SMTP server" description="Connection details used to deliver organization email." icon={Server}>
         {/* SMTP Host */}
         <div className="space-y-2">
           <label
             htmlFor="smtp_host"
-            className="text-sm font-medium text-foreground"
+            className="text-[13px] font-semibold leading-[18px] text-[var(--vms-ink)]"
           >
-            SMTP Host <span className="text-red-500">*</span>
+              SMTP Host <span className="text-[var(--vms-danger)]">*</span>
           </label>
           <Input
             id="smtp_host"
@@ -174,7 +174,7 @@ function SmtpCredentialsTab({
             onChange={(e) => handleInputChange("smtp_host", e.target.value)}
             required
           />
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs leading-[18px] text-[var(--vms-ink-muted)]">
             The hostname of your SMTP server (e.g., smtp.gmail.com,
             smtp.sendgrid.net)
           </p>
@@ -184,9 +184,9 @@ function SmtpCredentialsTab({
         <div className="space-y-2">
           <label
             htmlFor="smtp_port"
-            className="text-sm font-medium text-foreground"
+            className="text-[13px] font-semibold leading-[18px] text-[var(--vms-ink)]"
           >
-            SMTP Port <span className="text-red-500">*</span>
+              SMTP Port <span className="text-[var(--vms-danger)]">*</span>
           </label>
           <Input
             id="smtp_port"
@@ -198,7 +198,7 @@ function SmtpCredentialsTab({
             max={65535}
             required
           />
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs leading-[18px] text-[var(--vms-ink-muted)]">
             Common ports: 587 (TLS), 465 (SSL), 25 (unencrypted)
           </p>
         </div>
@@ -207,9 +207,9 @@ function SmtpCredentialsTab({
         <div className="space-y-2">
           <label
             htmlFor="smtp_user"
-            className="text-sm font-medium text-foreground"
+            className="text-[13px] font-semibold leading-[18px] text-[var(--vms-ink)]"
           >
-            SMTP Username <span className="text-red-500">*</span>
+              SMTP Username <span className="text-[var(--vms-danger)]">*</span>
           </label>
           <Input
             id="smtp_user"
@@ -218,7 +218,7 @@ function SmtpCredentialsTab({
             value={formState.smtp_user}
             onChange={(e) => handleInputChange("smtp_user", e.target.value)}
           />
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs leading-[18px] text-[var(--vms-ink-muted)]">
             The username for SMTP authentication (often your email address)
           </p>
         </div>
@@ -227,9 +227,9 @@ function SmtpCredentialsTab({
         <div className="space-y-2">
           <label
             htmlFor="smtp_password"
-            className="text-sm font-medium text-foreground"
+            className="text-[13px] font-semibold leading-[18px] text-[var(--vms-ink)]"
           >
-            SMTP Password <span className="text-red-500">*</span>
+              SMTP Password <span className="text-[var(--vms-danger)]">*</span>
           </label>
           <div className="relative">
             <Input
@@ -244,26 +244,29 @@ function SmtpCredentialsTab({
             />
             <button
               type="button"
+              aria-label={showPassword ? "Hide SMTP password" : "Show SMTP password"}
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--vms-ink-muted)] hover:text-[var(--vms-ink-muted)]"
+              className="absolute right-1.5 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md text-[var(--vms-ink-muted)] transition-colors hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
             >
               {showPassword ? (
-                <EyeOff className="h-4 w-4" />
+                <EyeOff className="h-4 w-4" aria-hidden="true" />
               ) : (
-                <Eye className="h-4 w-4" />
+                <Eye className="h-4 w-4" aria-hidden="true" />
               )}
             </button>
           </div>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs leading-[18px] text-[var(--vms-ink-muted)]">
             The password or app-specific password for SMTP authentication
           </p>
         </div>
+        </FormSection>
       </div>
 
       {/* Submit Button */}
-      <div className="flex justify-end">
+      <div className="flex flex-col-reverse gap-2 border-t border-[var(--vms-line)] pt-4 sm:flex-row sm:justify-end">
         <Button
           type="submit"
+          className="min-h-11"
           disabled={
             !hasChanges ||
             updateSettings.isPending ||
@@ -285,24 +288,6 @@ function SmtpCredentialsTab({
         </Button>
       </div>
     </form>
-  );
-}
-
-// Templates Tab Content (Placeholder)
-function TemplatesTab() {
-  return (
-    <div className="border border-[var(--vms-line)] rounded-lg p-6">
-      <div className="text-center py-8">
-        <FileText className="h-12 w-12 text-[var(--vms-ink-muted)] mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-foreground mb-2">
-          Email Templates
-        </h3>
-        <p className="text-sm text-muted-foreground max-w-md mx-auto">
-          Customize email templates for notifications, welcome emails, password
-          resets, and more. This feature is coming soon.
-        </p>
-      </div>
-    </div>
   );
 }
 
@@ -345,14 +330,15 @@ function SenderSettingsTab({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="border border-[var(--vms-line)] rounded-lg p-6 space-y-5">
+      <div className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4 sm:p-6">
+        <FormSection title="Sender identity" description="The address recipients see on messages sent by this organization." icon={Mail}>
         {/* From Email */}
         <div className="space-y-2">
           <label
             htmlFor="from_email"
-            className="text-sm font-medium text-foreground"
+            className="text-[13px] font-semibold leading-[18px] text-[var(--vms-ink)]"
           >
-            From Email <span className="text-red-500">*</span>
+              From Email <span className="text-[var(--vms-danger)]">*</span>
           </label>
           <Input
             id="from_email"
@@ -361,17 +347,19 @@ function SenderSettingsTab({
             value={formState.from_email}
             onChange={(e) => handleInputChange("from_email", e.target.value)}
           />
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs leading-[18px] text-[var(--vms-ink-muted)]">
             The email address that will appear as the sender for all outgoing
             emails
           </p>
         </div>
+        </FormSection>
       </div>
 
       {/* Submit Button */}
-      <div className="flex justify-end">
+      <div className="flex flex-col-reverse gap-2 border-t border-[var(--vms-line)] pt-4 sm:flex-row sm:justify-end">
         <Button
           type="submit"
+          className="min-h-11"
           disabled={!hasChanges || updateSettings.isPending}
         >
           {updateSettings.isPending ? (
@@ -459,10 +447,10 @@ export function MailerSettingsSection() {
           <Mail className="h-5 w-5 text-[var(--vms-ink-muted)]" />
         </div>
         <div>
-          <h2 className="text-base font-semibold text-foreground">
+          <h2 className="text-base font-semibold text-[var(--vms-ink)]">
             Mailer Settings
           </h2>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-[var(--vms-ink-muted)]">
             Configure SMTP settings for sending emails from your platform.
           </p>
         </div>
@@ -531,7 +519,6 @@ export function MailerSettingsSection() {
               updateSettings={updateSettings}
             />
           )}
-          {activeSubTab === "templates" && <TemplatesTab />}
           {activeSubTab === "sender" && (
             <SenderSettingsTab
               formState={formState}
