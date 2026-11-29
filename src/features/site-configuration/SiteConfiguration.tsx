@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { fieldControlClassName } from "@/components/ui/form/Field";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SiteModulesPanel } from "@/features/modules/SiteModulesPanel";
@@ -173,9 +174,32 @@ export function SiteConfiguration() {
         }
       />
 
+      <div className="xl:hidden">
+        <label
+          htmlFor="site-configuration-section"
+          className="mb-1.5 block text-xs font-semibold text-[var(--vms-ink-muted)]"
+        >
+          Configuration section
+        </label>
+        <select
+          id="site-configuration-section"
+          aria-label="Configuration section"
+          value={activeTab}
+          onChange={(event) =>
+            setActiveTab(event.target.value as typeof activeTab)
+          }
+          className={fieldControlClassName}
+        >
+          {tabs.map(([id, label]) => (
+            <option key={id} value={id}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </div>
       <nav
         aria-label="Site configuration sections"
-        className="-mx-1 overflow-x-auto border-b border-[var(--vms-line)]"
+        className="hidden overflow-x-auto border-b border-[var(--vms-line)] xl:block"
       >
         <div className="flex min-w-max gap-1 px-1">
           {tabs.map(([id, label]) => (

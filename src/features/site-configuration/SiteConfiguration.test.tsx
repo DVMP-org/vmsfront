@@ -100,6 +100,17 @@ describe("SiteConfiguration", () => {
     expect(sitesApi.get).toHaveBeenCalledWith("site-1");
   });
 
+  it("lets compact layouts choose a configuration section without horizontal scrolling", async () => {
+    mount();
+
+    const section = await screen.findByRole("combobox", {
+      name: "Configuration section",
+    });
+    fireEvent.change(section, { target: { value: "operations" } });
+
+    expect(screen.getByTestId("site-modules")).toHaveTextContent("site-1:true");
+  });
+
   it("asks the user to select a site instead of guessing a workspace", () => {
     mocks.selectedSite = null;
     mount();
