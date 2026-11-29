@@ -254,7 +254,11 @@ describe("charge routes", () => {
     expect(
       screen.getAllByText("Enter an amount greater than zero.").length,
     ).toBeGreaterThan(0);
-    await waitFor(() => expect(screen.getByRole("alert")).toHaveFocus());
+    await waitFor(() =>
+      expect(
+        screen.getAllByRole("alert").some((node) => node === document.activeElement),
+      ).toBe(true),
+    );
     expect(mocks.create).not.toHaveBeenCalled();
   });
 
@@ -434,8 +438,8 @@ describe("charge routes", () => {
       }),
     ).toBeInTheDocument();
     expect(screen.getAllByText("Ade Resident").length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/15,000\.00/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText("scheduled").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/15,000/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Scheduled").length).toBeGreaterThan(0);
   });
 
   it("reviews and transfers an unpaid responsibility", async () => {

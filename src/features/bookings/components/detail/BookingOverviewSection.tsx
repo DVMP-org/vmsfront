@@ -27,8 +27,10 @@ function Fact({ label, value }: { label: string; value: React.ReactNode }) {
  */
 export function BookingOverviewSection({
   booking,
+  siteTimezone,
 }: {
   booking: BookingDetailDto;
+  siteTimezone: string | null;
 }) {
   const contact = booking.requester_email ?? booking.requester_phone;
 
@@ -44,8 +46,8 @@ export function BookingOverviewSection({
             )
           }
         />
-        <Fact label="Arrival" value={formatDateTime(booking.check_in_at)} />
-        <Fact label="Departure" value={formatDateTime(booking.check_out_at)} />
+        <Fact label="Arrival" value={formatDateTime(booking.check_in_at, siteTimezone)} />
+        <Fact label="Departure" value={formatDateTime(booking.check_out_at, siteTimezone)} />
         <Fact label="Guests" value={String(booking.guest_count)} />
         <Fact label="Channel" value={humanize(booking.source)} />
         <Fact label="Kind" value={humanize(booking.kind)} />
@@ -60,7 +62,7 @@ export function BookingOverviewSection({
             )
           }
         />
-        <Fact label="Taken" value={formatDateTime(booking.created_at)} />
+        <Fact label="Taken" value={formatDateTime(booking.created_at, siteTimezone)} />
       </dl>
 
       {booking.purpose ? (
@@ -75,7 +77,7 @@ export function BookingOverviewSection({
       {booking.approved_at ? (
         <p className="text-xs text-[var(--vms-ink-muted)]">
           Approved by {humanize(booking.approved_by ?? "")} on{" "}
-          {formatDateTime(booking.approved_at)}.
+          {formatDateTime(booking.approved_at, siteTimezone)}.
         </p>
       ) : null}
 

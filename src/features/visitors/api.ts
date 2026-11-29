@@ -14,6 +14,7 @@ export interface VisitorRegisterItem {
   valid_to: string;
   guest_state: string;
   status: string;
+  authorization_status: string;
 }
 
 export interface VisitorRegisterParams {

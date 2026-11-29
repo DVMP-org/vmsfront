@@ -2,11 +2,22 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { WorkspaceRelationship } from "@/types";
+import { contextApi } from "@/features/context/api";
 import { AccessWorkspace } from "./AccessWorkspace";
 import { accessJourneyApi, type VisitAuthorization } from "./api";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
+}));
+
+vi.mock("@/store/app-store", () => ({
+  useAppStore: (selector: (state: { organization: { id: string } }) => unknown) =>
+    selector({ organization: { id: "org" } }),
+}));
+
+vi.mock("@/store/auth-store", () => ({
+  useAuthStore: (selector: (state: { user: { id: string } }) => unknown) =>
+    selector({ user: { id: "user" } }),
 }));
 
 vi.mock("./api", async () => {
@@ -100,9 +111,24 @@ function renderWorkspace({ siteId = "site" }: { siteId?: string | null } = {}) {
   );
 }
 
+async function openInvitationComposer() {
+  fireEvent.click(
+    await screen.findByRole("button", { name: /invite visitor/i }),
+  );
+  await screen.findByRole("dialog", { name: /create invitation/i });
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: /submit invitation/i }),
+    ).toBeEnabled(),
+  );
+}
+
 describe("AccessWorkspace", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.spyOn(contextApi, "workspace").mockResolvedValue({
+      site_timezone: "Africa/Lagos",
+    } as Awaited<ReturnType<typeof contextApi.workspace>>);
     vi.mocked(accessJourneyApi.list).mockResolvedValue({
       items: [invitation],
       total: 1,
@@ -145,9 +171,7 @@ describe("AccessWorkspace", () => {
 
   it("opens the create form in a side drawer", async () => {
     renderWorkspace();
-    fireEvent.click(
-      await screen.findByRole("button", { name: /invite visitor/i }),
-    );
+    await openInvitationComposer();
     expect(
       await screen.findByRole("dialog", { name: /create invitation/i }),
     ).toBeVisible();
@@ -170,7 +194,7 @@ describe("AccessWorkspace", () => {
 
   it("creates an invitation for the selected workspace", async () => {
     renderWorkspace();
-    fireEvent.click(screen.getByRole("button", { name: /invite visitor/i }));
+    await openInvitationComposer();
     fireEvent.change(screen.getByLabelText(/visitor name/i), {
       target: { value: "New Guest" },
     });
@@ -196,7 +220,7 @@ describe("AccessWorkspace", () => {
 
   it("sends the maximum entries the operator typed", async () => {
     renderWorkspace();
-    fireEvent.click(screen.getByRole("button", { name: /invite visitor/i }));
+    await openInvitationComposer();
     fireEvent.change(screen.getByLabelText(/visitor name/i), {
       target: { value: "New Guest" },
     });
@@ -212,7 +236,7 @@ describe("AccessWorkspace", () => {
 
   it("creates one invitation for a group of guests", async () => {
     renderWorkspace();
-    fireEvent.click(screen.getByRole("button", { name: /invite visitor/i }));
+    await openInvitationComposer();
     fireEvent.change(screen.getByLabelText(/visitor name/i), {
       target: { value: "Primary Guest" },
     });
@@ -237,14 +261,16 @@ describe("AccessWorkspace", () => {
 
   it("requires a name for every added guest", async () => {
     renderWorkspace();
-    fireEvent.click(screen.getByRole("button", { name: /invite visitor/i }));
+    await openInvitationComposer();
     fireEvent.change(screen.getByLabelText(/visitor name/i), {
       target: { value: "Primary Guest" },
     });
     fireEvent.click(screen.getByRole("button", { name: /add another guest/i }));
     fireEvent.click(screen.getByRole("button", { name: /submit invitation/i }));
 
-    expect(await screen.findByText("Enter visitor 2’s name.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Enter visitor 2’s name."),
+    ).toBeInTheDocument();
     expect(accessJourneyApi.create).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: /remove guest 2/i }));
@@ -332,10 +358,8 @@ describe("AccessWorkspace", () => {
       await screen.findByRole("button", { name: /open invitation/i }),
     );
 
-    expect((await screen.findAllByText(/Checked in/)).length).toBeGreaterThan(
-      0,
-    );
+    expect((await screen.findAllByText(/Check in/)).length).toBeGreaterThan(0);
     expect(screen.getByText(/Gate gate-123/)).toBeInTheDocument();
-    expect(screen.getByText(/active_authorization/)).toBeInTheDocument();
+    expect(screen.getByText(/Active authorization/)).toBeInTheDocument();
   });
 });

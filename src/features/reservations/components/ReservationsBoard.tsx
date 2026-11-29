@@ -14,11 +14,11 @@ import { Drawer } from "@/components/ui/Drawer";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useSiteAccess } from "@/features/context/use-site-access";
 import { BookingCreateForm } from "@/features/bookings/components/BookingCreateForm";
-import { filterRange, filterValue, stayNights } from "@/features/bookings/lib";
+import { advanceCalendarDate, filterRange, filterValue, stayNights } from "@/features/bookings/lib";
 import { useBookings } from "@/features/bookings/queries";
 import { useHospitalityRooms } from "@/features/hospitality/queries";
 import { formatMoney } from "@/lib/currency";
-import { formatDate } from "@/lib/datetime";
+import { formatDate, fromZonedDateInputValue } from "@/lib/datetime";
 import { ConvertReservationDialog } from "./ConvertReservationDialog";
 import { ReservationQuickViewDrawer } from "./ReservationQuickViewDrawer";
 import {
@@ -62,6 +62,9 @@ export function ReservationsBoard() {
   const [convertingId, setConvertingId] = useState<string | null>(null);
 
   const rooms = useHospitalityRooms();
+  const stayFilter = filterRange(filters, "stay");
+  const siteTimezone = access.siteTimezone;
+  const canQuery = (!stayFilter.from && !stayFilter.to) || Boolean(siteTimezone);
   const roomNames = useMemo(() => {
     const map = new Map<string, string>();
     for (const room of rooms.data ?? []) map.set(room.id, room.name);
@@ -80,21 +83,22 @@ export function ReservationsBoard() {
       ...(search.trim() ? { search: search.trim() } : {}),
       ...(status ? { status: status as BookingListParams["status"] } : {}),
       ...(placeId ? { place_id: placeId } : {}),
-      ...(stay.from
-        ? { overlaps_from: new Date(`${stay.from}T00:00:00`).toISOString() }
+      ...(stay.from && siteTimezone
+        ? { overlaps_from: fromZonedDateInputValue(stay.from, siteTimezone).toISOString() }
         : {}),
-      ...(stay.to
+      ...(stay.to && siteTimezone
         ? {
-            overlaps_to: new Date(
-              new Date(`${stay.to}T00:00:00`).getTime() + 86_400_000,
+            overlaps_to: fromZonedDateInputValue(
+              advanceCalendarDate(stay.to, 1),
+              siteTimezone,
             ).toISOString(),
           }
         : {}),
     };
-  }, [page, search, filters]);
+  }, [page, search, filters, siteTimezone]);
 
-  const list = useBookings(params);
-  const rows = list.data?.items ?? [];
+  const list = useBookings(params, canQuery);
+  const rows = canQuery ? (list.data?.items ?? []) : [];
   const converting = rows.find((row) => row.id === convertingId) ?? null;
 
   const columns: Column<BookingDto>[] = [
@@ -259,7 +263,7 @@ export function ReservationsBoard() {
         tableLabel="Site reservations"
         searchPlaceholder="Search by guest name, email or phone"
         serverSide
-        total={list.data?.total ?? 0}
+        total={canQuery ? (list.data?.total ?? 0) : 0}
         currentPage={page}
         onPageChange={setPage}
         pageSize={PAGE_SIZE}
@@ -296,7 +300,7 @@ export function ReservationsBoard() {
           setFilters(next);
           setPage(1);
         }}
-        isLoading={list.isPending}
+        isLoading={list.isPending || !canQuery}
         errorMessage={
           list.isError && !list.data
             ? "Reservations are unavailable right now."
@@ -304,13 +308,10 @@ export function ReservationsBoard() {
         }
         isStale={list.isError && Boolean(list.data)}
         onRetry={() => void list.refetch()}
-        emptyMessage="No reservations are holding capacity at this Site yet."
-        emptyAction={
-          search.trim() || filters.length > 0 ? undefined : (
-            <Button type="button" size="sm" onClick={() => setCreating(true)}>
-              New reservation
-            </Button>
-          )
+        emptyMessage={
+          search.trim() || filters.length > 0
+            ? "No reservations match this view."
+            : "No room holds yet. Create a reservation to hold a room or category while the guest decides."
         }
         mobileSummary={(row) => (
           <div className="flex flex-col gap-2">
@@ -367,6 +368,15 @@ export function ReservationsBoard() {
           </div>
         )}
       />
+
+      {!canQuery ? (
+        <p role="status" className="rounded-lg border border-[var(--vms-line)] px-3 py-2 text-sm text-[var(--vms-ink-muted)]">
+          Stay-date results need this Site&apos;s time zone.{" "}
+          <button type="button" className="font-medium text-[var(--vms-ink)] underline underline-offset-2" onClick={() => void access.workspace.refetch()}>
+            Retry Site context
+          </button>
+        </p>
+      ) : null}
 
       <Drawer
         isOpen={creating}

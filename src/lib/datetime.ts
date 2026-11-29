@@ -61,10 +61,16 @@ export function formatMonthYear(value: DateInput): string {
 }
 
 /** `Wed` */
-export function formatWeekday(value: DateInput): string {
+export function formatWeekday(
+  value: DateInput,
+  timeZone?: string | null,
+): string {
   const date = toDate(value);
   if (!date) return EMPTY;
-  return date.toLocaleDateString(undefined, { weekday: "short" });
+  return date.toLocaleDateString(undefined, {
+    weekday: "short",
+    timeZone: timeZone || undefined,
+  });
 }
 
 /** `4 Nov` */
@@ -104,24 +110,33 @@ export function formatTime(value: DateInput, timeZone?: string | null): string {
   });
 }
 
-/** `4 Nov, 09:00 – 6 Nov, 18:00` */
-export function formatDateRange(from: DateInput, to: DateInput): string {
+/** `4 Nov, 09:00 – 6 Nov, 18:00`; optionally display in a Site time zone. */
+export function formatDateRange(
+  from: DateInput,
+  to: DateInput,
+  timeZone?: string | null,
+): string {
   const start = toDate(from);
   const end = toDate(to);
   if (!start || !end) return EMPTY;
-  const sameDay = start.toDateString() === end.toDateString();
+  const sameDay =
+    start.toLocaleDateString(undefined, { timeZone: timeZone || undefined }) ===
+    end.toLocaleDateString(undefined, { timeZone: timeZone || undefined });
   const short = (date: Date) =>
     date.toLocaleString(undefined, {
       day: "numeric",
       month: "short",
       hour: "2-digit",
       minute: "2-digit",
+      timeZone: timeZone || undefined,
+      ...(timeZone ? { timeZoneName: "short" as const } : {}),
     });
   if (sameDay) {
     return `${start.toLocaleDateString(undefined, {
       day: "numeric",
       month: "short",
-    })}, ${formatTime(start)} – ${formatTime(end)}`;
+      timeZone: timeZone || undefined,
+    })}, ${formatTime(start, timeZone)} – ${formatTime(end, timeZone)}`;
   }
   return `${short(start)} – ${short(end)}`;
 }
@@ -208,6 +223,7 @@ export function toZonedDateTimeInputValue(
 export function fromZonedDateTimeInputValue(
   value: string,
   timeZone: string,
+  disambiguation: "reject" | "earlier" = "reject",
 ): Date {
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
   if (!match) throw new Error("Enter a valid date and time.");
@@ -254,11 +270,68 @@ export function fromZonedDateTimeInputValue(
     });
   if (matches.length === 0)
     throw new Error("This time does not exist in the Site time zone.");
+  if (matches.length > 1 && disambiguation === "earlier") {
+    return matches.sort((left, right) => left.getTime() - right.getTime())[0];
+  }
   if (matches.length > 1)
     throw new Error(
       "This time occurs twice in the Site time zone. Choose another time.",
     );
   return matches[0];
+}
+
+/** Resolve the first valid instant on a Site calendar date (usually midnight). */
+export function fromZonedDateInputValue(
+  value: string,
+  timeZone: string,
+): Date {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) throw new Error("Choose a valid calendar date.");
+  const [, year, month, day] = match.map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() + 1 !== month ||
+    date.getUTCDate() !== day
+  ) {
+    throw new Error("Choose a valid calendar date.");
+  }
+
+  for (let minute = 0; minute < 180; minute += 1) {
+    const hour = String(Math.floor(minute / 60)).padStart(2, "0");
+    const minutePart = String(minute % 60).padStart(2, "0");
+    try {
+      return fromZonedDateTimeInputValue(
+        `${value}T${hour}:${minutePart}`,
+        timeZone,
+        "earlier",
+      );
+    } catch (error) {
+      if (
+        error instanceof Error &&
+        error.message.startsWith("This time does not exist")
+      ) {
+        continue;
+      }
+      throw error;
+    }
+  }
+  throw new Error("This calendar date does not exist in the Site time zone.");
+}
+
+/** Resolve the final millisecond on a Site calendar date. */
+export function fromZonedDateEndInputValue(
+  value: string,
+  timeZone: string,
+): Date {
+  fromZonedDateInputValue(value, timeZone);
+  const [year, month, day] = value.split("-").map(Number);
+  const nextDate = new Date(Date.UTC(year, month - 1, day + 1))
+    .toISOString()
+    .slice(0, 10);
+  return new Date(
+    fromZonedDateInputValue(nextDate, timeZone).getTime() - 1,
+  );
 }
 
 /**

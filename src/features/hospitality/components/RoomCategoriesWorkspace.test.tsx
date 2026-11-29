@@ -152,7 +152,9 @@ describe("room categories", () => {
     fireEvent.change(within(dialog).getByLabelText("Category name"), {
       target: { value: "Deluxe Superior" },
     });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Save category" }),
+    );
 
     await waitFor(() => expect(mocks.update).toHaveBeenCalledTimes(1));
     const [, body] = mocks.update.mock.calls[0];

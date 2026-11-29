@@ -40,7 +40,7 @@ describe("OrganizationSwitcher", () => {
     render(<OrganizationSwitcher />);
 
     const trigger = screen.getByRole("button", {
-      name: /Harbour Estate harbour/i,
+      name: /Current organization: Harbour Estate/i,
     });
     fireEvent.click(trigger);
 
@@ -57,7 +57,7 @@ describe("OrganizationSwitcher", () => {
   it("closes the Organization menu with Escape", () => {
     render(<OrganizationSwitcher />);
     fireEvent.click(
-      screen.getByRole("button", { name: /Harbour Estate harbour/i }),
+      screen.getByRole("button", { name: /Current organization: Harbour Estate/i }),
     );
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByText("Current organization")).toBeNull();

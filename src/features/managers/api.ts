@@ -1,5 +1,10 @@
 import { apiClient } from "@/lib/api-client";
-import type { ApiResponse, PaginatedResponse } from "@/types";
+import type {
+  AdminRole,
+  AllPermissionsResponse,
+  ApiResponse,
+  PaginatedResponse,
+} from "@/types";
 import type { Site } from "@/features/sites/api";
 
 export interface ManagerRole {
@@ -31,13 +36,14 @@ export interface SiteManagers {
   managers: SiteManager[];
 }
 
-export interface SiteRole {
-  id: string;
+export type SiteRole = AdminRole;
+
+export type SiteRoleInput = {
   name: string;
   code: string;
-  description: string | null;
-  permissions: string[];
-}
+  description?: string;
+  permissions?: string[];
+};
 
 export interface AddManagerInput {
   display_name?: string;
@@ -91,13 +97,44 @@ export const managersApi = {
         }>
       >(`/admin/sites/${siteId}/people/manager/${assignmentId}`)
     ).data,
-  roles: async (search = "") =>
+  roles: async (params: {
+    page?: number;
+    pageSize?: number;
+    search?: string;
+  } = {}) =>
     (
       await apiClient.get<ApiResponse<PaginatedResponse<SiteRole>>>(
         "/admin/site-roles",
         {
-          params: { page: 1, page_size: 100, search: search || undefined },
+          params: {
+            page: params.page ?? 1,
+            page_size: params.pageSize ?? 100,
+            search: params.search || undefined,
+          },
         },
+      )
+    ).data,
+  rolePermissions: async () =>
+    (
+      await apiClient.get<ApiResponse<AllPermissionsResponse>>(
+        "/admin/site-roles/permissions",
+      )
+    ).data,
+  createRole: async (body: SiteRoleInput) =>
+    (
+      await apiClient.post<ApiResponse<SiteRole>>("/admin/site-roles", body)
+    ).data,
+  updateRole: async (roleId: string, body: Partial<SiteRoleInput>) =>
+    (
+      await apiClient.put<ApiResponse<SiteRole>>(
+        `/admin/site-roles/${roleId}`,
+        body,
+      )
+    ).data,
+  deleteRole: async (roleId: string) =>
+    (
+      await apiClient.delete<ApiResponse<SiteRole>>(
+        `/admin/site-roles/${roleId}`,
       )
     ).data,
 };

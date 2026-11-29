@@ -6,6 +6,7 @@ import { BookOpen, History, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { InlineAlert } from "@/components/ui/InlineAlert";
+import { useSiteAccess } from "@/features/context/use-site-access";
 import { formatDateTime } from "@/lib/datetime";
 
 import type { PolicyEntry, PolicyValue } from "../api";
@@ -32,6 +33,7 @@ export function SitePoliciesPanel({
     siteId: string;
     canEdit: boolean;
 }) {
+    const { siteTimezone } = useSiteAccess();
     const catalog = useSitePolicies(siteId);
     const setPolicy = useSetSitePolicy(siteId);
     const resetPolicy = useResetSitePolicy(siteId);
@@ -270,7 +272,7 @@ export function SitePoliciesPanel({
                                             {event.policy_name}
                                         </p>
                                         <p className="text-xs text-[var(--vms-ink-muted)]">
-                                            {formatDateTime(event.created_at)}
+                                            {formatDateTime(event.created_at, siteTimezone)}
                                         </p>
                                     </div>
                                     <p className="mt-1 text-xs leading-5 text-[var(--vms-ink-muted)]">

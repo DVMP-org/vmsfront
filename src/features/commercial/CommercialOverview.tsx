@@ -42,7 +42,7 @@ import {
 } from "./lib";
 
 export default function CommercialOverview() {
-  const { selectedSite, contextKey, canManageInventory } =
+  const { selectedSite, contextKey, canManageInventory, siteTimezone } =
     useCommercialAccess();
   const placeId = selectedSite?.id || "";
   const enabled = Boolean(placeId);
@@ -69,7 +69,7 @@ export default function CommercialOverview() {
   const tenants = scopedRelationships.filter((row) =>
     ["tenant", "member"].includes(row.role),
   );
-  const leases = buildLeaseAttention(tenants);
+  const leases = buildLeaseAttention(tenants, siteTimezone);
   const leaseAttention = leases.filter(
     (lease) => lease.state === "expired" || lease.state === "expiring",
   );
@@ -195,7 +195,7 @@ export default function CommercialOverview() {
       sortable: true,
       accessor: (lease) =>
         lease.ends_at
-          ? `${formatDate(lease.ends_at)} · ${
+          ? `${formatDate(lease.ends_at, siteTimezone)} · ${
               lease.days === null
                 ? ""
                 : `${Math.abs(lease.days)}d ${lease.days < 0 ? "ago" : "left"}`
@@ -695,7 +695,7 @@ export default function CommercialOverview() {
                 <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
                   {lease.space} ·{" "}
                   {lease.ends_at
-                    ? formatDate(lease.ends_at)
+                    ? formatDate(lease.ends_at, siteTimezone)
                     : "Open ended"}
                 </p>
               </div>

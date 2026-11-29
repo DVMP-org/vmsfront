@@ -2,7 +2,11 @@ import { differenceInCalendarDays } from "date-fns/differenceInCalendarDays";
 
 import type { StatusTone } from "@/components/ui/StatusBadge";
 import { sumAmounts } from "@/lib/currency";
-import { formatDate } from "@/lib/datetime";
+import {
+  formatCalendarDate,
+  formatDate,
+  toZonedDateTimeInputValue,
+} from "@/lib/datetime";
 
 import type {
   ChargeRecurrence,
@@ -81,18 +85,39 @@ export function leaseIsLive(status: LeaseStatus): boolean {
 
 export function leaseTermLabel(
   lease: Pick<Lease, "starts_at" | "ends_at">,
+  siteTimezone?: string | null,
 ): string {
-  const from = formatDate(lease.starts_at);
+  const displayDate = (value: string) =>
+    siteTimezone
+      ? formatCalendarDate(
+          toZonedDateTimeInputValue(value, siteTimezone).slice(0, 10),
+        )
+      : formatDate(value);
+  const from = displayDate(lease.starts_at);
   return lease.ends_at
-    ? `${from} – ${formatDate(lease.ends_at)}`
+    ? `${from} – ${displayDate(lease.ends_at)}`
     : `${from} – open ended`;
+}
+
+function calendarDayNumber(value: string): number {
+  const [year, month, day] = value.slice(0, 10).split("-").map(Number);
+  return Date.UTC(year, month - 1, day) / 86_400_000;
 }
 
 export function leaseDaysRemaining(
   lease: Pick<Lease, "ends_at">,
   now: Date = new Date(),
+  siteTimezone?: string | null,
 ): number | null {
   if (!lease.ends_at) return null;
+  if (siteTimezone) {
+    const endDay = toZonedDateTimeInputValue(
+      lease.ends_at,
+      siteTimezone,
+    ).slice(0, 10);
+    const today = toZonedDateTimeInputValue(now, siteTimezone).slice(0, 10);
+    return calendarDayNumber(endDay) - calendarDayNumber(today);
+  }
   return differenceInCalendarDays(new Date(lease.ends_at), now);
 }
 
@@ -103,6 +128,7 @@ export function leaseDaysRemaining(
 export function leaseExpiryCopy(
   lease: Pick<Lease, "status" | "ends_at">,
   now: Date = new Date(),
+  siteTimezone?: string | null,
 ): { label: string; tone: StatusTone } {
   if (lease.status === "cancelled") {
     return { label: "Cancelled before it started", tone: "neutral" };
@@ -116,7 +142,7 @@ export function leaseExpiryCopy(
       tone: leaseStatusTone(lease.status),
     };
   }
-  const days = leaseDaysRemaining(lease, now);
+  const days = leaseDaysRemaining(lease, now, siteTimezone);
   if (days === null) {
     return { label: "Open ended", tone: "neutral" };
   }
@@ -202,13 +228,14 @@ export function leaseAttentionReasons(
     charge_lines: LeaseChargeLine[];
   },
   now: Date = new Date(),
+  siteTimezone?: string | null,
 ): LeaseAttentionReason[] {
   const reasons: LeaseAttentionReason[] = [];
   if (
     (lease.status === "active" || lease.status === "expiring") &&
     lease.ends_at
   ) {
-    const days = leaseDaysRemaining(lease, now);
+    const days = leaseDaysRemaining(lease, now, siteTimezone);
     if (days !== null && days <= 60) {
       reasons.push({
         id: "expiring",

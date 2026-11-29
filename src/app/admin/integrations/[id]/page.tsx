@@ -37,6 +37,7 @@ import {
   Save,
   RefreshCw,
   CheckCircle2,
+  Copy,
   AlertCircle,
   CreditCard,
   Loader2,
@@ -54,6 +55,8 @@ import {
 } from "@/hooks/use-integrations";
 import { formatDate, formatDateTime } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
+import { API_URL } from "@/lib/api-client";
+import { Input } from "@/components/ui/Input";
 
 export default function IntegrationDetailsPage() {
   const params = useParams();
@@ -71,6 +74,7 @@ export default function IntegrationDetailsPage() {
   const [dirtyKeys, setDirtyKeys] = useState<Set<string>>(new Set());
   const [hasChanges, setHasChanges] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [copiedPaymentUrl, setCopiedPaymentUrl] = useState<string | null>(null);
   const hasChangesRef = useRef(false);
   const loadedIntegrationIdRef = useRef(integrationId);
 
@@ -85,6 +89,44 @@ export default function IntegrationDetailsPage() {
   } = useIntegration(integrationId);
 
   const integration = integrationData;
+  const paymentApiBase = (() => {
+    try {
+      return new URL(API_URL).origin;
+    } catch {
+      return API_URL.replace(/\/+$/, "");
+    }
+  })();
+  const providerSlug = (integration?.name ?? "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  const paymentUrls =
+    integration?.provider === "payment"
+      ? [
+          {
+            key: "callback",
+            label: "Callback URL",
+            value: `${paymentApiBase}/payment/callback`,
+          },
+          {
+            key: "webhook",
+            label: "Webhook URL",
+            value: `${paymentApiBase}/payment/webhook/${providerSlug}`,
+          },
+        ]
+      : [];
+  const copyPaymentUrl = async (key: string, value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedPaymentUrl(key);
+      toast.success(
+        `${key === "callback" ? "Callback" : "Webhook"} URL copied`,
+      );
+      window.setTimeout(() => setCopiedPaymentUrl(null), 1800);
+    } catch {
+      toast.error("Could not copy URL");
+    }
+  };
   const configuredKeys = useMemo(
     () => new Set(integration?.configured_credentials ?? []),
     [integration?.configured_credentials],
@@ -132,7 +174,12 @@ export default function IntegrationDetailsPage() {
   const healthCheckMutation = useMutation({
     mutationFn: async () => {
       if (!integration) throw new Error("Integration not found");
-      return integrationService.checkHealth(integration.name);
+      const credentials = Object.fromEntries(
+        Array.from(dirtyKeys)
+          .filter((key) => credentialValues[key] !== undefined)
+          .map((key) => [key, { value: credentialValues[key] }]),
+      );
+      return integrationService.testCredentials(integration.name, credentials);
     },
   });
 
@@ -445,6 +492,70 @@ export default function IntegrationDetailsPage() {
                 disabled={updateMutation.isPending}
               />
 
+              {paymentUrls.length > 0 ? (
+                <div className="mt-5 grid gap-4">
+                  {paymentUrls.map(({ key, label, value }) => (
+                    <Input
+                      key={key}
+                      label={label}
+                      value={value}
+                      readOnly
+                      description={
+                        key === "callback"
+                          ? "The backend returns the payer to the organization payment confirmation page."
+                          : "Add this endpoint in the provider dashboard to receive signed payment events."
+                      }
+                      rightNode={
+                        <button
+                          type="button"
+                          onClick={() => void copyPaymentUrl(key, value)}
+                          aria-label={`Copy ${label}`}
+                          title={`Copy ${label}`}
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-md text-[var(--vms-ink-muted)] hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+                        >
+                          {copiedPaymentUrl === key ? (
+                            <CheckCircle2
+                              className="h-4 w-4"
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            <Copy className="h-4 w-4" aria-hidden="true" />
+                          )}
+                        </button>
+                      }
+                    />
+                  ))}
+                </div>
+              ) : null}
+
+              {integration.provider === "payment" ? (
+                <InlineAlert
+                  className="mt-5"
+                  tone="info"
+                  title="How payment returns and webhooks work"
+                >
+                  <ul className="list-disc space-y-1 pl-5">
+                    <li>
+                      <strong>Callback URL:</strong> This read-only address is
+                      sent to the provider when a payment is initialized. It
+                      returns the payer to the organization confirmation page
+                      and does not confirm or settle payment.
+                    </li>
+                    <li>
+                      <strong>Webhook URL:</strong> Copy the read-only address
+                      above into the provider dashboard. It receives signed
+                      payment events at the backend API.
+                    </li>
+                    <li>
+                      <strong>Payment authority:</strong> Only a valid signed
+                      webhook with matching payment details can mark a payment
+                      successful or credit a wallet. The confirmation page
+                      reads the transaction after that update.
+                    </li>
+                  </ul>
+                </InlineAlert>
+              ) : null}
+
               {/* Save Button */}
               {healthCheckMutation.isSuccess ? (
                 <InlineAlert
@@ -452,14 +563,14 @@ export default function IntegrationDetailsPage() {
                   tone={healthCheckMutation.data.data.is_healthy ? "success" : "warning"}
                   title={
                     healthCheckMutation.data.data.is_healthy
-                      ? "Saved credentials verified"
-                      : "Saved credentials need attention"
+                      ? "Credential values verified"
+                      : "Credential values need attention"
                   }
                 >
                   {healthCheckMutation.data.data.detail ||
                     (healthCheckMutation.data.data.is_healthy
-                      ? "The provider accepted the saved configuration."
-                      : "The provider could not verify the saved configuration.")}
+                      ? "The provider accepted the current credential values."
+                      : "The provider could not verify the current credential values.")}
                 </InlineAlert>
               ) : null}
               {healthCheckMutation.isError ? (
@@ -488,7 +599,7 @@ export default function IntegrationDetailsPage() {
                     )
                   }
                 >
-                  Test saved credentials
+                  Test credential values
                 </Button>
 
                 <Button

@@ -13,7 +13,6 @@ import {
   CircleSlash2,
   Plus,
 } from "lucide-react";
-import { differenceInCalendarDays } from "date-fns/differenceInCalendarDays";
 import { toast } from "sonner";
 
 import { FacetPicker, type FacetItem } from "@/components/facets/FacetPicker";
@@ -33,7 +32,12 @@ import {
   MetricStrip,
   type MetricDefinition,
 } from "@/features/dashboard/MetricStrip";
-import { formatDate, toDateInputValue } from "@/lib/datetime";
+import {
+  formatDate,
+  fromZonedDateEndInputValue,
+  fromZonedDateInputValue,
+  toZonedDateTimeInputValue,
+} from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
 import { titleCase } from "@/lib/strings";
 import type { WorkspaceRelationship } from "@/types";
@@ -45,6 +49,7 @@ import {
   isCommercialPlace,
 } from "./api";
 import { tenantRoles } from "./contracts";
+import { calendarDaysUntil } from "./lib";
 
 type TenantRow = {
   relationship: WorkspaceRelationship;
@@ -63,7 +68,7 @@ type TenantRow = {
 
 export default function CommercialTenants() {
   const { confirmAction, confirmationDialog } = useConfirmAction();
-  const { selectedSite, contextKey, canManagePeople } = useCommercialAccess();
+  const { selectedSite, contextKey, canManagePeople, siteTimezone } = useCommercialAccess();
   const client = useQueryClient();
   const placeId = selectedSite?.id || "";
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -123,10 +128,10 @@ export default function CommercialTenants() {
           space: relationship.place.name,
           starts: relationship.effective_from || "",
           ends: relationship.effective_to || "",
-          lease_state: leaseState(relationship.effective_to),
+          lease_state: leaseState(relationship.effective_to, siteTimezone),
           status: relationship.status,
         })),
-    [relationships.data?.items, scopeIds],
+    [relationships.data?.items, scopeIds, siteTimezone],
   );
   const update = useMutation({
     mutationFn: ({
@@ -222,7 +227,7 @@ export default function CommercialTenants() {
       sortable: true,
       minWidth: 120,
       accessor: (row) =>
-        row.ends ? formatDate(row.ends) : "Open ended",
+        row.ends ? formatDate(row.ends, siteTimezone) : "Open ended",
     },
     {
       key: "status",
@@ -430,7 +435,7 @@ export default function CommercialTenants() {
               </div>
               <p className="text-xs text-[var(--vms-ink-muted)]">
                 {row.ends
-                  ? `Ends ${formatDate(row.ends)}`
+                  ? `Ends ${formatDate(row.ends, siteTimezone)}`
                   : "Open-ended relationship"}
               </p>
             </div>
@@ -438,10 +443,11 @@ export default function CommercialTenants() {
         />
       </section>
       <AssignTenantModal
-        key={`${createOpen}:${spaces[0]?.id || "none"}`}
+        key={`${createOpen}:${spaces[0]?.id || "none"}:${siteTimezone || "local"}`}
         open={createOpen}
         spaces={spaces}
         contextKey={contextKey}
+        timeZone={siteTimezone || Intl.DateTimeFormat().resolvedOptions().timeZone}
         onClose={() => setCreateOpen(false)}
         onSaved={async () => {
           setCreateOpen(false);
@@ -459,19 +465,23 @@ function AssignTenantModal({
   open,
   spaces,
   contextKey,
+  timeZone,
   onClose,
   onSaved,
 }: {
   open: boolean;
   spaces: Array<{ id: string; name: string }>;
   contextKey: QueryContext;
+  timeZone: string;
   onClose: () => void;
   onSaved: () => Promise<void>;
 }) {
   const [spaceId, setSpaceId] = useState(spaces[0]?.id || "");
   const [party, setParty] = useState<FacetItem | null>(null);
   const [role, setRole] = useState<string>("tenant");
-  const [starts, setStarts] = useState(() => toDateInputValue(new Date()));
+  const [starts, setStarts] = useState(() =>
+    toZonedDateTimeInputValue(new Date(), timeZone).slice(0, 10),
+  );
   const [ends, setEnds] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const save = useMutation({
@@ -482,9 +492,11 @@ function AssignTenantModal({
         role,
         status: "active",
         effective_from: starts
-          ? new Date(`${starts}T00:00:00`).toISOString()
+          ? fromZonedDateInputValue(starts, timeZone).toISOString()
           : null,
-        effective_to: ends ? new Date(`${ends}T23:59:59`).toISOString() : null,
+        effective_to: ends
+          ? fromZonedDateEndInputValue(ends, timeZone).toISOString()
+          : null,
       }),
     onSuccess: async () => {
       toast.success("Business tenant relationship created.");
@@ -610,9 +622,13 @@ function AssignTenantModal({
   );
 }
 
-function leaseState(value: string | null): TenantRow["lease_state"] {
+function leaseState(
+  value: string | null,
+  timeZone?: string | null,
+): TenantRow["lease_state"] {
   if (!value) return "open_ended";
-  const days = differenceInCalendarDays(new Date(value), new Date());
+  const days = calendarDaysUntil(value, new Date(), timeZone);
+  if (days === null) return "open_ended";
   return days < 0 ? "expired" : days <= 60 ? "expiring" : "current";
 }
 

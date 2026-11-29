@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Plus, ShieldCheck, UserCog } from "lucide-react";
+import { Plus } from "lucide-react";
 
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -282,37 +282,65 @@ export function OrganizationManagersPage() {
             }
             emptyAction={
               !search ? (
-                <div className="flex flex-col items-center gap-3">
-                  <p className="max-w-md text-center text-sm text-[var(--vms-ink-muted)]">
-                    Assign a manager so a Site has local management authority.
-                    Child Sites can inherit authority from an ancestor Site.
-                  </p>
-                  {canCreateManager ? (
-                    <Button
-                      size="sm"
-                      onClick={() => setAddOpen(true)}
-                      disabled={!slug}
-                    >
-                      <UserCog className="h-4 w-4" aria-hidden="true" />
-                      Add manager
-                    </Button>
-                  ) : null}
-                </div>
+                <p className="max-w-md text-center text-sm text-[var(--vms-ink-muted)]">
+                  Assign a manager so a Site has local management authority.
+                  Child Sites can inherit authority from an ancestor Site.
+                </p>
               ) : undefined
             }
             getRowId={(manager) => manager.assignment_id}
             mobileSummary={(manager) => (
-              <span className="flex items-center gap-3">
-                <span className="grid h-10 w-10 place-items-center rounded-full bg-[var(--vms-surface-subtle)]">
-                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                </span>
-                <span>
-                  <strong className="block">{manager.user.name}</strong>
-                  <span className="text-xs text-[var(--vms-ink-muted)]">
-                    {manager.site.name}
-                  </span>
-                </span>
-              </span>
+              <div className="space-y-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-[var(--vms-ink)]">
+                    {manager.user.name}
+                  </p>
+                  <p className="mt-0.5 truncate text-xs text-[var(--vms-ink-muted)]">
+                    {manager.user.email || "No email"}
+                  </p>
+                  <p className="mt-2 truncate text-xs text-[var(--vms-ink-muted)]">
+                    {manager.site.name} · {manager.site.address || manager.site.slug}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {manager.roles.length ? (
+                    manager.roles.map((role) => (
+                      <Badge key={role.id} variant="neutral">{role.name}</Badge>
+                    ))
+                  ) : (
+                    <span className="text-xs text-[var(--vms-ink-muted)]">No roles assigned</span>
+                  )}
+                </div>
+                <p className="text-xs text-[var(--vms-ink-muted)]">
+                  {manager.effective_permissions.includes("*")
+                    ? "Full Site authority"
+                    : `${manager.effective_permissions.length} permissions`}
+                </p>
+                {can("roles.update") || can("admins.update") ? (
+                  <div className="flex flex-wrap gap-2 border-t border-[var(--vms-line)] pt-2">
+                    {can("roles.update") ? (
+                      <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={() => setEditing(manager)}>
+                        Roles
+                      </Button>
+                    ) : null}
+                    {can("admins.update") ? (
+                      (managerCountsBySite.get(manager.site.id) ?? 0) <= 1 ? (
+                        <Badge
+                          variant="neutral"
+                          title="A Site must retain one direct manager"
+                          aria-label="Only manager assigned to this Site"
+                        >
+                          Only manager
+                        </Badge>
+                      ) : (
+                        <Button type="button" variant="ghost" size="sm" className="min-h-11" onClick={() => setRemoving(manager)}>
+                          Remove
+                        </Button>
+                      )
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
             )}
           />
           </SurfaceCard>

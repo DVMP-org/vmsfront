@@ -1,4 +1,4 @@
-import type { PluginManifest } from "@vms/plugin-sdk";
+import type { PluginManifest } from "@dvmp-org/plugin-sdk";
 
 export const cameraPluginManifest: PluginManifest = {
   id: "camera",

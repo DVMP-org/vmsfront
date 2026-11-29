@@ -27,15 +27,24 @@ export function GuestDetailsScreen({ guestId }: { guestId: string }) {
 
     if (guest.isPending || !data) {
         return (
-            <PanelState
-                kind={guest.isError ? "error" : "loading"}
-                title={guest.isError ? "Guest could not be loaded" : "Loading guest"}
-                description={
-                    guest.isError
-                        ? "The guest record is unavailable. Retry, or return to the directory."
-                        : "Fetching contact details and stay history."
-                }
-            />
+            <div className="space-y-3">
+                <PanelState
+                    kind={guest.isError ? "error" : "loading"}
+                    title={guest.isError ? "Guest could not be loaded" : "Loading guest"}
+                    description={
+                        guest.isError
+                            ? "The guest record is unavailable."
+                            : "Fetching contact details and stay history."
+                    }
+                    onRetry={guest.isError ? () => void guest.refetch() : undefined}
+                    isRetrying={guest.isFetching}
+                />
+                {guest.isError ? (
+                    <Button asChild variant="outline">
+                        <Link href="/admin/hospitality/guests">Back to guests</Link>
+                    </Button>
+                ) : null}
+            </div>
         );
     }
 
@@ -47,6 +56,16 @@ export function GuestDetailsScreen({ guestId }: { guestId: string }) {
 
     return (
         <div className="flex flex-col gap-5">
+            {guest.isError ? (
+                <PanelState
+                    compact
+                    kind="error"
+                    title="Guest details could not be refreshed"
+                    description="Showing the last loaded guest record."
+                    onRetry={() => void guest.refetch()}
+                    isRetrying={guest.isFetching}
+                />
+            ) : null}
             <PageHeader
                 eyebrow="Hospitality guest"
                 title={data.display_name}
@@ -99,7 +118,7 @@ export function GuestDetailsScreen({ guestId }: { guestId: string }) {
                     label="Arrival"
                     value={
                         data.planned_check_in
-                            ? formatDate(data.planned_check_in)
+                            ? formatDate(data.planned_check_in, access.siteTimezone)
                             : "—"
                     }
                 />
@@ -107,7 +126,7 @@ export function GuestDetailsScreen({ guestId }: { guestId: string }) {
                     label="Departure"
                     value={
                         data.planned_check_out
-                            ? formatDate(data.planned_check_out)
+                            ? formatDate(data.planned_check_out, access.siteTimezone)
                             : "—"
                     }
                 />
@@ -115,7 +134,7 @@ export function GuestDetailsScreen({ guestId }: { guestId: string }) {
                     label="Checked in"
                     value={
                         data.actual_check_in
-                            ? formatDateTime(data.actual_check_in)
+                            ? formatDateTime(data.actual_check_in, access.siteTimezone)
                             : "—"
                     }
                 />
@@ -152,16 +171,16 @@ export function GuestDetailsScreen({ guestId }: { guestId: string }) {
                                 >
                                     <div className="flex flex-col gap-0.5">
                                         <span className="text-sm font-medium text-[var(--vms-ink)]">
-                                            {formatDate(stay.planned_check_in)} →{" "}
-                                            {formatDate(stay.planned_check_out)}
+                                            {formatDate(stay.planned_check_in, access.siteTimezone)} →{" "}
+                                            {formatDate(stay.planned_check_out, access.siteTimezone)}
                                         </span>
                                         <span className="text-xs text-[var(--vms-ink-muted)]">
                                             {room ? `Room ${room}` : "No room assigned"}
                                             {stay.actual_check_in
-                                                ? ` · checked in ${formatDateTime(stay.actual_check_in)}`
+                                                ? ` · checked in ${formatDateTime(stay.actual_check_in, access.siteTimezone)}`
                                                 : ""}
                                             {stay.actual_check_out
-                                                ? ` · checked out ${formatDateTime(stay.actual_check_out)}`
+                                                ? ` · checked out ${formatDateTime(stay.actual_check_out, access.siteTimezone)}`
                                                 : ""}
                                         </span>
                                     </div>

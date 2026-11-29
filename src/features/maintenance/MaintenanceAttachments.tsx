@@ -44,9 +44,11 @@ import {
 export function MaintenanceAttachments({
   requestId,
   canEdit,
+  timeZone,
 }: {
   requestId: string;
   canEdit: boolean;
+  timeZone?: string | null;
 }) {
   const attachments = useMaintenanceAttachments(requestId);
   const upload = useUploadMaintenanceAttachment(requestId);
@@ -130,7 +132,7 @@ export function MaintenanceAttachments({
                 </p>
                 <p className="mt-0.5 text-xs text-[var(--vms-ink-muted)]">
                   {formatFileSize(attachment.size_bytes)} ·{" "}
-                  {formatDate(attachment.created_at)}
+                  {formatDate(attachment.created_at, timeZone)}
                 </p>
               </div>
               <Badge variant="neutral">{kindLabel(attachment.kind)}</Badge>

@@ -24,6 +24,7 @@ export function useCommercialAccess() {
     profile,
     organization,
     selectedSite,
+    siteTimezone: access.siteTimezone,
     contextKey: access.contextKey,
     canManageInventory:
       administrator || can("places.create") || can("places.update"),

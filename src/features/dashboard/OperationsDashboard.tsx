@@ -68,6 +68,7 @@ export function OperationsDashboard({
   organizationName,
   useCase,
   updatedAt,
+  siteTimezone,
   setupPanel,
 }: {
   data: AdminDashboard;
@@ -90,6 +91,7 @@ export function OperationsDashboard({
   organizationName: string;
   useCase: string;
   updatedAt?: number;
+  siteTimezone?: string | null;
   setupPanel?: React.ReactNode;
 }) {
   const metrics = data.metrics;
@@ -167,7 +169,7 @@ export function OperationsDashboard({
           <CalendarDays className="h-3.5 w-3.5" aria-hidden />
           <span>
             {updatedAt
-              ? `Updated ${formatTime(updatedAt)}`
+              ? `Updated ${formatTime(updatedAt, siteTimezone)}`
               : "Not refreshed yet"}
           </span>
           <Button
@@ -240,6 +242,7 @@ export function OperationsDashboard({
           queue={attention}
           useCase={useCase}
           propertyName={propertyName}
+          timeZone={siteTimezone}
           isLoading={attentionPending}
           isError={attentionError}
           isRetrying={attentionFetching}
@@ -288,7 +291,11 @@ export function OperationsDashboard({
         </ReportPanel>
       </div>
 
-      <ActivityRegister data={data} propertyName={propertyName} />
+      <ActivityRegister
+        data={data}
+        propertyName={propertyName}
+        timeZone={siteTimezone}
+      />
     </div>
   );
 }
@@ -302,9 +309,11 @@ function countDirection(data: AdminDashboard, direction: "entry" | "exit") {
 function ActivityRegister({
   data,
   propertyName,
+  timeZone,
 }: {
   data: AdminDashboard;
   propertyName: string;
+  timeZone?: string | null;
 }) {
   const events = data.recent_checkpoint_events.slice(0, 12);
 
@@ -349,7 +358,7 @@ function ActivityRegister({
                   >
                     <td className="whitespace-nowrap px-5 py-3 text-[var(--vms-ink-muted)]">
                       <time dateTime={event.occurred_at}>
-                        {formatDateTime(event.occurred_at)}
+                        {formatDateTime(event.occurred_at, timeZone)}
                       </time>
                     </td>
                     <td className="px-4 py-3 font-medium capitalize">
@@ -383,7 +392,7 @@ function ActivityRegister({
                       dateTime={event.occurred_at}
                       className="mt-1 block text-xs text-[var(--vms-ink-muted)]"
                     >
-                      {formatDateTime(event.occurred_at)}
+                      {formatDateTime(event.occurred_at, timeZone)}
                     </time>
                   </div>
                   <Badge variant={outcomeVariant(event.outcome)}>

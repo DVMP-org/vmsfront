@@ -7,6 +7,17 @@ import type { BookingDetailDto } from "../api-types";
 
 const cancelMutate = vi.fn();
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({
+    push: vi.fn(),
+    replace: vi.fn(),
+    back: vi.fn(),
+    refresh: vi.fn(),
+  }),
+  useSearchParams: () => new URLSearchParams(),
+  usePathname: () => "/admin/bookings/booking-1",
+}));
+
 vi.mock("@/features/hospitality/queries", () => ({
   useHospitalityRooms: () => ({ data: [], isPending: false }),
   // The detail page opens the same housekeeping drawer the Rooms register
@@ -29,6 +40,11 @@ vi.mock("@/features/hospitality/queries", () => ({
     isError: false,
   }),
   useResendGuestOnboarding: () => ({ mutate: vi.fn(), isPending: false }),
+  useStayExtensionRequests: () => ({
+    data: [],
+    isPending: false,
+    isError: false,
+  }),
   // The details page can drive the stay's own transitions; these render only
   // when the server says the stay is in a state that accepts them.
   useCheckInStay: () => ({ mutateAsync: vi.fn(), isPending: false }),
@@ -64,6 +80,11 @@ vi.mock("../queries", () => ({
   useAssignBookingRoom: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useRecordBookingPayment: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useCancelBooking: () => ({ mutateAsync: cancelMutate, isPending: false }),
+  useBookingFolio: () => ({
+    data: null,
+    isPending: false,
+    isError: false,
+  }),
 }));
 
 const baseBooking: BookingDetailDto = {

@@ -13,6 +13,7 @@ export interface VisitorRow {
   validTo: string;
   guestState: string;
   status: string;
+  authorizationStatus: string;
 }
 
 export function toVisitorRow(item: VisitorRegisterItem): VisitorRow {
@@ -28,6 +29,7 @@ export function toVisitorRow(item: VisitorRegisterItem): VisitorRow {
     validTo: item.valid_to,
     guestState: item.guest_state,
     status: item.status,
+    authorizationStatus: item.authorization_status,
   };
 }
 

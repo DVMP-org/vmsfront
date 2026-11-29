@@ -240,12 +240,15 @@ it("creates idempotency keys without crypto.randomUUID on local HTTP", () => {
 });
 it("lists every Site checkpoint with a direct console action", async () => {
   mount(<CheckpointDirectory />);
-  expect(await screen.findByText("Main entrance")).toBeVisible();
+  const gateNames = await screen.findAllByText("Main entrance");
+  expect(gateNames.length).toBeGreaterThan(0);
+  expect(gateNames[0]).toBeVisible();
   expect(screen.getByRole("button", { name: "Assign managers" })).toBeVisible();
-  expect(screen.getByRole("link", { name: "Open console" })).toHaveAttribute(
-    "href",
-    "/admin/checkpoints/console",
-  );
+  expect(
+    screen
+      .getAllByRole("link", { name: "Assigned console" })
+      .find((link) => link.getAttribute("href") === "/admin/checkpoints/console"),
+  ).toHaveAttribute("href", "/admin/checkpoints/console");
   expect(
     screen
       .getAllByRole("link", { name: "Movement log" })
@@ -266,10 +269,10 @@ it("retries the same immutable passage after unknown failure then offers next pe
   fireEvent.click(screen.getByRole("button", { name: "Check in" }));
   await screen.findByRole("button", { name: "Retry same passage" });
   expect(screen.getByLabelText("Credential")).toBeDisabled();
-  const first = m.record.mock.calls[0][0];
+  const first = m.record.mock.calls[0][1];
   fireEvent.click(screen.getByRole("button", { name: "Retry same passage" }));
   await screen.findByText("Entry permitted");
-  expect(m.record.mock.calls[1][0]).toEqual(first);
+  expect(m.record.mock.calls[1][1]).toEqual(first);
   expect(first.idempotency_key).toBeTruthy();
   expect(screen.getByText(/Previously recorded/)).toBeInTheDocument();
   expect(m.simulate).toHaveBeenCalledWith(
@@ -362,7 +365,7 @@ it("keeps a console visible but blocks scans when no checkpoint can be opened", 
     screen.getByRole("heading", { name: "Check-in console" }),
   ).toBeVisible();
   expect(screen.getByText("Checkpoint unavailable")).toBeVisible();
-  expect(screen.getByText("Connected")).toBeVisible();
+  expect(screen.getByText("Server connected")).toBeVisible();
   expect(screen.getByLabelText("Credential")).toBeDisabled();
   expect(screen.getByRole("button", { name: "Check in" })).toBeDisabled();
   expect(
@@ -407,9 +410,7 @@ it("resolves the assigned console without fetching gates or sending a gate ID", 
   expect(screen.getByLabelText("Credential")).toBeEnabled();
   expect(m.console).toHaveBeenCalledWith();
   expect(m.gates).not.toHaveBeenCalled();
-  expect(m.accessEvents).toHaveBeenCalledWith(
-    expect.objectContaining({ gate_id: "gate" }),
-  );
+  expect(m.history).toHaveBeenCalledWith("gate", 1);
 });
 
 it("lists every visitor on a group invitation and records the chosen suffix", async () => {
@@ -476,6 +477,7 @@ it("lists every visitor on a group invitation and records the chosen suffix", as
   fireEvent.click(screen.getByRole("button", { name: "Check in" }));
   await waitFor(() =>
     expect(m.record).toHaveBeenCalledWith(
+      "gate",
       expect.objectContaining({ credential: "123456", guest_suffix: "002" }),
     ),
   );

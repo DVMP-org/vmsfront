@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { humanize } from "@/lib/strings";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
@@ -85,52 +86,64 @@ export function PermissionSelector({
     onChange([]);
   };
 
-  const selectAll = () => {
+  const selectVisible = () => {
     if (disabled) return;
-    const next: string[] = [];
-    groups.forEach((group) => {
+    const next = new Set(selectedSet);
+    filteredGroups.forEach((group) => {
       group.actions.forEach((action) => {
-        next.push(`${group.resource}.${action}`);
+        next.add(`${group.resource}.${action}`);
       });
     });
-    onChange(next);
+    onChange(Array.from(next));
   };
+
+  const visiblePermissionCount = filteredGroups.reduce(
+    (count, group) => count + group.actions.length,
+    0,
+  );
 
   return (
     <div className={className}>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <Input
           type="search"
-          placeholder="Search permissions..."
+          aria-label="Search permissions"
+          placeholder="Search resources or actions"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           disabled={disabled}
         />
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            aria-live="polite"
+            className="mr-auto text-xs font-medium text-[var(--vms-ink-muted)] sm:mr-1"
+          >
+            {value.length} selected
+          </span>
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             size="sm"
             onClick={clearAll}
             disabled={disabled || value.length === 0}
           >
-            Clear all
+            Clear selection
           </Button>
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             size="sm"
-            onClick={selectAll}
-            disabled={disabled || groups.length === 0}
+            onClick={selectVisible}
+            disabled={disabled || visiblePermissionCount === 0}
           >
-            Select all
+            {search.trim() ? "Select results" : "Select all"}
           </Button>
         </div>
       </div>
 
-      <div className="mt-4 space-y-4 max-h-[360px] overflow-y-auto rounded-lg border p-4">
+      <div className="mt-4 max-h-[24rem] space-y-3 overflow-y-auto rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] p-3 sm:p-4">
         {filteredGroups.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <p className="px-1 py-4 text-sm text-[var(--vms-ink-muted)]">
             No permissions match your search.
           </p>
         ) : (
@@ -143,33 +156,52 @@ export function PermissionSelector({
             ).length;
             const allSelected =
               selectedCount > 0 && selectedCount === dotPermissions.length;
+            const resourceId = `permission-group-${group.resource.replace(/[^a-z0-9]+/gi, "-")}`;
 
             return (
-              <div key={group.resource} className="rounded-md border p-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+              <section
+                key={group.resource}
+                aria-labelledby={resourceId}
+                className="rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-3 sm:p-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--vms-line)] pb-3">
                   <div>
-                    <p className="text-sm font-semibold">{group.resource}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {selectedCount}/{dotPermissions.length} selected
+                    <h3
+                      id={resourceId}
+                      className="text-sm font-semibold text-[var(--vms-ink)]"
+                    >
+                      {humanize(group.resource)}
+                    </h3>
+                    <p className="mt-0.5 text-xs text-[var(--vms-ink-muted)]">
+                      {selectedCount} of {dotPermissions.length} selected
                     </p>
                   </div>
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="secondary"
                     size="sm"
                     onClick={() => toggleGroup(group.resource, group.actions)}
                     disabled={disabled}
+                    aria-pressed={allSelected}
+                    aria-label={`${allSelected ? "Clear" : "Select"} ${search.trim() ? "matching " : ""}${humanize(group.resource)} permissions (${selectedCount} of ${dotPermissions.length} shown selected)`}
                   >
-                    {allSelected ? "Deselect group" : "Select group"}
+                    {allSelected
+                      ? search.trim()
+                        ? "Clear shown"
+                        : "Clear group"
+                      : search.trim()
+                        ? "Select shown"
+                        : "Select group"}
                   </Button>
                 </div>
-                <div className="mt-3 grid gap-2 md:grid-cols-2">
+                <div className="mt-2 grid gap-x-4 gap-y-1 md:grid-cols-2">
                   {group.actions.map((action) => {
                     const permission = `${group.resource}.${action}`;
                     return (
                       <Checkbox
                         key={permission}
-                        label={action}
+                        label={humanize(action)}
+                        aria-label={`${humanize(action)} ${humanize(group.resource)}`}
                         checked={selectedSet.has(permission)}
                         onChange={() => togglePermission(permission)}
                         disabled={disabled}
@@ -177,7 +209,7 @@ export function PermissionSelector({
                     );
                   })}
                 </div>
-              </div>
+              </section>
             );
           })
         )}

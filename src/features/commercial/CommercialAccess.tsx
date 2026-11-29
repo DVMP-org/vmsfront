@@ -11,7 +11,6 @@ import {
   ShieldCheck,
   UserRoundX,
 } from "lucide-react";
-import { differenceInCalendarDays } from "date-fns/differenceInCalendarDays";
 import { toast } from "sonner";
 
 import { FacetPicker, type FacetItem } from "@/components/facets/FacetPicker";
@@ -31,7 +30,12 @@ import {
   MetricStrip,
   type MetricDefinition,
 } from "@/features/dashboard/MetricStrip";
-import { formatDate, toDateInputValue } from "@/lib/datetime";
+import {
+  formatDate,
+  fromZonedDateEndInputValue,
+  fromZonedDateInputValue,
+  toZonedDateTimeInputValue,
+} from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
 import { titleCase } from "@/lib/strings";
 import { invitationRegisterApi } from "@/features/invitation-register/api";
@@ -44,6 +48,7 @@ import {
   isCommercialPlace,
 } from "./api";
 import { accessRoles } from "./contracts";
+import { calendarDaysUntil } from "./lib";
 
 type AccessRow = {
   relationship: WorkspaceRelationship;
@@ -66,6 +71,7 @@ export default function CommercialAccess() {
     profile,
     canManageAccess,
     canReadInvitations,
+  siteTimezone,
   } = useCommercialAccess();
   const client = useQueryClient();
   const placeId = selectedSite?.id || "";
@@ -136,10 +142,10 @@ export default function CommercialAccess() {
           space: relationship.place.name,
           starts: relationship.effective_from || "",
           ends: relationship.effective_to || "",
-          state: accessState(relationship.effective_to),
+          state: accessState(relationship.effective_to, siteTimezone),
           status: relationship.status,
         })),
-    [relationships.data?.items, scopeIds],
+    [relationships.data?.items, scopeIds, siteTimezone],
   );
   const update = useMutation({
     mutationFn: ({ ids, active }: { ids: string[]; active: boolean }) =>
@@ -209,7 +215,7 @@ export default function CommercialAccess() {
       minWidth: 148,
       accessor: (row) =>
         row.ends
-          ? `${formatDate(row.ends)} · ${titleCase(
+          ? `${formatDate(row.ends, siteTimezone)} · ${titleCase(
               row.state,
             )}`
           : "Open ended",
@@ -438,7 +444,7 @@ export default function CommercialAccess() {
               </div>
               <p className="text-xs text-[var(--vms-ink-muted)]">
                 {row.ends
-                  ? `Access ends ${formatDate(row.ends)}`
+                  ? `Access ends ${formatDate(row.ends, siteTimezone)}`
                   : "Open-ended access relationship"}
               </p>
               {canManageAccess && ["active", "pending"].includes(row.status) ? (
@@ -457,10 +463,11 @@ export default function CommercialAccess() {
         />
       </section>
       <AssignAccessModal
-        key={`${createOpen}:${spaces[0]?.id || "none"}`}
+        key={`${createOpen}:${spaces[0]?.id || "none"}:${siteTimezone || "local"}`}
         open={createOpen}
         spaces={spaces}
         contextKey={contextKey}
+        timeZone={siteTimezone || Intl.DateTimeFormat().resolvedOptions().timeZone}
         onClose={() => setCreateOpen(false)}
         onSaved={async () => {
           setCreateOpen(false);
@@ -477,19 +484,23 @@ function AssignAccessModal({
   open,
   spaces,
   contextKey,
+  timeZone,
   onClose,
   onSaved,
 }: {
   open: boolean;
   spaces: Array<{ id: string; name: string }>;
   contextKey: QueryContext;
+  timeZone: string;
   onClose: () => void;
   onSaved: () => Promise<void>;
 }) {
   const [spaceId, setSpaceId] = useState(spaces[0]?.id || "");
   const [person, setPerson] = useState<FacetItem | null>(null);
   const [role, setRole] = useState<string>("employee");
-  const [starts, setStarts] = useState(() => toDateInputValue(new Date()));
+  const [starts, setStarts] = useState(() =>
+    toZonedDateTimeInputValue(new Date(), timeZone).slice(0, 10),
+  );
   const [ends, setEnds] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const save = useMutation({
@@ -500,9 +511,11 @@ function AssignAccessModal({
         role,
         status: "active",
         effective_from: starts
-          ? new Date(`${starts}T00:00:00`).toISOString()
+          ? fromZonedDateInputValue(starts, timeZone).toISOString()
           : null,
-        effective_to: ends ? new Date(`${ends}T23:59:59`).toISOString() : null,
+        effective_to: ends
+          ? fromZonedDateEndInputValue(ends, timeZone).toISOString()
+          : null,
       }),
     onSuccess: async () => {
       toast.success("Commercial access assigned.");
@@ -617,9 +630,13 @@ function AssignAccessModal({
   );
 }
 
-function accessState(value: string | null): AccessRow["state"] {
+function accessState(
+  value: string | null,
+  timeZone?: string | null,
+): AccessRow["state"] {
   if (!value) return "open_ended";
-  const days = differenceInCalendarDays(new Date(value), new Date());
+  const days = calendarDaysUntil(value, new Date(), timeZone);
+  if (days === null) return "open_ended";
   return days < 0 ? "expired" : days <= 30 ? "expiring" : "current";
 }
 

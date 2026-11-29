@@ -111,7 +111,7 @@ it("raises an expiring stay in the guest's attention section", async () => {
   });
   mount();
 
-  expect(await screen.findByText("Needs attention")).toBeInTheDocument();
+  expect(await screen.findByText("Stay departure")).toBeInTheDocument();
   expect(screen.getByText("Your stay ends soon")).toBeInTheDocument();
 });
 

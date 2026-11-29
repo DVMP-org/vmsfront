@@ -1,7 +1,16 @@
 {
-  "name": "@vms/config",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@dvmp-org/config",
+  "version": "0.1.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/DVMP-org/vmsfront.git",
+    "directory": "packages/config"
+  },
+  "files": ["tsconfig.base.json"],
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "access": "restricted"
+  },
   "exports": {
     "./tsconfig.base.json": "./tsconfig.base.json"
   }

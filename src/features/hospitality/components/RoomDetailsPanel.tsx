@@ -28,9 +28,11 @@ function Fact({ label, value }: { label: string; value: React.ReactNode }) {
 export function RoomDetailsPanel({
   room,
   amenityOptions,
+  siteTimezone,
 }: {
   room: HospitalityRoom;
   amenityOptions: AmenityOption[];
+  siteTimezone: string | null;
 }) {
   const labels = new Map(
     amenityOptions.map((option) => [option.code, option.label]),
@@ -82,7 +84,7 @@ export function RoomDetailsPanel({
           label="Next arrival"
           value={
             room.next_arrival ? (
-              formatDateTime(room.next_arrival)
+              formatDateTime(room.next_arrival, siteTimezone)
             ) : (
               <span className="text-[var(--vms-ink-muted)]">None booked</span>
             )
@@ -100,7 +102,7 @@ export function RoomDetailsPanel({
             )
           }
         />
-        <Fact label="Last updated" value={formatDateTime(room.updated_at)} />
+        <Fact label="Last updated" value={formatDateTime(room.updated_at, siteTimezone)} />
       </dl>
 
       <div className="flex flex-col gap-1">

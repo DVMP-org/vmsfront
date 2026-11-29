@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, ShieldCheck, UserCog, Users } from "lucide-react";
+import { Plus, UserCog } from "lucide-react";
 
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -11,6 +11,8 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { DataTable, type Column } from "@/components/ui/DataTable";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
+import { FormDrawer } from "@/components/ui/form/FormDrawer";
+import { FormSection } from "@/components/ui/form/FormSection";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Modal } from "@/components/ui/Modal";
 import { useSiteAccess } from "@/features/context/use-site-access";
@@ -22,12 +24,15 @@ export function ManagersWorkspace() {
   const selectedSite = useAppStore((state) => state.selectedSite);
   const queryClient = useQueryClient();
   const access = useSiteAccess();
-  const profile = access.workspace;
   const [search, setSearch] = useState("");
   const [addOpen, setAddOpen] = useState(false);
   const [editing, setEditing] = useState<SiteManager | null>(null);
+  const [removing, setRemoving] = useState<SiteManager | null>(null);
   const [notice, setNotice] = useState("");
   const siteId = selectedSite?.id;
+  const canListRoles = access.isAdministrator && access.allowed("roles.list");
+  const canAssignRoles =
+    canListRoles && access.isAdministrator && access.allowed("roles.update");
   const managers = useQuery({
     queryKey: ["site-managers", siteId],
     queryFn: () => managersApi.list(siteId!),
@@ -35,12 +40,27 @@ export function ManagersWorkspace() {
     retry: false,
   });
   const roles = useQuery({
-    queryKey: ["site-roles"],
+    queryKey: ["site-roles", siteId],
     queryFn: () => managersApi.roles(),
-    enabled: !!siteId,
+    enabled: !!siteId && canAssignRoles,
     retry: false,
   });
-  const canManage = access.isAdministrator && access.allowed("admins.create");
+  const canAdd = access.isAdministrator && access.allowed("admins.create");
+  const canEditRoles = canAssignRoles;
+  const canRemove = access.isAdministrator && access.allowed("admins.update");
+  const removeManager = useMutation({
+    mutationFn: (assignmentId: string) => {
+      if (!siteId) throw new Error("Select a Site before removing a manager.");
+      return managersApi.remove(siteId, assignmentId);
+    },
+    onSuccess: async () => {
+      setRemoving(null);
+      setNotice("Manager access removed.");
+      await queryClient.invalidateQueries({
+        queryKey: ["site-managers", siteId],
+      });
+    },
+  });
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
     return (managers.data?.managers ?? []).filter((manager) =>
@@ -103,33 +123,31 @@ export function ManagersWorkspace() {
       mobileHide: true,
       minWidth: 180,
       accessor: (manager) =>
-        canManage ? (
+        canEditRoles || canRemove ? (
           <span className="flex gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setEditing(manager)}
-            >
-              Roles
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                void managersApi
-                  .remove(siteId!, manager.assignment_id)
-                  .then(async () => {
-                    setNotice("Manager access removed.");
-                    await queryClient.invalidateQueries({
-                      queryKey: ["site-managers", siteId],
-                    });
-                  });
-              }}
-            >
-              Remove
-            </Button>
+            {canEditRoles ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setEditing(manager)}
+              >
+                Roles
+              </Button>
+            ) : null}
+            {canRemove ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  removeManager.reset();
+                  setRemoving(manager);
+                }}
+              >
+                Remove
+              </Button>
+            ) : null}
           </span>
         ) : null,
     },
@@ -144,15 +162,22 @@ export function ManagersWorkspace() {
   return (
     <main className="mx-auto w-full max-w-[1360px] space-y-5 pb-10 text-[var(--vms-ink)]">
       <PageHeader
-        eyebrow={<span className="inline-flex items-center gap-2"><UserCog className="h-4 w-4" aria-hidden="true" />{selectedSite?.name} / Site administration</span>}
+        eyebrow={
+          <span className="inline-flex items-center gap-2">
+            <UserCog className="h-4 w-4" aria-hidden="true" />
+            {selectedSite?.name} / Site administration
+          </span>
+        }
         title="Managers"
         description="Site managers administer this Site and its child hierarchy. They are separate from Place parties and may also hold a Party relationship at any child Place."
-        primaryAction={canManage ? (
+        primaryAction={
+          canAdd ? (
             <Button onClick={() => setAddOpen(true)}>
               <Plus className="h-4 w-4" aria-hidden="true" />
               Add manager
             </Button>
-        ) : undefined}
+          ) : undefined
+        }
       />
       {notice ? (
         <InlineAlert tone="success" title="Manager updated">
@@ -187,26 +212,54 @@ export function ManagersWorkspace() {
           emptyMessage={
             search ? "No Site managers match this search" : "No Site managers assigned yet"
           }
-          emptyAction={
-            !search && canManage ? (
-              <Button size="sm" onClick={() => setAddOpen(true)}>
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                Add manager
-              </Button>
-            ) : undefined
-          }
           mobileSummary={(manager) => (
-            <span className="flex items-center gap-3">
-              <span className="grid h-10 w-10 place-items-center rounded-full bg-[var(--vms-surface-subtle)]">
-                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-              </span>
-              <span>
-                <strong className="block">{manager.user.name}</strong>
-                <span className="text-xs text-[var(--vms-ink-muted)]">
-                  {manager.user.email || "Site manager"}
-                </span>
-              </span>
-            </span>
+            <div className="space-y-3">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-[var(--vms-ink)]">
+                  {manager.user.name}
+                </p>
+                <p className="mt-0.5 truncate text-xs text-[var(--vms-ink-muted)]">
+                  {manager.user.email || "No email"}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {manager.roles.length ? (
+                  manager.roles.map((role) => (
+                    <Badge key={role.id} variant="neutral">{role.name}</Badge>
+                  ))
+                ) : (
+                  <span className="text-xs text-[var(--vms-ink-muted)]">No roles assigned</span>
+                )}
+              </div>
+              <p className="text-xs text-[var(--vms-ink-muted)]">
+                {manager.effective_permissions.includes("*")
+                  ? "Full Site authority"
+                  : `${manager.effective_permissions.length} permissions`}
+              </p>
+              {canEditRoles || canRemove ? (
+                <div className="flex flex-wrap gap-2 border-t border-[var(--vms-line)] pt-2">
+                  {canEditRoles ? (
+                    <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={() => setEditing(manager)}>
+                      Roles
+                    </Button>
+                  ) : null}
+                  {canRemove ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="min-h-11"
+                      onClick={() => {
+                        removeManager.reset();
+                        setRemoving(manager);
+                      }}
+                    >
+                      Remove
+                    </Button>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
           )}
         />
       )}
@@ -214,6 +267,14 @@ export function ManagersWorkspace() {
         open={addOpen}
         siteId={siteId}
         roles={roles.data?.items ?? []}
+        canAssignRoles={canAssignRoles}
+        rolesLoading={roles.isPending}
+        rolesError={
+          roles.isError && !roles.data
+            ? parseApiError(roles.error).message
+            : null
+        }
+        onRetryRoles={() => void roles.refetch()}
         onClose={() => setAddOpen(false)}
         onSaved={async () => {
           setAddOpen(false);
@@ -236,6 +297,45 @@ export function ManagersWorkspace() {
           });
         }}
       />
+      <Modal
+        isOpen={Boolean(removing)}
+        onClose={() => (removeManager.isPending ? undefined : setRemoving(null))}
+        title="Remove Site manager"
+      >
+        <div className="space-y-4 p-1">
+          <p className="text-sm leading-6 text-[var(--vms-ink-muted)]">
+            Remove {removing?.user.name} from this Site? They will lose Site
+            management authority immediately.
+          </p>
+          {removeManager.isError ? (
+            <InlineAlert tone="danger" title="Manager could not be removed">
+              {parseApiError(removeManager.error).message}
+            </InlineAlert>
+          ) : null}
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              className="min-h-11"
+              disabled={removeManager.isPending}
+              onClick={() => setRemoving(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              className="min-h-11"
+              isLoading={removeManager.isPending}
+              onClick={() => {
+                if (removing) removeManager.mutate(removing.assignment_id);
+              }}
+            >
+              Remove manager
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </main>
   );
 }
@@ -260,84 +360,229 @@ function AddManagerModal({
   open,
   siteId,
   roles,
+  canAssignRoles,
+  rolesLoading,
+  rolesError,
+  onRetryRoles,
   onClose,
   onSaved,
 }: {
   open: boolean;
   siteId: string;
   roles: SiteRole[];
+  canAssignRoles: boolean;
+  rolesLoading: boolean;
+  rolesError: string | null;
+  onRetryRoles: () => void;
   onClose: () => void;
   onSaved: () => Promise<void>;
 }) {
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
+  const [selectedRoleIds, setSelectedRoleIds] = useState<string[]>([]);
+  const [roleError, setRoleError] = useState("");
+  const [errors, setErrors] = useState<
+    Partial<Record<"displayName" | "email", string>>
+  >({});
+  const nameRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const rolesRef = useRef<HTMLFieldSetElement>(null);
   const mutation = useMutation({
     mutationFn: () =>
       managersApi.add(siteId, {
         display_name: displayName.trim(),
         email: email.trim(),
+        ...(canAssignRoles && roles.length
+          ? { role_ids: selectedRoleIds }
+          : {}),
       }),
     onSuccess: onSaved,
   });
+  useEffect(() => {
+    if (!open) return;
+    setDisplayName("");
+    setEmail("");
+    setSelectedRoleIds([]);
+    setErrors({});
+    setRoleError("");
+    mutation.reset();
+    // A fresh invitation starts each time the add drawer opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (!displayName.trim() || !email.trim()) return;
+    const next: Partial<Record<"displayName" | "email", string>> = {};
+    if (!displayName.trim()) next.displayName = "Enter the manager’s full name.";
+    const cleanEmail = email.trim();
+    if (!cleanEmail) {
+      next.email = "Enter the manager’s email address.";
+    } else if (emailRef.current?.validity.typeMismatch) {
+      next.email = "Enter a valid email address.";
+    }
+    if (canAssignRoles && roles.length && !selectedRoleIds.length) {
+      setRoleError("Select at least one Site role for this manager.");
+    } else {
+      setRoleError("");
+    }
+    setErrors(next);
+    const missingRole =
+      canAssignRoles && roles.length > 0 && selectedRoleIds.length === 0;
+    if (Object.keys(next).length || missingRole) {
+      if (next.displayName) nameRef.current?.focus();
+      else emailRef.current?.focus();
+      if (!Object.keys(next).length) rolesRef.current?.focus();
+      return;
+    }
     mutation.mutate();
   }
   return (
-    <Modal isOpen={open} onClose={onClose} title="Add Site manager">
-      <form onSubmit={submit} className="space-y-4 p-1">
-        <Field id="manager-name" label="Full name" required>
+    <FormDrawer
+      isOpen={open}
+      onClose={onClose}
+      title="Add Site manager"
+      description="Appoint a manager to this Site. Their authority can be refined after activation."
+      onSubmit={submit}
+      submitLabel="Add manager"
+      isSubmitting={mutation.isPending}
+      canSubmit={!canAssignRoles || (!rolesLoading && !rolesError)}
+      error={mutation.isError ? parseApiError(mutation.error).message : null}
+      footerNote="Managers are separate from Place parties. The same identity can also hold a party relationship."
+    >
+      <FormSection
+        title="Manager identity"
+        description="Use the name and email the manager uses to sign in."
+      >
+        <Field
+          id="manager-name"
+          label="Full name"
+          required
+          error={errors.displayName}
+        >
           {(control) => (
             <input
               {...control}
+              ref={nameRef}
               className={fieldControlClassName}
               value={displayName}
-              onChange={(event) => setDisplayName(event.target.value)}
+              onChange={(event) => {
+                setDisplayName(event.target.value);
+                setErrors((current) => ({ ...current, displayName: undefined }));
+                if (mutation.isError) mutation.reset();
+              }}
               autoComplete="name"
-              required
             />
           )}
         </Field>
-        <Field id="manager-email" label="Email address" required>
+        <Field
+          id="manager-email"
+          label="Email address"
+          required
+          error={errors.email}
+          description="We create a user for a new email or reuse the existing identity."
+        >
           {(control) => (
             <input
               {...control}
+              ref={emailRef}
               className={fieldControlClassName}
               type="email"
               value={email}
-              onChange={(event) => setEmail(event.target.value)}
+              onChange={(event) => {
+                setEmail(event.target.value);
+                setErrors((current) => ({ ...current, email: undefined }));
+                if (mutation.isError) mutation.reset();
+              }}
               autoComplete="email"
               inputMode="email"
-              required
             />
           )}
         </Field>
-        <p className="text-xs leading-5 text-[var(--vms-ink-muted)]">
-          New managers receive the full Site administration role. Roles can be
-          refined after the identity is activated. Available Site roles:{" "}
-          {roles.map((role) => role.name).join(", ") || "default Site role"}.
-        </p>
-        {mutation.isError ? (
-          <InlineAlert tone="danger" title="Manager could not be added">
-            {parseApiError(mutation.error).message}
-          </InlineAlert>
-        ) : null}
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            disabled={
-              mutation.isPending || !displayName.trim() || !email.trim()
-            }
-          >
-            {mutation.isPending ? "Adding…" : "Add manager"}
-          </Button>
-        </div>
-      </form>
-    </Modal>
+      </FormSection>
+      {canAssignRoles ? (
+        <FormSection
+          title="Site roles"
+          description="Choose the permissions this manager needs for this Site. You can change role assignments later."
+        >
+          {rolesLoading ? (
+            <p role="status" className="text-sm text-[var(--vms-ink-muted)]">
+              Loading Site roles…
+            </p>
+          ) : rolesError ? (
+            <InlineAlert
+              tone="danger"
+              title="Site roles could not be loaded"
+              action={
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="min-h-11"
+                  onClick={onRetryRoles}
+                >
+                  Retry
+                </Button>
+              }
+            >
+              {rolesError}
+            </InlineAlert>
+          ) : roles.length ? (
+            <fieldset
+              ref={rolesRef}
+              tabIndex={-1}
+              aria-invalid={roleError ? true : undefined}
+              aria-describedby={roleError ? "new-manager-roles-error" : undefined}
+              className="space-y-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+            >
+              <legend className="sr-only">Site roles for the new manager</legend>
+              {roles.map((role) => (
+                <div
+                  key={role.id}
+                  className="rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] px-3 transition-colors hover:bg-[var(--vms-surface-subtle)]"
+                >
+                  <Checkbox
+                    id={`new-site-manager-role-${role.id}`}
+                    label={role.name}
+                    description={
+                      role.description ||
+                      (role.permissions_parsed.includes("*")
+                        ? "Full Site access"
+                        : `${role.permissions_parsed.length} permissions`)
+                    }
+                    checked={selectedRoleIds.includes(role.id)}
+                    onChange={(event) => {
+                      if (mutation.isError) mutation.reset();
+                      setSelectedRoleIds((current) =>
+                        event.target.checked
+                          ? Array.from(new Set([...current, role.id]))
+                          : current.filter((id) => id !== role.id),
+                      );
+                      setRoleError("");
+                    }}
+                    className="py-2"
+                  />
+                </div>
+              ))}
+              {roleError ? (
+                <p
+                  id="new-manager-roles-error"
+                  role="alert"
+                  className="text-sm text-[var(--vms-danger)]"
+                >
+                  {roleError}
+                </p>
+              ) : null}
+              <p className="text-xs text-[var(--vms-ink-muted)]">
+                Selected: {selectedRoleIds.length} of {roles.length} roles
+              </p>
+            </fieldset>
+          ) : (
+            <p className="text-sm text-[var(--vms-ink-muted)]">
+              No Site roles are available yet. The default Site administrator role will be assigned.
+            </p>
+          )}
+        </FormSection>
+      ) : null}
+    </FormDrawer>
   );
 }
 
@@ -355,67 +600,105 @@ function ManagerRolesModal({
   onSaved: () => Promise<void>;
 }) {
   const [selected, setSelected] = useState<string[]>([]);
+  const [selectionError, setSelectionError] = useState("");
+  const rolesRef = useRef<HTMLFieldSetElement>(null);
   const currentId = manager?.assignment_id;
   useEffect(() => {
     setSelected(manager?.roles.map((role) => role.id) ?? []);
+    setSelectionError("");
   }, [manager]);
   const mutation = useMutation({
     mutationFn: () => managersApi.replaceRoles(siteId, currentId!, selected),
     onSuccess: onSaved,
   });
+  useEffect(() => {
+    if (manager) mutation.reset();
+    // Reset only when the active assignment changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [manager?.assignment_id]);
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!currentId) return;
+    if (!selected.length) {
+      setSelectionError("Select at least one role to retain Site access.");
+      rolesRef.current?.focus();
+      return;
+    }
+    setSelectionError("");
+    mutation.mutate();
+  }
   return (
-    <Modal
+    <FormDrawer
       isOpen={!!manager}
       onClose={onClose}
       title={`Roles for ${manager?.user.name || "manager"}`}
+      description="Choose the Site roles that define this manager’s authority."
+      onSubmit={submit}
+      submitLabel="Save roles"
+      isSubmitting={mutation.isPending}
+      canSubmit={roles.length > 0}
+      error={mutation.isError ? parseApiError(mutation.error).message : null}
+      footerNote="At least one role must remain assigned to keep Site access."
     >
-      <form
-        className="space-y-4 p-1"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (selected.length) mutation.mutate();
-        }}
+      <FormSection
+        title="Site role grants"
+        description="These grants apply to Site administration, separately from any Place party relationship."
       >
-        <div className="space-y-2">
-          {roles.map((role) => (
-            <div
-              key={role.id}
-              className="rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] px-3"
-            >
-              <Checkbox
-                id={`site-manager-role-${role.id}`}
-                label={role.name}
-                description={role.description || role.permissions.join(", ")}
-                checked={selected.includes(role.id)}
-                onChange={(event) =>
-                  setSelected((current) =>
-                    event.target.checked
-                      ? Array.from(new Set([...current, role.id]))
-                      : current.filter((id) => id !== role.id),
-                  )
-                }
-                className="py-2"
-              />
-            </div>
-          ))}
-        </div>
-        {mutation.isError ? (
-          <InlineAlert tone="danger" title="Roles could not be updated">
-            {parseApiError(mutation.error).message}
-          </InlineAlert>
-        ) : null}
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            disabled={!selected.length || mutation.isPending}
+        {roles.length ? (
+          <fieldset
+            ref={rolesRef}
+            tabIndex={-1}
+            aria-invalid={selectionError ? true : undefined}
+            aria-describedby={selectionError ? "site-manager-role-error" : undefined}
+            className="space-y-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
           >
-            {mutation.isPending ? "Saving…" : "Replace roles"}
-          </Button>
-        </div>
-      </form>
-    </Modal>
+            <legend className="sr-only">Available Site roles</legend>
+            {roles.map((role) => (
+              <div
+                key={role.id}
+                className="rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] px-3 transition-colors hover:bg-[var(--vms-surface-subtle)]"
+              >
+                <Checkbox
+                  id={`site-manager-role-${role.id}`}
+                  label={role.name}
+                  description={
+                    role.description || role.permissions_parsed.join(", ")
+                  }
+                  checked={selected.includes(role.id)}
+                  onChange={(event) => {
+                    if (mutation.isError) mutation.reset();
+                    setSelected((current) =>
+                      event.target.checked
+                        ? Array.from(new Set([...current, role.id]))
+                        : current.filter((id) => id !== role.id),
+                    );
+                    setSelectionError("");
+                  }}
+                  className="py-2"
+                />
+              </div>
+            ))}
+          </fieldset>
+        ) : (
+          <InlineAlert tone="warning" title="No Site roles available">
+            Create a Site role before changing this manager’s assignments.
+          </InlineAlert>
+        )}
+        {selectionError ? (
+          <p
+            id="site-manager-role-error"
+            role="alert"
+            className="text-sm text-[var(--vms-danger)]"
+          >
+            {selectionError}
+          </p>
+        ) : null}
+        {roles.length ? (
+          <p className="text-xs text-[var(--vms-ink-muted)]">
+            Selected: {selected.length} of {roles.length} roles
+          </p>
+        ) : null}
+      </FormSection>
+    </FormDrawer>
   );
 }

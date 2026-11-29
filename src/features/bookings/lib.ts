@@ -15,6 +15,14 @@ import type {
 } from "./api-types";
 import type { BookingStatus, BookingSummary } from "./types";
 
+/** Move a calendar date without using the operator's browser timezone. */
+export function advanceCalendarDate(value: string, days: number): string {
+  const date = new Date(`${value}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) throw new Error("Choose a valid calendar date.");
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
 const toneByStatus: Record<BookingStatus, StatusTone> = {
   pending_payment: "warning",
   requested: "warning",

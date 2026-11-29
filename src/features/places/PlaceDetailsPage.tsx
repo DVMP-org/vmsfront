@@ -245,6 +245,28 @@ export function PlaceDetailsPage({ placeId }: { placeId: string }) {
               }
               onRetry={() => relationships.refetch()}
               emptyMessage="No people have been assigned to this place."
+              mobileSummary={(row) => (
+                <div className="flex min-w-0 items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Avatar
+                      name={row.party.display_name}
+                      src={row.party.avatar_url}
+                      size="md"
+                    />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-[var(--vms-ink)]">
+                        {row.party.display_name}
+                      </p>
+                      <p className="mt-0.5 text-xs text-[var(--vms-ink-muted)]">
+                        {humanize(row.role)}
+                      </p>
+                    </div>
+                  </div>
+                  <StatusBadge tone={row.status === "active" ? "success" : "neutral"}>
+                    {humanize(row.status)}
+                  </StatusBadge>
+                </div>
+              )}
             />
           ) : (
             <p className="text-sm text-[var(--vms-ink-muted)]">

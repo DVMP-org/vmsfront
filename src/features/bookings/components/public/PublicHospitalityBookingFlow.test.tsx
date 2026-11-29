@@ -257,6 +257,6 @@ describe("public hospitality booking", () => {
       .getByRole("heading", { name: "Deluxe Super" })
       .closest("li") as HTMLElement;
     expect(within(card).getByText(formatMoney(260, "USD"))).toBeTruthy();
-    expect(within(card).getByText(/Estimated/)).toBeTruthy();
+    expect(within(card).getByText(/Est\./)).toBeTruthy();
   });
 });

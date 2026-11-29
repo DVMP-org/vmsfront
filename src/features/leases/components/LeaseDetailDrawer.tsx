@@ -8,6 +8,7 @@ import { SlideOver } from "@/components/ui/SlideOver";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatMoney } from "@/lib/currency";
 import { formatDate } from "@/lib/datetime";
+import { parseApiError } from "@/lib/error-utils";
 
 import type { Lease } from "../api";
 import {
@@ -46,6 +47,7 @@ export function LeaseDetailDrawer({
   onClose,
   siteId,
   lease,
+  siteTimezone,
   onEdit,
   onTerminate,
 }: {
@@ -53,6 +55,7 @@ export function LeaseDetailDrawer({
   onClose: () => void;
   siteId?: string | null;
   lease: Lease | null;
+  siteTimezone?: string | null;
   onEdit: (lease: Lease) => void;
   onTerminate: (lease: Lease) => void;
 }) {
@@ -64,8 +67,8 @@ export function LeaseDetailDrawer({
 
   const confirmable =
     lease.status === "draft" || lease.status === "pending_signature";
-  const expiry = leaseExpiryCopy(lease);
-  const attention = leaseAttentionReasons(lease);
+  const expiry = leaseExpiryCopy(lease, new Date(), siteTimezone);
+  const attention = leaseAttentionReasons(lease, new Date(), siteTimezone);
 
   function close() {
     setReviewing(false);
@@ -159,8 +162,8 @@ export function LeaseDetailDrawer({
           <h3 className="mb-1 text-sm font-semibold text-[var(--vms-ink)]">
             Agreement
           </h3>
-          <dl className="divide-y divide-[var(--vms-border)]">
-            <Row label="Term" value={leaseTermLabel(lease)} />
+          <dl className="divide-y divide-[var(--vms-line)]">
+            <Row label="Term" value={leaseTermLabel(lease, siteTimezone)} />
             <Row
               label="Rent"
               value={
@@ -185,13 +188,15 @@ export function LeaseDetailDrawer({
             <Row
               label="Signed"
               value={
-                lease.signed_at ? formatDate(lease.signed_at) : "Not signed"
+                lease.signed_at
+                  ? formatDate(lease.signed_at, siteTimezone)
+                  : "Not signed"
               }
             />
             {lease.terminated_on ? (
               <Row
                 label="Ended"
-                value={`${formatDate(lease.terminated_on)}${
+                value={`${formatDate(lease.terminated_on, siteTimezone)}${
                   lease.termination_reason
                     ? ` · ${lease.termination_reason}`
                     : ""
@@ -225,9 +230,23 @@ export function LeaseDetailDrawer({
                 Working out the plan…
               </p>
             ) : plan.isError ? (
-              <p role="alert" className="mt-2 text-sm text-[var(--vms-danger)]">
-                The plan could not be checked. Close this panel and try again.
-              </p>
+              <div
+                role="alert"
+                className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-[var(--vms-radius-control)] border border-[var(--vms-danger)] bg-[var(--vms-danger-subtle)] p-3 text-sm text-[var(--vms-danger)]"
+              >
+                <p className="min-w-0 flex-1">
+                  Could not load the charge plan: {parseApiError(plan.error).message}
+                </p>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void plan.refetch()}
+                  isLoading={plan.isFetching}
+                >
+                  Retry plan
+                </Button>
+              </div>
             ) : plan.data ? (
               <>
                 <ul className="mt-3 space-y-2">
@@ -248,8 +267,8 @@ export function LeaseDetailDrawer({
                           {line.schedule_count === 1
                             ? "installment"
                             : "installments"}{" "}
-                          · {formatDate(line.first_due_date)} to{" "}
-                          {formatDate(line.last_due_date)}
+                          · {formatDate(line.first_due_date, siteTimezone)} to{" "}
+                          {formatDate(line.last_due_date, siteTimezone)}
                         </p>
                       </div>
                       <span className="whitespace-nowrap tabular-nums">

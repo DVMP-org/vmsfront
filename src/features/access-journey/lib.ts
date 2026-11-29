@@ -46,8 +46,8 @@ export function invitationBucket(
   invitation: VisitAuthorization,
   now: number,
 ): InvitationTab {
-  if (TERMINAL_INVITATION_STATUSES.has(invitation.status)) return "past";
   if (invitation.guests.some(isGuestOnSite)) return "on_site";
+  if (TERMINAL_INVITATION_STATUSES.has(invitation.status)) return "past";
   if (new Date(invitation.valid_to).getTime() < now) return "past";
   return "upcoming";
 }

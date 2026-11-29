@@ -13,7 +13,6 @@ import { useGuestStays } from "./queries";
 const STAY_RANK: Record<string, number> = {
     checked_in: 0,
     reserved: 1,
-    checked_out: 2,
 };
 
 /**
@@ -23,10 +22,17 @@ const STAY_RANK: Record<string, number> = {
  * chooses which stays to show and how to frame them. It never recalculates a
  * total, so the number the guest sees is the number the hotel will settle.
  */
-export function GuestStayBill({ placeId }: { placeId: string }) {
+export function GuestStayBill({
+  placeId,
+  siteTimezone,
+}: {
+  placeId: string;
+  siteTimezone?: string | null;
+}) {
     const stays = useGuestStays();
     const items = [...(stays.data?.items || [])]
         .filter((stay) =>
+            (stay.status === "checked_in" || stay.status === "reserved") &&
             stay.room_assignments.some(
                 (assignment) => assignment.room.id === placeId,
             ),
@@ -124,7 +130,7 @@ export function GuestStayBill({ placeId }: { placeId: string }) {
                                         Arrival
                                     </dt>
                                     <dd className="mt-0.5 font-medium">
-                                        {formatDate(stay.planned_check_in)}
+                                        {formatDate(stay.planned_check_in, siteTimezone)}
                                     </dd>
                                 </div>
                                 <div>
@@ -132,7 +138,7 @@ export function GuestStayBill({ placeId }: { placeId: string }) {
                                         Departure
                                     </dt>
                                     <dd className="mt-0.5 font-medium">
-                                        {formatDate(stay.planned_check_out)}
+                                        {formatDate(stay.planned_check_out, siteTimezone)}
                                     </dd>
                                 </div>
                                 {stay.actual_check_in ? (
@@ -142,14 +148,14 @@ export function GuestStayBill({ placeId }: { placeId: string }) {
                                         </dt>
                                         <dd className="mt-0.5 inline-flex items-center gap-1.5 font-medium">
                                             <CalendarClock aria-hidden className="h-3.5 w-3.5" />
-                                            {formatDateTime(stay.actual_check_in)}
+                                            {formatDateTime(stay.actual_check_in, siteTimezone)}
                                         </dd>
                                     </div>
                                 ) : null}
                             </dl>
                         </header>
                         <div className="p-4 sm:p-5">
-                            <GuestStayFolio stayId={stay.id} />
+                            <GuestStayFolio stayId={stay.id} siteTimezone={siteTimezone} />
                         </div>
                     </section>
                 );

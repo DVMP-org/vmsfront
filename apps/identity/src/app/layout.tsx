@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import "@vms/ui/tokens.css";
+import "@dvmp-org/ui/tokens.css";
 
 export const metadata = {
   title: "VMS Identity",

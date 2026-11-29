@@ -188,7 +188,7 @@ describe("organization Site register", () => {
     mount();
 
     expect(
-      await screen.findByRole("heading", { name: "Places" }),
+      await screen.findByRole("heading", { name: "Sites" }),
     ).toBeVisible();
     expect(
       (await screen.findAllByText("Harbour Estate")).length,

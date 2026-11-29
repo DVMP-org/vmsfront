@@ -139,20 +139,10 @@ export function RoomCategoriesWorkspace({ canManage }: { canManage: boolean }) {
         tableLabel="Room categories"
         searchPlaceholder="Search categories"
         isLoading={categories.isPending || rooms.isPending}
-        emptyMessage="No categories yet. Create one to start selling rooms by type."
-        emptyAction={
-          canManage ? (
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => {
-                setEditing(null);
-                setCreating(true);
-              }}
-            >
-              New category
-            </Button>
-          ) : undefined
+        emptyMessage={
+          canManage
+            ? "No room categories yet. Add the room types this Site offers; you can assign rooms as inventory is entered."
+            : "No room categories have been configured for this Site."
         }
         mobileSummary={(group) => (
           <div className="space-y-2">

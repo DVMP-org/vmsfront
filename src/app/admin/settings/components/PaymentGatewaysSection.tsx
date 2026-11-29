@@ -73,7 +73,7 @@ export function PaymentGatewaysSection() {
   const getWebhookUrl = (gatewayName: string) => {
     const baseUrl = getBaseUrl();
     const gatewaySlug = gatewayName.toLowerCase().replace(/\s+/g, "-");
-    return `${baseUrl}/webhooks/${gatewaySlug}`;
+    return `${baseUrl}/payment/webhook/${gatewaySlug}`;
   };
 
   const copyWebhookUrl = (gatewayName: string) => {
@@ -521,21 +521,6 @@ export function PaymentGatewaysSection() {
                 setFormState((prev) => ({ ...prev, base_url: e.target.value }))
               }
               placeholder="https://api.example.com"
-              type="url"
-            />
-          )}
-
-          {editingGateway?.redirect_url !== null && (
-            <Input
-              label="Redirect URL"
-              value={formState.redirect_url || ""}
-              onChange={(e) =>
-                setFormState((prev) => ({
-                  ...prev,
-                  redirect_url: e.target.value,
-                }))
-              }
-              placeholder="https://example.com/callback"
               type="url"
             />
           )}

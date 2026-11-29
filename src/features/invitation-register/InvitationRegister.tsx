@@ -182,8 +182,6 @@ export function InvitationRegister() {
         revoked: undefined,
       }
       : null;
-  const activeLabel =
-    statusFilters.find((item) => item.value === status)?.label || "Invitations";
   const columns: Column<VisitAuthorization>[] = [
     {
       key: "guest",
@@ -233,7 +231,9 @@ export function InvitationRegister() {
       header: "Validity",
       sortable: true,
       minWidth: 190,
-      accessor: (invitation) => <Validity invitation={invitation} />,
+      accessor: (invitation) => (
+        <Validity invitation={invitation} timeZone={access.siteTimezone} />
+      ),
     },
     {
       key: "uses_count",
@@ -409,8 +409,10 @@ export function InvitationRegister() {
         onRetry={() => invitations.refetch()}
         emptyMessage={
           search
-            ? "No invitations match this search"
-            : `No ${activeLabel.toLowerCase()}`
+            ? "No invitations match this search."
+            : status === "all"
+              ? "No invitations have been issued for this Site yet."
+              : `No ${status} invitations.`
         }
         emptyAction={
           canCreate && status === "all" && !search ? (
@@ -450,7 +452,11 @@ export function InvitationRegister() {
               </dd>
               <dt className="text-[var(--vms-ink-muted)]">Valid</dt>
               <dd className="text-right">
-                <Validity invitation={invitation} compact />
+                <Validity
+                  invitation={invitation}
+                  compact
+                  timeZone={access.siteTimezone}
+                />
               </dd>
             </dl>
           </Link>
@@ -883,19 +889,21 @@ export function StatusBadge({
 function Validity({
   invitation,
   compact = false,
+  timeZone,
 }: {
   invitation: VisitAuthorization;
   compact?: boolean;
+  timeZone?: string | null;
 }) {
   return (
     <span className={compact ? "inline" : "grid gap-0.5 text-xs"}>
       <time dateTime={invitation.valid_from} className="whitespace-nowrap">
-        {formatDateTime(invitation.valid_from)}
+        {formatDateTime(invitation.valid_from, timeZone)}
       </time>
       <span className="text-[var(--vms-ink-muted)]">
         {compact ? " – " : ""}
         <time dateTime={invitation.valid_to}>
-          {formatDateTime(invitation.valid_to)}
+          {formatDateTime(invitation.valid_to, timeZone)}
         </time>
       </span>
     </span>

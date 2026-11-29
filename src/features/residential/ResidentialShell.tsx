@@ -20,6 +20,7 @@ export function useResidentialAccess() {
     profile: access.workspace,
     organization,
     selectedSite,
+    siteTimezone: access.siteTimezone,
     contextKey: access.contextKey,
     canListUnits: can("places.list"),
     canCreateUnits: can("places.create"),

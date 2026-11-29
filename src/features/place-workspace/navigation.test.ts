@@ -8,6 +8,7 @@ import {
 const context = {
   place: { id: "unit" },
   effective_use_case: "residential",
+  site_timezone: "Africa/Lagos",
   modules: [
     "access_control",
     "people",

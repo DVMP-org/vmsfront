@@ -303,7 +303,10 @@ export function ReservationDetailScreen({ bookingId }: { bookingId: string }) {
                         <h2 className="text-xs font-semibold uppercase tracking-wide text-[var(--vms-ink-muted)]">
                             Activity
                         </h2>
-                        <BookingActivitySection booking={data} />
+                        <BookingActivitySection
+                            booking={data}
+                            siteTimezone={access.siteTimezone}
+                        />
                     </section>
                 </div>
 

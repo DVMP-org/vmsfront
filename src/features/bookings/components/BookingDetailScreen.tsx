@@ -122,8 +122,8 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
           <StatusBadge tone={payment.tone}>{payment.label}</StatusBadge>
         </div>
         <p className="text-xs text-[var(--vms-ink-muted)]">
-          {data.requester_name} · {formatDate(data.check_in_at)} →{" "}
-          {formatDate(data.check_out_at)}
+          {data.requester_name} · {formatDate(data.check_in_at, siteAccess.siteTimezone)} →{" "}
+          {formatDate(data.check_out_at, siteAccess.siteTimezone)}
           {nights !== null
             ? ` · ${nights} ${nights === 1 ? "night" : "nights"}`
             : ""}{" "}
@@ -148,15 +148,15 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
             className="flex flex-col gap-4 p-4 sm:p-5"
           >
             {tab === "overview" ? (
-              <BookingOverviewSection booking={data} />
+              <BookingOverviewSection booking={data} siteTimezone={siteAccess.siteTimezone} />
             ) : null}
-            {tab === "rooms" ? <BookingRoomsSection booking={data} /> : null}
-            {tab === "folio" ? <BookingFolioSection booking={data} /> : null}
+            {tab === "rooms" ? <BookingRoomsSection booking={data} siteTimezone={siteAccess.siteTimezone} /> : null}
+            {tab === "folio" ? <BookingFolioSection booking={data} siteTimezone={siteAccess.siteTimezone} /> : null}
             {tab === "payments" ? (
-              <BookingPaymentsSection booking={data} />
+              <BookingPaymentsSection booking={data} siteTimezone={siteAccess.siteTimezone} />
             ) : null}
             {tab === "activity" ? (
-              <BookingActivitySection booking={data} />
+              <BookingActivitySection booking={data} siteTimezone={siteAccess.siteTimezone} />
             ) : null}
             {tab === "extension-request" && data.hospitality_stay_id ? (
               <StayExtensionRequestsPanel

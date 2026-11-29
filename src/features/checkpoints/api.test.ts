@@ -20,16 +20,17 @@ const passage: PassageInput = {
 describe("checkpoint API", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("records through the assigned-checkpoint endpoint without a checkpoint header", async () => {
+  it("records through the assigned checkpoint header", async () => {
     vi.mocked(apiClient.post).mockResolvedValue({
       data: { id: "event" },
     });
 
-    await checkpointsApi.record(passage);
+    await checkpointsApi.record("checkpoint-1", passage);
 
     expect(apiClient.post).toHaveBeenCalledWith(
       "/admin/checkpoints/passages",
       passage,
+      { headers: { "X-Checkpoint": "checkpoint-1" } },
     );
   });
 

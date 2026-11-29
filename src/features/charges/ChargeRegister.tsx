@@ -12,7 +12,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useSiteAccess } from "@/features/context/use-site-access";
 import { formatMoneyWithCode } from "@/lib/currency";
-import { formatDate } from "@/lib/datetime";
+import { formatCalendarDate } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
 import { humanize } from "@/lib/strings";
 import { useAppStore } from "@/store/app-store";
@@ -86,7 +86,7 @@ export function ChargeRegister() {
       minWidth: 120,
       accessor: (schedule) => (
         <span className="whitespace-nowrap">
-          {formatDate(schedule.due_date)}
+          {formatCalendarDate(schedule.due_date)}
         </span>
       ),
     },
@@ -248,7 +248,7 @@ export function ChargeRegister() {
                     <strong>{schedule.charge_definition.name}</strong>
                     <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
                       {schedule.target_place.name} · Due{" "}
-                      {formatDate(schedule.due_date)}
+                      {formatCalendarDate(schedule.due_date)}
                     </p>
                   </div>
                   <StatusBadge tone={scheduleTone(schedule.status)}>

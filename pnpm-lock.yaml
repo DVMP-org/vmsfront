@@ -8,6 +8,15 @@ importers:
 
   .:
     dependencies:
+      '@dvmp-org/api-client':
+        specifier: workspace:*
+        version: link:packages/api-client
+      '@dvmp-org/plugin-sdk':
+        specifier: workspace:*
+        version: link:packages/plugin-sdk
+      '@dvmp-org/ui':
+        specifier: workspace:*
+        version: link:packages/ui
       '@fontsource-variable/inter':
         specifier: ^5.2.8
         version: 5.3.0
@@ -44,12 +53,6 @@ importers:
       '@uiw/react-md-editor':
         specifier: ^3.25.6
         version: 3.25.6(@types/react@18.3.28)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@vms/api-client':
-        specifier: workspace:*
-        version: link:packages/api-client
-      '@vms/ui':
-        specifier: workspace:*
-        version: link:packages/ui
       axios:
         specifier: ^1.6.8
         version: 1.13.5
@@ -174,7 +177,7 @@ importers:
 
   apps/access:
     dependencies:
-      '@vms/ui':
+      '@dvmp-org/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       next:
@@ -202,7 +205,7 @@ importers:
 
   apps/admin:
     dependencies:
-      '@vms/ui':
+      '@dvmp-org/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       next:
@@ -230,7 +233,7 @@ importers:
 
   apps/identity:
     dependencies:
-      '@vms/ui':
+      '@dvmp-org/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       next:
@@ -258,7 +261,7 @@ importers:
 
   apps/workspace:
     dependencies:
-      '@vms/ui':
+      '@dvmp-org/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       next:
@@ -339,7 +342,7 @@ importers:
 
   plugins/camera:
     dependencies:
-      '@vms/plugin-sdk':
+      '@dvmp-org/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
     devDependencies:
@@ -349,7 +352,7 @@ importers:
 
   plugins/electricity:
     dependencies:
-      '@vms/plugin-sdk':
+      '@dvmp-org/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
     devDependencies:

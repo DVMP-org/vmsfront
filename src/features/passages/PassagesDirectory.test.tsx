@@ -108,7 +108,7 @@ describe("PassagesDirectory", () => {
     );
     expect(screen.getByText("Currently on site")).toBeVisible();
     expect(screen.getByText("2")).toBeVisible();
-    expect(screen.getByText("checked in")).toBeVisible();
+    expect(screen.getByText(/checked in/i)).toBeVisible();
     expect(
       screen.getByRole("heading", { name: "Movement logs" }),
     ).toBeVisible();

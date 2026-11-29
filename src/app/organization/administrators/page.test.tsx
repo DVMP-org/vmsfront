@@ -215,8 +215,16 @@ describe("organization administrators", () => {
       within(dialog).getByRole("button", { name: "Add administrator" }),
     );
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Enter the administrator's first name.",
+    await waitFor(() =>
+      expect(
+        within(dialog)
+          .getAllByRole("alert")
+          .some((alert) =>
+            alert.textContent?.includes(
+              "Enter the administrator's first name.",
+            ),
+          ),
+      ).toBe(true),
     );
     expect(mocks.create).not.toHaveBeenCalled();
   });

@@ -14,6 +14,7 @@ import { MetricStrip } from "@/features/dashboard/MetricStrip";
 import type { CreatedOrganizationSite } from "../api";
 import { useOrganizationOverview } from "../queries";
 import { CreateSiteDrawer } from "./CreateSiteDrawer";
+import { OrganizationActivationPanel } from "./OrganizationActivationPanel";
 import { OrganizationHeader } from "./OrganizationHeader";
 import { PortfolioSetup } from "./PortfolioSetup";
 import { PortfolioSummary } from "./PortfolioSummary";
@@ -141,6 +142,18 @@ export function OrganizationHome() {
           </div>
         ) : null}
         <div className="space-y-4">
+          {overview.canSeeActivation ? (
+            <OrganizationActivationPanel
+              activation={overview.activation.data}
+              isLoading={overview.activation.isLoading}
+              error={
+                overview.activation.isError
+                  ? overview.activation.error
+                  : undefined
+              }
+              onRetry={() => overview.activation.refetch()}
+            />
+          ) : null}
           <RecentActivity events={overview.activity.slice(0, 4)} />
         </div>
       </div>

@@ -4,7 +4,7 @@ const nextConfig = {
   reactStrictMode: true,
   trailingSlash: true,
   output: "standalone",
-  transpilePackages: ["@vms/api-client", "@vms/ui"],
+  transpilePackages: ["@dvmp-org/api-client", "@dvmp-org/ui"],
   images: {
     domains: [
       "localhost",
@@ -60,6 +60,16 @@ const nextConfig = {
         destination: `${apiUrl}/api/:path*`,
       },
     ];
+  },
+  webpack(config) {
+    // Workspace exports use Node ESM `.js` specifiers for their emitted files.
+    // In development Next selects the TypeScript source condition instead, so
+    // Webpack must map those `.js` imports back to the matching TypeScript file.
+    config.resolve.extensionAlias = {
+      ...config.resolve.extensionAlias,
+      ".js": [".ts", ".tsx", ".js"],
+    };
+    return config;
   },
 };
 

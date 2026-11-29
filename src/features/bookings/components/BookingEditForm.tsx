@@ -1,10 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { toDateTimeInputValue } from "@/lib/datetime";
+import { useWorkspaceContext } from "@/features/context/use-workspace-context";
+import {
+    fromZonedDateTimeInputValue,
+    toZonedDateTimeInputValue,
+} from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
 import type { BookingDetailDto, BookingUpdateInput } from "../api-types";
 import { useUpdateBooking } from "../queries";
@@ -30,6 +34,8 @@ export function BookingEditForm({
     onCancel?: () => void;
 }) {
     const update = useUpdateBooking(booking.id);
+    const context = useWorkspaceContext();
+    const siteTimezone = context.data?.site_timezone ?? null;
     const canMove = RESCHEDULABLE.has(booking.status);
 
     const [name, setName] = useState(booking.requester_name);
@@ -38,13 +44,15 @@ export function BookingEditForm({
     const [guestCount, setGuestCount] = useState(String(booking.guest_count));
     const [purpose, setPurpose] = useState(booking.purpose ?? "");
     const [notes, setNotes] = useState("");
-    const [checkIn, setCheckIn] = useState(
-        toDateTimeInputValue(booking.check_in_at),
-    );
-    const [checkOut, setCheckOut] = useState(
-        toDateTimeInputValue(booking.check_out_at),
-    );
+    const [checkIn, setCheckIn] = useState("");
+    const [checkOut, setCheckOut] = useState("");
     const [error, setError] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (!siteTimezone) return;
+        setCheckIn(toZonedDateTimeInputValue(booking.check_in_at, siteTimezone));
+        setCheckOut(toZonedDateTimeInputValue(booking.check_out_at, siteTimezone));
+    }, [booking.id, booking.check_in_at, booking.check_out_at, siteTimezone]);
 
     async function submit() {
         setError(null);
@@ -62,13 +70,48 @@ export function BookingEditForm({
         if (purpose.trim() !== (booking.purpose ?? "")) changes.purpose = purpose.trim();
         if (notes.trim()) changes.notes = notes.trim();
         if (canMove) {
-            const startIso = checkIn ? new Date(checkIn).toISOString() : undefined;
-            const endIso = checkOut ? new Date(checkOut).toISOString() : undefined;
-            if (startIso && startIso !== new Date(booking.check_in_at).toISOString()) {
-                changes.check_in_at = startIso;
-            }
-            if (endIso && endIso !== new Date(booking.check_out_at).toISOString()) {
-                changes.check_out_at = endIso;
+            if (siteTimezone && checkIn && checkOut) {
+                try {
+                    const originalCheckIn = toZonedDateTimeInputValue(
+                        booking.check_in_at,
+                        siteTimezone,
+                    );
+                    const originalCheckOut = toZonedDateTimeInputValue(
+                        booking.check_out_at,
+                        siteTimezone,
+                    );
+                    const start =
+                        checkIn === originalCheckIn
+                            ? new Date(booking.check_in_at)
+                            : fromZonedDateTimeInputValue(checkIn, siteTimezone);
+                    const end =
+                        checkOut === originalCheckOut
+                            ? new Date(booking.check_out_at)
+                            : fromZonedDateTimeInputValue(checkOut, siteTimezone);
+                    if (end <= start) {
+                        setError("Hotel departure must be after arrival.");
+                        return;
+                    }
+                    if (
+                        start.toISOString() !==
+                        new Date(booking.check_in_at).toISOString()
+                    ) {
+                        changes.check_in_at = start.toISOString();
+                    }
+                    if (
+                        end.toISOString() !==
+                        new Date(booking.check_out_at).toISOString()
+                    ) {
+                        changes.check_out_at = end.toISOString();
+                    }
+                } catch (cause) {
+                    setError(
+                        cause instanceof Error
+                            ? cause.message
+                            : "Enter valid hotel arrival and departure times.",
+                    );
+                    return;
+                }
             }
         }
 
@@ -171,6 +214,7 @@ export function BookingEditForm({
                             id="edit-booking-check-in"
                             type="datetime-local"
                             value={checkIn}
+                            disabled={!siteTimezone || context.isPending}
                             onChange={(event) => setCheckIn(event.target.value)}
                         />
                     </div>
@@ -185,6 +229,7 @@ export function BookingEditForm({
                             id="edit-booking-check-out"
                             type="datetime-local"
                             value={checkOut}
+                            disabled={!siteTimezone || context.isPending}
                             onChange={(event) => setCheckOut(event.target.value)}
                         />
                     </div>
@@ -192,6 +237,25 @@ export function BookingEditForm({
                         Moving the dates moves the room hold with them, and is refused if the
                         room is taken for the new nights.
                     </p>
+                    <div className="text-[11px] text-[var(--vms-ink-muted)] sm:col-span-2">
+                        {siteTimezone ? (
+                            <>Times use the Site time zone: <span className="font-medium">{siteTimezone}</span>.</>
+                        ) : (
+                            <span role="status">
+                                Site time zone unavailable. Booking dates are disabled.
+                                {context.error ? " " : null}
+                                {context.error ? (
+                                    <button
+                                        type="button"
+                                        className="font-medium text-[var(--vms-ink)] underline underline-offset-2"
+                                        onClick={() => void context.refetch()}
+                                    >
+                                        Retry
+                                    </button>
+                                ) : null}
+                            </span>
+                        )}
+                    </div>
                 </div>
             ) : (
                 <p className="rounded-lg border border-[var(--vms-line)] px-3 py-2 text-xs text-[var(--vms-ink-muted)]">

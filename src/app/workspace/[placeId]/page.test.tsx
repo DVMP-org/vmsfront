@@ -576,13 +576,11 @@ it("edits notification preferences and offers an explicit save", async () => {
   mount("settings");
 
   const tabs = await screen.findByRole("navigation", {
-    name: "Place settings sections",
+    name: "Place settings",
   });
+  expect(within(tabs).getByRole("tab", { name: "Notifications" })).toBeVisible();
   expect(
-    within(tabs).getByRole("button", { name: "Notifications" }),
-  ).toBeVisible();
-  expect(
-    within(tabs).getByRole("button", { name: "Household access" }),
+    within(tabs).getByRole("tab", { name: "Household access" }),
   ).toBeVisible();
 
   const arrival = await screen.findByRole("switch", {

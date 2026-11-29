@@ -77,9 +77,9 @@ describe("SiteModulesPanel", () => {
       await screen.findByText("Modules for Harbour Complex"),
     ).toBeVisible();
     fireEvent.click(
-      screen.getByRole("switch", {
-        name: "Hospitality operations enabled",
-      }),
+      screen.getAllByRole("switch", {
+        name: "Hospitality operations",
+      })[0],
     );
     expect(screen.getByRole("button", { name: /Save 1 change/ })).toBeEnabled();
     fireEvent.click(screen.getByRole("button", { name: /Save 1 change/ }));

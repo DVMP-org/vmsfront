@@ -16,6 +16,8 @@ import { useVerifyToken } from "@/hooks/use-auth";
 import { useAppStore } from "@/store/app-store";
 import {
   areaForRelationship,
+  deduplicateGuestWorkspaces,
+  guestWorkspaceTitle,
   qualifiedPlaceName,
   roleLabel,
   type WorkspaceArea,
@@ -84,8 +86,10 @@ export function PlaceWorkspaceSwitcher({
   const memberships = useVerifyToken();
 
   const allRelationships = memberships.data?.workspaces ?? [];
-  const relationships = allRelationships.filter(
-    (relationship) => !adminRoles.has(relationship.role.toLowerCase()),
+  const relationships = deduplicateGuestWorkspaces(
+    allRelationships.filter(
+      (relationship) => !adminRoles.has(relationship.role.toLowerCase()),
+    ),
   );
   const adminRelationships = allRelationships.filter((relationship) =>
     adminRoles.has(relationship.role.toLowerCase()),
@@ -124,7 +128,10 @@ export function PlaceWorkspaceSwitcher({
       return {
         key: `${area}:${relationship.id}`,
         group: area as EntryGroup,
-        title: qualifiedPlaceName(relationship.place),
+        title:
+          area === "guest"
+            ? guestWorkspaceTitle(relationship, relationships)
+            : qualifiedPlaceName(relationship.place),
         subtitle: roleLabel(relationship.role),
         href: `/workspace/${relationship.place.id}`,
         placeId: relationship.place.id,

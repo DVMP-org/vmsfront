@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { createApiClient, getStoredAuthToken, parseApiError } from "../src";
 
-describe("@vms/api-client", () => {
+describe("@dvmp-org/api-client", () => {
   it("prefers the shared auth cookie over the legacy local token", () => {
     const removed: string[] = [];
     const storage = {

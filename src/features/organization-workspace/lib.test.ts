@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import type { OrganizationSiteSummary } from "./api";
+import type { OrganizationActivation, OrganizationSiteSummary } from "./api";
 import {
+  activationCount,
+  activationNextStep,
+  activationProgress,
+  activationStep,
   ancestorSiteIds,
   buildActivityFeed,
   buildPortfolioMetrics,
@@ -211,5 +215,56 @@ describe("organization workspace helpers", () => {
 
     expect(events[0].kind).toBe("integration");
     expect(events[events.length - 1]?.kind).toBe("site");
+  });
+});
+
+describe("organization activation helpers", () => {
+  const activation = (
+    overrides: Partial<OrganizationActivation> = {},
+  ): OrganizationActivation => ({
+    organization_id: "org-1",
+    organization_slug: "harbour",
+    completed: 1,
+    total: 2,
+    next_step: "place",
+    milestones: [
+      { key: "site", complete: true, count: 2, first_at: null },
+      { key: "place", complete: false, count: 0, first_at: null },
+    ],
+    ...overrides,
+  });
+
+  it("describes the next step from the server key", () => {
+    const next = activationNextStep(activation());
+    expect(next?.key).toBe("place");
+    expect(next?.action.href).toBe("/organization/sites");
+
+    expect(activationProgress(activation())).toBe("1 of 2 steps complete");
+    expect(activationCount(2, activationStep("site").unit)).toBe("2 Sites");
+  });
+
+  it("falls back to the first incomplete milestone and then to no step", () => {
+    expect(activationNextStep(activation({ next_step: null }))?.key).toBe(
+      "place",
+    );
+    expect(
+      activationNextStep(
+        activation({
+          next_step: null,
+          completed: 2,
+          milestones: [
+            { key: "site", complete: true, count: 2, first_at: null },
+            { key: "place", complete: true, count: 4, first_at: null },
+          ],
+        }),
+      ),
+    ).toBeNull();
+  });
+
+  it("still renders a readable sentence for an unknown key", () => {
+    const step = activationStep("custom_step");
+    expect(step.label).toBe("Custom step");
+    expect(step.action.href).toBe("/organization/sites");
+    expect(activationCount(1, step.unit)).toBe("1 record");
   });
 });

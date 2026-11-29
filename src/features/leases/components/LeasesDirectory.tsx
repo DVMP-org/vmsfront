@@ -81,7 +81,7 @@ export function LeasesDirectory() {
   ).length;
   const expiring = allRows.filter((row) => {
     if (row.status !== "active" && row.status !== "expiring") return false;
-    return leaseExpiryCopy(row).tone === "warning";
+    return leaseExpiryCopy(row, new Date(), access.siteTimezone).tone === "warning";
   }).length;
   const monthlyByCurrency = active.reduce<Record<string, number>>(
     (totals, row) => {
@@ -132,9 +132,9 @@ export function LeasesDirectory() {
       responsiveHide: "md",
       accessor: (row) => (
         <div className="text-sm text-[var(--vms-ink)]">
-          <p>{leaseTermLabel(row)}</p>
+          <p>{leaseTermLabel(row, access.siteTimezone)}</p>
           <p className="text-xs text-[var(--vms-ink-muted)]">
-            {leaseExpiryCopy(row).label}
+            {leaseExpiryCopy(row, new Date(), access.siteTimezone).label}
           </p>
         </div>
       ),
@@ -173,7 +173,11 @@ export function LeasesDirectory() {
       sortable: true,
       minWidth: 140,
       accessor: (row) => {
-        const attention = leaseAttentionReasons(row);
+        const attention = leaseAttentionReasons(
+          row,
+          new Date(),
+          access.siteTimezone,
+        );
         return (
           <div className="flex flex-col items-start gap-1">
             <StatusBadge tone={leaseStatusTone(row.status)}>
@@ -295,6 +299,60 @@ export function LeasesDirectory() {
           emptyMessage="No leases in this state."
           tableLabel="Site leases"
           getRowId={(row) => row.id}
+        mobileSummary={(row) => {
+          const attention = leaseAttentionReasons(
+            row,
+            new Date(),
+            access.siteTimezone,
+          );
+          const monthly = monthlyEquivalent(row.charge_lines);
+          return (
+            <div className="space-y-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-[var(--vms-ink)]">
+                    {row.party_name ?? "Unknown party"}
+                  </p>
+                  <p className="mt-0.5 truncate text-xs text-[var(--vms-ink-muted)]">
+                    {row.place_name ?? "Unknown space"}
+                  </p>
+                </div>
+                <StatusBadge tone={leaseStatusTone(row.status)}>
+                  {leaseStatusLabel(row.status)}
+                </StatusBadge>
+              </div>
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-[var(--vms-line)] pt-3 text-xs">
+                <div>
+                  <dt className="text-[var(--vms-ink-muted)]">Term</dt>
+                  <dd className="mt-0.5 font-medium text-[var(--vms-ink)]">
+                    {leaseTermLabel(row, access.siteTimezone)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[var(--vms-ink-muted)]">Monthly plan</dt>
+                  <dd className="mt-0.5 font-medium tabular-nums text-[var(--vms-ink)]">
+                    {monthly > 0 ? `${formatMoney(monthly, row.currency)}/month` : "No charges planned"}
+                  </dd>
+                </div>
+              </dl>
+              {attention.length ? (
+                <p className="text-xs font-medium text-[var(--vms-warning)]">
+                  {attention[0].label}
+                </p>
+              ) : null}
+              <div className="border-t border-[var(--vms-line)] pt-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="min-h-11"
+                  onClick={() => setDetail(row)}
+                >
+                  Manage lease
+                </Button>
+              </div>
+            </div>
+          );
+        }}
         />
       )}
 
@@ -304,6 +362,16 @@ export function LeasesDirectory() {
         siteId={siteId}
         lease={editing}
         places={placeOptions.data ?? []}
+        siteTimezone={access.siteTimezone}
+        timezoneLoading={access.workspace.isPending}
+        timezoneError={
+          access.workspace.isError
+            ? "The Site time zone could not be loaded."
+            : !access.workspace.isPending && !access.siteTimezone
+              ? "The Site does not have a time zone available."
+            : null
+        }
+        onRetryTimezone={() => void access.workspace.refetch()}
       />
 
       <LeaseDetailDrawer
@@ -311,6 +379,7 @@ export function LeasesDirectory() {
         onClose={() => setDetail(null)}
         siteId={siteId}
         lease={detail}
+        siteTimezone={access.siteTimezone}
         onEdit={openEdit}
         onTerminate={(lease) => {
           setDetail(null);

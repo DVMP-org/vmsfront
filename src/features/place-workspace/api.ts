@@ -16,6 +16,7 @@ export interface PlaceContext {
   modules: string[];
   maintenance_categories: string[];
   site_id: string;
+  site_timezone: string | null;
   /** Plugin slugs active on this Place's Site. */
   active_plugins?: string[];
   /** Navigation contributed by those plugins for the party workspace. */

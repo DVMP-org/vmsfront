@@ -4,7 +4,13 @@ import { AlertTriangle, Clock3 } from "lucide-react";
 import { FormEvent, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
-import { formatDateTime, relativeTime, toDateTimeInputValue } from "@/lib/datetime";
+import {
+  formatDateTime,
+  fromZonedDateTimeInputValue,
+  relativeTime,
+  toDateTimeInputValue,
+  toZonedDateTimeInputValue,
+} from "@/lib/datetime";
 import type { Stay } from "@/features/hospitality/contracts";
 import { useRequestGuestStayExtension } from "./queries";
 
@@ -13,9 +19,11 @@ const DEPARTURE_WARNING_MS = 24 * 60 * 60 * 1000;
 export function GuestStayAttention({
   stays,
   now,
+  siteTimezone,
 }: {
   stays: Stay[];
   now: number;
+  siteTimezone?: string | null;
 }) {
   const departures = stays
     .filter(
@@ -72,25 +80,51 @@ export function GuestStayAttention({
         }`}
       >
         {departures.map((stay) => (
-          <DepartureItem key={stay.id} stay={stay} now={now} />
+          <DepartureItem
+            key={stay.id}
+            stay={stay}
+            now={now}
+            siteTimezone={siteTimezone}
+          />
         ))}
       </ul>
     </section>
   );
 }
 
-function DepartureItem({ stay, now }: { stay: Stay; now: number }) {
+function DepartureItem({
+  stay,
+  now,
+  siteTimezone,
+}: {
+  stay: Stay;
+  now: number;
+  siteTimezone?: string | null;
+}) {
   const checkout = new Date(stay.planned_check_out).getTime();
   const overdue = stay.is_overstay || checkout <= now;
   const extension = stay.extension_request;
   const [editing, setEditing] = useState(false);
   const [requestedDeparture, setRequestedDeparture] = useState("");
+  const [dateError, setDateError] = useState("");
   const request = useRequestGuestStayExtension(stay.id);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const requested = new Date(requestedDeparture);
-    if (!Number.isFinite(requested.getTime())) return;
+    if (!siteTimezone) {
+      setDateError("The hotel's time zone is unavailable. Reload this page or contact reception.");
+      return;
+    }
+    let requested: Date;
+    try {
+      requested = fromZonedDateTimeInputValue(requestedDeparture, siteTimezone);
+    } catch (error) {
+      setDateError(
+        error instanceof Error ? error.message : "Enter a valid hotel departure time.",
+      );
+      return;
+    }
+    setDateError("");
     try {
       await request.mutateAsync({
         requested_check_out: requested.toISOString(),
@@ -113,17 +147,17 @@ function DepartureItem({ stay, now }: { stay: Stay; now: number }) {
               <>
                 Your hotel access ended at the planned departure time of{" "}
                 <strong className="font-semibold text-[var(--vms-ink)]">
-                  {formatDateTime(stay.planned_check_out)}
+                  {formatDateTime(stay.planned_check_out, siteTimezone)}
                 </strong>
                 . You can remain on this dashboard and request an extension
                 from hotel staff.
               </>
               ) : (
-                <>Your confirmed hotel stay's access window ended at {formatDateTime(stay.planned_check_out)}. Check-in is no longer available until hotel staff updates your stay dates.</>
+                <>Your confirmed hotel stay's access window ended at {formatDateTime(stay.planned_check_out, siteTimezone)}. Check-in is no longer available until hotel staff updates your stay dates.</>
             ) : (
               <>
                 Your hotel departure is {relativeTime(stay.planned_check_out)}{" "}
-                ({formatDateTime(stay.planned_check_out)}). Request an extension
+                ({formatDateTime(stay.planned_check_out, siteTimezone)}). Request an extension
                 here or complete hotel check-out at reception.
               </>
             )}
@@ -140,10 +174,14 @@ function DepartureItem({ stay, now }: { stay: Stay; now: number }) {
             size="sm"
             variant="outline"
             onClick={() => {
+              setDateError("");
+              const defaultDeparture = new Date(
+                Math.max(checkout + 24 * 60 * 60 * 1000, now + 60 * 60 * 1000),
+              );
               setRequestedDeparture(
-                toDateTimeInputValue(
-                  new Date(Math.max(checkout + 24 * 60 * 60 * 1000, now + 60 * 60 * 1000)),
-                ),
+                siteTimezone
+                  ? toZonedDateTimeInputValue(defaultDeparture, siteTimezone)
+                  : toDateTimeInputValue(defaultDeparture),
               );
               setEditing((value) => !value);
             }}
@@ -155,7 +193,7 @@ function DepartureItem({ stay, now }: { stay: Stay; now: number }) {
 
       {extension?.status === "approved" ? (
         <p className="mt-3 text-sm font-medium text-[var(--vms-success)]">
-          Your extension was approved. New departure: {formatDateTime(extension.requested_check_out)}.
+          Your extension was approved. New departure: {formatDateTime(extension.requested_check_out, siteTimezone)}.
         </p>
       ) : extension?.status === "declined" ? (
         <p className="mt-3 text-sm text-[var(--vms-ink-muted)]">
@@ -173,14 +211,24 @@ function DepartureItem({ stay, now }: { stay: Stay; now: number }) {
             <input
               required
               type="datetime-local"
-              min={toDateTimeInputValue(new Date(now + 60_000))}
+              min={siteTimezone
+                ? toZonedDateTimeInputValue(new Date(now + 60_000), siteTimezone)
+                : toDateTimeInputValue(new Date(now + 60_000))}
               value={requestedDeparture}
               onChange={(event) => setRequestedDeparture(event.target.value)}
+              disabled={!siteTimezone || request.isPending}
               className="min-h-11 rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-sm font-normal"
             />
             <span className="font-normal text-[var(--vms-ink-muted)]">
-              Hotel staff will confirm room availability before approving.
+              {siteTimezone
+                ? `Times use the hotel's time zone (${siteTimezone}). Hotel staff will confirm room availability before approving.`
+                : "The hotel's time zone is unavailable. Reload this page or contact reception."}
             </span>
+            {dateError ? (
+              <span role="alert" className="font-normal text-[var(--vms-danger)]">
+                {dateError}
+              </span>
+            ) : null}
           </label>
           <div className="flex gap-2">
             <Button

@@ -21,6 +21,7 @@ vi.mock("@/hooks/use-organization", () => ({
         name: "Free Plan",
         slug: "free-plan",
         description: null,
+        currency: "USD",
         price_monthly: 0,
         price_yearly: 0,
         features: {},

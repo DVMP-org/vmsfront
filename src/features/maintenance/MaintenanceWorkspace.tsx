@@ -183,7 +183,7 @@ export function MaintenanceWorkspace({ domain }: { domain: DomainUseCase }) {
       minWidth: 155,
       accessor: (item) => (
         <span className="whitespace-nowrap text-xs text-[var(--vms-ink-muted)]">
-          {formatTimestamp(item.updated_at)}
+          {formatTimestamp(item.updated_at, access.siteTimezone)}
         </span>
       ),
       responsiveHide: "lg",
@@ -381,6 +381,7 @@ export function MaintenanceWorkspace({ domain }: { domain: DomainUseCase }) {
         workflow={experience.maintenance.workflow}
         pending={update.isPending}
         canEdit={canEdit}
+        timeZone={access.siteTimezone}
         onClose={() => setActiveRequest(null)}
         onUpdate={(body) =>
           activeRequest && update.mutate(
@@ -601,6 +602,7 @@ function MaintenanceDetailDialog({
   workflow,
   pending,
   canEdit,
+  timeZone,
   onClose,
   onUpdate,
 }: {
@@ -609,6 +611,7 @@ function MaintenanceDetailDialog({
   workflow: string[];
   pending: boolean;
   canEdit: boolean;
+  timeZone?: string | null;
   onClose: () => void;
   onUpdate: (body: MaintenanceUpdateInput) => void;
 }) {
@@ -742,7 +745,7 @@ function MaintenanceDetailDialog({
             {humanize(current.status)}
           </Badge>
           <span className="text-xs text-[var(--vms-ink-muted)]">
-            Updated {formatTimestamp(current.updated_at)}
+            Updated {formatTimestamp(current.updated_at, timeZone)}
           </span>
         </div>
 
@@ -767,7 +770,7 @@ function MaintenanceDetailDialog({
           </div>
         ) : null}
 
-        <StatusProgress request={current} />
+        <StatusProgress request={current} timeZone={timeZone} />
 
         <dl className="grid gap-x-5 gap-y-3 border-y border-[var(--vms-line)] py-4 text-sm sm:grid-cols-2">
           <DetailFact
@@ -792,12 +795,14 @@ function MaintenanceDetailDialog({
           />
           <DetailFact
             label="Reported"
-            value={formatTimestamp(current.created_at)}
+            value={formatTimestamp(current.created_at, timeZone)}
           />
           <DetailFact
             label="Respond by"
             value={
-              current.due_at ? formatTimestamp(current.due_at) : "No deadline"
+              current.due_at
+                ? formatTimestamp(current.due_at, timeZone)
+                : "No deadline"
             }
           />
         </dl>
@@ -809,7 +814,11 @@ function MaintenanceDetailDialog({
           </p>
         </section>
 
-        <MaintenanceAttachments requestId={current.id} canEdit={canEdit} />
+        <MaintenanceAttachments
+          requestId={current.id}
+          canEdit={canEdit}
+          timeZone={timeZone}
+        />
 
         <section className="space-y-4 rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] p-4">
           <div>
@@ -994,7 +1003,7 @@ function MaintenanceDetailDialog({
                           "System"}
                       </strong>
                       <span className="text-[11px] text-[var(--vms-ink-muted)]">
-                        {formatTimestamp(activity.occurred_at)}
+                        {formatTimestamp(activity.occurred_at, timeZone)}
                       </span>
                     </div>
                     <p className="mt-1 whitespace-pre-wrap text-sm leading-5">
@@ -1043,11 +1052,17 @@ function MaintenanceDetailDialog({
   );
 }
 
-function StatusProgress({ request }: { request: MaintenanceRequest }) {
+function StatusProgress({
+  request,
+  timeZone,
+}: {
+  request: MaintenanceRequest;
+  timeZone?: string | null;
+}) {
   const steps = [
     {
       label: "Reported",
-      detail: formatTimestamp(request.created_at),
+      detail: formatTimestamp(request.created_at, timeZone),
       state: "complete" as const,
     },
     {
@@ -1061,7 +1076,7 @@ function StatusProgress({ request }: { request: MaintenanceRequest }) {
     {
       label: "In progress",
       detail: request.scheduled_for
-        ? formatTimestamp(request.scheduled_for)
+        ? formatTimestamp(request.scheduled_for, timeZone)
         : "No visit scheduled",
       state:
         statusRank(request.status) >= 2
@@ -1073,7 +1088,7 @@ function StatusProgress({ request }: { request: MaintenanceRequest }) {
     {
       label: "Resolved",
       detail: request.resolved_at
-        ? formatTimestamp(request.resolved_at)
+        ? formatTimestamp(request.resolved_at, timeZone)
         : "Awaiting completion",
       state:
         statusRank(request.status) >= 3

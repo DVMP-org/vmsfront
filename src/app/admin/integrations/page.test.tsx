@@ -147,6 +147,26 @@ describe("integration catalog", () => {
     expect(screen.queryByText("Stripe")).not.toBeInTheDocument();
   });
 
+  it("renders integrations when optional catalogue metadata is absent", () => {
+    mocks.integrations.mockReturnValue(
+      healthyResponse([
+        {
+          ...whatsapp,
+          config: undefined,
+          capabilities: undefined,
+        },
+      ]),
+    );
+
+    render(<AdminIntegrationsPage />);
+    fireEvent.change(
+      screen.getByRole("searchbox", { name: "Search integrations" }),
+      { target: { value: "whatsapp" } },
+    );
+
+    expect(screen.getByText("Whatsapp")).toBeInTheDocument();
+  });
+
   it("explains an empty filter result and clears it", () => {
     render(<AdminIntegrationsPage />);
 

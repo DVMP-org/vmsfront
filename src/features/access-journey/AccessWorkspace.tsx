@@ -38,7 +38,9 @@ import {
   formatDateTime as formatTimestamp,
   formatTime,
   formatWeekday,
+  fromZonedDateTimeInputValue,
   toDateTimeInputValue,
+  toZonedDateTimeInputValue,
 } from "@/lib/datetime";
 import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/ui/Avatar";
@@ -59,6 +61,7 @@ import {
   useInvitation,
   useInvitationCheckpoints,
   useInvitationCredentials,
+  useInvitationSiteTimezone,
   usePlaceInvitations,
   useRevokeInvitation,
   useUpdateInvitation,
@@ -112,9 +115,10 @@ type InvitationTab = "upcoming" | "on_site" | "past";
 type VisitDateFilter = "all" | "today" | "week" | "month";
 type StatusFilter = "all" | VisitAuthorizationStatus;
 
-const dayLabel = (value: Date) =>
-  `${formatWeekday(value)}, ${formatDate(value)}`;
-const timeLabel = (value: Date) => formatTime(value);
+const dayLabel = (value: Date, timeZone?: string | null) =>
+  `${formatWeekday(value, timeZone)}, ${formatDate(value, timeZone)}`;
+const timeLabel = (value: Date, timeZone?: string | null) =>
+  formatTime(value, timeZone);
 
 function filterInvitations(
   items: VisitAuthorization[],
@@ -122,25 +126,43 @@ function filterInvitations(
     search,
     visitDate,
     status,
-  }: { search: string; visitDate: VisitDateFilter; status: StatusFilter },
+    siteTimezone,
+  }: {
+    search: string;
+    visitDate: VisitDateFilter;
+    status: StatusFilter;
+    siteTimezone?: string | null;
+  },
 ) {
   const needle = search.trim().toLowerCase();
   const now = new Date();
-  const horizon = new Date(now);
-  if (visitDate === "today") horizon.setHours(23, 59, 59, 999);
-  if (visitDate === "week") horizon.setDate(horizon.getDate() + 7);
-  if (visitDate === "month") horizon.setDate(horizon.getDate() + 30);
+  const nowDay = siteTimezone
+    ? toZonedDateTimeInputValue(now, siteTimezone).slice(0, 10)
+    : toDateTimeInputValue(now).slice(0, 10);
+  const [year, month, day] = nowDay.split("-").map(Number);
+  const horizonDay =
+    visitDate === "today"
+      ? nowDay
+      : new Date(
+          Date.UTC(
+            year,
+            month - 1,
+            day + (visitDate === "week" ? 7 : visitDate === "month" ? 30 : 0),
+          ),
+        )
+          .toISOString()
+          .slice(0, 10);
   return items.filter((invitation) => {
     if (status !== "all" && invitation.status !== status) return false;
     if (visitDate !== "all") {
-      const start = new Date(invitation.valid_from);
-      if (start > horizon) return false;
-      if (
-        visitDate === "today" &&
-        start < new Date(now.getFullYear(), now.getMonth(), now.getDate())
-      ) {
-        return false;
-      }
+      const startDay = siteTimezone
+        ? toZonedDateTimeInputValue(invitation.valid_from, siteTimezone).slice(
+            0,
+            10,
+          )
+        : toDateTimeInputValue(invitation.valid_from).slice(0, 10);
+      if (visitDate === "today" && startDay !== nowDay) return false;
+      if (visitDate !== "today" && startDay > horizonDay) return false;
     }
     if (!needle) return true;
     return [
@@ -179,7 +201,15 @@ function InvitationStatus({
   );
 }
 
-function VisitWindow({ from, to }: { from: string; to: string }) {
+function VisitWindow({
+  from,
+  to,
+  siteTimezone,
+}: {
+  from: string;
+  to: string;
+  siteTimezone: string | null;
+}) {
   const start = new Date(from);
   const end = new Date(to);
   const hours = Math.max(
@@ -190,10 +220,10 @@ function VisitWindow({ from, to }: { from: string; to: string }) {
     <div className="text-xs leading-5 text-[var(--vms-ink-muted)]">
       <p className="flex items-center gap-1.5 font-medium text-[var(--vms-ink)]">
         <CalendarClock aria-hidden className="h-3.5 w-3.5" />
-        {dayLabel(start)}
+        {dayLabel(start, siteTimezone)}
       </p>
       <p className="mt-0.5">
-        {timeLabel(start)} – {timeLabel(end)} ({hours}h)
+        {timeLabel(start, siteTimezone)} – {timeLabel(end, siteTimezone)} ({hours}h)
       </p>
     </div>
   );
@@ -318,6 +348,10 @@ export function AccessWorkspace({
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [page, setPage] = useState(1);
+  const siteTimezoneQuery = useInvitationSiteTimezone(
+    siteId ?? relationship.site_id,
+  );
+  const siteTimezone = siteTimezoneQuery.data ?? null;
   const invitations = usePlaceInvitations(
     relationship.place.id,
     relationship.party.id,
@@ -335,8 +369,9 @@ export function AccessWorkspace({
         search,
         visitDate,
         status: statusFilter,
+        siteTimezone,
       }),
-    [buckets, search, statusFilter, tab, visitDate],
+    [buckets, search, siteTimezone, statusFilter, tab, visitDate],
   );
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
@@ -389,6 +424,14 @@ export function AccessWorkspace({
           isOpen={showComposer}
           onClose={() => setShowComposer(false)}
           siteId={siteId ?? relationship.site_id ?? null}
+          siteTimezone={siteTimezone}
+          timezoneLoading={siteTimezoneQuery.isPending}
+          timezoneError={
+            siteTimezoneQuery.isError
+              ? parseApiError(siteTimezoneQuery.error).message
+              : null
+          }
+          onRetryTimezone={() => void siteTimezoneQuery.refetch()}
           destinationPlaceId={relationship.place.id}
           destinationName={relationship.place.name}
           partyName={partyName}
@@ -597,6 +640,7 @@ export function AccessWorkspace({
                             <VisitWindow
                               from={invitation.valid_from}
                               to={invitation.valid_to}
+                              siteTimezone={siteTimezone}
                             />
                           </td>
                           <td className="py-3 pr-3 text-sm text-[var(--vms-ink)]">
@@ -656,6 +700,7 @@ export function AccessWorkspace({
                                   <VisitWindow
                                     from={invitation.valid_from}
                                     to={invitation.valid_to}
+                                    siteTimezone={siteTimezone}
                                   />
                                 </td>
                                 <td className="py-2.5 pr-3 text-sm text-[var(--vms-ink-muted)]">
@@ -731,6 +776,13 @@ export function AccessWorkspace({
       {selectedInvitationId ? (
         <InvitationDetail
           invitationId={selectedInvitationId}
+          siteTimezone={siteTimezone}
+          timezoneError={
+            siteTimezoneQuery.isError
+              ? parseApiError(siteTimezoneQuery.error).message
+              : null
+          }
+          onRetryTimezone={() => void siteTimezoneQuery.refetch()}
           onClose={closeInvitation}
           onRevoke={() => revokeInvitation.mutate(selectedInvitationId)}
           revoking={
@@ -747,6 +799,10 @@ function InvitationComposer({
   isOpen,
   onClose,
   siteId,
+  siteTimezone,
+  timezoneLoading,
+  timezoneError,
+  onRetryTimezone,
   destinationPlaceId,
   destinationName,
   partyName,
@@ -756,6 +812,10 @@ function InvitationComposer({
   isOpen: boolean;
   onClose: () => void;
   siteId: string | null;
+  siteTimezone: string | null;
+  timezoneLoading: boolean;
+  timezoneError: string | null;
+  onRetryTimezone: () => void;
   destinationPlaceId: string;
   destinationName: string;
   partyName: string;
@@ -765,10 +825,9 @@ function InvitationComposer({
   const [guests, setGuests] = useState<GuestDraft[]>([createGuestDraft()]);
   const [purpose, setPurpose] = useState("");
   const [maxUses, setMaxUses] = useState("1");
-  const [validFrom, setValidFrom] = useState(() => toDateTimeInputValue(new Date()));
-  const [validTo, setValidTo] = useState(() =>
-    toDateTimeInputValue(new Date(Date.now() + 4 * 60 * 60 * 1000)),
-  );
+  const [validFrom, setValidFrom] = useState("");
+  const [validTo, setValidTo] = useState("");
+  const [windowTouched, setWindowTouched] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [invalidGuestIds, setInvalidGuestIds] = useState<string[]>([]);
   const createInvitation = useCreateInvitation({
@@ -784,25 +843,68 @@ function InvitationComposer({
     onError: (mutationError) => setError(parseApiError(mutationError).message),
   });
 
-  const windowStart = new Date(validFrom);
-  const windowEnd = new Date(validTo);
+  useEffect(() => {
+    if (!isOpen) {
+      setWindowTouched(false);
+      return;
+    }
+    if (!siteTimezone || windowTouched) return;
+    const now = new Date();
+    setValidFrom(toZonedDateTimeInputValue(now, siteTimezone));
+    setValidTo(
+      toZonedDateTimeInputValue(
+        new Date(now.getTime() + 4 * 60 * 60 * 1000),
+        siteTimezone,
+      ),
+    );
+  }, [isOpen, siteTimezone, windowTouched]);
+
+  let windowStart: Date | null = null;
+  let windowEnd: Date | null = null;
+  if (siteTimezone) {
+    try {
+      windowStart = fromZonedDateTimeInputValue(validFrom, siteTimezone);
+      windowEnd = fromZonedDateTimeInputValue(validTo, siteTimezone);
+    } catch {
+      windowStart = null;
+      windowEnd = null;
+    }
+  }
   const windowHours =
-    Number.isFinite(windowStart.getTime()) &&
-    Number.isFinite(windowEnd.getTime()) &&
-    windowEnd > windowStart
+    windowStart && windowEnd && windowEnd > windowStart
       ? Math.round(
           ((windowEnd.getTime() - windowStart.getTime()) / 3_600_000) * 10,
         ) / 10
       : null;
 
   function applyWindow(hours: number, dayOffset = 0) {
-    const base = new Date();
-    base.setDate(base.getDate() + dayOffset);
-    base.setSeconds(0, 0);
-    if (dayOffset > 0) base.setHours(9, 0, 0, 0);
-    else base.setMinutes(Math.floor(base.getMinutes() / 15) * 15, 0, 0);
-    setValidFrom(toDateTimeInputValue(base));
-    setValidTo(toDateTimeInputValue(new Date(base.getTime() + hours * 3_600_000)));
+    if (!siteTimezone) return;
+    let base: Date;
+    let end: Date;
+    if (dayOffset > 0) {
+      const siteNow = toZonedDateTimeInputValue(new Date(), siteTimezone);
+      const [year, month, day] = siteNow.slice(0, 10).split("-").map(Number);
+      const nextDay = new Date(Date.UTC(year, month - 1, day + dayOffset))
+        .toISOString()
+        .slice(0, 10);
+      base = fromZonedDateTimeInputValue(`${nextDay}T09:00`, siteTimezone);
+      end = fromZonedDateTimeInputValue(`${nextDay}T20:00`, siteTimezone);
+    } else {
+      const siteNow = toZonedDateTimeInputValue(new Date(), siteTimezone);
+      const [date, time] = siteNow.split("T");
+      const [hour, minute] = time.split(":").map(Number);
+      const roundedMinute = Math.floor(minute / 15) * 15;
+      base = fromZonedDateTimeInputValue(
+        `${date}T${String(hour).padStart(2, "0")}:${String(roundedMinute).padStart(2, "0")}`,
+        siteTimezone,
+      );
+      end = new Date(base.getTime() + hours * 3_600_000);
+    }
+    setWindowTouched(true);
+    setValidFrom(toZonedDateTimeInputValue(base, siteTimezone));
+    setValidTo(
+      toZonedDateTimeInputValue(end, siteTimezone),
+    );
   }
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -812,6 +914,10 @@ function InvitationComposer({
       setError(
         "This workspace is missing its Site reference. Reload the workspace and try again.",
       );
+      return;
+    }
+    if (!siteTimezone) {
+      setError("The Site time zone is unavailable. Retry before submitting.");
       return;
     }
     const missingGuest = guests.findIndex(
@@ -827,10 +933,15 @@ function InvitationComposer({
       return;
     }
     setInvalidGuestIds([]);
-    const start = new Date(validFrom);
-    const end = new Date(validTo);
-    if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime())) {
-      setError("Choose a valid access window.");
+    let start: Date;
+    let end: Date;
+    try {
+      start = fromZonedDateTimeInputValue(validFrom, siteTimezone);
+      end = fromZonedDateTimeInputValue(validTo, siteTimezone);
+    } catch (error) {
+      setError(
+        error instanceof Error ? error.message : "Choose a valid access window.",
+      );
       return;
     }
     if (end <= start) {
@@ -862,7 +973,7 @@ function InvitationComposer({
       onSubmit={submit}
       submitLabel="Submit invitation"
       isSubmitting={createInvitation.isPending}
-      canSubmit={Boolean(siteId)}
+      canSubmit={Boolean(siteId && siteTimezone && !timezoneLoading)}
       size="lg"
       footerNote={
         siteId
@@ -873,7 +984,7 @@ function InvitationComposer({
             }`
           : "This workspace is missing its Site reference"
       }
-      error={error}
+      error={timezoneError ? `Site time zone unavailable: ${timezoneError}` : error}
     >
       {!siteId ? (
         <div
@@ -903,6 +1014,26 @@ function InvitationComposer({
         title="Visit window"
         description="Everything the checkpoint operator needs to honour this invitation."
       >
+        <p className="text-xs leading-5 text-[var(--vms-ink-muted)]">
+          {siteTimezone
+            ? `Times use the Site time zone (${siteTimezone}).`
+            : timezoneLoading
+              ? "Loading the Site time zone before setting this visit window."
+              : "The Site time zone is unavailable; retry before setting this visit window."}
+        </p>
+        {timezoneError ? (
+          <div className="flex items-center gap-3 text-xs text-[var(--vms-danger)]">
+            <span>{timezoneError}</span>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={onRetryTimezone}
+            >
+              Retry time zone
+            </Button>
+          </div>
+        ) : null}
         <Field
           id="invitation-purpose"
           label="Purpose"
@@ -925,7 +1056,11 @@ function InvitationComposer({
                 {...control}
                 type="datetime-local"
                 value={validFrom}
-                onChange={(event) => setValidFrom(event.target.value)}
+                onChange={(event) => {
+                  setWindowTouched(true);
+                  setValidFrom(event.target.value);
+                }}
+                disabled={!siteTimezone || timezoneLoading}
                 className={fieldControlClassName}
               />
             )}
@@ -936,7 +1071,11 @@ function InvitationComposer({
                 {...control}
                 type="datetime-local"
                 value={validTo}
-                onChange={(event) => setValidTo(event.target.value)}
+                onChange={(event) => {
+                  setWindowTouched(true);
+                  setValidTo(event.target.value);
+                }}
+                disabled={!siteTimezone || timezoneLoading}
                 className={fieldControlClassName}
               />
             )}
@@ -954,6 +1093,7 @@ function InvitationComposer({
             <button
               key={preset.label}
               type="button"
+              disabled={!siteTimezone || timezoneLoading}
               onClick={() => applyWindow(preset.hours, preset.offset)}
               className="inline-flex min-h-11 items-center rounded-full border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] px-3 text-xs font-semibold text-[var(--vms-ink)] transition hover:border-[var(--vms-line-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
             >
@@ -1257,11 +1397,17 @@ function InvitationRow({
 
 function InvitationDetail({
   invitationId,
+  siteTimezone,
+  timezoneError,
+  onRetryTimezone,
   onClose,
   onRevoke,
   revoking,
 }: {
   invitationId: string;
+  siteTimezone: string | null;
+  timezoneError: string | null;
+  onRetryTimezone: () => void;
   onClose: () => void;
   onRevoke: () => void;
   revoking: boolean;
@@ -1283,6 +1429,14 @@ function InvitationDetail({
     data.status === "pending" &&
     data.uses_count === 0 &&
     (data.display_status ?? data.status) !== "active";
+  const canRevoke =
+    !!data &&
+    data.status === "pending" &&
+    ["pending", "active"].includes(data.display_status ?? data.status);
+  const hasVisitorOnSite =
+    data?.guests.some(
+      (guest) => guest.state === "checked_in" || guest.state === "entry_in_progress",
+    ) ?? false;
 
   useEffect(() => {
     const previousFocus =
@@ -1330,7 +1484,7 @@ function InvitationDetail({
     const text = [
       `Visitor invitation for ${data.destination_place.name}`,
       `Code: ${data.code}`,
-      `Valid: ${formatDateRange(data.valid_from, data.valid_to)}`,
+      `Valid: ${formatDateRange(data.valid_from, data.valid_to, siteTimezone)}`,
     ].join("\n");
     try {
       if (navigator.share) {
@@ -1412,6 +1566,14 @@ function InvitationDetail({
                 Issued {formatTimestamp(data.requested_at)}
               </span>
             </div>
+            {data.status === "revoked" && hasVisitorOnSite ? (
+              <div
+                role="status"
+                className="rounded-lg border border-[color-mix(in_srgb,var(--vms-warning)_35%,transparent)] bg-[var(--vms-warning-subtle)] px-3 py-2.5 text-sm text-[var(--vms-ink)]"
+              >
+                Access is revoked. A visitor already on site remains checked in until an exit is recorded.
+              </div>
+            ) : null}
 
             <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_180px]">
               <div className="space-y-4">
@@ -1427,7 +1589,11 @@ function InvitationDetail({
                 <DetailLine
                   icon={CalendarClock}
                   label="Access window"
-                  value={formatDateRange(data.valid_from, data.valid_to)}
+                  value={formatDateRange(
+                    data.valid_from,
+                    data.valid_to,
+                    siteTimezone,
+                  )}
                 />
                 <DetailLine
                   icon={CheckCircle2}
@@ -1519,6 +1685,7 @@ function InvitationDetail({
                 <VisitorJourneyPanel
                   guests={data.guests}
                   events={checkpointEvents.data?.items || []}
+                  timeZone={siteTimezone}
                   loading={checkpointEvents.isPending}
                   error={
                     checkpointEvents.isError
@@ -1534,20 +1701,24 @@ function InvitationDetail({
             {canEdit ? (
               <InvitationEditForm
                 invitation={data}
+                siteTimezone={siteTimezone}
+                timezoneError={timezoneError}
+                onRetryTimezone={onRetryTimezone}
                 saving={update.isPending}
                 onSave={(body) => update.mutate(body)}
               />
             ) : null}
 
             <div className="flex flex-col-reverse gap-2 border-t border-zinc-200 pt-4  sm:flex-row sm:justify-end">
-              {canEdit ? (
+              {canRevoke ? (
                 <button
                   type="button"
                   onClick={() =>
                     confirmAction({
                       title: "Revoke invitation?",
-                      description:
-                        "This invitation will no longer grant visitor access.",
+                      description: hasVisitorOnSite
+                        ? "Future access will be blocked. A visitor already on site remains checked in until an exit is recorded."
+                        : "This invitation will no longer grant visitor access.",
                       confirmLabel: "Revoke invitation",
                       onConfirm: onRevoke,
                     })
@@ -1577,10 +1748,16 @@ function InvitationDetail({
 
 function InvitationEditForm({
   invitation,
+  siteTimezone,
+  timezoneError,
+  onRetryTimezone,
   saving,
   onSave,
 }: {
   invitation: VisitAuthorization;
+  siteTimezone: string | null;
+  timezoneError: string | null;
+  onRetryTimezone: () => void;
   saving: boolean;
   onSave: (body: {
     valid_from: string;
@@ -1590,22 +1767,33 @@ function InvitationEditForm({
   }) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [validFrom, setValidFrom] = useState(() =>
-    toDateTimeInputValue(new Date(invitation.valid_from)),
-  );
-  const [validTo, setValidTo] = useState(() =>
-    toDateTimeInputValue(new Date(invitation.valid_to)),
-  );
+  const [validFrom, setValidFrom] = useState("");
+  const [validTo, setValidTo] = useState("");
   const [maxUses, setMaxUses] = useState(String(invitation.max_uses ?? 1));
   const [purpose, setPurpose] = useState(invitation.purpose ?? "");
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!siteTimezone) return;
+    setValidFrom(toZonedDateTimeInputValue(invitation.valid_from, siteTimezone));
+    setValidTo(toZonedDateTimeInputValue(invitation.valid_to, siteTimezone));
+  }, [invitation.id, invitation.valid_from, invitation.valid_to, siteTimezone]);
+
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const start = new Date(validFrom);
-    const end = new Date(validTo);
-    if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime())) {
-      setError("Choose a valid access window.");
+    if (!siteTimezone) {
+      setError("The Site time zone is unavailable. Retry the workspace before editing.");
+      return;
+    }
+    let start: Date;
+    let end: Date;
+    try {
+      start = fromZonedDateTimeInputValue(validFrom, siteTimezone);
+      end = fromZonedDateTimeInputValue(validTo, siteTimezone);
+    } catch (error) {
+      setError(
+        error instanceof Error ? error.message : "Choose a valid access window.",
+      );
       return;
     }
     if (end <= start) {
@@ -1644,6 +1832,24 @@ function InvitationEditForm({
       <p className="text-xs text-[var(--vms-ink-muted)]">
         An invitation can be changed until a visitor checks in.
       </p>
+      <p className="text-xs leading-5 text-[var(--vms-ink-muted)]">
+        {siteTimezone
+          ? `Times use the Site time zone (${siteTimezone}).`
+          : "Loading the Site time zone before access can be changed."}
+      </p>
+      {timezoneError ? (
+        <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--vms-danger)]">
+          <span>{timezoneError}</span>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={onRetryTimezone}
+          >
+            Retry time zone
+          </Button>
+        </div>
+      ) : null}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id="edit-invitation-valid-from" label="Access starts" required>
           {(control) => (
@@ -1653,6 +1859,7 @@ function InvitationEditForm({
               value={validFrom}
               onChange={(event) => setValidFrom(event.target.value)}
               className={fieldControlClassName}
+              disabled={!siteTimezone || saving}
             />
           )}
         </Field>
@@ -1664,6 +1871,7 @@ function InvitationEditForm({
               value={validTo}
               onChange={(event) => setValidTo(event.target.value)}
               className={fieldControlClassName}
+              disabled={!siteTimezone || saving}
             />
           )}
         </Field>
@@ -1712,7 +1920,7 @@ function InvitationEditForm({
         </Button>
         <Button
           type="submit"
-          disabled={saving}
+          disabled={saving || !siteTimezone}
           className="min-h-11"
           isLoading={saving}
         >

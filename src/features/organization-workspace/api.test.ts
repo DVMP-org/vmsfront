@@ -33,6 +33,19 @@ describe("organization workspace API", () => {
     );
   });
 
+  it("reads organization activation milestones", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({
+      data: { completed: 0, total: 6, milestones: [] },
+    });
+
+    const result = await organizationWorkspaceApi.activation("mitar");
+
+    expect(apiClient.get).toHaveBeenCalledWith(
+      "/organizations/mitar/activation",
+    );
+    expect(result.total).toBe(6);
+  });
+
   it("reads one Site from the organization portfolio", async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ data: { id: "site-1" } });
 

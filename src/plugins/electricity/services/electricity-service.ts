@@ -83,7 +83,7 @@ export const electricityService = {
   async purchaseToken(
     data: PurchaseTokenCreate,
   ): Promise<ApiResponse<PurchaseToken>> {
-    return apiClient.post("/electricity/purchase/token", data);
+    return apiClient.postIdempotent("/electricity/purchase/token", data);
   },
 
   /** Requery an ambiguous purchase with the provider. */

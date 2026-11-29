@@ -34,6 +34,7 @@ import {
   Integration,
   IntegrationType,
   INTEGRATION_TYPE_LABELS,
+  capabilityLabel,
 } from "@/types/integration";
 import { cn, titleCase } from "@/lib/utils";
 
@@ -75,8 +76,13 @@ function matchesSearch(integration: Integration, query: string) {
   const haystack = [
     integration.name,
     integration.description ?? "",
+    integration.config?.description ?? "",
     INTEGRATION_TYPE_LABELS[integration.provider] ?? "",
     integration.provider,
+    ...(integration.capabilities ?? []).flatMap((capability) => [
+      capability,
+      capabilityLabel(capability),
+    ]),
   ]
     .join(" ")
     .toLowerCase();
@@ -463,6 +469,9 @@ function IntegrationCard({
 }) {
   const name = titleCase(integration.name);
   const status = integrationStatus(integration);
+  const description =
+    integration.description?.trim() || integration.config?.description?.trim();
+  const capabilities = [...new Set(integration.capabilities ?? [])];
 
   return (
     <article className="flex h-full min-w-0 flex-col rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-5 transition-[border-color,box-shadow] duration-[var(--vms-motion)] hover:border-[var(--vms-line-strong)] hover:shadow-[0_1px_2px_rgb(0_0_0_/_0.05)]">
@@ -483,10 +492,38 @@ function IntegrationCard({
         {INTEGRATION_TYPE_LABELS[integration.provider] ?? "Other"}{" "}
         <span aria-hidden="true">·</span> Organization-wide
       </p>
-      <p className="mt-3 line-clamp-3 flex-1 text-sm leading-6 text-[var(--vms-ink-muted)]">
-        {integration.description ||
-          "Provider connection for this organization."}
-      </p>
+      {description ? (
+        <p className="mt-3 line-clamp-3 text-sm leading-6 text-[var(--vms-ink-muted)]">
+          {description}
+        </p>
+      ) : null}
+      {capabilities.length ? (
+        <ul
+          aria-label={`${name} capabilities`}
+          className="mt-3 flex flex-1 flex-wrap content-start gap-1.5"
+        >
+          {capabilities.slice(0, 3).map((capability) => (
+            <li key={capability}>
+              <StatusBadge tone="neutral">
+                {capabilityLabel(capability)}
+              </StatusBadge>
+            </li>
+          ))}
+          {capabilities.length > 3 ? (
+            <li>
+              <StatusBadge tone="neutral">
+                +{capabilities.length - 3} more
+              </StatusBadge>
+            </li>
+          ) : null}
+        </ul>
+      ) : !description ? (
+        <p className="mt-3 flex-1 text-sm leading-6 text-[var(--vms-ink-muted)]">
+          No capabilities declared.
+        </p>
+      ) : (
+        <div className="flex-1" />
+      )}
 
       <div className="mt-4 flex items-center justify-between gap-3 border-t border-[var(--vms-line)] pt-4">
         <div className="min-w-0">

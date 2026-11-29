@@ -21,7 +21,7 @@ import { Drawer } from "@/components/ui/Drawer";
 import { PropertyImage } from "@/components/ui/PropertyImage";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatMoneyWithCode } from "@/lib/currency";
-import { formatDate } from "@/lib/datetime";
+import { formatCalendarDate, formatDate } from "@/lib/datetime";
 import type { Assignment } from "@/features/charges/api";
 import type { Place } from "@/features/places/api";
 import { useSiteAccess } from "@/features/context/use-site-access";
@@ -94,7 +94,7 @@ export function ResidentialUnitDetail({
   const retained = useRef(unit);
   if (unit) retained.current = unit;
   const current = unit || retained.current;
-  const { allowed } = useSiteAccess();
+  const { allowed, siteTimezone } = useSiteAccess();
   const canReadCharges = allowed("charges.list");
   const charges = useQuery({
     queryKey: ["residential", contextKey, "charge-assignments", siteId],
@@ -239,7 +239,7 @@ export function ResidentialUnitDetail({
               ["Unit type", unitType],
               ["Building", current.building_name],
               ["Status", current.is_active ? "Active" : "Archived"],
-              ["Last updated", formatDate(current.updated_at)],
+              ["Last updated", formatDate(current.updated_at, siteTimezone)],
             ].map(([label, value]) => (
               <div key={label} className="min-w-0">
                 <dt className="text-xs text-[var(--vms-ink-muted)]">{label}</dt>
@@ -285,7 +285,7 @@ export function ResidentialUnitDetail({
                     dateTime={row.date}
                     className="mt-1 block text-xs tabular-nums text-[var(--vms-ink-muted)]"
                   >
-                    {formatDate(row.date)}
+                    {formatDate(row.date, siteTimezone)}
                   </time>
                 </li>
               ))}
@@ -334,7 +334,7 @@ export function ResidentialUnitDetail({
                     <p className="mt-0.5 text-xs text-[var(--vms-ink-muted)]">
                       {titleCase(row.role)}
                       {row.effective_from
-                        ? ` · Since ${formatDate(row.effective_from)}`
+                        ? ` · Since ${formatDate(row.effective_from, siteTimezone)}`
                         : ""}
                     </p>
                     {row.party.email && (
@@ -344,7 +344,7 @@ export function ResidentialUnitDetail({
                     )}
                     {row.effective_to && (
                       <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
-                        Until {formatDate(row.effective_to)}
+                        Until {formatDate(row.effective_to, siteTimezone)}
                       </p>
                     )}
                   </div>
@@ -449,7 +449,7 @@ function UnitCharges({ assignments }: { assignments: Assignment[] }) {
             {item.next_due_date && (
               <p className="flex items-center gap-1.5 text-xs text-[var(--vms-ink-muted)]">
                 <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
-                Next due {formatDate(item.next_due_date)}
+                Next due {formatCalendarDate(item.next_due_date)}
               </p>
             )}
             {item.current_responsibility && (

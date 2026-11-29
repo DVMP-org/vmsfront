@@ -11,6 +11,8 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    permissions:
+      contents: read
     env:
       NEXT_PUBLIC_API_URL: https://vmscore.to
       NEXT_PUBLIC_APP_NAME: VMSCORE
@@ -33,7 +35,47 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
+      - run: pnpm --recursive --filter './packages/*' --if-present run build
       - run: pnpm verify
+
+  publish-packages-ci:
+    if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [api-client, config, domain, plugin-sdk, ui]
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.2
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+          cache: pnpm
+          registry-url: https://npm.pkg.github.com
+          scope: "@dvmp-org"
+      - run: pnpm install --frozen-lockfile
+      - name: Build compiled package
+        if: matrix.package != 'config'
+        run: pnpm --filter "@dvmp-org/${{ matrix.package }}" build
+      - name: Assign unique CI version
+        run: |
+          PACKAGE_DIR="packages/${{ matrix.package }}"
+          PACKAGE_VERSION="$(node -p "require('./${PACKAGE_DIR}/package.json').version")"
+          npm version "${PACKAGE_VERSION}-ci.${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}" \
+            --no-git-tag-version --allow-same-version --prefix "$PACKAGE_DIR"
+      - name: Publish private CI package
+        run: npm publish "./packages/${{ matrix.package }}" --access restricted --tag "ci-${GITHUB_RUN_NUMBER}"
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   build-docker-push:
     runs-on: ubuntu-latest

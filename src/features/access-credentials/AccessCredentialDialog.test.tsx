@@ -57,7 +57,7 @@ it("issues and displays a one-time permanent access credential", async () => {
   );
 
   expect(
-    await screen.findByText("No access credentials have been issued."),
+    await screen.findByText("No credentials issued"),
   ).toBeVisible();
   fireEvent.change(screen.getByLabelText("Label"), {
     target: { value: "Primary" },
