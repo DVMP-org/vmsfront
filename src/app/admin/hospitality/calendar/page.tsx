@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BedDouble,
@@ -13,9 +13,11 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
+import { fieldControlClassName } from "@/components/ui/form/Field";
 import {
   formatShortDate,
   formatWeekday,
+  toZonedDateTimeInputValue,
   toDateInputValue,
 } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
@@ -39,6 +41,12 @@ function addDays(date: Date, days: number) {
   const next = new Date(date);
   next.setDate(next.getDate() + days);
   return next;
+}
+
+function shiftCalendarDate(value: string, days: number) {
+  const date = new Date(`${value}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
 }
 
 function validRange(from: string, to: string) {
@@ -78,25 +86,34 @@ function HospitalityAvailabilityContent() {
   const pathname = usePathname();
   const queryClient = useQueryClient();
   const requestedStayId = searchParams.get("stayId");
-  const today = useMemo(() => new Date(), []);
+  const siteTimezone = access.siteTimezone;
   const requestedFrom = requestedDate(searchParams?.get("from") ?? null);
   const requestedTo = requestedDate(searchParams?.get("to") ?? null);
   const initialFrom =
     requestedFrom ||
     (requestedTo
-      ? dateInput(addDays(new Date(`${requestedTo}T12:00:00`), -13))
-      : dateInput(today));
+      ? shiftCalendarDate(requestedTo, -13)
+      : siteTimezone
+        ? toZonedDateTimeInputValue(new Date(), siteTimezone).slice(0, 10)
+        : "");
   const [from, setFrom] = useState(initialFrom);
   const [to, setTo] = useState(
-    requestedTo || dateInput(addDays(new Date(`${initialFrom}T12:00:00`), 13)),
+    requestedTo ||
+      (initialFrom ? shiftCalendarDate(initialFrom, 13) : ""),
   );
+  useEffect(() => {
+    if (!siteTimezone || requestedFrom || requestedTo) return;
+    const siteToday = toZonedDateTimeInputValue(new Date(), siteTimezone).slice(0, 10);
+    setFrom(siteToday);
+    setTo(shiftCalendarDate(siteToday, 13));
+  }, [siteTimezone, requestedFrom, requestedTo]);
   const [roomSearch, setRoomSearch] = useState("");
   const [status, setStatus] = useState("");
-  const rangeValid = validRange(from, to);
+  const rangeValid = Boolean(from && to && validRange(from, to));
   const availability = useQuery({
     queryKey: ["hospitality-availability", access.contextKey, from, to],
     queryFn: () => hospitalityApi.availability(from, to),
-    enabled: !!access.organization?.id && access.allowed("list") && rangeValid,
+    enabled: !!siteTimezone && !!access.organization?.id && access.allowed("list") && rangeValid,
     retry: false,
   });
   const requestedStay = useQuery({
@@ -155,6 +172,11 @@ function HospitalityAvailabilityContent() {
       blocked: cells.filter((cell) => cell.status === "blocked").length,
     };
   }, [availability.data]);
+  const summaryState = availability.isPending
+    ? "loading"
+    : availability.isError && !availability.data
+      ? "error"
+      : "ready";
   return (
     <HospitalityAdminPage
       access={access}
@@ -183,24 +205,28 @@ function HospitalityAvailabilityContent() {
               value: rooms.length,
               detail: `${availability.data?.length ?? 0} in inventory`,
               icon: BedDouble,
+              state: summaryState,
             },
             {
               label: "Open room-nights",
               value: totals.open,
               detail: "Available to sell",
               icon: CalendarCheck2,
+              state: summaryState,
             },
             {
               label: "Occupied",
               value: totals.occupied,
               detail: `${totals.reserved} reserved`,
               icon: UsersRound,
+              state: summaryState,
             },
             {
               label: "Blocked",
               value: totals.blocked,
               detail: "Unavailable room-nights",
               icon: CircleSlash2,
+              state: summaryState,
             },
           ]}
         />
@@ -208,25 +234,46 @@ function HospitalityAvailabilityContent() {
           title="Room calendar"
           description="A 45-day maximum keeps the operating view readable on mobile and desktop."
         >
+          {!siteTimezone ? (
+            <InlineAlert
+              tone={access.profile.isError ? "danger" : "warning"}
+              title={access.profile.isError ? "Site time zone is unavailable" : "Loading Site time zone"}
+              action={
+                access.profile.isError ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void access.profile.refetch()}
+                  >
+                    Retry
+                  </Button>
+                ) : undefined
+              }
+            >
+              Availability dates use the Site calendar. The date range will be available when Site context loads.
+            </InlineAlert>
+          ) : null}
           <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <label className="space-y-1.5 text-sm font-medium">
-              <span>From</span>
+              <span>From {siteTimezone ? <span className="font-normal text-[var(--vms-ink-muted)]">({siteTimezone})</span> : null}</span>
               <input
                 type="date"
                 value={from}
+                disabled={!siteTimezone}
                 max={to}
                 onChange={(event) => setFrom(event.currentTarget.value)}
-                className="h-[var(--vms-control-height)] w-full rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-base sm:text-sm"
+                className={fieldControlClassName}
               />
             </label>
             <label className="space-y-1.5 text-sm font-medium">
-              <span>Through</span>
+              <span>Through {siteTimezone ? <span className="font-normal text-[var(--vms-ink-muted)]">({siteTimezone})</span> : null}</span>
               <input
                 type="date"
                 value={to}
+                disabled={!siteTimezone}
                 min={from}
                 onChange={(event) => setTo(event.currentTarget.value)}
-                className="h-[var(--vms-control-height)] w-full rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-base sm:text-sm"
+                className={fieldControlClassName}
               />
             </label>
             <label className="space-y-1.5 text-sm font-medium">
@@ -236,7 +283,7 @@ function HospitalityAvailabilityContent() {
                 value={roomSearch}
                 placeholder="Number, name or type"
                 onChange={(event) => setRoomSearch(event.currentTarget.value)}
-                className="h-[var(--vms-control-height)] w-full rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-base sm:text-sm"
+                className={fieldControlClassName}
               />
             </label>
             <label className="space-y-1.5 text-sm font-medium">
@@ -244,7 +291,7 @@ function HospitalityAvailabilityContent() {
               <select
                 value={status}
                 onChange={(event) => setStatus(event.currentTarget.value)}
-                className="h-[var(--vms-control-height)] w-full rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-base sm:text-sm"
+                className={fieldControlClassName}
               >
                 <option value="">All statuses</option>
                 <option value="available">Available</option>
@@ -260,7 +307,7 @@ function HospitalityAvailabilityContent() {
               Choose an end date on or after the start date, within a 45-day
               window.
             </InlineAlert>
-          ) : availability.isError ? (
+          ) : availability.isError && !availability.data ? (
             <InlineAlert
               tone="danger"
               title="Availability could not be loaded"
@@ -277,6 +324,25 @@ function HospitalityAvailabilityContent() {
               {parseApiError(availability.error).message}
             </InlineAlert>
           ) : (
+            <>
+            {availability.isError ? (
+              <InlineAlert
+                tone="warning"
+                title="Showing the last loaded availability"
+                action={
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void availability.refetch()}
+                    isLoading={availability.isFetching}
+                  >
+                    Retry
+                  </Button>
+                }
+              >
+                {parseApiError(availability.error).message}
+              </InlineAlert>
+            ) : null}
             <div
               className="max-w-full overflow-auto rounded-[var(--vms-radius-control)] border border-[var(--vms-line)]"
               tabIndex={0}
@@ -330,7 +396,10 @@ function HospitalityAvailabilityContent() {
                               key={date}
                               className="border-b border-r border-[var(--vms-line)] p-1"
                             >
-                              <AvailabilityCellView cell={cell} />
+                              <AvailabilityCellView
+                                cell={cell}
+                                roomStatus={room.status}
+                              />
                             </td>
                           );
                         })}
@@ -340,15 +409,48 @@ function HospitalityAvailabilityContent() {
                     <tr>
                       <td
                         colSpan={dates.length + 1}
-                        className="px-4 py-10 text-center text-[var(--vms-ink-muted)]"
+                        className="px-4 py-8 text-center"
                       >
-                        No rooms match this view.
+                        {!availability.data?.length ? (
+                          <div className="mx-auto flex max-w-md flex-col items-center gap-2">
+                            <p className="text-sm font-medium text-[var(--vms-ink)]">
+                              No room inventory is configured
+                            </p>
+                            <p className="text-xs leading-5 text-[var(--vms-ink-muted)]">
+                              Add rooms before using this calendar to compare availability.
+                            </p>
+                            <Button asChild size="sm" variant="outline">
+                              <Link href="/admin/hospitality/rooms">Open room inventory</Link>
+                            </Button>
+                          </div>
+                        ) : (
+                          <div className="mx-auto flex max-w-md flex-col items-center gap-2">
+                            <p className="text-sm font-medium text-[var(--vms-ink)]">
+                              No rooms match these filters
+                            </p>
+                            <p className="text-xs text-[var(--vms-ink-muted)]">
+                              Clear the room search and status to see all inventory.
+                            </p>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() => {
+                                setRoomSearch("");
+                                setStatus("");
+                              }}
+                            >
+                              Clear room filters
+                            </Button>
+                          </div>
+                        )}
                       </td>
                     </tr>
                   )}
                 </tbody>
               </table>
             </div>
+            </>
           )}
           <div className="mt-3 flex flex-wrap gap-2 text-xs text-[var(--vms-ink-muted)]">
             <Legend tone="success" label="Open" />
@@ -382,7 +484,13 @@ function HospitalityAvailabilityContent() {
   );
 }
 
-function AvailabilityCellView({ cell }: { cell?: AvailabilityCell }) {
+function AvailabilityCellView({
+  cell,
+  roomStatus,
+}: {
+  cell?: AvailabilityCell;
+  roomStatus: string;
+}) {
   if (!cell) {
     return (
       <span className="grid min-h-14 place-items-center rounded bg-[var(--vms-surface-subtle)] text-xs text-[var(--vms-ink-muted)]">
@@ -398,12 +506,29 @@ function AvailabilityCellView({ cell }: { cell?: AvailabilityCell }) {
         : cell.status === "occupied"
           ? "info"
           : "danger";
+  const blockedReason =
+    cell.status === "blocked"
+      ? roomStatus === "cleaning"
+        ? "Room is marked for cleaning"
+        : roomStatus === "out_of_service"
+          ? "Room is out of service"
+          : "Room is unavailable"
+      : null;
   return (
     <div
       className="min-h-14 min-w-24 rounded bg-[var(--vms-surface-subtle)] px-2 py-1.5"
-      title={`${humanize(cell.status)}${cell.guest_name ? `: ${cell.guest_name}` : ""}`}
+      title={
+        blockedReason ??
+        `${humanize(cell.status)}${cell.guest_name ? `: ${cell.guest_name}` : ""}`
+      }
+      aria-label={blockedReason ?? undefined}
     >
       <StatusPill tone={tone}>{cellLabel(cell)}</StatusPill>
+      {blockedReason ? (
+        <span className="mt-1 block max-w-32 text-[10px] leading-4 text-[var(--vms-ink-muted)]">
+          {blockedReason}
+        </span>
+      ) : null}
       {cell.stay_id ? (
         <Link
           href={`/admin/hospitality/billing/${cell.stay_id}`}

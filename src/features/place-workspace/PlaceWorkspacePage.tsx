@@ -552,7 +552,10 @@ export function PlaceWorkspacePage({ section }: { section: string }) {
       {section === "announcements" && <Announcements />}
       {section === "charges" &&
         (isHospitalityGuest ? (
-          <GuestStayBill placeId={context.place.id} />
+          <GuestStayBill
+            placeId={context.place.id}
+            siteTimezone={context.site_timezone}
+          />
         ) : (
           <Charges />
         ))}

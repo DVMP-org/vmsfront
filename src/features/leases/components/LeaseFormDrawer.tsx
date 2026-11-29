@@ -5,11 +5,14 @@ import { Plus, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
-import { FormDrawer } from "@/components/ui/form/FormDrawer";
+import { FormDrawer, FormHint } from "@/components/ui/form/FormDrawer";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { LabelledSwitch } from "@/components/ui/LabelledSwitch";
 import { parseApiError } from "@/lib/error-utils";
-import { toDateInputValue } from "@/lib/datetime";
+import {
+  fromZonedDateInputValue,
+  toZonedDateTimeInputValue,
+} from "@/lib/datetime";
 
 import type {
   ChargeRecurrence,
@@ -66,16 +69,17 @@ const kindOptions: { value: LeaseKind; label: string }[] = [
   { value: "stay", label: "Stay" },
 ];
 
-function today(): string {
-  const now = new Date();
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+function today(siteTimezone?: string | null): string {
+  return siteTimezone
+    ? toZonedDateTimeInputValue(new Date(), siteTimezone).slice(0, 10)
+    : "";
 }
 
 function addYears(value: string, years: number): string {
-  const date = new Date(`${value}T00:00:00`);
-  date.setFullYear(date.getFullYear() + years);
-  return toDateInputValue(date);
+  if (!value) return "";
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year + years, month - 1, day));
+  return date.toISOString().slice(0, 10);
 }
 
 function newLine(): ExtraLine {
@@ -88,8 +92,8 @@ function newLine(): ExtraLine {
   };
 }
 
-function emptyDraft(): Draft {
-  const starts = today();
+function emptyDraft(siteTimezone?: string | null): Draft {
+  const starts = today(siteTimezone);
   return {
     place_id: "",
     party_id: "",
@@ -107,7 +111,7 @@ function emptyDraft(): Draft {
   };
 }
 
-function draftFrom(lease: Lease): Draft {
+function draftFrom(lease: Lease, siteTimezone?: string | null): Draft {
   const rent = lease.charge_lines.find(
     (line) => line.status !== "cancelled" && line.name === "Rent",
   );
@@ -116,8 +120,14 @@ function draftFrom(lease: Lease): Draft {
     party_id: lease.party_id,
     kind: lease.kind,
     reference: lease.reference ?? "",
-    starts_at: lease.starts_at.slice(0, 10),
-    ends_at: lease.ends_at ? lease.ends_at.slice(0, 10) : "",
+    starts_at: siteTimezone
+      ? toZonedDateTimeInputValue(lease.starts_at, siteTimezone).slice(0, 10)
+      : lease.starts_at.slice(0, 10),
+    ends_at: lease.ends_at
+      ? siteTimezone
+        ? toZonedDateTimeInputValue(lease.ends_at, siteTimezone).slice(0, 10)
+        : lease.ends_at.slice(0, 10)
+      : "",
     rent_amount: lease.rent_amount ?? rent?.amount ?? "",
     rent_cadence: (lease.rent_cadence ??
       rent?.recurrence ??
@@ -152,14 +162,22 @@ export function LeaseFormDrawer({
   siteId,
   lease,
   places,
+  siteTimezone,
+  timezoneLoading,
+  timezoneError,
+  onRetryTimezone,
 }: {
   isOpen: boolean;
   onClose: () => void;
   siteId?: string | null;
   lease?: Lease | null;
   places: PlaceOption[];
+  siteTimezone?: string | null;
+  timezoneLoading: boolean;
+  timezoneError: string | null;
+  onRetryTimezone: () => void;
 }) {
-  const [draft, setDraft] = useState<Draft>(emptyDraft);
+  const [draft, setDraft] = useState<Draft>(() => emptyDraft(siteTimezone));
   const [showErrors, setShowErrors] = useState(false);
   const create = useCreateLease(siteId);
   const update = useUpdateLease(siteId);
@@ -170,13 +188,13 @@ export function LeaseFormDrawer({
 
   useEffect(() => {
     if (!isOpen) return;
-    setDraft(lease ? draftFrom(lease) : emptyDraft());
+    setDraft(lease ? draftFrom(lease, siteTimezone) : emptyDraft(siteTimezone));
     setShowErrors(false);
     create.reset();
     update.reset();
     // Reset only when the drawer opens or the target lease changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, lease?.id]);
+  }, [isOpen, lease?.id, siteTimezone]);
 
   function update$<Key extends keyof Draft>(key: Key, value: Draft[Key]) {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -195,6 +213,26 @@ export function LeaseFormDrawer({
     if (!draft.ends_at && draft.kind === "stay") {
       found.ends_at = "A stay must have an end date";
     }
+    if (!siteTimezone) {
+      found.starts_at = "Load the Site time zone to set lease dates.";
+    } else {
+      if (draft.starts_at) {
+        try {
+          fromZonedDateInputValue(draft.starts_at, siteTimezone);
+        } catch (error) {
+          found.starts_at =
+            error instanceof Error ? error.message : "Choose a valid start date.";
+        }
+      }
+      if (draft.ends_at) {
+        try {
+          fromZonedDateInputValue(draft.ends_at, siteTimezone);
+        } catch (error) {
+          found.ends_at =
+            error instanceof Error ? error.message : "Choose a valid end date.";
+        }
+      }
+    }
     draft.extras.forEach((line) => {
       if (!line.name.trim()) {
         found[`extra-${line.key}-name`] = "Name this charge";
@@ -203,7 +241,7 @@ export function LeaseFormDrawer({
       }
     });
     return found;
-  }, [draft]);
+  }, [draft, siteTimezone]);
 
   const chargeLines = useMemo<LeaseChargeLineInput[]>(() => {
     const lines: LeaseChargeLineInput[] = [];
@@ -231,14 +269,26 @@ export function LeaseFormDrawer({
     event.preventDefault();
     setShowErrors(true);
     if (Object.keys(errors).length > 0) return;
+    if (!siteTimezone) return;
+
+    let startsAt: Date;
+    let endsAt: Date | null = null;
+    try {
+      startsAt = fromZonedDateInputValue(draft.starts_at, siteTimezone);
+      endsAt = draft.ends_at
+        ? fromZonedDateInputValue(draft.ends_at, siteTimezone)
+        : null;
+    } catch {
+      return;
+    }
 
     const input: LeaseInput = {
       place_id: draft.place_id,
       party_id: draft.party_id,
       kind: draft.kind,
       reference: draft.reference || null,
-      starts_at: draft.starts_at,
-      ends_at: draft.ends_at || null,
+      starts_at: startsAt.toISOString(),
+      ends_at: endsAt?.toISOString() ?? null,
       rent_amount: Number(draft.rent_amount) > 0 ? draft.rent_amount : null,
       currency: "NGN",
       rent_cadence: Number(draft.rent_amount) > 0 ? draft.rent_cadence : null,
@@ -272,6 +322,7 @@ export function LeaseFormDrawer({
       onSubmit={submit}
       error={failure}
       size="lg"
+      canSubmit={Boolean(siteId && siteTimezone && !timezoneLoading)}
       footerNote={
         chargeLines.length === 0
           ? "This draft has no charges planned, so confirming it would bill nothing."
@@ -349,7 +400,7 @@ export function LeaseFormDrawer({
             )}
           </Field>
         ) : (
-          <p className="rounded-[var(--vms-radius-surface)] border border-dashed border-[var(--vms-border)] p-3 text-sm text-[var(--vms-ink-muted)]">
+          <p className="rounded-[var(--vms-radius-surface)] border border-dashed border-[var(--vms-line)] p-3 text-sm text-[var(--vms-ink-muted)]">
             Choose a space first. The party for this lease is whoever occupies
             that space, so the list only appears once the space is known.
           </p>
@@ -396,6 +447,26 @@ export function LeaseFormDrawer({
         title="Term"
         description="Leave the end date empty for a periodic tenancy that runs on."
       >
+        <FormHint>
+          {siteTimezone
+            ? `Dates follow the Site calendar (${siteTimezone}).`
+            : timezoneLoading
+              ? "Loading the Site time zone before setting lease dates."
+              : "The Site time zone is unavailable; retry before setting lease dates."}
+        </FormHint>
+        {timezoneError ? (
+          <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--vms-danger)]">
+            <span>{timezoneError}</span>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={onRetryTimezone}
+            >
+              Retry time zone
+            </Button>
+          </div>
+        ) : null}
         <div className="grid gap-4 sm:grid-cols-2">
           <Field
             id="lease-starts"
@@ -410,6 +481,7 @@ export function LeaseFormDrawer({
                 className={fieldControlClassName}
                 value={draft.starts_at}
                 onChange={(event) => update$("starts_at", event.target.value)}
+                disabled={!siteTimezone || timezoneLoading}
               />
             )}
           </Field>
@@ -426,6 +498,7 @@ export function LeaseFormDrawer({
                 className={fieldControlClassName}
                 value={draft.ends_at}
                 onChange={(event) => update$("ends_at", event.target.value)}
+                disabled={!siteTimezone || timezoneLoading}
               />
             )}
           </Field>
@@ -532,7 +605,7 @@ export function LeaseFormDrawer({
           {draft.extras.map((line, index) => (
             <div
               key={line.key}
-              className="space-y-3 rounded-[var(--vms-radius-surface)] border border-[var(--vms-border)] p-3"
+              className="space-y-3 rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] p-3"
             >
               <div className="grid gap-3 sm:grid-cols-3">
                 <Field

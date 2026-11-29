@@ -31,7 +31,7 @@ export function LabelledSwitch({
   return (
     <div
       className={cn(
-        "flex items-start justify-between gap-4 rounded-[var(--vms-radius-surface)] border border-[var(--vms-border)] p-3",
+        "flex items-start justify-between gap-4 rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] p-3",
         disabled && "opacity-60",
         className,
       )}

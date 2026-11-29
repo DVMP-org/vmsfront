@@ -216,25 +216,33 @@ export const checkpointsApi = {
         "/admin/checkpoints/operators/mine",
       )
     ).data,
-  history: async (id: string, page: number) =>
+  history: async (checkpointId: string, page: number) =>
     (
       await apiClient.get<ApiResponse<PaginatedResponse<Passage>>>(
-        `/admin/checkpoints/${id}/passages`,
-        { params: { page, page_size: 20 } },
+        "/admin/checkpoints/passages",
+        {
+          params: { page, page_size: 20 },
+          headers: { "X-Checkpoint": checkpointId },
+        },
       )
     ).data,
-  preview: async (body: { credential: string; guest_suffix?: string }) =>
+  preview: async (
+    body: { credential: string; guest_suffix?: string },
+    gateId?: string,
+  ) =>
     (
       await apiClient.post<ApiResponse<CredentialPreview>>(
         "/admin/checkpoints/credentials/preview",
         body,
+        gateId ? { headers: { "X-Checkpoint": gateId } } : undefined,
       )
     ).data,
-  record: async (body: PassageInput) =>
+  record: async (checkpointId: string, body: PassageInput) =>
     (
       await apiClient.post<ApiResponse<Passage>>(
         "/admin/checkpoints/passages",
         body,
+        { headers: { "X-Checkpoint": checkpointId } },
       )
     ).data,
   operators: async (siteId?: string | null) =>

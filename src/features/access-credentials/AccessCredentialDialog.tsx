@@ -14,6 +14,7 @@ import { useConfirmAction } from "@/components/ui/useConfirmAction";
 import { parseApiError } from "@/lib/error-utils";
 import { formatDateTime } from "@/lib/datetime";
 import { humanize } from "@/lib/strings";
+import { useSiteAccess } from "@/features/context/use-site-access";
 import type { PlacePerson } from "@/features/people/api";
 import {
   accessCredentialsApi,
@@ -29,6 +30,7 @@ export function AccessCredentialDialog({
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
+  const { siteTimezone } = useSiteAccess();
   const { confirmAction, confirmationDialog } = useConfirmAction();
   const [credentialType, setCredentialType] =
     useState<AccessCredentialType>("permanent_code");
@@ -245,9 +247,9 @@ export function AccessCredentialDialog({
                       </Badge>
                     </div>
                     <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
-                      Issued {formatDateTime(credential.issued_at)}
+                      Issued {formatDateTime(credential.issued_at, siteTimezone)}
                       {credential.last_used_at
-                        ? ` · Last used ${formatDateTime(credential.last_used_at)}`
+                        ? ` · Last used ${formatDateTime(credential.last_used_at, siteTimezone)}`
                         : ""}
                     </p>
                   </div>

@@ -27,6 +27,7 @@ import { PanelState, ReportPanel, SeeAllLink } from "./DashboardPrimitives";
 const CODE_COPY: Record<string, string> = {
   "billing.charge_overdue": "Charge past due",
   "maintenance.past_due": "Maintenance past due",
+  "maintenance.awaiting_triage": "New maintenance request",
   "maintenance.sla_response_breached": "Maintenance not picked up in time",
   "maintenance.sla_resolution_breached":
     "Maintenance past its resolution target",
@@ -108,9 +109,9 @@ function contextFor(item: AttentionItem) {
   return parts.length ? parts.join(" · ") : "Property-wide";
 }
 
-function detailFor(item: AttentionItem) {
+function detailFor(item: AttentionItem, timeZone?: string | null) {
   const details: string[] = [];
-  if (item.due_at) details.push(formatDateTime(item.due_at));
+  if (item.due_at) details.push(formatDateTime(item.due_at, timeZone));
   if (item.amount != null && item.currency) {
     details.push(formatMoney(item.amount, item.currency));
   }
@@ -121,10 +122,12 @@ function CategoryBlock({
   category,
   useCase,
   propertyName,
+  timeZone,
 }: {
   category: AttentionCategory;
   useCase: string;
   propertyName: string;
+  timeZone?: string | null;
 }) {
   const copy = KIND_COPY[category.kind];
   const Icon = copy?.Icon ?? ShieldAlert;
@@ -154,9 +157,9 @@ function CategoryBlock({
                 <span className="mt-0.5 block truncate text-xs leading-5 text-[var(--vms-ink-muted)]">
                   {contextFor(item) || propertyName}
                 </span>
-                {detailFor(item) ? (
+                {detailFor(item, timeZone) ? (
                   <span className="mt-0.5 block text-[11px] text-[var(--vms-ink-muted)]">
-                    {detailFor(item)}
+                    {detailFor(item, timeZone)}
                   </span>
                 ) : null}
               </span>
@@ -184,6 +187,7 @@ export function AttentionQueue({
   queue,
   useCase,
   propertyName,
+  timeZone,
   isLoading,
   isError,
   onRetry,
@@ -192,6 +196,7 @@ export function AttentionQueue({
   queue?: OperationsAttention;
   useCase: string;
   propertyName: string;
+  timeZone?: string | null;
   isLoading: boolean;
   isError: boolean;
   onRetry: () => void;
@@ -220,7 +225,7 @@ export function AttentionQueue({
   return (
     <ReportPanel
       title="Attention required"
-      description="Work that is overdue, unapproved or about to expire at this property."
+      description="New requests, overdue work, decisions waiting and upcoming departures at this property."
       action={
         queue?.total ? (
           <span className="text-xs font-semibold text-[var(--vms-ink-muted)]">
@@ -254,6 +259,7 @@ export function AttentionQueue({
               category={category}
               useCase={useCase}
               propertyName={propertyName}
+              timeZone={timeZone}
             />
           ))}
         </div>

@@ -156,16 +156,18 @@ export function ModuleMetrics({
     value: string | number;
     detail: string;
     icon: LucideIcon;
+    state?: "ready" | "loading" | "error";
   }>;
 }) {
   return (
     <MetricStrip
       label="Hospitality summary"
-      metrics={items.map(({ label, value, detail, icon }) => ({
+      metrics={items.map(({ label, value, detail, icon, state }) => ({
         label,
         value,
         detail,
         icon,
+        state,
       }))}
     />
   );

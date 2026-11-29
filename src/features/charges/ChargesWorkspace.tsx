@@ -35,7 +35,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { MetricStrip } from "@/features/dashboard/MetricStrip";
 import { parseApiError } from "@/lib/error-utils";
 import { formatMoneyWithCode } from "@/lib/currency";
-import { formatDate, toDateInputValue } from "@/lib/datetime";
+import { formatCalendarDate, toDateInputValue } from "@/lib/datetime";
 import { humanize } from "@/lib/strings";
 import { useSiteAccess } from "@/features/context/use-site-access";
 import { placeGroupsApi, type PlaceGroup } from "@/features/place-groups/api";
@@ -827,7 +827,7 @@ function DefinitionDetail({
             }
           />
           {definition.end_date ? (
-            <Fact label="Runs until" value={formatDate(definition.end_date)} />
+            <Fact label="Runs until" value={formatCalendarDate(definition.end_date)} />
           ) : null}
         </div>
         {toggle.isError ? (
@@ -1289,7 +1289,7 @@ function AssignmentDetail({
       header: "Due date",
       accessor: (schedule) => (
         <time dateTime={schedule.due_date}>
-          {formatDate(schedule.due_date)}
+          {formatCalendarDate(schedule.due_date)}
         </time>
       ),
     },
@@ -1463,7 +1463,7 @@ function AssignmentDetail({
                         dateTime={schedule.due_date}
                         className="mt-1 block text-sm font-semibold"
                       >
-                        {formatDate(schedule.due_date)}
+                        {formatCalendarDate(schedule.due_date)}
                       </time>
                     </div>
                     <Badge

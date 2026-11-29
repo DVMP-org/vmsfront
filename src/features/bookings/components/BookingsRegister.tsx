@@ -15,8 +15,9 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { useHospitalityRooms } from "@/features/hospitality/queries";
 import { BookingPageSettings } from "@/features/hospitality/components/BookingPageSettings";
 import { GuestStatusBadge } from "@/features/hospitality/components/GuestStatusBadge";
+import { useSiteAccess } from "@/features/context/use-site-access";
 import { formatMoney } from "@/lib/currency";
-import { formatDate } from "@/lib/datetime";
+import { formatDate, fromZonedDateInputValue } from "@/lib/datetime";
 import { BookingCreateForm } from "./BookingCreateForm";
 import { BookingQuickViewDrawer } from "./BookingQuickViewDrawer";
 import { BookingStatusBadge } from "./BookingStatusBadge";
@@ -24,6 +25,7 @@ import { RequesterCell } from "./RequesterCell";
 import {
   filterRange,
   filterValue,
+  advanceCalendarDate,
   paymentStatusView,
   stayNights,
 } from "../lib";
@@ -75,6 +77,9 @@ export function BookingsRegister() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [openBookingId, setOpenBookingId] = useState<string | null>(null);
 
+  const siteAccess = useSiteAccess();
+  const stayFilter = filterRange(filters, "stay");
+  const canQuery = (!stayFilter.from && !stayFilter.to) || Boolean(siteAccess.siteTimezone);
   const rooms = useHospitalityRooms();
   const roomNames = useMemo(() => {
     const map = new Map<string, string>();
@@ -99,21 +104,22 @@ export function BookingsRegister() {
       // A date input is a day. The window it means starts at the beginning of
       // that day and ends at the beginning of the next; these are overlap
       // filters, so a stay that began before the window still matches.
-      ...(stay.from
-        ? { overlaps_from: new Date(`${stay.from}T00:00:00`).toISOString() }
+      ...(stay.from && siteAccess.siteTimezone
+        ? { overlaps_from: fromZonedDateInputValue(stay.from, siteAccess.siteTimezone).toISOString() }
         : {}),
-      ...(stay.to
+      ...(stay.to && siteAccess.siteTimezone
         ? {
-            overlaps_to: new Date(
-              new Date(`${stay.to}T00:00:00`).getTime() + 86_400_000,
+            overlaps_to: fromZonedDateInputValue(
+              advanceCalendarDate(stay.to, 1),
+              siteAccess.siteTimezone,
             ).toISOString(),
           }
         : {}),
     };
-  }, [page, search, filters]);
+  }, [page, search, filters, siteAccess.siteTimezone]);
 
-  const list = useBookings(params);
-  const bookings = list.data?.items ?? [];
+  const list = useBookings(params, canQuery);
+  const bookings = canQuery ? (list.data?.items ?? []) : [];
 
   const columns: Column<BookingDto>[] = [
     {
@@ -126,7 +132,7 @@ export function BookingsRegister() {
             {booking.reference ?? "No reference"}
           </span>
           <span className="text-[11px] text-[var(--vms-ink-muted)]">
-            Booked {formatDate(booking.created_at)}
+            Booked {formatDate(booking.created_at, siteAccess.siteTimezone)}
           </span>
         </div>
       ),
@@ -178,9 +184,9 @@ export function BookingsRegister() {
         const nights = stayNights(booking.check_in_at, booking.check_out_at);
         return (
           <div className="flex flex-col gap-0.5 text-xs">
-            <span>{formatDate(booking.check_in_at)}</span>
+            <span>{formatDate(booking.check_in_at, siteAccess.siteTimezone)}</span>
             <span className="text-[var(--vms-ink-muted)]">
-              to {formatDate(booking.check_out_at)}
+              to {formatDate(booking.check_out_at, siteAccess.siteTimezone)}
               {nights !== null
                 ? ` · ${nights} ${nights === 1 ? "night" : "nights"}`
                 : ""}
@@ -295,6 +301,15 @@ export function BookingsRegister() {
         }
       />
 
+      {!canQuery ? (
+        <p role="status" className="rounded-lg border border-[var(--vms-line)] px-3 py-2 text-sm text-[var(--vms-ink-muted)]">
+          Stay-date results need this Site&apos;s time zone.{" "}
+          <button type="button" className="font-medium text-[var(--vms-ink)] underline underline-offset-2" onClick={() => void siteAccess.workspace.refetch()}>
+            Retry Site context
+          </button>
+        </p>
+      ) : null}
+
       <DataTable
         card
         data={bookings}
@@ -303,7 +318,7 @@ export function BookingsRegister() {
         tableLabel="Site bookings"
         searchPlaceholder="Search by guest name, email or phone"
         serverSide
-        total={list.data?.total ?? 0}
+        total={canQuery ? (list.data?.total ?? 0) : 0}
         currentPage={page}
         onPageChange={setPage}
         pageSize={PAGE_SIZE}
@@ -353,7 +368,7 @@ export function BookingsRegister() {
           setFilters(next);
           setPage(1);
         }}
-        isLoading={list.isPending}
+        isLoading={list.isPending || !canQuery}
         errorMessage={
           list.isError && !list.data
             ? "The bookings register is unavailable right now."
@@ -361,13 +376,10 @@ export function BookingsRegister() {
         }
         isStale={list.isError && Boolean(list.data)}
         onRetry={() => void list.refetch()}
-        emptyMessage="No bookings have been recorded at this Site yet."
-        emptyAction={
-          search.trim() || filters.length > 0 ? undefined : (
-            <Button type="button" size="sm" onClick={() => setCreating(true)}>
-              New booking
-            </Button>
-          )
+        emptyMessage={
+          search.trim() || filters.length > 0
+            ? "No bookings match this view."
+            : "No bookings have been recorded at this Site yet. Create one to record a confirmed room or place arrangement."
         }
         mobileSummary={(booking) => {
           const payment = paymentStatusView(booking.financials);
@@ -389,8 +401,8 @@ export function BookingsRegister() {
                 ) : null}
               </span>
               <span className="text-xs text-[var(--vms-ink-muted)]">
-                {formatDate(booking.check_in_at)} →{" "}
-                {formatDate(booking.check_out_at)}
+                {formatDate(booking.check_in_at, siteAccess.siteTimezone)} →{" "}
+                {formatDate(booking.check_out_at, siteAccess.siteTimezone)}
                 {nights !== null
                   ? ` · ${nights} ${nights === 1 ? "night" : "nights"}`
                   : ""}

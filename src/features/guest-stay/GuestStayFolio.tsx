@@ -23,7 +23,13 @@ const CATEGORY_LABEL: Record<GuestFolio["lines"][number]["category"], string> =
  * than being subtracted silently: a guest who paid at booking can see the money
  * arrive, and one who has not can see what is still owed.
  */
-export function GuestStayFolio({ stayId }: { stayId: string }) {
+export function GuestStayFolio({
+  stayId,
+  siteTimezone,
+}: {
+  stayId: string;
+  siteTimezone?: string | null;
+}) {
   const folio = useGuestStayFolio(stayId);
 
   if (folio.isPending) {
@@ -98,7 +104,7 @@ export function GuestStayFolio({ stayId }: { stayId: string }) {
                   {CATEGORY_LABEL[line.category]}
                 </span>
                 <span className="block text-[11px] text-[var(--vms-ink-muted)]">
-                  {formatDateTime(line.created_at)}
+                  {formatDateTime(line.created_at, siteTimezone)}
                 </span>
               </span>
               <span

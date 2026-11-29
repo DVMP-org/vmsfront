@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { checkpointsApi } from "@/features/checkpoints/api";
+import { useSiteAccess } from "@/features/context/use-site-access";
 import { parseApiError } from "@/lib/error-utils";
 import { formatDateTime } from "@/lib/datetime";
 import { humanize } from "@/lib/strings";
@@ -16,6 +17,7 @@ function readable(value?: string | null) {
 }
 
 export function AccessEventDetail({ eventId }: { eventId: string }) {
+  const { siteTimezone } = useSiteAccess();
   const query = useQuery({
     queryKey: ["access-event", eventId],
     queryFn: () => checkpointsApi.accessEvent(eventId),
@@ -48,7 +50,7 @@ export function AccessEventDetail({ eventId }: { eventId: string }) {
       />
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          ["Occurred", formatDateTime(event.occurred_at)],
+          ["Occurred", formatDateTime(event.occurred_at, siteTimezone)],
           ["Property", event.place_name || "Unknown"],
           ["Checkpoint", event.gate_name || "Unknown"],
           ["Person type", readable(event.subject_type)],

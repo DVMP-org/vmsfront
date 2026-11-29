@@ -205,10 +205,9 @@ function consoleInitials(value?: string | null) {
 }
 
 function hasUnresolvedCheckpoint(error: unknown) {
-  // The console may open any checkpoint of the Site, so the only refusals left
-  // are Site-level: no checkpoint at all, or several without a chosen one, or
-  // no active Site management holding the check-in role.
-  return /no checkpoint is assigned|several checkpoints|has no checkpoint|checkpoint_events\.record/i.test(
+  // The mobile and web consoles are both bound to the current SiteAdmin's
+  // assigned checkpoint. Keep assignment and permission errors on this screen.
+  return /no checkpoint is assigned|checkpoint_events\.record/i.test(
     parseApiError(error).message,
   );
 }
@@ -442,7 +441,7 @@ function DefaultCheckpointDirectory() {
         accessor: (gate) => (
           <div className="flex items-center gap-1">
             <Button asChild size="sm" variant="outline">
-              <Link href={`/admin/checkpoints/${gate.id}`}>Gate actions</Link>
+              <Link href="/admin/checkpoints/console">Assigned console</Link>
             </Button>
             {canAssign ? (
               <Button
@@ -554,7 +553,7 @@ function DefaultCheckpointDirectory() {
             </div>
             <div className="flex flex-wrap gap-2 [&_a]:min-h-11 [&_button]:min-h-11">
               <Button asChild size="sm" variant="outline">
-                <Link href={`/admin/checkpoints/${gate.id}`}>Gate actions</Link>
+                <Link href="/admin/checkpoints/console">Assigned console</Link>
               </Button>
               <Button asChild size="sm" variant="ghost">
                 <Link href={`/admin/passages?gate_id=${gate.id}`}>Movement log</Link>
@@ -632,6 +631,25 @@ interface QueuedPassage {
 
 function queueStorageKey(context: string, gateId: string) {
   return `vms:access-queue:${context}:${gateId}`;
+}
+
+function isSignedCredential(value: string) {
+  return value.trim().split(".").length === 3;
+}
+
+function credentialFieldValue(
+  presented: string,
+  preview?: CredentialPreview,
+) {
+  if (preview?.invitation) return preview.invitation.code;
+  if (preview?.subject_type === "party") return presented;
+  if (preview?.subject_type === "visitor" && isSignedCredential(presented)) {
+    return "Invitation not recognized";
+  }
+  if (preview?.credential_reference === "redacted" && isSignedCredential(presented)) {
+    return "Credential not recognized";
+  }
+  return presented;
 }
 
 function loadQueuedPassages(key: string): QueuedPassage[] {
@@ -752,6 +770,7 @@ function Console({
   const siteTimezone = access.workspace.data?.site_timezone;
   const client = useQueryClient();
   const [code, setCode] = useState("");
+  const [displayCode, setDisplayCode] = useState("");
   const [lookupCode, setLookupCode] = useState("");
   const [pickedGuest, setPickedGuest] = useState<string | null>(null);
   const [scannerOpen, setScannerOpen] = useState(false);
@@ -765,9 +784,8 @@ function Console({
   const [online, setOnline] = useState(true);
   const noAssignment = gate.isError && hasUnresolvedCheckpoint(gate.error);
   const checkpointReady = gate.isSuccess && !!gate.data;
-  // Opening a checkpoint needs the check-in role; recording needs the operator
-  // posted there. The server states both, so the console never offers a scan it
-  // would refuse.
+  // The selected-checkpoint context is available only to active Site managers
+  // with checkpoint_events.record; the server projects can_record accordingly.
   const readOnly = checkpointReady && gate.data.can_record === false;
   const canRecord =
     checkpointReady &&
@@ -790,18 +808,12 @@ function Console({
     lanes.find((lane) => lane.id === selectedLaneId) || lanes[0];
   const recentScans = useQuery({
     queryKey: ["checkpoint-recent-scans", context, gateId],
-    queryFn: () =>
-      checkpointsApi.accessEvents({
-        page: 1,
-        page_size: 5,
-        gate_id: gateId,
-        sort: "occurred_at:desc",
-      }),
+    queryFn: () => checkpointsApi.history(gateId, 1),
     enabled: checkpointReady,
   });
   const mutation = useMutation({
     mutationFn: async (body: PassageInput) => {
-      const event = await checkpointsApi.record(body);
+      const event = await checkpointsApi.record(gateId, body);
       const access = selectedLane
         ? await accessControlService.simulateDecision(selectedLane.id, {
             idempotency_key: `${body.idempotency_key}:access`,
@@ -828,9 +840,7 @@ function Console({
       client.invalidateQueries({
         queryKey: ["checkpoint-recent-scans", context, gateId],
       });
-      client.invalidateQueries({
-        queryKey: ["checkpoint-console", context],
-      });
+      client.invalidateQueries({ queryKey: ["checkpoint-console", context] });
     },
   });
   useEffect(() => {
@@ -860,10 +870,13 @@ function Console({
   const preview = useQuery({
     queryKey: ["checkpoint-preview", context, gateId, lookupCode, pickedGuest],
     queryFn: () =>
-      checkpointsApi.preview({
-        credential: lookupCode,
-        ...(pickedGuest ? { guest_suffix: pickedGuest } : {}),
-      }),
+      checkpointsApi.preview(
+        {
+          credential: lookupCode,
+          ...(pickedGuest ? { guest_suffix: pickedGuest } : {}),
+        },
+        gate.data?.id,
+      ),
     enabled:
       lookupCode.length >= 4 &&
       !intent &&
@@ -877,6 +890,12 @@ function Console({
     // the panel does not blank and flash a stale blocking reason.
     placeholderData: keepPreviousData,
   });
+  useEffect(() => {
+    if (!preview.data || preview.isPlaceholderData || lookupCode !== code.trim()) {
+      return;
+    }
+    setDisplayCode(credentialFieldValue(code, preview.data));
+  }, [code, lookupCode, preview.data, preview.isPlaceholderData]);
   const candidate: CredentialPreview | undefined = preview.data;
   const guests = candidate?.guests ?? [];
   const selectedGuest = pickedGuest ?? candidate?.selected_guest_suffix ?? null;
@@ -955,6 +974,7 @@ function Console({
         "Queued locally. It remains provisional until reconnect and server confirmation.",
       );
       setCode("");
+      setDisplayCode("");
       return;
     }
     setIntent(body);
@@ -966,7 +986,7 @@ function Console({
       <PageHeader
         eyebrow="Access operations"
         title="Check-in console"
-        description="Validate access at the assigned checkpoint."
+        description="Validate access at the selected checkpoint."
         breadcrumbs={
           showBack ? (
             <Link
@@ -1004,11 +1024,7 @@ function Console({
             <small>Operator</small>
             <strong>{gate.data?.operator_name || "—"}</strong>
           </span>
-          {gate.data?.operator_site_admin_id ? (
-            <Badge variant="neutral">
-              ID {gate.data.operator_site_admin_id.slice(0, 8)}
-            </Badge>
-          ) : null}
+
         </div>
         <div>
           {online ? (
@@ -1017,7 +1033,7 @@ function Console({
             <WifiOff aria-hidden="true" />
           )}
           <span>
-            <small>Connection</small>
+            <small>Server connection</small>
             <strong className={online ? "online" : "offline"}>
               {!online
                 ? "Browser offline"
@@ -1025,7 +1041,7 @@ function Console({
                   ? "Checking server"
                   : gate.isError && !noAssignment
                     ? "Unable to verify"
-                    : "Connected"}
+                    : "Server connected"}
             </strong>
           </span>
         </div>
@@ -1137,8 +1153,8 @@ function Console({
         >
           <p id="checkpoint-readiness-help" className="sr-only">
             {checkpointReady
-              ? "Credential entry is available for the assigned checkpoint."
-              : "Credential entry is unavailable until a checkpoint is assigned and its context loads."}
+              ? "Credential entry is available for the selected checkpoint."
+              : "Credential entry is unavailable until the selected checkpoint context loads."}
           </p>
           <section className="checkpoint-scan-panel">
             <header>
@@ -1148,7 +1164,7 @@ function Console({
               <div>
                 <h2>Scan or enter credential</h2>
                 <p>
-                  Invitation ID, group invitation ID or badge code. The suffix
+                  Invitation ID, group invitation ID or badge ID. The suffix
                   is derived automatically.
                 </p>
               </div>
@@ -1156,8 +1172,8 @@ function Console({
             <div className="checkpoint-credential-entry">
               <Field
                 id="checkpoint-credential"
-                label="Credential"
-                description="INV-123456 for one visitor, INV-123456-001 for a group member, BDG-… for a party badge."
+                label="Credential ID"
+                description="Scanned invitation passes show their invitation ID here. Party badges show their badge ID."
                 required
               >
                 {(control) => (
@@ -1165,9 +1181,17 @@ function Console({
                     <input
                       {...control}
                       aria-label="Credential"
-                      value={code}
+                      value={displayCode}
                       maxLength={2048}
-                      onChange={(e) => setCode(e.target.value)}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        setCode(value);
+                        setDisplayCode(
+                          isSignedCredential(value)
+                            ? "Reading invitation…"
+                            : value,
+                        );
+                      }}
                       autoComplete="off"
                       autoCapitalize="none"
                       placeholder="INV-123456"
@@ -1598,6 +1622,7 @@ function Console({
               setSimulation(null);
               mutation.reset();
               setCode("");
+              setDisplayCode("");
               setDirection("");
             }}
           >
@@ -1636,6 +1661,7 @@ function Console({
               setIntent(null);
               mutation.reset();
               setCode("");
+              setDisplayCode("");
             }}
           >
             Start a different passage
@@ -1754,6 +1780,9 @@ function Console({
           onClose={() => setScannerOpen(false)}
           onCode={(value) => {
             setCode(value);
+            setDisplayCode(
+              isSignedCredential(value) ? "Reading invitation…" : value,
+            );
             setScannerOpen(false);
           }}
         />
@@ -1845,7 +1874,7 @@ export function CheckpointRecord({
   return (
     <main className="checkpoint-page">
       <Link
-        href={`/admin/checkpoints/${gateId}`}
+        href="/admin/checkpoints/console"
         className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--vms-action)] underline-offset-4 hover:underline"
       >
         Back to checkpoint

@@ -41,11 +41,13 @@ export function RoomReadinessPanel({
   isLoading,
   error,
   onRetry,
+  siteTimezone,
 }: {
   rooms: HospitalityRoom[];
   isLoading: boolean;
   error: string | null;
   onRetry: () => void;
+  siteTimezone?: string | null;
 }) {
   const { issues } = roomReadiness(rooms);
 
@@ -106,7 +108,7 @@ export function RoomReadinessPanel({
                 </strong>
                 <span className="mt-0.5 block truncate text-xs text-[var(--vms-ink-muted)]">
                   {room.next_arrival
-                    ? `Next arrival ${formatDateTime(room.next_arrival)}`
+                    ? `Next arrival ${formatDateTime(room.next_arrival, siteTimezone)}`
                     : room.room_number}
                 </span>
               </div>

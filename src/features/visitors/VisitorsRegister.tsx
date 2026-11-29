@@ -13,6 +13,7 @@ import {
 import { VisitorDetailDrawer } from "./VisitorDetailDrawer";
 import { parseApiError } from "@/lib/error-utils";
 import { formatDateTime } from "@/lib/datetime";
+import { useWorkspaceContext } from "@/features/context/use-workspace-context";
 import { useAppStore } from "@/store/app-store";
 
 import {
@@ -42,10 +43,13 @@ export function VisitorsRegister({
 }) {
   const storedSite = useAppStore((state) => state.selectedSite);
   const siteId = siteIdOverride ?? storedSite?.id;
+  const workspace = useWorkspaceContext();
+  const siteTimezone = workspace.data?.site_timezone ?? null;
   const [active, setActive] = useState<{
     invitationId: string;
     guestId: string;
     visitorStatus: string;
+    authorizationStatus: string;
   } | null>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
@@ -104,7 +108,7 @@ export function VisitorsRegister({
       header: "Valid until",
       sortable: true,
       minWidth: 150,
-      accessor: (row) => formatDateTime(row.validTo),
+      accessor: (row) => formatDateTime(row.validTo, siteTimezone),
     },
     {
       key: "status",
@@ -112,9 +116,14 @@ export function VisitorsRegister({
       sortable: true,
       minWidth: 130,
       accessor: (row) => (
-        <Badge variant={visitorStatusVariant(row.status)}>
-          {visitorStatusLabel(row)}
-        </Badge>
+        <div className="flex flex-wrap gap-1.5">
+          <Badge variant={visitorStatusVariant(row.status)}>
+            {visitorStatusLabel(row)}
+          </Badge>
+          {row.authorizationStatus === "revoked" ? (
+            <Badge variant="danger">Access revoked</Badge>
+          ) : null}
+        </div>
       ),
     },
     {
@@ -132,6 +141,7 @@ export function VisitorsRegister({
               invitationId: row.invitationId,
               guestId: row.guestId,
               visitorStatus: row.status,
+              authorizationStatus: row.authorizationStatus,
             })
           }
         >
@@ -181,6 +191,7 @@ export function VisitorsRegister({
                 invitationId: row.invitationId,
                 guestId: row.guestId,
                 visitorStatus: row.status,
+                authorizationStatus: row.authorizationStatus,
               })
             }
           >
@@ -191,13 +202,18 @@ export function VisitorsRegister({
                   {row.visitorId}
                 </p>
               </div>
-              <Badge variant={visitorStatusVariant(row.status)}>
-                {visitorStatusLabel(row)}
-              </Badge>
+              <span className="flex flex-col items-end gap-1.5">
+                <Badge variant={visitorStatusVariant(row.status)}>
+                  {visitorStatusLabel(row)}
+                </Badge>
+                {row.authorizationStatus === "revoked" ? (
+                  <Badge variant="danger">Access revoked</Badge>
+                ) : null}
+              </span>
             </div>
             <p className="text-sm">Host: {row.host}</p>
             <p className="text-xs text-[var(--vms-ink-muted)]">
-              Valid until {formatDateTime(row.validTo)}
+              Valid until {formatDateTime(row.validTo, siteTimezone)}
             </p>
           </button>
         )}
@@ -207,6 +223,8 @@ export function VisitorsRegister({
         invitationId={active?.invitationId ?? null}
         guestId={active?.guestId ?? null}
         visitorStatus={active?.visitorStatus ?? "pending"}
+        authorizationStatus={active?.authorizationStatus ?? "pending"}
+        siteTimezone={siteTimezone}
         onClose={() => setActive(null)}
       />
     </>

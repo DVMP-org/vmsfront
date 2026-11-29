@@ -28,7 +28,12 @@ import {
   type MaintenanceRequest,
 } from "@/features/maintenance/api";
 import type { WorkspaceRelationship } from "@/types";
-import { formatTime, relativeTime as formatRelativeTime } from "@/lib/datetime";
+import {
+  formatTime,
+  relativeTime as formatRelativeTime,
+  toDateInputValue,
+  toZonedDateTimeInputValue,
+} from "@/lib/datetime";
 import { formatMoneyWithCode } from "@/lib/currency";
 import { parseApiError } from "@/lib/error-utils";
 import { AttentionQueueSection } from "@/features/dashboard/AttentionQueueSection";
@@ -59,7 +64,13 @@ interface ActivityEntry {
 }
 
 export default function ResidentialOverview() {
-  const { selectedSite, contextKey, canManageUnits, canManageVisitors } =
+  const {
+    selectedSite,
+    contextKey,
+    siteTimezone,
+    canManageUnits,
+    canManageVisitors,
+  } =
     useResidentialAccess();
   const placeId = selectedSite?.id || "";
   const tree = useQuery({
@@ -461,6 +472,7 @@ export default function ResidentialOverview() {
           <UnitActivity
             rows={unitRows}
             loading={loading}
+            timeZone={siteTimezone}
             maintenanceError={
               maintenance.isError
                 ? parseApiError(maintenance.error).message
@@ -472,6 +484,7 @@ export default function ResidentialOverview() {
         {!firstUse || recentActivity.length || announcements.isError ? (
           <RecentActivity
             entries={recentActivity}
+            timeZone={siteTimezone}
             announcementsError={
               announcements.isError
                 ? parseApiError(announcements.error).message
@@ -488,11 +501,13 @@ export default function ResidentialOverview() {
 function UnitActivity({
   rows,
   loading,
+  timeZone,
   maintenanceError,
   onRetry,
 }: {
   rows: UnitActivityRow[];
   loading: boolean;
+  timeZone?: string | null;
   maintenanceError: string | null;
   onRetry: () => void;
 }) {
@@ -568,7 +583,7 @@ function UnitActivity({
       minWidth: 145,
       accessor: (row) => (
         <span className="whitespace-nowrap text-xs text-[var(--vms-ink-muted)]">
-          {relativeTime(row.updatedAt)}
+          {relativeTime(row.updatedAt, timeZone)}
         </span>
       ),
       responsiveHide: "xl",
@@ -627,6 +642,53 @@ function UnitActivity({
           enableViewControls={false}
           isLoading={loading}
           emptyMessage="No units have been created at this property."
+          mobileSummary={(row) => (
+            <div className="space-y-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-[var(--vms-ink)]">
+                    {row.name}
+                  </p>
+                  <p className="mt-0.5 truncate text-xs text-[var(--vms-ink-muted)]">
+                    {row.building}
+                  </p>
+                </div>
+                <StatusBadge tone={row.occupancyStatus === "occupied" ? "success" : "neutral"}>
+                  {titleCase(row.occupancyStatus)}
+                </StatusBadge>
+              </div>
+              <p className="text-sm text-[var(--vms-ink-muted)]">
+                {row.residents || "No active household"}
+              </p>
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-[var(--vms-line)] pt-3 text-xs">
+                <div>
+                  <dt className="text-[var(--vms-ink-muted)]">Balance</dt>
+                  <dd className="mt-0.5 font-semibold tabular-nums text-[var(--vms-ink)]">
+                    {row.balance || "No balance"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[var(--vms-ink-muted)]">Open requests</dt>
+                  <dd className="mt-0.5 font-semibold tabular-nums text-[var(--vms-ink)]">
+                    {row.openRequests === null ? "Unavailable" : row.openRequests}
+                  </dd>
+                </div>
+                <div className="col-span-2">
+                  <dt className="text-[var(--vms-ink-muted)]">Updated</dt>
+                  <dd className="mt-0.5 text-[var(--vms-ink)]">
+                    {relativeTime(row.updatedAt, timeZone)}
+                  </dd>
+                </div>
+              </dl>
+              <div className="border-t border-[var(--vms-line)] pt-2">
+                <Button asChild size="sm" variant="outline" className="min-h-11">
+                  <Link href={`/admin/residential/units?unit=${row.id}`}>
+                    Open unit
+                  </Link>
+                </Button>
+              </div>
+            </div>
+          )}
         />
       </div>
     </section>
@@ -635,10 +697,12 @@ function UnitActivity({
 
 function RecentActivity({
   entries,
+  timeZone,
   announcementsError,
   canManageVisitors,
 }: {
   entries: ActivityEntry[];
+  timeZone?: string | null;
   announcementsError: string | null;
   canManageVisitors: boolean;
 }) {
@@ -687,7 +751,7 @@ function RecentActivity({
                       dateTime={entry.occurredAt}
                       className="shrink-0 text-[11px] text-[var(--vms-ink-muted)]"
                     >
-                      {relativeTime(entry.occurredAt)}
+                      {relativeTime(entry.occurredAt, timeZone)}
                     </time>
                   </div>
                   <p className="mt-1 text-xs leading-5 text-[var(--vms-ink-muted)]">
@@ -836,12 +900,21 @@ function buildRecentActivity({
     .slice(0, 6);
 }
 
-function relativeTime(value: string) {
+function relativeTime(value: string, timeZone?: string | null) {
   if (!value) return "—";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "—";
-  const days = differenceInCalendarDays(new Date(), date);
-  if (days === 0) return `Today, ${formatTime(date)}`;
-  if (days === 1) return `Yesterday, ${formatTime(date)}`;
+  const dateKey = timeZone
+    ? toZonedDateTimeInputValue(date, timeZone).slice(0, 10)
+    : toDateInputValue(date);
+  const todayKey = timeZone
+    ? toZonedDateTimeInputValue(new Date(), timeZone).slice(0, 10)
+    : toDateInputValue(new Date());
+  const days = differenceInCalendarDays(
+    new Date(`${todayKey}T00:00:00`),
+    new Date(`${dateKey}T00:00:00`),
+  );
+  if (days === 0) return `Today, ${formatTime(date, timeZone)}`;
+  if (days === 1) return `Yesterday, ${formatTime(date, timeZone)}`;
   return formatRelativeTime(value);
 }

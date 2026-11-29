@@ -31,8 +31,10 @@ const CATEGORY_LABEL: Record<string, string> = {
  */
 export function BookingFolioSection({
     booking,
+    siteTimezone,
 }: {
     booking: BookingDetailDto;
+    siteTimezone: string | null;
 }) {
     const folio = useBookingFolio(booking.id);
     const [charging, setCharging] = useState(false);
@@ -138,7 +140,7 @@ export function BookingFolioSection({
                                         </span>
                                         <span className="block text-xs text-[var(--vms-ink-muted)]">
                                             {CATEGORY_LABEL[line.category] ?? humanize(line.category)} ·{" "}
-                                            {formatDateTime(line.created_at)}
+                                            {formatDateTime(line.created_at, siteTimezone)}
                                         </span>
                                     </span>
                                     <span

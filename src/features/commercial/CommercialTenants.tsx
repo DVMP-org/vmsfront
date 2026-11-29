@@ -63,7 +63,7 @@ type TenantRow = {
 
 export default function CommercialTenants() {
   const { confirmAction, confirmationDialog } = useConfirmAction();
-  const { selectedSite, contextKey, canManagePeople } = useCommercialAccess();
+  const { selectedSite, contextKey, canManagePeople, siteTimezone } = useCommercialAccess();
   const client = useQueryClient();
   const placeId = selectedSite?.id || "";
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -222,7 +222,7 @@ export default function CommercialTenants() {
       sortable: true,
       minWidth: 120,
       accessor: (row) =>
-        row.ends ? formatDate(row.ends) : "Open ended",
+        row.ends ? formatDate(row.ends, siteTimezone) : "Open ended",
     },
     {
       key: "status",
@@ -430,7 +430,7 @@ export default function CommercialTenants() {
               </div>
               <p className="text-xs text-[var(--vms-ink-muted)]">
                 {row.ends
-                  ? `Ends ${formatDate(row.ends)}`
+                  ? `Ends ${formatDate(row.ends, siteTimezone)}`
                   : "Open-ended relationship"}
               </p>
             </div>

@@ -54,9 +54,11 @@ export function PluginOverview({ plugin }: { plugin: PluginRecord }) {
 
     return (
         <div className="space-y-6 p-5">
-            <p className="text-sm leading-6 text-[var(--vms-ink-muted)]">
-                {plugin.description || "Organization business plugin."}
-            </p>
+            {plugin.description ? (
+                <p className="text-sm leading-6 text-[var(--vms-ink-muted)]">
+                    {plugin.description}
+                </p>
+            ) : null}
 
             <dl className="grid grid-cols-2 gap-4 rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] p-4 text-sm">
                 <div>

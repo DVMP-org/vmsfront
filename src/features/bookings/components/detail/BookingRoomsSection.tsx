@@ -28,8 +28,10 @@ import { useAssignBookingRoom } from "../../queries";
  */
 export function BookingRoomsSection({
   booking,
+  siteTimezone,
 }: {
   booking: BookingDetailDto;
+  siteTimezone: string | null;
 }) {
   const assignRoom = useAssignBookingRoom(booking.id);
   const { data: rooms = [] } = useHospitalityRooms(
@@ -167,14 +169,14 @@ export function BookingRoomsSection({
                   ) : null}
                 </span>
                 <span className="text-xs text-[var(--vms-ink-muted)]">
-                  {reservationWindow(reservation)}
+                  {reservationWindow(reservation, siteTimezone)}
                 </span>
                 <span className="text-xs text-[var(--vms-ink-muted)]">
                   {reservation.place_id
                     ? "A specific room is assigned"
                     : humanize(reservation.place_type ?? "no room type")}
                   {reservation.expires_at
-                    ? ` · hold ends ${formatDateTime(reservation.expires_at)}`
+                    ? ` · hold ends ${formatDateTime(reservation.expires_at, siteTimezone)}`
                     : ""}
                 </span>
               </li>

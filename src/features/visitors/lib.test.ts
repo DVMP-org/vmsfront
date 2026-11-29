@@ -19,6 +19,7 @@ const visitor = {
   valid_to: "2026-11-07T16:00:00.000Z",
   guest_state: "checked_in",
   status: "checked_in",
+  authorization_status: "revoked",
 };
 
 describe("visitor register rows", () => {
@@ -28,6 +29,7 @@ describe("visitor register rows", () => {
     expect(row.guestName).toBe("Ada Visitor");
     expect(row.visitorId).toBe("INV-985327-001");
     expect(row.status).toBe("checked_in");
+    expect(row.authorizationStatus).toBe("revoked");
   });
 
   it("turns machine states into the words the office uses", () => {

@@ -1,4 +1,5 @@
 import type { Admin, WorkspaceRelationship } from "@/types";
+import { titleCase } from "@/lib/strings";
 
 export type WorkspaceArea = "management" | "occupancy" | "staff" | "guest";
 
@@ -87,6 +88,69 @@ const STAFF_ROLES = new Set([
 const GUEST_ROLES = new Set(["guest", "guest_of"]);
 const ADMIN_RELATIONSHIP_ROLES = new Set(["admin", "super_admin"]);
 
+/**
+ * Only current guest relationships create guest workspaces. Ended stays remain
+ * in the hotel's history, but should not reappear in a guest's workspace menu.
+ * Repeated active relationships for the same Place are collapsed to one item.
+ */
+export function deduplicateGuestWorkspaces(
+  relationships: WorkspaceRelationship[],
+): WorkspaceRelationship[] {
+  const preferredByPlace = new Map<string, WorkspaceRelationship>();
+  for (const relationship of relationships) {
+    if (!GUEST_ROLES.has(relationship.role.toLowerCase())) continue;
+    if (relationship.status.toLowerCase() !== "active") continue;
+    const existing = preferredByPlace.get(relationship.place.id);
+    const updatedAt = Date.parse(relationship.updated_at) || 0;
+    const existingUpdatedAt = existing
+      ? Date.parse(existing.updated_at) || 0
+      : -1;
+    if (!existing || updatedAt > existingUpdatedAt) {
+      preferredByPlace.set(relationship.place.id, relationship);
+    }
+  }
+  const preferredIds = new Set(
+    [...preferredByPlace.values()].map((relationship) => relationship.id),
+  );
+  const emittedPlaces = new Set<string>();
+  return relationships.filter((relationship) => {
+    if (!GUEST_ROLES.has(relationship.role.toLowerCase())) return true;
+    if (relationship.status.toLowerCase() !== "active") return false;
+    if (
+      !preferredIds.has(relationship.id) ||
+      emittedPlaces.has(relationship.place.id)
+    ) {
+      return false;
+    }
+    emittedPlaces.add(relationship.place.id);
+    return true;
+  });
+}
+
+export function guestWorkspaceTitle(
+  relationship: WorkspaceRelationship,
+  relationships: WorkspaceRelationship[],
+): string {
+  const place = relationship.place;
+  const sameNamePlaces = relationships.filter(
+    (candidate) =>
+      GUEST_ROLES.has(candidate.role.toLowerCase()) &&
+      candidate.place.name.trim().toLocaleLowerCase() ===
+        place.name.trim().toLocaleLowerCase(),
+  );
+  const hasDistinctPlaces = new Set(
+    sameNamePlaces.map((candidate) => candidate.place.id),
+  ).size > 1;
+  if (!hasDistinctPlaces) return `Stay at ${place.name}`;
+
+  const slug = place.slug?.trim();
+  const qualifier =
+    slug && slug.toLocaleLowerCase() !== place.name.trim().toLocaleLowerCase()
+      ? titleCase(slug.replaceAll("-", " ").replaceAll("_", " "))
+      : `#${place.id.slice(-4).toUpperCase()}`;
+  return `Stay at ${place.name} · ${qualifier}`;
+}
+
 export function areaForRelationship(
   relationship: WorkspaceRelationship,
 ): WorkspaceArea {
@@ -127,6 +191,7 @@ export function buildWorkspaceCards(
   managementPlace?: WorkspaceCardPlace | null,
 ): WorkspaceCard[] {
   const cards: WorkspaceCard[] = [];
+  const uniqueRelationships = deduplicateGuestWorkspaces(relationships);
   if (admin && managementPlace) {
     const managementRole = admin.role?.name || "Administrator";
     cards.push({
@@ -145,7 +210,7 @@ export function buildWorkspaceCards(
     });
   }
 
-  for (const relationship of relationships) {
+  for (const relationship of uniqueRelationships) {
     if (ADMIN_RELATIONSHIP_ROLES.has(relationship.role.toLowerCase())) {
       continue;
     }
@@ -155,7 +220,7 @@ export function buildWorkspaceCards(
       area,
       title:
         area === "guest"
-          ? `Stay at ${relationship.place.name}`
+          ? guestWorkspaceTitle(relationship, uniqueRelationships)
           : area === "staff"
             ? `Work at ${relationship.place.name}`
             : relationship.place.name,

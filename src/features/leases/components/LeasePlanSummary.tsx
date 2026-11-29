@@ -30,7 +30,7 @@ export function LeasePlanSummary({
 
   if (groups.length === 0) {
     return (
-      <p className="rounded-[var(--vms-radius-surface)] border border-dashed border-[var(--vms-border)] p-4 text-sm text-[var(--vms-ink-muted)]">
+      <p className="rounded-[var(--vms-radius-surface)] border border-dashed border-[var(--vms-line)] p-4 text-sm text-[var(--vms-ink-muted)]">
         {emptyCopy}
       </p>
     );
@@ -41,7 +41,7 @@ export function LeasePlanSummary({
 
   return (
     <div className="space-y-3">
-      <ul className="divide-y divide-[var(--vms-border)] rounded-[var(--vms-radius-surface)] border border-[var(--vms-border)]">
+      <ul className="divide-y divide-[var(--vms-line)] rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)]">
         {groups.map((group) => (
           <li
             key={group.cadence}
@@ -86,13 +86,16 @@ export function LeasePlanSummary({
 export function LeasePlanWindow({
   firstDue,
   lastDue,
+  siteTimezone,
 }: {
   firstDue: string;
   lastDue: string;
+  siteTimezone?: string | null;
 }) {
   return (
     <p className="text-xs text-[var(--vms-ink-muted)]">
-      First installment {formatDate(firstDue)}, last {formatDate(lastDue)}
+      First installment {formatDate(firstDue, siteTimezone)}, last{" "}
+      {formatDate(lastDue, siteTimezone)}
     </p>
   );
 }

@@ -37,9 +37,11 @@ export function GuestQuickViewDrawer({
                 title={guest.isError ? "Guest could not be loaded" : "Loading guest"}
                 description={
                     guest.isError
-                        ? "The guest record is unavailable. Close this panel and try again."
+                        ? "The guest record is unavailable."
                         : "Fetching contact details and stay history."
                 }
+                onRetry={guest.isError ? () => void guest.refetch() : undefined}
+                isRetrying={guest.isFetching}
             />
         );
     }
@@ -54,6 +56,16 @@ export function GuestQuickViewDrawer({
 
     return (
         <div className="flex flex-col gap-5">
+            {guest.isError ? (
+                <PanelState
+                    compact
+                    kind="error"
+                    title="Guest details could not be refreshed"
+                    description="Showing the last loaded guest record."
+                    onRetry={() => void guest.refetch()}
+                    isRetrying={guest.isFetching}
+                />
+            ) : null}
             <div className="flex flex-col gap-1">
                 <h3 className="text-lg font-semibold text-[var(--vms-ink)]">
                     {data.display_name}
@@ -82,7 +94,7 @@ export function GuestQuickViewDrawer({
                     <dt className="text-xs text-[var(--vms-ink-muted)]">Arrival</dt>
                     <dd>
                         {data.planned_check_in
-                            ? formatDate(data.planned_check_in)
+                            ? formatDate(data.planned_check_in, access.siteTimezone)
                             : "—"}
                     </dd>
                 </div>
@@ -90,7 +102,7 @@ export function GuestQuickViewDrawer({
                     <dt className="text-xs text-[var(--vms-ink-muted)]">Departure</dt>
                     <dd>
                         {data.planned_check_out
-                            ? formatDate(data.planned_check_out)
+                            ? formatDate(data.planned_check_out, access.siteTimezone)
                             : "—"}
                     </dd>
                 </div>
@@ -98,7 +110,7 @@ export function GuestQuickViewDrawer({
                     <dt className="text-xs text-[var(--vms-ink-muted)]">Checked in</dt>
                     <dd>
                         {data.actual_check_in
-                            ? formatDateTime(data.actual_check_in)
+                            ? formatDateTime(data.actual_check_in, access.siteTimezone)
                             : "—"}
                     </dd>
                 </div>
@@ -123,8 +135,8 @@ export function GuestQuickViewDrawer({
                                 >
                                     <div className="flex items-center justify-between gap-2">
                                         <span>
-                                            {formatDate(stay.planned_check_in)} →{" "}
-                                            {formatDate(stay.planned_check_out)}
+                                            {formatDate(stay.planned_check_in, access.siteTimezone)} →{" "}
+                                            {formatDate(stay.planned_check_out, access.siteTimezone)}
                                         </span>
                                         <GuestStatusBadge status={stay.status} />
                                     </div>

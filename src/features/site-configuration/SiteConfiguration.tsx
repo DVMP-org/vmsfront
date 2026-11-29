@@ -11,7 +11,6 @@ import {
   Settings2,
   ShieldCheck,
   Upload,
-  Users,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
@@ -20,6 +19,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SiteModulesPanel } from "@/features/modules/SiteModulesPanel";
+import { SiteRolesPanel } from "@/features/managers/SiteRolesPanel";
 import { SitePoliciesPanel } from "@/features/policies/components/SitePoliciesPanel";
 import { AttachmentManager } from "@/features/files/components/AttachmentManager";
 import { ImportModelsDrawer } from "@/features/organization-workspace/components/ImportModelsDrawer";
@@ -111,6 +111,13 @@ export function SiteConfiguration() {
         return permission.startsWith(grant.slice(0, -1));
       return grant === permission;
     });
+  const roleCatalogAccess = [
+    "roles.list",
+    "roles.create",
+    "roles.update",
+    "roles.delete",
+    "roles.permissions",
+  ].some(allowed);
   const importableModels: OrganizationImportModel[] = [
     ...(allowed("places.create")
       ? (["properties", "units"] as OrganizationImportModel[])
@@ -130,7 +137,7 @@ export function SiteConfiguration() {
   ].filter(([id]) => {
     if (id === "gates") return allowed("gates.list");
     if (id === "access") return allowed("checkpoint_events.list");
-    if (id === "roles") return allowed("parties.update");
+    if (id === "roles") return roleCatalogAccess;
     if (id === "operations") return allowed("places.update");
     if (id === "policies") return allowed("places.show");
     if (id === "notifications") return allowed("places.update");
@@ -288,12 +295,14 @@ export function SiteConfiguration() {
       ) : null}
 
       {activeTab === "roles" ? (
-        <ConfigurationLinkCard
-          icon={Users}
-          title="Roles & permissions"
-          description="Manage site administrators and their effective role grants. Administrator authority remains scoped to this site."
-          href="/admin/managers"
-          action="Manage site administrators"
+        <SiteRolesPanel
+          siteId={property.data.id}
+          canList={allowed("roles.list")}
+          canCreate={allowed("roles.create")}
+          canUpdate={allowed("roles.update")}
+          canDelete={allowed("roles.delete")}
+          canEditPermissions={allowed("roles.permissions")}
+          canManageAdmins={allowed("admins.list")}
         />
       ) : null}
 

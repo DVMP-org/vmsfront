@@ -246,9 +246,9 @@ it("lists every Site checkpoint with a direct console action", async () => {
   expect(screen.getByRole("button", { name: "Assign managers" })).toBeVisible();
   expect(
     screen
-      .getAllByRole("link", { name: "Gate actions" })
-      .find((link) => link.getAttribute("href") === "/admin/checkpoints/gate"),
-  ).toHaveAttribute("href", "/admin/checkpoints/gate");
+      .getAllByRole("link", { name: "Assigned console" })
+      .find((link) => link.getAttribute("href") === "/admin/checkpoints/console"),
+  ).toHaveAttribute("href", "/admin/checkpoints/console");
   expect(
     screen
       .getAllByRole("link", { name: "Movement log" })

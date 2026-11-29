@@ -418,8 +418,8 @@ export function BookingQuickViewDrawer({
                                 <Field label="Room">
                                     {roomName ?? (data.place_id ? "Room assigned" : "Not assigned")}
                                 </Field>
-                                <Field label="Hotel arrival">{formatDate(data.check_in_at)}</Field>
-                                <Field label="Hotel departure">{formatDate(data.check_out_at)}</Field>
+                                <Field label="Hotel arrival">{formatDate(data.check_in_at, access.siteTimezone)}</Field>
+                                <Field label="Hotel departure">{formatDate(data.check_out_at, access.siteTimezone)}</Field>
                                 <Field label="Nights">
                                     {nights === null ? "—" : `${nights}`}
                                 </Field>
@@ -474,7 +474,7 @@ export function BookingQuickViewDrawer({
                                 <Field label="Channel">
                                     {SOURCE_LABELS[data.source] ?? humanize(data.source)}
                                 </Field>
-                                <Field label="Created">{formatDateTime(data.created_at)}</Field>
+                                <Field label="Created">{formatDateTime(data.created_at, access.siteTimezone)}</Field>
                                 <Field label="Stay status">
                                     {data.hospitality_stay_status
                                         ? humanize(data.hospitality_stay_status)

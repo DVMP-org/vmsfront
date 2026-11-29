@@ -1,0 +1,296 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { Plus, Trash2 } from "lucide-react";
+
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { DataTable, type Column } from "@/components/ui/DataTable";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { InlineAlert } from "@/components/ui/InlineAlert";
+import { Modal } from "@/components/ui/Modal";
+import { parseApiError } from "@/lib/error-utils";
+
+import { useDeleteSiteRole, useSiteRoles } from "./role-queries";
+import { SiteRoleEditor } from "./SiteRoleEditor";
+import type { SiteRole } from "./api";
+
+const PAGE_SIZE = 10;
+
+export function SiteRolesPanel({
+  siteId,
+  canList,
+  canCreate,
+  canUpdate,
+  canDelete,
+  canEditPermissions,
+  canManageAdmins,
+}: {
+  siteId: string;
+  canList: boolean;
+  canCreate: boolean;
+  canUpdate: boolean;
+  canDelete: boolean;
+  canEditPermissions: boolean;
+  canManageAdmins: boolean;
+}) {
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+  const [editing, setEditing] = useState<SiteRole | null | "new">(null);
+  const [deleting, setDeleting] = useState<SiteRole | null>(null);
+  const [notice, setNotice] = useState("");
+  const roles = useSiteRoles(
+    siteId,
+    { page, pageSize: PAGE_SIZE, search: search || undefined },
+    canList,
+  );
+  const remove = useDeleteSiteRole(siteId);
+
+  const columns: Column<SiteRole>[] = [
+    {
+      key: "name",
+      header: "Role",
+      minWidth: 230,
+      accessor: (role) => (
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold">{role.name}</p>
+          {role.description ? (
+            <p className="mt-0.5 truncate text-xs text-[var(--vms-ink-muted)]">
+              {role.description}
+            </p>
+          ) : null}
+        </div>
+      ),
+    },
+    {
+      key: "code",
+      header: "Code",
+      minWidth: 150,
+      accessor: (role) => <Badge variant="neutral">{role.code}</Badge>,
+    },
+    {
+      key: "permissions",
+      header: "Permissions",
+      minWidth: 165,
+      accessor: (role) => (
+        <span className="text-sm text-[var(--vms-ink-muted)]">
+          {role.permissions_parsed.includes("*")
+            ? "Full Site access"
+            : `${role.permissions_parsed.length} permissions`}
+        </span>
+      ),
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      minWidth: 160,
+      mobileHide: true,
+      accessor: (role) => (
+        <div className="flex justify-end gap-1">
+          {canUpdate ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => openEditor(role)}
+            >
+              Edit
+            </Button>
+          ) : null}
+          {canDelete ? (
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label={`Delete ${role.name}`}
+              onClick={() => {
+                remove.reset();
+                setDeleting(role);
+              }}
+            >
+              <Trash2 className="h-4 w-4 text-[var(--vms-danger)]" />
+            </Button>
+          ) : null}
+        </div>
+      ),
+    },
+  ];
+
+  function openEditor(role: SiteRole | null) {
+    setEditing(role ?? "new");
+  }
+
+  function savedRole(name: string, isNew: boolean) {
+    setNotice(`${name} Site role ${isNew ? "created" : "updated"}.`);
+    setEditing(null);
+  }
+
+  return (
+    <section className="space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold text-[var(--vms-ink)]">
+            Site roles
+          </h2>
+          <p className="mt-1 max-w-2xl text-sm text-[var(--vms-ink-muted)]">
+            Define the access granted to Site administrators. These roles do not
+            change Organization administrator or Place party permissions.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {canManageAdmins ? (
+            <Button asChild variant="outline">
+              <Link href="/admin/managers">Manage Site administrators</Link>
+            </Button>
+          ) : null}
+          {canCreate ? (
+            <Button onClick={() => openEditor(null)}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Create role
+            </Button>
+          ) : null}
+        </div>
+      </div>
+
+      {notice ? (
+        <p
+          role="status"
+          className="rounded-[var(--vms-radius-control)] bg-[var(--vms-success-subtle)] px-4 py-3 text-sm text-[var(--vms-success)]"
+        >
+          {notice}
+        </p>
+      ) : null}
+
+      {canList ? (
+        <DataTable
+          data={roles.data?.items ?? []}
+          columns={columns}
+          tableLabel="Site roles"
+          searchPlaceholder="Search Site roles"
+          initialSearch={search}
+          onSearchChange={(value) => {
+            setSearch(value.trim());
+            setPage(1);
+          }}
+          serverSide
+          total={roles.data?.total ?? 0}
+          currentPage={page}
+          onPageChange={setPage}
+          pageSize={PAGE_SIZE}
+          pageSizeOptions={[PAGE_SIZE]}
+          isLoading={roles.isPending}
+          errorMessage={
+            roles.isError && !roles.data
+              ? parseApiError(roles.error).message
+              : undefined
+          }
+          isStale={roles.isError && !!roles.data}
+          onRetry={() => void roles.refetch()}
+          emptyMessage={
+            search ? "No Site roles match this search" : "No Site roles yet"
+          }
+          getRowId={(role) => role.id}
+          mobileSummary={(role) => (
+            <div className="space-y-2">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold">{role.name}</p>
+                <p className="mt-0.5 text-xs text-[var(--vms-ink-muted)]">
+                  {role.code}
+                </p>
+              </div>
+              <p className="text-xs text-[var(--vms-ink-muted)]">
+                {role.permissions_parsed.includes("*")
+                  ? "Full Site access"
+                  : `${role.permissions_parsed.length} permissions`}
+              </p>
+              {canUpdate || canDelete ? (
+                <div className="flex flex-wrap gap-2 border-t border-[var(--vms-line)] pt-2">
+                  {canUpdate ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="min-h-11"
+                      onClick={() => openEditor(role)}
+                    >
+                      Edit role
+                    </Button>
+                  ) : null}
+                  {canDelete ? (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="min-h-11 text-[var(--vms-danger)]"
+                      onClick={() => {
+                        remove.reset();
+                        setDeleting(role);
+                      }}
+                    >
+                      Delete role
+                    </Button>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+          )}
+        />
+      ) : (
+        <EmptyState
+          title="Role list access required"
+          description="Your Site role allows role changes, but listing roles requires the roles.list permission."
+        />
+      )}
+
+      <SiteRoleEditor
+        key={editing === "new" ? "new" : editing?.id ?? "closed"}
+        siteId={siteId}
+        role={editing}
+        canEditPermissions={canEditPermissions}
+        onClose={() => setEditing(null)}
+        onSaved={savedRole}
+      />
+
+      <Modal
+        isOpen={Boolean(deleting)}
+        onClose={() => (remove.isPending ? undefined : setDeleting(null))}
+        title="Delete Site role?"
+        description={
+          deleting
+            ? `Delete ${deleting.name}? A role with manager assignments cannot be deleted.`
+            : undefined
+        }
+        size="sm"
+      >
+        {remove.isError ? (
+          <InlineAlert tone="danger" title="Role could not be deleted">
+            {parseApiError(remove.error).message}
+          </InlineAlert>
+        ) : null}
+        <div className="mt-4 flex justify-end gap-2">
+          <Button
+            variant="outline"
+            className="min-h-11"
+            disabled={remove.isPending}
+            onClick={() => setDeleting(null)}
+          >
+            Cancel
+          </Button>
+          <Button
+            variant="destructive"
+            className="min-h-11"
+            isLoading={remove.isPending}
+            onClick={() => {
+              if (!deleting) return;
+              remove.mutate(deleting.id, {
+                onSuccess: () => {
+                  setNotice(`${deleting.name} Site role deleted.`);
+                  setDeleting(null);
+                },
+              });
+            }}
+          >
+            Delete role
+          </Button>
+        </div>
+      </Modal>
+    </section>
+  );
+}

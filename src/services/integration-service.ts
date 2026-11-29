@@ -54,9 +54,10 @@ export const integrationService = {
     return apiClient.post(`/admin/integrations/${name}/disable`);
   },
 
-  // Health check
-  async checkHealth(
+  // Test current form values without saving them first.
+  async testCredentials(
     name: string,
+    credentials: Record<string, { value: string | number | boolean }>,
   ): Promise<
     ApiResponse<{
       name: string;
@@ -65,7 +66,9 @@ export const integrationService = {
       detail?: string | null;
     }>
   > {
-    return apiClient.get(`/admin/integrations/${name}/health`);
+    return apiClient.post(`/admin/integrations/${name}/test-credentials`, {
+      credentials,
+    });
   },
 
   // Organization payment gateway selection

@@ -14,6 +14,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { formatDate } from "@/lib/datetime";
 import type { GuestSummary, StayStatus } from "../contracts";
 import { useHospitalityGuests } from "../queries";
+import { useHospitalityAccess } from "../use-hospitality-access";
 import { GuestQuickViewDrawer } from "./GuestQuickViewDrawer";
 import { GuestStatusBadge } from "./GuestStatusBadge";
 
@@ -36,6 +37,7 @@ const STATUS_OPTIONS: Array<{ value: StayStatus; label: string }> = [
  * address for the work that needs the whole history.
  */
 export function GuestsDirectory() {
+    const access = useHospitalityAccess();
     const [page, setPage] = useState(1);
     const [search, setSearch] = useState("");
     const [status, setStatus] = useState("");
@@ -101,9 +103,9 @@ export function GuestsDirectory() {
                     <GuestStatusBadge status={guest.stay_status} />
                     {guest.planned_check_in ? (
                         <span className="text-[11px] text-[var(--vms-ink-muted)]">
-                            {formatDate(guest.planned_check_in)}
+                            {formatDate(guest.planned_check_in, access.siteTimezone)}
                             {guest.planned_check_out
-                                ? ` → ${formatDate(guest.planned_check_out)}`
+                                ? ` → ${formatDate(guest.planned_check_out, access.siteTimezone)}`
                                 : ""}
                         </span>
                     ) : null}
@@ -180,7 +182,11 @@ export function GuestsDirectory() {
                         : null
                 }
                 onRetry={() => void list.refetch()}
-                emptyMessage="No guests match this view yet."
+                emptyMessage={
+                    list.isError
+                        ? "Guest records are unavailable until the request succeeds."
+                        : "No guest stays recorded at this Site yet. Guests appear here when a Hospitality stay is created."
+                }
                 mobileSummary={(guest) => (
                     <div className="flex flex-col gap-2">
                         <div className="flex items-center justify-between gap-3">

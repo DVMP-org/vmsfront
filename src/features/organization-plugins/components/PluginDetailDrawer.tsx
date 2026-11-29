@@ -6,7 +6,11 @@ import { Puzzle } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
 
-import { pluginTitle, type PluginRecord } from "../lib";
+import {
+    pluginActionBlockReason,
+    pluginTitle,
+    type PluginRecord,
+} from "../lib";
 import {
     useOrganizationIntegrations,
     useOrganizationSites,
@@ -63,6 +67,7 @@ export function PluginDetailDrawer({
     const primaryDisabled = installed
         ? actionPending || (!plugin.enabled && !plugin.can_enable)
         : actionPending || !plugin.can_install;
+    const actionBlockReason = pluginActionBlockReason(plugin, installed);
 
     return (
         <Drawer
@@ -71,9 +76,7 @@ export function PluginDetailDrawer({
             icon={Puzzle}
             eyebrow="Plugin"
             title={pluginTitle(plugin)}
-            description={
-                plugin.description || "Organization business plugin."
-            }
+            description={plugin.description || undefined}
             className="max-w-2xl"
             contentClassName="p-0"
             footer={
@@ -105,6 +108,15 @@ export function PluginDetailDrawer({
                     variant="inline"
                 />
             </div>
+
+            {!actionPending && actionBlockReason ? (
+                <p
+                    role="note"
+                    className="mx-5 mt-4 rounded-[var(--vms-radius-control)] border border-[var(--vms-warning)]/30 bg-[var(--vms-warning-subtle)] px-3 py-2 text-sm leading-5 text-[var(--vms-ink)]"
+                >
+                    {actionBlockReason}
+                </p>
+            ) : null}
 
             <div
                 id="plugin-detail-panel"

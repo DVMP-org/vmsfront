@@ -344,20 +344,10 @@ export default function HospitalityRoomsPage() {
                 ? parseApiError(rooms.error).message
                 : null
             }
-            emptyMessage="No rooms have been added to this hospitality property."
-            emptyAction={
-              access.allowed("create") ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => {
-                    setEditing(null);
-                    setFormOpen(true);
-                  }}
-                >
-                  Add room
-                </Button>
-              ) : undefined
+            emptyMessage={
+              access.allowed("create")
+                ? "No rooms have been added to this Site yet. Add rooms to make availability, housekeeping and guest stays actionable."
+                : "No rooms have been configured for this Site."
             }
             mobileSummary={(room) => (
               <div className="space-y-2">
@@ -424,11 +414,13 @@ export default function HospitalityRoomsPage() {
         onClose={() => setHousekeepingRoomId(null)}
         canEdit={access.allowed("update")}
         assignees={assignees}
+        siteTimezone={access.siteTimezone}
       />
       <RoomEditor
         key={editing?.id || "new-room"}
         open={formOpen}
         room={editing}
+        siteTimezone={access.siteTimezone}
         canEdit={access.allowed(editing ? "update" : "create")}
         onClose={() => setFormOpen(false)}
         onSaved={async (message) => {

@@ -85,6 +85,28 @@ export function pluginStatus(plugin: PluginRecord): {
   return { label: "Active", tone: "success" };
 }
 
+/** Human-readable reason for an action disabled by the server's plugin grants. */
+export function pluginActionBlockReason(
+  plugin: PluginRecord,
+  installed: boolean,
+): string | null {
+  if (installed && !plugin.enabled && !plugin.can_enable) {
+    return (
+      plugin.entitlement_reason?.trim() ||
+      (pluginStatus(plugin).label === "Setup required"
+        ? "Complete the required plugin setup before enabling it."
+        : "This plugin cannot be enabled for the current organization.")
+    );
+  }
+  if (!installed && !plugin.can_install) {
+    return (
+      plugin.entitlement_reason?.trim() ||
+      "This plugin cannot be installed for the current organization."
+    );
+  }
+  return null;
+}
+
 const DEPLOYMENT_LABELS: Record<PluginSiteState["state"], string> = {
   active: "Active",
   needs_configuration: "Needs configuration",

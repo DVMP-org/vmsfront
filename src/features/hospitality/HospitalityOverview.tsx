@@ -329,6 +329,7 @@ function HospitalityWorkspace({
         />
         <RoomReadinessPanel
           rooms={rooms.data ?? []}
+          siteTimezone={workspaceContext.data?.site_timezone}
           isLoading={rooms.isPending}
           error={rooms.isError ? parseApiError(rooms.error).message : null}
           onRetry={() => void rooms.refetch()}

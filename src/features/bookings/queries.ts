@@ -32,10 +32,11 @@ export const bookingKeys = {
     ["bookings", "folio", bookingId] as const,
 };
 
-export function useBookings(params: BookingListParams = {}) {
+export function useBookings(params: BookingListParams = {}, enabled = true) {
   return useQuery({
     queryKey: bookingKeys.list(params),
     queryFn: async () => unwrap(await bookingsService.list(params)),
+    enabled,
   });
 }
 

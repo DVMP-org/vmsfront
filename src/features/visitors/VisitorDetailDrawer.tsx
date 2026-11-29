@@ -21,11 +21,15 @@ export function VisitorDetailDrawer({
   invitationId,
   guestId,
   visitorStatus,
+  authorizationStatus,
+  siteTimezone,
   onClose,
 }: {
   invitationId: string | null;
   guestId: string | null;
   visitorStatus: string;
+  authorizationStatus: string;
+  siteTimezone?: string | null;
   onClose: () => void;
 }) {
   const detail = useQuery({
@@ -101,11 +105,22 @@ export function VisitorDetailDrawer({
               <p className="mt-0.5 font-mono text-xs text-[var(--vms-ink-muted)]">
                 {visitorCode}
               </p>
-              <div className="mt-2">
+              <div className="mt-2 flex flex-wrap gap-1.5">
                 <Badge variant={visitorStatusVariant(effectiveVisitorStatus)}>
                   {visitorStatusLabel({ status: effectiveVisitorStatus })}
                 </Badge>
+                {(invitation.status === "revoked" ||
+                  authorizationStatus === "revoked") ? (
+                  <Badge variant="danger">Access revoked</Badge>
+                ) : null}
               </div>
+              {effectiveVisitorStatus === "checked_in" &&
+              (invitation.status === "revoked" ||
+                authorizationStatus === "revoked") ? (
+                <p className="mt-2 text-sm text-[var(--vms-ink-muted)]">
+                  Future access is blocked. The visitor remains on site until an exit is recorded.
+                </p>
+              ) : null}
             </div>
           </section>
 
@@ -145,11 +160,11 @@ export function VisitorDetailDrawer({
               />
               <Fact
                 label="Access starts"
-                value={formatDateTime(invitation.valid_from)}
+                value={formatDateTime(invitation.valid_from, siteTimezone)}
               />
               <Fact
                 label="Access ends"
-                value={formatDateTime(invitation.valid_to)}
+                value={formatDateTime(invitation.valid_to, siteTimezone)}
               />
               <Fact label="Purpose" value={invitation.purpose || "Not stated"} />
             </dl>
@@ -173,6 +188,7 @@ export function VisitorDetailDrawer({
                 <VisitorJourneyPanel
                   guests={[guest]}
                   events={events.data?.items ?? []}
+                  timeZone={siteTimezone}
                   gates={(gates.data?.items ?? []).filter(
                     (gate) =>
                       !invitation.site_id ||

@@ -21,10 +21,15 @@ import { useGuestStays } from "./queries";
 const STAY_RANK: Record<string, number> = {
   checked_in: 0,
   reserved: 1,
-  checked_out: 2,
 };
 
-export function GuestStayDashboard({ placeId }: { placeId?: string } = {}) {
+export function GuestStayDashboard({
+  placeId,
+  siteTimezone,
+}: {
+  placeId?: string;
+  siteTimezone?: string | null;
+} = {}) {
   const stays = useGuestStays();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -48,10 +53,11 @@ export function GuestStayDashboard({ placeId }: { placeId?: string } = {}) {
   const items = [...(stays.data?.items || [])]
     .filter(
       (stay) =>
-        !placeId ||
-        stay.room_assignments.some(
-          (assignment) => assignment.room.id === placeId,
-        ),
+        (stay.status === "checked_in" || stay.status === "reserved") &&
+        (!placeId ||
+          stay.room_assignments.some(
+            (assignment) => assignment.room.id === placeId,
+          )),
     )
     .sort(
       (left, right) =>
@@ -64,7 +70,11 @@ export function GuestStayDashboard({ placeId }: { placeId?: string } = {}) {
     <>
       {!stays.isPending && !stays.isError ? (
         <div className="mb-4">
-          <GuestStayAttention stays={items} now={now} />
+          <GuestStayAttention
+            stays={items}
+            now={now}
+            siteTimezone={siteTimezone}
+          />
         </div>
       ) : null}
     <ReportPanel
@@ -124,7 +134,7 @@ export function GuestStayDashboard({ placeId }: { placeId?: string } = {}) {
       ) : (
         <div className="divide-y divide-[var(--vms-line)]">
           {items.map((stay) => (
-            <StayCard key={stay.id} stay={stay} />
+            <StayCard key={stay.id} stay={stay} siteTimezone={siteTimezone} />
           ))}
         </div>
       )}
@@ -133,7 +143,13 @@ export function GuestStayDashboard({ placeId }: { placeId?: string } = {}) {
   );
 }
 
-function StayCard({ stay }: { stay: Stay }) {
+function StayCard({
+  stay,
+  siteTimezone,
+}: {
+  stay: Stay;
+  siteTimezone?: string | null;
+}) {
   const room = currentRoom(stay);
   const accessExpired =
     stay.is_overstay ||
@@ -149,9 +165,7 @@ function StayCard({ stay }: { stay: Stay }) {
       ? "Currently checked in"
       : stay.status === "reserved"
         ? "Arrival scheduled"
-        : stay.status === "checked_out"
-          ? "Stay completed"
-          : titleCase(stay.status);
+      : titleCase(stay.status);
   return (
     <div className="flex flex-col gap-4 p-5">
       <article className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto]">
@@ -170,7 +184,7 @@ function StayCard({ stay }: { stay: Stay }) {
               <div>
                 <dt className="text-xs text-[var(--vms-ink-muted)]">Arrival</dt>
                 <dd className="mt-0.5 text-sm font-medium">
-                  {formatDateTime(stay.planned_check_in)}
+                  {formatDateTime(stay.planned_check_in, siteTimezone)}
                 </dd>
               </div>
             </div>
@@ -181,7 +195,7 @@ function StayCard({ stay }: { stay: Stay }) {
                   Departure
                 </dt>
                 <dd className="mt-0.5 text-sm font-medium">
-                  {formatDateTime(stay.planned_check_out)}
+                  {formatDateTime(stay.planned_check_out, siteTimezone)}
                 </dd>
               </div>
             </div>
@@ -201,7 +215,7 @@ function StayCard({ stay }: { stay: Stay }) {
           </p>
           <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
             {stay.actual_check_in
-              ? `Checked in ${formatDateTime(stay.actual_check_in)}`
+              ? `Checked in ${formatDateTime(stay.actual_check_in, siteTimezone)}`
               : "Check in at the hotel reception"}
           </p>
         </div>
@@ -211,7 +225,7 @@ function StayCard({ stay }: { stay: Stay }) {
         <GuestStayHousekeeping stayId={stay.id} roomName={room.room.name} />
       ) : null}
 
-      <GuestStayFolio stayId={stay.id} />
+      <GuestStayFolio stayId={stay.id} siteTimezone={siteTimezone} />
     </div>
   );
 }

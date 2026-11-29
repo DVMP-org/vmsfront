@@ -14,8 +14,10 @@ import type { BookingDetailDto } from "../../api-types";
  */
 export function BookingActivitySection({
   booking,
+  siteTimezone,
 }: {
   booking: BookingDetailDto;
+  siteTimezone: string | null;
 }) {
   if (booking.activities.length === 0) {
     return (
@@ -39,7 +41,7 @@ export function BookingActivitySection({
               {humanize(activity.event_type)}
             </span>
             <span className="text-xs text-[var(--vms-ink-muted)]">
-              {formatDateTime(activity.occurred_at)}
+              {formatDateTime(activity.occurred_at, siteTimezone)}
             </span>
             {activity.message ? (
               <p className="text-xs text-[var(--vms-ink)]">

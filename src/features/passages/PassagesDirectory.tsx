@@ -27,6 +27,7 @@ import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { MetricStrip } from "@/features/dashboard/MetricStrip";
+import { useSiteAccess } from "@/features/context/use-site-access";
 import { useAppStore } from "@/store/app-store";
 import { parseApiError } from "@/lib/error-utils";
 import { cn } from "@/lib/utils";
@@ -110,7 +111,13 @@ function FilterSelect({
   );
 }
 
-function JourneyProgress({ events }: { events: Passage[] }) {
+function JourneyProgress({
+  events,
+  timeZone,
+}: {
+  events: Passage[];
+  timeZone?: string | null;
+}) {
   return (
     <div className="movement-progress">
       <p>Movement progress ({events.length} checkpoints)</p>
@@ -128,7 +135,7 @@ function JourneyProgress({ events }: { events: Passage[] }) {
             </span>
             <strong>{event.gate_name || "Checkpoint"}</strong>
             <time dateTime={event.occurred_at}>
-              {formatTime(event.occurred_at)}
+              {formatTime(event.occurred_at, timeZone)}
             </time>
             <Badge variant={movementTone(event)}>
               {readable(stateLabel(event))}
@@ -146,10 +153,12 @@ function JourneyProgress({ events }: { events: Passage[] }) {
 function MovementDetails({
   event,
   journey,
+  timeZone,
   onClose,
 }: {
   event: Passage;
   journey: Passage[];
+  timeZone?: string | null;
   onClose: () => void;
 }) {
   const [tab, setTab] = useState<"event" | "audit" | "related">("event");
@@ -271,11 +280,11 @@ function MovementDetails({
                   <DetailRow label="Result" value={readable(event.outcome)} />
                   <DetailRow
                     label="First seen"
-                    value={formatDateTime(first.occurred_at)}
+                    value={formatDateTime(first.occurred_at, timeZone)}
                   />
                   <DetailRow
                     label="Last seen"
-                    value={formatDateTime(last.occurred_at)}
+                    value={formatDateTime(last.occurred_at, timeZone)}
                   />
                   <DetailRow label="Duration" value={duration} />
                   <DetailRow
@@ -307,7 +316,7 @@ function MovementDetails({
                         </Badge>
                       </div>
                       <time dateTime={item.occurred_at}>
-                        {formatTime(item.occurred_at)}
+                        {formatTime(item.occurred_at, timeZone)}
                       </time>
                     </li>
                   ))}
@@ -327,7 +336,7 @@ function MovementDetails({
                     />
                     <DetailRow
                       label="Occurred"
-                      value={formatDateTime(event.occurred_at)}
+                      value={formatDateTime(event.occurred_at, timeZone)}
                     />
                     <DetailRow
                       label="Credential"
@@ -346,7 +355,7 @@ function MovementDetails({
               <dl>
                 <DetailRow
                   label="Recorded"
-                  value={formatDateTime(event.occurred_at)}
+                  value={formatDateTime(event.occurred_at, timeZone)}
                 />
                 <DetailRow label="Decision" value={readable(event.outcome)} />
                 <DetailRow label="Reason" value={readable(event.reason_code)} />
@@ -393,7 +402,7 @@ function MovementDetails({
                       <strong>{item.gate_name || "Checkpoint"}</strong>
                       <small>
                         {movementLabel(item)} · {readable(item.outcome)} ·{" "}
-                        {formatDateTime(item.occurred_at)}
+                        {formatDateTime(item.occurred_at, timeZone)}
                       </small>
                     </div>
                     <ChevronRight aria-hidden="true" />
@@ -439,6 +448,7 @@ function DetailRow({
 
 export function PassagesDirectory() {
   const selectedSite = useAppStore((state) => state.selectedSite);
+  const { siteTimezone } = useSiteAccess();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [searchInput, setSearchInput] = useState("");
@@ -889,7 +899,7 @@ export function PassagesDirectory() {
                       </td>
                       <td>
                         <time dateTime={event.occurred_at}>
-                          {formatDateTime(event.occurred_at)}
+                          {formatDateTime(event.occurred_at, siteTimezone)}
                         </time>
                       </td>
                       <td>{event.gate_name || "Unknown checkpoint"}</td>
@@ -927,7 +937,7 @@ export function PassagesDirectory() {
                         className="movement-progress-row"
                       >
                         <td colSpan={7}>
-                          <JourneyProgress events={journey} />
+                          <JourneyProgress events={journey} timeZone={siteTimezone} />
                         </td>
                       </tr>
                     ) : null,
@@ -1000,6 +1010,7 @@ export function PassagesDirectory() {
         <MovementDetails
           event={selected}
           journey={selectedJourney}
+          timeZone={siteTimezone}
           onClose={() => setSelectedEventId(null)}
         />
       ) : null}

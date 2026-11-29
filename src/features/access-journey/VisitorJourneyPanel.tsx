@@ -50,6 +50,7 @@ export function VisitorJourneyPanel({
   onRetry,
   initialGuestId = null,
   showRoute = true,
+  timeZone,
 }: {
   guests: JourneyGuest[];
   events: CheckpointEvent[];
@@ -59,6 +60,7 @@ export function VisitorJourneyPanel({
   onRetry?: () => void;
   initialGuestId?: string | null;
   showRoute?: boolean;
+  timeZone?: string | null;
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(
     initialGuestId ?? guests[0]?.id ?? null,
@@ -304,7 +306,7 @@ export function VisitorJourneyPanel({
                           dateTime={step.at}
                           className="shrink-0 text-[11px] text-[var(--vms-ink-muted)]"
                         >
-                          {formatTime(step.at)}
+                          {formatTime(step.at, timeZone)}
                         </time>
                       ) : null}
                     </div>
@@ -368,7 +370,7 @@ export function VisitorJourneyPanel({
                     dateTime={event.occurred_at}
                     className="shrink-0 text-right text-[11px] text-[var(--vms-ink-muted)]"
                   >
-                    {formatDateTime(event.occurred_at)}
+                    {formatDateTime(event.occurred_at, timeZone)}
                   </time>
                 </li>
               );

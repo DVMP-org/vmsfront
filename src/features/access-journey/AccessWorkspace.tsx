@@ -1429,6 +1429,14 @@ function InvitationDetail({
     data.status === "pending" &&
     data.uses_count === 0 &&
     (data.display_status ?? data.status) !== "active";
+  const canRevoke =
+    !!data &&
+    data.status === "pending" &&
+    ["pending", "active"].includes(data.display_status ?? data.status);
+  const hasVisitorOnSite =
+    data?.guests.some(
+      (guest) => guest.state === "checked_in" || guest.state === "entry_in_progress",
+    ) ?? false;
 
   useEffect(() => {
     const previousFocus =
@@ -1558,6 +1566,14 @@ function InvitationDetail({
                 Issued {formatTimestamp(data.requested_at)}
               </span>
             </div>
+            {data.status === "revoked" && hasVisitorOnSite ? (
+              <div
+                role="status"
+                className="rounded-lg border border-[color-mix(in_srgb,var(--vms-warning)_35%,transparent)] bg-[var(--vms-warning-subtle)] px-3 py-2.5 text-sm text-[var(--vms-ink)]"
+              >
+                Access is revoked. A visitor already on site remains checked in until an exit is recorded.
+              </div>
+            ) : null}
 
             <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_180px]">
               <div className="space-y-4">
@@ -1669,6 +1685,7 @@ function InvitationDetail({
                 <VisitorJourneyPanel
                   guests={data.guests}
                   events={checkpointEvents.data?.items || []}
+                  timeZone={siteTimezone}
                   loading={checkpointEvents.isPending}
                   error={
                     checkpointEvents.isError
@@ -1693,14 +1710,15 @@ function InvitationDetail({
             ) : null}
 
             <div className="flex flex-col-reverse gap-2 border-t border-zinc-200 pt-4  sm:flex-row sm:justify-end">
-              {canEdit ? (
+              {canRevoke ? (
                 <button
                   type="button"
                   onClick={() =>
                     confirmAction({
                       title: "Revoke invitation?",
-                      description:
-                        "This invitation will no longer grant visitor access.",
+                      description: hasVisitorOnSite
+                        ? "Future access will be blocked. A visitor already on site remains checked in until an exit is recorded."
+                        : "This invitation will no longer grant visitor access.",
                       confirmLabel: "Revoke invitation",
                       onConfirm: onRevoke,
                     })

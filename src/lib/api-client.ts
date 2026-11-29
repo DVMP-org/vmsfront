@@ -25,7 +25,15 @@ export function getStoredAuthToken(): string | null {
 export const apiClient = createApiClient({
   baseURL: API_URL,
   getToken: getStoredAuthToken,
-  getOrganizationSlug: subdomains.getSubdomain,
+  getOrganizationSlug: () => {
+    if (typeof window !== "undefined") {
+      const callbackOrganization = new URLSearchParams(
+        window.location.search,
+      ).get("organization_slug");
+      if (callbackOrganization) return callbackOrganization;
+    }
+    return subdomains.getSubdomain();
+  },
   getSiteId: () => {
     const selectedSiteId = useAppStore.getState().selectedSite?.id ?? null;
     if (typeof window === "undefined") return selectedSiteId;

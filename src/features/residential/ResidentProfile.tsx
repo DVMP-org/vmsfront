@@ -27,7 +27,7 @@ export function ResidentProfile({
 }: {
   relationshipId: string;
 }) {
-  const { contextKey, selectedSite } = useResidentialAccess();
+  const { contextKey, selectedSite, profile } = useResidentialAccess();
   const relationship = useQuery({
     queryKey: ["residential", contextKey, "relationship", relationshipId],
     queryFn: () => residentialApi.relationship(relationshipId),
@@ -187,11 +187,11 @@ export function ResidentProfile({
                     </dt>
                     <dd className="mt-0.5 text-sm text-[var(--vms-ink)]">
                       {resident.effective_from
-                        ? formatDate(resident.effective_from)
+                        ? formatDate(resident.effective_from, profile.data?.site_timezone)
                         : "Start date unavailable"}
                       {" – "}
                       {resident.effective_to
-                        ? formatDate(resident.effective_to)
+                        ? formatDate(resident.effective_to, profile.data?.site_timezone)
                         : "Ongoing"}
                     </dd>
                   </div>

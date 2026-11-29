@@ -58,6 +58,7 @@ export default function ResidentialOccupancies() {
   const {
     contextKey,
     selectedSite,
+    profile,
     canManagePeople,
     canUpdateRelationships,
     canCreateUnits,
@@ -282,11 +283,11 @@ export default function ResidentialOccupancies() {
           </StatusBadge>
           {row.status === "pending" && row.effective_from ? (
             <span className="text-xs text-[var(--vms-ink-muted)]">
-              From {formatDate(row.effective_from)}
+              From {formatDate(row.effective_from, profile.data?.site_timezone)}
             </span>
           ) : row.effective_to ? (
             <span className="text-xs text-[var(--vms-ink-muted)]">
-              Until {formatDate(row.effective_to)}
+              Until {formatDate(row.effective_to, profile.data?.site_timezone)}
             </span>
           ) : null}
         </div>
@@ -647,10 +648,10 @@ export default function ResidentialOccupancies() {
                       </div>
                       <p className="text-xs text-[var(--vms-ink-muted)]">
                         {row.effective_from
-                          ? `From ${formatDate(row.effective_from)}`
+                          ? `From ${formatDate(row.effective_from, profile.data?.site_timezone)}`
                           : "Start date unavailable"}
                         {row.effective_to
-                          ? ` · Until ${formatDate(row.effective_to)}`
+                          ? ` · Until ${formatDate(row.effective_to, profile.data?.site_timezone)}`
                           : " · Open-ended"}
                       </p>
                     </button>
@@ -703,11 +704,11 @@ export default function ResidentialOccupancies() {
                     <h3 className="font-semibold">Occupancy</h3>
                     <p className="mt-2 text-sm">
                       {detail.effective_from
-                        ? formatDate(detail.effective_from)
+                        ? formatDate(detail.effective_from, profile.data?.site_timezone)
                         : "Start date unavailable"}{" "}
                       –{" "}
                       {detail.effective_to
-                        ? formatDate(detail.effective_to)
+                        ? formatDate(detail.effective_to, profile.data?.site_timezone)
                         : "Present"}
                     </p>
                     <p className="mt-2 text-sm">
@@ -823,7 +824,7 @@ export default function ResidentialOccupancies() {
                             <span className="mt-0.5 block text-xs text-[var(--vms-ink-muted)]">
                               {titleCase(member.role)}
                               {member.effective_from
-                                ? ` · From ${formatDate(member.effective_from)}`
+                                ? ` · From ${formatDate(member.effective_from, profile.data?.site_timezone)}`
                                 : ""}
                             </span>
                           </span>

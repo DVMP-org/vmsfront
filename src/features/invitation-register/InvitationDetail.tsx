@@ -121,6 +121,9 @@ export function InvitationDetail({ invitationId }: { invitationId: string }) {
   const effectiveStatus = item.display_status ?? item.status;
   const revocable =
     effectiveStatus === "pending" || effectiveStatus === "active";
+  const hasVisitorOnSite = item.guests.some(
+    (guest) => guest.state === "checked_in" || guest.state === "entry_in_progress",
+  );
   const actionPending = revoke.isPending;
 
   return (
@@ -156,7 +159,7 @@ export function InvitationDetail({ invitationId }: { invitationId: string }) {
             <span>
               Issued{" "}
               <time dateTime={item.requested_at}>
-                {formatDateTime(item.requested_at)}
+                {formatDateTime(item.requested_at, access.siteTimezone)}
               </time>
             </span>
           </div>
@@ -169,8 +172,9 @@ export function InvitationDetail({ invitationId }: { invitationId: string }) {
               onClick={() =>
                 confirmAction({
                   title: "Revoke invitation?",
-                  description:
-                    "This invitation will no longer grant visitor access.",
+                  description: hasVisitorOnSite
+                    ? "Future access will be blocked. A visitor already on site remains checked in until an exit is recorded."
+                    : "This invitation will no longer grant visitor access.",
                   confirmLabel: "Revoke invitation",
                   onConfirm: () => revoke.mutateAsync(),
                 })
@@ -192,6 +196,14 @@ export function InvitationDetail({ invitationId }: { invitationId: string }) {
           className="rounded-[var(--vms-radius-control)] border border-[color-mix(in_srgb,var(--vms-success)_30%,transparent)] bg-[var(--vms-success-subtle)] px-4 py-3 text-sm text-[var(--vms-success)]"
         >
           {success}
+        </div>
+      ) : null}
+      {item.status === "revoked" && hasVisitorOnSite ? (
+        <div
+          role="status"
+          className="rounded-[var(--vms-radius-control)] border border-[color-mix(in_srgb,var(--vms-warning)_35%,transparent)] bg-[var(--vms-warning-subtle)] px-4 py-3 text-sm text-[var(--vms-ink)]"
+        >
+          Access is revoked. A visitor already on site remains checked in until an exit is recorded.
         </div>
       ) : null}
       {actionError ? (
@@ -221,13 +233,13 @@ export function InvitationDetail({ invitationId }: { invitationId: string }) {
               <Fact
                 icon={CalendarClock}
                 label="Valid from"
-                value={formatDateTime(item.valid_from)}
+                value={formatDateTime(item.valid_from, access.siteTimezone)}
                 machineTime={item.valid_from}
               />
               <Fact
                 icon={Clock3}
                 label="Valid until"
-                value={formatDateTime(item.valid_to)}
+                value={formatDateTime(item.valid_to, access.siteTimezone)}
                 machineTime={item.valid_to}
               />
               <Fact
@@ -292,7 +304,11 @@ export function InvitationDetail({ invitationId }: { invitationId: string }) {
             ) : events.data?.items.length ? (
               <ol className="space-y-3">
                 {events.data.items.map((event) => (
-                  <EventRow key={event.id} event={event} />
+                  <EventRow
+                    key={event.id}
+                    event={event}
+                    timeZone={access.siteTimezone}
+                  />
                 ))}
               </ol>
             ) : (
@@ -313,7 +329,11 @@ export function InvitationDetail({ invitationId }: { invitationId: string }) {
             ) : sessions.data?.items.length ? (
               <ol className="space-y-3">
                 {sessions.data.items.map((session) => (
-                  <SessionRow key={session.id} session={session} />
+                  <SessionRow
+                    key={session.id}
+                    session={session}
+                    timeZone={access.siteTimezone}
+                  />
                 ))}
               </ol>
             ) : (
@@ -333,6 +353,7 @@ export function InvitationDetail({ invitationId }: { invitationId: string }) {
         <VisitorJourneyPanel
           guests={item.guests}
           events={events.data?.items ?? []}
+          timeZone={access.siteTimezone}
           gates={(gates.data?.items ?? []).filter(
             (gate) =>
               !item.site_id || !gate.site_id || gate.site_id === item.site_id,
@@ -408,7 +429,13 @@ function Fact({
   );
 }
 
-function EventRow({ event }: { event: CheckpointEvent }) {
+function EventRow({
+  event,
+  timeZone,
+}: {
+  event: CheckpointEvent;
+  timeZone?: string | null;
+}) {
   return (
     <li className="border-l-2 border-[var(--vms-line-strong)] pl-3">
       <div className="flex items-center justify-between gap-2">
@@ -420,13 +447,19 @@ function EventRow({ event }: { event: CheckpointEvent }) {
         </Badge>
       </div>
       <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
-        {formatDateTime(event.occurred_at)} · {event.reason_code}
+        {formatDateTime(event.occurred_at, timeZone)} · {event.reason_code}
       </p>
     </li>
   );
 }
 
-function SessionRow({ session }: { session: VisitSession }) {
+function SessionRow({
+  session,
+  timeZone,
+}: {
+  session: VisitSession;
+  timeZone?: string | null;
+}) {
   return (
     <li className="flex items-start justify-between gap-3 border-b border-[var(--vms-line)] pb-3 last:border-0 last:pb-0">
       <div>
@@ -434,7 +467,7 @@ function SessionRow({ session }: { session: VisitSession }) {
           Visit {session.sequence_number}
         </strong>
         <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
-          {formatDateTime(session.started_at)}
+          {formatDateTime(session.started_at, timeZone)}
         </p>
       </div>
       <Badge variant={session.status === "active" ? "warning" : "neutral"}>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 
 import { PermissionSelector } from "@/components/admin/PermissionSelector";
@@ -30,6 +30,10 @@ type RoleDraft = {
   permissions: string[];
 };
 
+type RoleValidation = Partial<
+  Record<"name" | "code" | "permissions", string>
+>;
+
 function draftFor(role: AdminRole | null): RoleDraft {
   return {
     name: role?.name ?? "",
@@ -53,8 +57,11 @@ export function OrganizationRolesPanel({
   const [editing, setEditing] = useState<AdminRole | null | "new">(null);
   const [deleting, setDeleting] = useState<AdminRole | null>(null);
   const [draft, setDraft] = useState<RoleDraft>(() => draftFor(null));
-  const [validation, setValidation] = useState("");
+  const [validation, setValidation] = useState<RoleValidation>({});
   const [notice, setNotice] = useState("");
+  const nameRef = useRef<HTMLInputElement>(null);
+  const codeRef = useRef<HTMLInputElement>(null);
+  const permissionsRef = useRef<HTMLFieldSetElement>(null);
   const roles = useAdminRoles({
     page,
     pageSize: PAGE_SIZE,
@@ -67,7 +74,7 @@ export function OrganizationRolesPanel({
 
   function openEditor(role: AdminRole | null) {
     setDraft(draftFor(role));
-    setValidation("");
+    setValidation({});
     create.reset();
     update.reset();
     setEditing(role ?? "new");
@@ -77,17 +84,25 @@ export function OrganizationRolesPanel({
     event.preventDefault();
     const name = draft.name.trim();
     const code = draft.code.trim().toLowerCase().replace(/\s+/g, "_");
-    if (!name || !code || !/^[a-z][a-z0-9_]*$/.test(code)) {
-      setValidation(
-        "Enter a name and a code using lowercase letters, numbers, and underscores.",
-      );
-      return;
+    const nextValidation: RoleValidation = {};
+    if (!name) nextValidation.name = "Enter a role name.";
+    if (!code) {
+      nextValidation.code = "Enter a role code.";
+    } else if (!/^[a-z][a-z0-9_]*$/.test(code)) {
+      nextValidation.code =
+        "Use lowercase letters, numbers, and underscores. Start with a letter.";
     }
     if (!draft.permissions.length) {
-      setValidation("Select at least one permission.");
+      nextValidation.permissions = "Select at least one permission.";
+    }
+    if (Object.keys(nextValidation).length) {
+      setValidation(nextValidation);
+      if (nextValidation.name) nameRef.current?.focus();
+      else if (nextValidation.code) codeRef.current?.focus();
+      else permissionsRef.current?.focus();
       return;
     }
-    setValidation("");
+    setValidation({});
     const payload = {
       name,
       code,
@@ -288,18 +303,25 @@ export function OrganizationRolesPanel({
         size="lg"
       >
         <form className="space-y-5" onSubmit={submit}>
-          <Field id="org_role_name" label="Role name" required>
+          <Field
+            id="org_role_name"
+            label="Role name"
+            required
+            error={validation.name}
+          >
             {(control) => (
               <input
                 {...control}
+                ref={nameRef}
                 className={fieldControlClassName}
                 value={draft.name}
-                onChange={(event) =>
+                onChange={(event) => {
                   setDraft((current) => ({
                     ...current,
                     name: event.target.value,
-                  }))
-                }
+                  }));
+                  setValidation((current) => ({ ...current, name: undefined }));
+                }}
               />
             )}
           </Field>
@@ -308,18 +330,21 @@ export function OrganizationRolesPanel({
             label="Role code"
             required
             description="Lowercase letters, numbers, and underscores."
+            error={validation.code}
           >
             {(control) => (
               <input
                 {...control}
+                ref={codeRef}
                 className={fieldControlClassName}
                 value={draft.code}
-                onChange={(event) =>
+                onChange={(event) => {
                   setDraft((current) => ({
                     ...current,
                     code: event.target.value,
-                  }))
-                }
+                  }));
+                  setValidation((current) => ({ ...current, code: undefined }));
+                }}
               />
             )}
           </Field>
@@ -338,17 +363,29 @@ export function OrganizationRolesPanel({
               />
             )}
           </Field>
-          <div className="space-y-2">
-            <p className="text-sm font-medium">Permissions</p>
+          <fieldset
+            ref={permissionsRef}
+            tabIndex={-1}
+            aria-invalid={validation.permissions ? true : undefined}
+            aria-describedby={
+              validation.permissions ? "org-role-permissions-error" : undefined
+            }
+            className="space-y-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+          >
+            <legend className="text-sm font-medium">Permissions</legend>
             <Checkbox
               label="Grant all organization permissions"
               checked={draft.permissions.includes("*")}
-              onChange={(event) =>
+              onChange={(event) => {
                 setDraft((current) => ({
                   ...current,
                   permissions: event.target.checked ? ["*"] : [],
-                }))
-              }
+                }));
+                setValidation((current) => ({
+                  ...current,
+                  permissions: undefined,
+                }));
+              }}
             />
             {!draft.permissions.includes("*") ? (
               permissions.isPending ? (
@@ -391,18 +428,33 @@ export function OrganizationRolesPanel({
                   <PermissionSelector
                     permissions={permissions.data}
                     value={draft.permissions}
-                    onChange={(value) =>
-                      setDraft((current) => ({ ...current, permissions: value }))
-                    }
+                    onChange={(value) => {
+                      setDraft((current) => ({
+                        ...current,
+                        permissions: value,
+                      }));
+                      setValidation((current) => ({
+                        ...current,
+                        permissions: undefined,
+                      }));
+                    }}
                   />
                 </div>
               ) : null
             ) : null}
-          </div>
-          {validation || create.isError || update.isError ? (
+          </fieldset>
+          {validation.permissions ? (
+            <p
+              id="org-role-permissions-error"
+              role="alert"
+              className="text-sm text-[var(--vms-danger)]"
+            >
+              {validation.permissions}
+            </p>
+          ) : null}
+          {create.isError || update.isError ? (
             <p role="alert" className="text-sm text-[var(--vms-danger)]">
-              {validation ||
-                parseApiError(create.error || update.error).message}
+              {parseApiError(create.error || update.error).message}
             </p>
           ) : null}
           <div className="flex justify-end gap-2 border-t border-[var(--vms-line)] pt-4">
@@ -416,7 +468,11 @@ export function OrganizationRolesPanel({
             <Button
               type="submit"
               isLoading={create.isPending || update.isPending}
-              disabled={!draft.permissions.includes("*") && !permissions.data}
+              disabled={
+                create.isPending ||
+                update.isPending ||
+                (!draft.permissions.includes("*") && !permissions.data)
+              }
             >
               {editing === "new" ? "Create role" : "Save role"}
             </Button>

@@ -193,7 +193,7 @@ export function SiteModulesPanel({
     {
       key: "stagedEnabled",
       header: "Status",
-      minWidth: 145,
+      minWidth: 184,
       sortable: true,
       accessor: (module) => (
         <ModuleStatusControl
@@ -359,7 +359,7 @@ function ModuleStatusControl({
   onChange: (enabled: boolean) => void;
 }) {
   return (
-    <span className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap">
+    <span className="grid min-w-[8.75rem] grid-cols-[44px_1fr] items-center gap-x-3 whitespace-nowrap">
       <Switch
         checked={module.stagedEnabled}
         onChange={onChange}
@@ -367,7 +367,9 @@ function ModuleStatusControl({
         description={`${module.stagedEnabled ? "Enabled" : "Disabled"} for this Site`}
         disabled={disabled}
       />
-      <span className="text-xs font-semibold text-[var(--vms-ink)]">
+      <span
+        className="min-w-[4.25rem] text-xs font-semibold text-[var(--vms-ink)]"
+      >
         {module.stagedEnabled ? "Enabled" : "Disabled"}
       </span>
     </span>

@@ -16,9 +16,9 @@ import { Drawer } from "@/components/ui/Drawer";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { PanelState } from "@/features/dashboard/DashboardPrimitives";
 import {
-    fromDateInputValue,
+    fromZonedDateTimeInputValue,
     formatDateTime,
-    toDateTimeInputValue,
+    toZonedDateTimeInputValue,
 } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
 import { humanize } from "@/lib/strings";
@@ -119,12 +119,14 @@ export function HousekeepingDrawer({
     onClose,
     canEdit,
     assignees,
+    siteTimezone,
 }: {
     roomId: string | null;
     contextKey: string;
     onClose: () => void;
     canEdit: boolean;
     assignees: Array<{ value: string; label: string }>;
+    siteTimezone?: string | null;
 }) {
     const client = useQueryClient();
     const detailKey = useMemo(
@@ -146,6 +148,7 @@ export function HousekeepingDrawer({
         "normal",
     );
     const [dueAt, setDueAt] = useState("");
+    const [dueAtError, setDueAtError] = useState<string | null>(null);
     const [notes, setNotes] = useState("");
 
     useEffect(() => {
@@ -154,9 +157,14 @@ export function HousekeepingDrawer({
         setStatus(task.status);
         setAssignee(task.assigned_to ?? "");
         setPriority(task.priority);
-        setDueAt(task.due_at ? toDateTimeInputValue(task.due_at) : "");
+        setDueAt(
+            task.due_at && siteTimezone
+                ? toZonedDateTimeInputValue(task.due_at, siteTimezone)
+                : "",
+        );
+        setDueAtError(null);
         setNotes(task.notes ?? "");
-    }, [detail.data?.task]);
+    }, [detail.data?.task, siteTimezone]);
 
     const update = useMutation({
         mutationFn: async (body: Parameters<typeof hospitalityApi.housekeeping.update>[1]) =>
@@ -184,12 +192,27 @@ export function HousekeepingDrawer({
     }
 
     function saveAssignment() {
+        if (!siteTimezone) return;
+        setDueAtError(null);
+        let dueAtInstant: Date | null = null;
+        if (dueAt) {
+            try {
+                dueAtInstant = fromZonedDateTimeInputValue(dueAt, siteTimezone);
+            } catch (error) {
+                setDueAtError(
+                    error instanceof Error
+                        ? error.message
+                        : "Choose a valid Site-local due time.",
+                );
+                return;
+            }
+        }
         update.mutate({
             status,
             assigned_to: assignee || null,
             priority,
             notes: notes.trim() || null,
-            due_at: fromDateInputValue(dueAt)?.toISOString() ?? null,
+            due_at: dueAtInstant?.toISOString() ?? null,
         });
     }
 
@@ -270,7 +293,7 @@ export function HousekeepingDrawer({
                                 </p>
                                 <p>
                                     {room?.next_arrival
-                                        ? `Next: ${room.next_guest_name ?? "Guest"} · ${formatDateTime(room.next_arrival)}`
+                                        ? `Next: ${room.next_guest_name ?? "Guest"} · ${formatDateTime(room.next_arrival, siteTimezone)}`
                                         : "No upcoming arrival"}
                                 </p>
                             </div>
@@ -293,13 +316,17 @@ export function HousekeepingDrawer({
                                 <dt className="text-xs text-[var(--vms-ink-muted)]">Due</dt>
                                 <dd className="mt-0.5 flex items-center gap-1.5">
                                     <CalendarClock className="h-3.5 w-3.5 text-[var(--vms-ink-muted)]" />
-                                    {dueAt ? formatDateTime(dueAt) : "Not set"}
+                                    {task?.due_at
+                                        ? siteTimezone
+                                            ? formatDateTime(task.due_at, siteTimezone)
+                                            : "Site time zone unavailable"
+                                        : "Not set"}
                                 </dd>
                             </div>
                             <div>
                                 <dt className="text-xs text-[var(--vms-ink-muted)]">Last update</dt>
                                 <dd className="mt-0.5">
-                                    {task?.updated_at ? formatDateTime(task.updated_at) : "—"}
+                                    {task?.updated_at ? formatDateTime(task.updated_at, siteTimezone) : "—"}
                                 </dd>
                             </div>
                         </dl>
@@ -380,14 +407,22 @@ export function HousekeepingDrawer({
                                 </select>
                             </label>
                             <label className="flex flex-col gap-1 text-xs font-medium">
-                                Due
+                                Due {siteTimezone ? `(${siteTimezone})` : ""}
                                 <input
                                     type="datetime-local"
                                     value={dueAt}
-                                    disabled={!canEdit || update.isPending}
-                                    onChange={(event) => setDueAt(event.currentTarget.value)}
+                                    disabled={!canEdit || update.isPending || !siteTimezone}
+                                    onChange={(event) => {
+                                        setDueAt(event.currentTarget.value);
+                                        setDueAtError(null);
+                                    }}
                                     className="h-10 rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-2 text-sm"
                                 />
+                                {dueAtError ? (
+                                    <span role="alert" className="text-xs font-normal text-[var(--vms-danger)]">
+                                        {dueAtError}
+                                    </span>
+                                ) : null}
                             </label>
                             <label className="flex flex-col gap-1 text-xs font-medium sm:col-span-2">
                                 Notes
@@ -406,7 +441,7 @@ export function HousekeepingDrawer({
                                 type="button"
                                 size="sm"
                                 isLoading={update.isPending}
-                                disabled={!canEdit}
+                                disabled={!canEdit || !siteTimezone}
                                 onClick={saveAssignment}
                             >
                                 Save assignment
@@ -443,7 +478,7 @@ export function HousekeepingDrawer({
                                                     {EVENT_LABELS[event.event_type] ?? humanize(event.event_type)}
                                                 </strong>
                                                 <span className="text-[11px] text-[var(--vms-ink-muted)]">
-                                                    {formatDateTime(event.created_at)}
+                                                    {formatDateTime(event.created_at, siteTimezone)}
                                                 </span>
                                             </div>
                                             <p className="mt-0.5 text-[11px] text-[var(--vms-ink-muted)]">

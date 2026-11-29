@@ -129,6 +129,7 @@ export default function DefaultAdminOverview() {
       organizationName={organization?.name || "Organization"}
       useCase={useCase}
       updatedAt={dashboard.dataUpdatedAt}
+      siteTimezone={context.data.site_timezone}
     />
   );
 }

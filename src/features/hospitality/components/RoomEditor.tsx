@@ -94,12 +94,14 @@ export function RoomEditor({
   open,
   room,
   canEdit,
+  siteTimezone,
   onClose,
   onSaved,
 }: {
   open: boolean;
   room: HospitalityRoom | null;
   canEdit: boolean;
+  siteTimezone?: string | null;
   onClose: () => void;
   onSaved: (message: string) => Promise<void>;
 }) {
@@ -232,7 +234,7 @@ export function RoomEditor({
       ) : null}
 
       {room && showDetails ? (
-        <RoomDetailsPanel room={room} amenityOptions={amenities.data ?? []} />
+        <RoomDetailsPanel room={room} amenityOptions={amenities.data ?? []} siteTimezone={siteTimezone ?? null} />
       ) : null}
 
       <Section title="The room">
