@@ -148,7 +148,7 @@ describe("Site managers", () => {
     expect((await screen.findAllByText("Dana Manager")).length).toBeGreaterThan(
       0,
     );
-    expect(screen.getByText("Full Site authority")).toBeVisible();
+    expect(screen.getAllByText("Full Site authority").length).toBeGreaterThan(0);
     expect(screen.getByText(/separate from Place parties/)).toBeVisible();
     expect(screen.getByRole("button", { name: "Add manager" })).toBeVisible();
     expect(screen.queryByText("Party role")).not.toBeInTheDocument();

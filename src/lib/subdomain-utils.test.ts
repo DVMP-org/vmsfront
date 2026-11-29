@@ -1,4 +1,4 @@
-import { createSubdomainUtilities } from "@vms/api-client";
+import { createSubdomainUtilities } from "@dvmp-org/api-client";
 import { describe, expect, it } from "vitest";
 
 import { buildSubdomainUrl, getSubdomain } from "@/lib/subdomain-utils";

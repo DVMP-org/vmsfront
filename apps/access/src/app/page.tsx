@@ -1,4 +1,4 @@
-import { ProductModule } from "@vms/ui";
+import { ProductModule } from "@dvmp-org/ui";
 
 export default function AccessPage() {
   return (

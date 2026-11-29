@@ -207,7 +207,7 @@ function consoleInitials(value?: string | null) {
 function hasUnresolvedCheckpoint(error: unknown) {
   // The mobile and web consoles are both bound to the current SiteAdmin's
   // assigned checkpoint. Keep assignment and permission errors on this screen.
-  return /no checkpoint is assigned|checkpoint_events\.record/i.test(
+  return /no checkpoint is assigned|checkpoint_events\.record|several checkpoints|none is selected/i.test(
     parseApiError(error).message,
   );
 }
@@ -271,8 +271,8 @@ function HardwareState({
       : command?.status === "acknowledged" || command?.status === "pending"
         ? "warning"
         : command?.status === "rejected" ||
-            command?.status === "offline" ||
-            command?.status === "timed_out"
+          command?.status === "offline" ||
+          command?.status === "timed_out"
           ? "danger"
           : "neutral";
   return (
@@ -816,13 +816,13 @@ function Console({
       const event = await checkpointsApi.record(gateId, body);
       const access = selectedLane
         ? await accessControlService.simulateDecision(selectedLane.id, {
-            idempotency_key: `${body.idempotency_key}:access`,
-            checkpoint_event_id: event.id,
-            outcome: event.outcome === "allowed" ? "allowed" : "denied",
-            reason_code: event.reason_code,
-            command_action: "open",
-            timeout_seconds: 15,
-          })
+          idempotency_key: `${body.idempotency_key}:access`,
+          checkpoint_event_id: event.id,
+          outcome: event.outcome === "allowed" ? "allowed" : "denied",
+          reason_code: event.reason_code,
+          command_action: "open",
+          timeout_seconds: 15,
+        })
         : null;
       return { event, access };
     },
@@ -953,9 +953,9 @@ function Console({
       ...(selectedLane ? { lane_id: selectedLane.id } : {}),
       ...(manualOverride
         ? {
-            manual_override: true,
-            override_reason: overrideReason.trim(),
-          }
+          manual_override: true,
+          override_reason: overrideReason.trim(),
+        }
         : {}),
       idempotency_key: createIdempotencyKey(),
     };
@@ -1343,8 +1343,8 @@ function Console({
               <span className="checkpoint-result-avatar">
                 {consoleInitials(
                   result?.person_name ||
-                    activeGuest?.display_name ||
-                    candidate?.person_name,
+                  activeGuest?.display_name ||
+                  candidate?.person_name,
                 )}
               </span>
               <div>
@@ -1356,9 +1356,8 @@ function Console({
                 </h2>
                 <p>
                   {result
-                    ? `${result.subject_type || "credential"} · ${
-                        result.credential_reference || "reference redacted"
-                      }`
+                    ? `${result.subject_type || "credential"} · ${result.credential_reference || "reference redacted"
+                    }`
                     : candidate?.invitation
                       ? `${candidate.invitation.host_name || "Host"} invited this visitor to ${candidate.invitation.place_name || "this site"}`
                       : candidate
@@ -1442,8 +1441,8 @@ function Console({
                   </p>
                 ) : null}
                 {candidate.blocking_reason &&
-                !needsGuest &&
-                !preview.isFetching ? (
+                  !needsGuest &&
+                  !preview.isFetching ? (
                   <p className="checkpoint-blocking" role="status">
                     {reasonMessage(candidate.blocking_reason)}
                   </p>
@@ -1581,15 +1580,14 @@ function Console({
                     <strong>
                       {canCheckIn
                         ? "This visitor is not checked in at this checkpoint yet — check in is available."
-                        : `This visitor is checked in${
-                            activeGuest?.checked_in_at
-                              ? ` at ${activeGuest.checked_in_at}`
-                              : ""
-                          } — check out is available.`}
+                        : `This visitor is checked in${activeGuest?.checked_in_at
+                          ? ` at ${activeGuest.checked_in_at}`
+                          : ""
+                        } — check out is available.`}
                     </strong>
                     <span>
                       {activeGuest?.next_checkpoint &&
-                      activeGuest.next_checkpoint !== currentCheckpointName
+                        activeGuest.next_checkpoint !== currentCheckpointName
                         ? `Next required checkpoint: ${activeGuest.next_checkpoint}.`
                         : canCheckIn && activeGuest?.checked_in_at
                           ? `They have already passed ${activeGuest.checked_in_at}.`

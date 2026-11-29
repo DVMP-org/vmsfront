@@ -4,7 +4,7 @@ const localBaseDomain = process.env.NEXT_PUBLIC_BASE_DOMAIN || "localhost";
 module.exports = {
   reactStrictMode: true,
   trailingSlash: true,
-  transpilePackages: ["@vms/ui"],
+  transpilePackages: ["@dvmp-org/ui"],
   assetPrefix: process.env.NEXT_PUBLIC_ASSET_PREFIX,
   allowedDevOrigins: [
     "localhost",

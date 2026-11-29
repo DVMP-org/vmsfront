@@ -4,7 +4,7 @@ import {
   createCookieUtilities,
   createSubdomainUtilities,
   getStoredAuthToken as readStoredAuthToken,
-} from "@vms/api-client";
+} from "@dvmp-org/api-client";
 import { useAppStore } from "@/store/app-store";
 import { useAuthStore } from "@/store/auth-store";
 

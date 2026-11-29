@@ -1,12 +1,27 @@
 {
-  "name": "@vms/domain",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@dvmp-org/domain",
+  "version": "0.1.0",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/DVMP-org/vmsfront.git",
+    "directory": "packages/domain"
+  },
+  "files": ["dist", "src"],
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "access": "restricted"
+  },
   "exports": {
-    ".": "./src/index.ts"
+    ".": {
+      "types": "./src/index.ts",
+      "react-native": "./src/index.ts",
+      "development": "./src/index.ts",
+      "import": "./dist/index.js"
+    }
   },
   "scripts": {
+    "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

@@ -16,8 +16,8 @@
         "@tanstack/react-query": "^5.28.0",
         "@types/react-datepicker": "^7.0.0",
         "@uiw/react-md-editor": "^3.25.6",
-        "@vms/api-client": "workspace:*",
-        "@vms/ui": "workspace:*",
+        "@dvmp-org/api-client": "workspace:*",
+        "@dvmp-org/ui": "workspace:*",
         "axios": "^1.6.8",
         "class-variance-authority": "^0.7.1",
         "clsx": "^2.1.0",
@@ -66,7 +66,7 @@
       "name": "@vms/access",
       "version": "0.0.0",
       "dependencies": {
-        "@vms/ui": "workspace:*",
+        "@dvmp-org/ui": "workspace:*",
         "next": "^15.5.28",
         "react": "^18.3.0",
         "react-dom": "^18.3.0",
@@ -82,7 +82,7 @@
       "name": "@vms/admin",
       "version": "0.0.0",
       "dependencies": {
-        "@vms/ui": "workspace:*",
+        "@dvmp-org/ui": "workspace:*",
         "next": "^15.5.28",
         "react": "^18.3.0",
         "react-dom": "^18.3.0",
@@ -98,7 +98,7 @@
       "name": "@vms/identity",
       "version": "0.0.0",
       "dependencies": {
-        "@vms/ui": "workspace:*",
+        "@dvmp-org/ui": "workspace:*",
         "next": "^15.5.28",
         "react": "^18.3.0",
         "react-dom": "^18.3.0",
@@ -114,7 +114,7 @@
       "name": "@vms/workspace",
       "version": "0.0.0",
       "dependencies": {
-        "@vms/ui": "workspace:*",
+        "@dvmp-org/ui": "workspace:*",
         "next": "^15.5.28",
         "react": "^18.3.0",
         "react-dom": "^18.3.0",
@@ -127,8 +127,8 @@
       },
     },
     "packages/api-client": {
-      "name": "@vms/api-client",
-      "version": "0.0.0",
+      "name": "@dvmp-org/api-client",
+      "version": "0.1.0",
       "dependencies": {
         "axios": "^1.6.8",
       },
@@ -137,26 +137,26 @@
       },
     },
     "packages/config": {
-      "name": "@vms/config",
-      "version": "0.0.0",
+      "name": "@dvmp-org/config",
+      "version": "0.1.0",
     },
     "packages/domain": {
-      "name": "@vms/domain",
-      "version": "0.0.0",
+      "name": "@dvmp-org/domain",
+      "version": "0.1.0",
       "devDependencies": {
         "typescript": "^5",
       },
     },
     "packages/plugin-sdk": {
-      "name": "@vms/plugin-sdk",
-      "version": "0.0.0",
+      "name": "@dvmp-org/plugin-sdk",
+      "version": "0.1.0",
       "devDependencies": {
         "typescript": "^5",
       },
     },
     "packages/ui": {
-      "name": "@vms/ui",
-      "version": "0.0.0",
+      "name": "@dvmp-org/ui",
+      "version": "0.1.0",
       "devDependencies": {
         "@types/react": "^18",
         "typescript": "^5",
@@ -181,7 +181,7 @@
       "name": "@vms/plugin-camera",
       "version": "0.0.0",
       "dependencies": {
-        "@vms/plugin-sdk": "workspace:*",
+        "@dvmp-org/plugin-sdk": "workspace:*",
       },
       "devDependencies": {
         "typescript": "^5",
@@ -191,7 +191,7 @@
       "name": "@vms/plugin-electricity",
       "version": "0.0.0",
       "dependencies": {
-        "@vms/plugin-sdk": "workspace:*",
+        "@dvmp-org/plugin-sdk": "workspace:*",
       },
       "devDependencies": {
         "typescript": "^5",
@@ -865,11 +865,11 @@
 
     "@vms/admin": ["@vms/admin@workspace:apps/admin"],
 
-    "@vms/api-client": ["@vms/api-client@workspace:packages/api-client"],
+    "@dvmp-org/api-client": ["@dvmp-org/api-client@workspace:packages/api-client"],
 
-    "@vms/config": ["@vms/config@workspace:packages/config"],
+    "@dvmp-org/config": ["@dvmp-org/config@workspace:packages/config"],
 
-    "@vms/domain": ["@vms/domain@workspace:packages/domain"],
+    "@dvmp-org/domain": ["@dvmp-org/domain@workspace:packages/domain"],
 
     "@vms/identity": ["@vms/identity@workspace:apps/identity"],
 
@@ -877,9 +877,9 @@
 
     "@vms/plugin-electricity": ["@vms/plugin-electricity@workspace:plugins/electricity"],
 
-    "@vms/plugin-sdk": ["@vms/plugin-sdk@workspace:packages/plugin-sdk"],
+    "@dvmp-org/plugin-sdk": ["@dvmp-org/plugin-sdk@workspace:packages/plugin-sdk"],
 
-    "@vms/ui": ["@vms/ui@workspace:packages/ui"],
+    "@dvmp-org/ui": ["@dvmp-org/ui@workspace:packages/ui"],
 
     "@vms/workspace": ["@vms/workspace@workspace:apps/workspace"],
 

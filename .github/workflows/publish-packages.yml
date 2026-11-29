@@ -1,0 +1,50 @@
+name: Publish shared package
+
+on:
+  push:
+    tags:
+      - "package-*-v*"
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.2
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+          cache: pnpm
+          registry-url: https://npm.pkg.github.com
+          scope: "@dvmp-org"
+      - run: pnpm install --frozen-lockfile
+      - name: Resolve package from tag
+        id: package
+        run: |
+          TAG="${GITHUB_REF_NAME#package-}"
+          PACKAGE="${TAG%-v*}"
+          VERSION="${TAG##*-v}"
+          PACKAGE_JSON="packages/$PACKAGE/package.json"
+          test -f "$PACKAGE_JSON"
+          test "$(node -p "require('./$PACKAGE_JSON').version")" = "$VERSION"
+          echo "name=$PACKAGE" >> "$GITHUB_OUTPUT"
+      - name: Build package when it has a build script
+        run: |
+          PACKAGE="${{ steps.package.outputs.name }}"
+          if node -e "process.exit(require('./packages/$PACKAGE/package.json').scripts?.build ? 0 : 1)"; then
+            pnpm --filter "@dvmp-org/$PACKAGE" build
+          fi
+      - name: Publish private stable package
+        run: |
+          PACKAGE="${{ steps.package.outputs.name }}"
+          npm publish "./packages/$PACKAGE" --access restricted
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

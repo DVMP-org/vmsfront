@@ -1,1 +1,1 @@
-export * from "@vms/api-client/error-utils";
+export * from "@dvmp-org/api-client/error-utils";

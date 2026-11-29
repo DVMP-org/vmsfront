@@ -69,7 +69,7 @@ export default function CommercialOverview() {
   const tenants = scopedRelationships.filter((row) =>
     ["tenant", "member"].includes(row.role),
   );
-  const leases = buildLeaseAttention(tenants);
+  const leases = buildLeaseAttention(tenants, siteTimezone);
   const leaseAttention = leases.filter(
     (lease) => lease.state === "expired" || lease.state === "expiring",
   );
