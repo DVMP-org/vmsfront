@@ -29,6 +29,10 @@ vi.mock("../queries", () => ({
     useResendGuestOnboarding: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
+vi.mock("../use-hospitality-access", () => ({
+    useHospitalityAccess: () => ({ siteTimezone: "Africa/Lagos" }),
+}));
+
 it("lists one row per guest with their stay state and contact", () => {
     render(<GuestsDirectory />);
 
