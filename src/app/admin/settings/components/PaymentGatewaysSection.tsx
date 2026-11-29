@@ -1,15 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { adminService } from "@/services/admin-service";
 import { PaymentGateway, UpdatePaymentGatewayRequest } from "@/types";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Input } from "@/components/ui/Input";
-import { Modal } from "@/components/ui/Modal";
+import {
+  FormDrawer,
+  FormRecordSummary,
+} from "@/components/ui/form/FormDrawer";
+import { FormSection } from "@/components/ui/form/FormSection";
 import {
   Table,
   TableBody,
@@ -32,9 +34,12 @@ import {
 } from "lucide-react";
 import { PasswordInput } from "@/components/ui/password-input";
 import { parseApiError } from "@/lib/error-utils";
+import {
+  usePaymentGateways,
+  useUpdatePaymentGateway,
+} from "@/features/payment-gateways/queries";
 
 export function PaymentGatewaysSection() {
-  const queryClient = useQueryClient();
   const [editingGateway, setEditingGateway] = useState<PaymentGateway | null>(
     null,
   );
@@ -76,86 +81,47 @@ export function PaymentGatewaysSection() {
     return `${baseUrl}/payment/webhook/${gatewaySlug}`;
   };
 
-  const copyWebhookUrl = (gatewayName: string) => {
+  const copyWebhookUrl = async (gatewayName: string) => {
     const webhookUrl = getWebhookUrl(gatewayName);
-    navigator.clipboard.writeText(webhookUrl);
-    setCopiedWebhook(gatewayName);
-    toast.success("Webhook URL copied to clipboard");
-    setTimeout(() => setCopiedWebhook(null), 2000);
+    try {
+      await navigator.clipboard.writeText(webhookUrl);
+      setCopiedWebhook(gatewayName);
+      toast.success("Webhook URL copied to clipboard");
+      window.setTimeout(() => setCopiedWebhook(null), 2000);
+    } catch {
+      toast.error("Could not copy the webhook URL. Copy it from the row.");
+    }
   };
 
-  const { data: gateways, isLoading, isError, isFetching, error, refetch } = useQuery<PaymentGateway[]>({
-    queryKey: ["admin", "payment-gateways"],
-    queryFn: async () => {
-      const response = await adminService.getPaymentGateways();
-      return response.data;
-    },
-  });
+  const {
+    data: gateways,
+    isLoading,
+    isError,
+    isFetching,
+    error,
+    refetch,
+  } = usePaymentGateways();
+  const updateMutation = useUpdatePaymentGateway();
 
-  const updateMutation = useMutation({
-    mutationFn: ({
-      gatewayName,
-      data,
-    }: {
-      gatewayName: string;
-      data: UpdatePaymentGatewayRequest;
-    }) => adminService.updatePaymentGateway(gatewayName, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["admin", "payment-gateways"],
-      });
-      setEditModalOpen(false);
-      setEditingGateway(null);
-      toast.success("Payment gateway updated successfully");
-    },
-    onError: (error: any) => {
-      toast.error(
-        error?.response?.data?.message || "Failed to update payment gateway",
-      );
-    },
-  });
+  const updateFormField = <Key extends keyof UpdatePaymentGatewayRequest>(
+    key: Key,
+    value: UpdatePaymentGatewayRequest[Key],
+  ) => {
+    updateMutation.reset();
+    setFormState((current) => ({ ...current, [key]: value }));
+  };
 
-  const handleOpenEditModal = (gateway: PaymentGateway) => {
-    setEditingGateway(gateway);
-    // Standard fields - always included
-    const initialFormState: UpdatePaymentGatewayRequest = {
-      name: gateway.name,
-      description: gateway.description || "",
-      sandbox_mode: gateway.sandbox_mode || false,
-      active: gateway.active || false,
-    };
+  const closeEditor = () => {
+    if (updateMutation.isPending) return;
+    setEditModalOpen(false);
+    setEditingGateway(null);
+    updateMutation.reset();
+  };
 
-    // Add credential fields only if they are not null in the gateway response
-    if (gateway.api_key !== null) {
-      initialFormState.api_key = gateway.api_key;
-    }
-    if (gateway.secret_key !== null) {
-      initialFormState.secret_key = gateway.secret_key;
-    }
-    if (gateway.secret_hash !== null) {
-      initialFormState.secret_hash = gateway.secret_hash;
-    }
-    if (gateway.contract_code !== null) {
-      initialFormState.contract_code = gateway.contract_code;
-    }
-    if (gateway.client_id !== null) {
-      initialFormState.client_id = gateway.client_id;
-    }
-    if (gateway.client_secret !== null) {
-      initialFormState.client_secret = gateway.client_secret;
-    }
-    if (gateway.public_key !== null) {
-      initialFormState.public_key = gateway.public_key;
-    }
-    if (gateway.base_url !== null) {
-      initialFormState.base_url = gateway.base_url;
-    }
-    if (gateway.redirect_url !== null) {
-      initialFormState.redirect_url = gateway.redirect_url;
-    }
-
-    setFormState(initialFormState);
-    setEditModalOpen(true);
+  const handleUpdateSuccess = () => {
+    setEditModalOpen(false);
+    setEditingGateway(null);
+    toast.success("Payment gateway updated successfully");
   };
 
   const handleUpdateGateway = (e: React.FormEvent<HTMLFormElement>) => {
@@ -170,37 +136,88 @@ export function PaymentGatewaysSection() {
       active: formState.active,
     };
 
-    // Only add credential fields that were not null in the original gateway response
-    if (editingGateway.api_key !== null) {
+    // Only send credential fields supported by this gateway.
+    if (editingGateway.api_key != null) {
       data.api_key = formState.api_key?.trim() || null;
     }
-    if (editingGateway.secret_key !== null) {
+    if (editingGateway.secret_key != null) {
       data.secret_key = formState.secret_key?.trim() || null;
     }
-    if (editingGateway.secret_hash !== null) {
+    if (editingGateway.secret_hash != null) {
       data.secret_hash = formState.secret_hash?.trim() || null;
     }
-    if (editingGateway.contract_code !== null) {
+    if (editingGateway.contract_code != null) {
       data.contract_code = formState.contract_code?.trim() || null;
     }
-    if (editingGateway.client_id !== null) {
+    if (editingGateway.client_id != null) {
       data.client_id = formState.client_id?.trim() || null;
     }
-    if (editingGateway.client_secret !== null) {
+    if (editingGateway.client_secret != null) {
       data.client_secret = formState.client_secret?.trim() || null;
     }
-    if (editingGateway.public_key !== null) {
+    if (editingGateway.public_key != null) {
       data.public_key = formState.public_key?.trim() || null;
     }
-    if (editingGateway.base_url !== null) {
+    if (editingGateway.base_url != null) {
       data.base_url = formState.base_url?.trim() || null;
     }
-    if (editingGateway.redirect_url !== null) {
+    if (editingGateway.redirect_url != null) {
       data.redirect_url = formState.redirect_url?.trim() || null;
     }
 
-    updateMutation.mutate({ gatewayName: editingGateway.name, data });
+    updateMutation.mutate(
+      { gatewayName: editingGateway.name, data },
+      { onSuccess: handleUpdateSuccess },
+    );
   };
+
+  const openEditor = (gateway: PaymentGateway) => {
+    setEditingGateway(gateway);
+    updateMutation.reset();
+    // Standard fields - always included
+    const initialFormState: UpdatePaymentGatewayRequest = {
+      name: gateway.name,
+      description: gateway.description || "",
+      sandbox_mode: gateway.sandbox_mode || false,
+      active: gateway.active || false,
+    };
+
+    // Add credential fields only if the gateway supports them.
+    if (gateway.api_key != null) {
+      initialFormState.api_key = gateway.api_key;
+    }
+    if (gateway.secret_key != null) {
+      initialFormState.secret_key = gateway.secret_key;
+    }
+    if (gateway.secret_hash != null) {
+      initialFormState.secret_hash = gateway.secret_hash;
+    }
+    if (gateway.contract_code != null) {
+      initialFormState.contract_code = gateway.contract_code;
+    }
+    if (gateway.client_id != null) {
+      initialFormState.client_id = gateway.client_id;
+    }
+    if (gateway.client_secret != null) {
+      initialFormState.client_secret = gateway.client_secret;
+    }
+    if (gateway.public_key != null) {
+      initialFormState.public_key = gateway.public_key;
+    }
+    if (gateway.base_url != null) {
+      initialFormState.base_url = gateway.base_url;
+    }
+    if (gateway.redirect_url != null) {
+      initialFormState.redirect_url = gateway.redirect_url;
+    }
+
+    setFormState(initialFormState);
+    setEditModalOpen(true);
+  };
+
+  const errorMessage = updateMutation.isError
+    ? parseApiError(updateMutation.error).message
+    : null;
 
   if (isLoading) {
     return (
@@ -263,15 +280,24 @@ export function PaymentGatewaysSection() {
         </div>
       )}
 
-      <div className="border border-[var(--vms-line)] rounded-lg">
+      <section className="overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]">
         <div className="border-b border-[var(--vms-line)] px-4 py-3">
-          <h2 className="text-sm font-semibold text-foreground">
+          <h2 className="text-sm font-semibold text-[var(--vms-ink)]">
             Payment Gateways
           </h2>
-          <p className="text-xs text-muted-foreground mt-0.5">
+          <p className="mt-0.5 text-xs text-[var(--vms-ink-muted)]">
             Manage payment gateway credentials and settings
           </p>
         </div>
+        <p className="sr-only" role="status" aria-live="polite">
+          {copiedWebhook ? `Webhook URL copied for ${copiedWebhook}.` : ""}
+        </p>
+        <div
+          role="region"
+          aria-label="Payment gateway table"
+          tabIndex={0}
+          className="hidden overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--vms-focus)] xl:block"
+        >
         <Table>
           <TableHeader>
             <TableRow>
@@ -284,11 +310,11 @@ export function PaymentGatewaysSection() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {gateways.map((gateway, index) => {
+              {gateways.map((gateway) => {
               const webhookUrl = getWebhookUrl(gateway.name);
               const isCopied = copiedWebhook === gateway.name;
               return (
-                <TableRow key={index}>
+                <TableRow key={gateway.name}>
                   <TableCell>
                     <div className="font-medium text-sm text-foreground">
                       {gateway.name}
@@ -310,9 +336,10 @@ export function PaymentGatewaysSection() {
                         </div>
                       </div>
                       <button
+                        type="button"
                         onClick={() => copyWebhookUrl(gateway.name)}
-                        className="p-1.5 hover:bg-muted rounded transition-colors flex-shrink-0"
-                        title="Copy webhook URL"
+                        className="grid h-11 w-11 shrink-0 place-items-center rounded-[var(--vms-radius-control)] text-[var(--vms-ink-muted)] transition-colors hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+                        aria-label={`${isCopied ? "Copied" : "Copy"} webhook URL for ${gateway.name}`}
                       >
                         {isCopied ? (
                           <Check className="h-3.5 w-3.5 text-green-600" />
@@ -333,12 +360,18 @@ export function PaymentGatewaysSection() {
                   <TableCell>
                     {gateway.active ? (
                       <Badge className="bg-green-500 text-white text-xs">
-                        <CheckCircle2 className="h-3 w-3 mr-1" />
+                        <CheckCircle2
+                          aria-hidden="true"
+                          className="mr-1 h-3 w-3"
+                        />
                         Active
                       </Badge>
                     ) : (
                       <Badge variant="secondary" className="text-xs">
-                        <XCircle className="h-3 w-3 mr-1" />
+                        <XCircle
+                          aria-hidden="true"
+                          className="mr-1 h-3 w-3"
+                        />
                         Inactive
                       </Badge>
                     )}
@@ -347,8 +380,9 @@ export function PaymentGatewaysSection() {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => handleOpenEditModal(gateway)}
-                      className="h-7 px-2"
+                      onClick={() => openEditor(gateway)}
+                      className="min-h-11 min-w-11 px-2"
+                      aria-label={`Edit ${gateway.name} payment gateway`}
                     >
                       <Edit className="h-3.5 w-3.5" />
                     </Button>
@@ -358,190 +392,273 @@ export function PaymentGatewaysSection() {
             })}
           </TableBody>
         </Table>
-      </div>
+        </div>
 
-      {/* Edit Modal */}
-      <Modal
+        <ul className="divide-y divide-[var(--vms-line)] xl:hidden">
+          {gateways.map((gateway) => {
+            const webhookUrl = getWebhookUrl(gateway.name);
+            const isCopied = copiedWebhook === gateway.name;
+            return (
+              <li key={gateway.name} className="space-y-4 p-4">
+                <div className="flex min-w-0 items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 className="truncate text-sm font-semibold text-[var(--vms-ink)]">
+                      {gateway.name}
+                    </h3>
+                    <p className="mt-1 text-xs leading-5 text-[var(--vms-ink-muted)]">
+                      {gateway.description || "No description provided"}
+                    </p>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="min-h-11 min-w-11 shrink-0 px-2"
+                    onClick={() => openEditor(gateway)}
+                    aria-label={`Edit ${gateway.name} payment gateway`}
+                  >
+                    <Edit className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant={gateway.sandbox_mode ? "secondary" : "default"}>
+                    {gateway.sandbox_mode ? "Sandbox" : "Live"}
+                  </Badge>
+                  {gateway.active ? (
+                    <Badge className="bg-[var(--vms-success-subtle)] text-[var(--vms-success)]">
+                      <CheckCircle2 className="mr-1 h-3 w-3" aria-hidden="true" />
+                      Active
+                    </Badge>
+                  ) : (
+                    <Badge variant="secondary">
+                      <XCircle className="mr-1 h-3 w-3" aria-hidden="true" />
+                      Inactive
+                    </Badge>
+                  )}
+                </div>
+                <div className="space-y-2 rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] p-3">
+                  <p className="text-xs font-semibold text-[var(--vms-ink-muted)]">
+                    Webhook URL
+                  </p>
+                  <code className="block break-all text-xs leading-5 text-[var(--vms-ink)]">
+                    {webhookUrl}
+                  </code>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="min-h-11 w-full"
+                    onClick={() => copyWebhookUrl(gateway.name)}
+                    aria-label={`${isCopied ? "Copy again" : "Copy"} ${gateway.name} webhook URL`}
+                  >
+                    {isCopied ? (
+                      <Check className="mr-2 h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <Copy className="mr-2 h-4 w-4" aria-hidden="true" />
+                    )}
+                    {isCopied ? "Copied" : "Copy webhook URL"}
+                  </Button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <FormDrawer
         isOpen={editModalOpen}
-        onClose={() => {
-          if (!updateMutation.isPending) {
-            setEditModalOpen(false);
-            setEditingGateway(null);
-          }
-        }}
-        title="Edit Payment Gateway"
+        onClose={closeEditor}
+        title="Edit payment gateway"
+        description="Update provider settings and connection details for organization payments."
         size="lg"
+        onSubmit={handleUpdateGateway}
+        submitLabel="Save gateway settings"
+        isSubmitting={updateMutation.isPending}
+        canSubmit={Boolean(editingGateway) && !updateMutation.isPending}
+        footerNote="Changes take effect after the gateway settings are saved."
+        error={errorMessage}
       >
-        <form onSubmit={handleUpdateGateway} className="space-y-4">
-          <Input
-            label="Gateway Name"
-            value={formState.name}
-            onChange={(e) =>
-              setFormState((prev) => ({ ...prev, name: e.target.value }))
+        {editingGateway ? (
+          <FormRecordSummary
+            title={editingGateway.name}
+            meta="Organization payment provider"
+            trailing={
+              <Badge variant={formState.active ? "default" : "secondary"}>
+                {formState.active ? "Active" : "Inactive"}
+              </Badge>
             }
+          />
+        ) : null}
+
+        <FormSection
+          title="Gateway details"
+          description="Review the provider identity and choose how payments are processed."
+        >
+          <Input
+            label="Gateway name"
+            value={formState.name}
+            onChange={(event) => updateFormField("name", event.target.value)}
             required
             disabled
           />
-
           <Input
             label="Description"
             value={formState.description || ""}
-            onChange={(e) =>
-              setFormState((prev) => ({ ...prev, description: e.target.value }))
+            onChange={(event) =>
+              updateFormField("description", event.target.value)
             }
             placeholder="Payment gateway description"
           />
-
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid gap-3 sm:grid-cols-2">
             <Checkbox
               id="payment-gateway-sandbox-mode"
               label="Sandbox mode"
-              description="Use the provider's test environment."
+              description="Use the provider test environment."
               checked={formState.sandbox_mode}
-              onChange={(e) =>
-                setFormState((prev) => ({
-                  ...prev,
-                  sandbox_mode: e.target.checked,
-                }))
+              onChange={(event) =>
+                updateFormField("sandbox_mode", event.target.checked)
               }
-              className="h-4 w-4"
             />
             <Checkbox
               id="payment-gateway-active"
               label="Active"
               description="Allow this gateway to process payments."
               checked={formState.active}
-              onChange={(e) =>
-                setFormState((prev) => ({
-                  ...prev,
-                  active: e.target.checked,
-                }))
+              onChange={(event) =>
+                updateFormField("active", event.target.checked)
               }
-              className="h-4 w-4"
             />
           </div>
+        </FormSection>
 
-          {editingGateway?.api_key !== null && (
-            <PasswordInput
-              label="API Key"
-              value={formState.api_key || ""}
-              onChange={(e) =>
-                setFormState((prev) => ({ ...prev, api_key: e.target.value }))
-              }
-              placeholder="Enter API key"
-            />
-          )}
-
-          {editingGateway?.secret_key !== null && (
-            <PasswordInput
-              label="Secret Key"
-              value={formState.secret_key || ""}
-              onChange={(e) =>
-                setFormState((prev) => ({
-                  ...prev,
-                  secret_key: e.target.value,
-                }))
-              }
-              placeholder="Enter secret key"
-            />
-          )}
-
-          {editingGateway?.secret_hash !== null && (
-            <PasswordInput
-              label="Secret Hash"
-              value={formState.secret_hash || ""}
-              onChange={(e) =>
-                setFormState((prev) => ({
-                  ...prev,
-                  secret_hash: e.target.value,
-                }))
-              }
-              placeholder="Enter secret hash"
-            />
-          )}
-
-          {editingGateway?.public_key !== null && (
-            <PasswordInput
-              label="Public Key"
-              value={formState.public_key || ""}
-              onChange={(e) =>
-                setFormState((prev) => ({
-                  ...prev,
-                  public_key: e.target.value,
-                }))
-              }
-              placeholder="Enter public key"
-            />
-          )}
-
-          {editingGateway?.contract_code !== null && (
-            <PasswordInput
-              label="Contract Code"
-              value={formState.contract_code || ""}
-              onChange={(e) =>
-                setFormState((prev) => ({
-                  ...prev,
-                  contract_code: e.target.value,
-                }))
-              }
-              placeholder="Enter contract code"
-            />
-          )}
-
-          {editingGateway?.client_id !== null && (
-            <Input
-              label="Client ID"
-              value={formState.client_id || ""}
-              onChange={(e) =>
-                setFormState((prev) => ({ ...prev, client_id: e.target.value }))
-              }
-              placeholder="Enter client ID"
-            />
-          )}
-
-          {editingGateway?.client_secret !== null && (
-            <PasswordInput
-              label="Client Secret"
-              value={formState.client_secret || ""}
-              onChange={(e) =>
-                setFormState((prev) => ({
-                  ...prev,
-                  client_secret: e.target.value,
-                }))
-              }
-              placeholder="Enter client secret"
-            />
-          )}
-
-          {editingGateway?.base_url !== null && (
-            <Input
-              label="Base URL"
-              value={formState.base_url || ""}
-              onChange={(e) =>
-                setFormState((prev) => ({ ...prev, base_url: e.target.value }))
-              }
-              placeholder="https://api.example.com"
-              type="url"
-            />
-          )}
-
-          <div className="flex gap-3 pt-2">
-            <Button type="submit" isLoading={updateMutation.isPending}>
-              Update Gateway
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => {
-                setEditModalOpen(false);
-                setEditingGateway(null);
-              }}
-            >
-              Cancel
-            </Button>
+        <FormSection
+          title="Provider credentials"
+          description="Only fields supported by this gateway appear here."
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            {editingGateway?.api_key != null ? (
+              <PasswordInput
+                label="API key"
+                value={formState.api_key || ""}
+                onChange={(event) =>
+                  updateFormField("api_key", event.target.value)
+                }
+                placeholder="Enter API key"
+              />
+            ) : null}
+            {editingGateway?.secret_key != null ? (
+              <PasswordInput
+                label="Secret key"
+                value={formState.secret_key || ""}
+                onChange={(event) =>
+                  updateFormField("secret_key", event.target.value)
+                }
+                placeholder="Enter secret key"
+              />
+            ) : null}
+            {editingGateway?.secret_hash != null ? (
+              <PasswordInput
+                label="Secret hash"
+                value={formState.secret_hash || ""}
+                onChange={(event) =>
+                  updateFormField("secret_hash", event.target.value)
+                }
+                placeholder="Enter secret hash"
+              />
+            ) : null}
+            {editingGateway?.public_key != null ? (
+              <PasswordInput
+                label="Public key"
+                value={formState.public_key || ""}
+                onChange={(event) =>
+                  updateFormField("public_key", event.target.value)
+                }
+                placeholder="Enter public key"
+              />
+            ) : null}
+            {editingGateway?.contract_code != null ? (
+              <PasswordInput
+                label="Contract code"
+                value={formState.contract_code || ""}
+                onChange={(event) =>
+                  updateFormField("contract_code", event.target.value)
+                }
+                placeholder="Enter contract code"
+              />
+            ) : null}
+            {editingGateway?.client_id != null ? (
+              <Input
+                label="Client ID"
+                value={formState.client_id || ""}
+                onChange={(event) =>
+                  updateFormField("client_id", event.target.value)
+                }
+                placeholder="Enter client ID"
+              />
+            ) : null}
+            {editingGateway?.client_secret != null ? (
+              <PasswordInput
+                label="Client secret"
+                value={formState.client_secret || ""}
+                onChange={(event) =>
+                  updateFormField("client_secret", event.target.value)
+                }
+                placeholder="Enter client secret"
+              />
+            ) : null}
           </div>
-        </form>
-      </Modal>
+          {editingGateway &&
+          [
+            editingGateway.api_key,
+            editingGateway.secret_key,
+            editingGateway.secret_hash,
+            editingGateway.public_key,
+            editingGateway.contract_code,
+            editingGateway.client_id,
+            editingGateway.client_secret,
+          ].every((value) => value == null) ? (
+            <p className="text-sm text-[var(--vms-ink-muted)]">
+              This gateway has no editable credential fields.
+            </p>
+          ) : null}
+        </FormSection>
+
+        <FormSection
+          title="Connection URLs"
+          description="Provider and callback addresses used by this gateway."
+        >
+          <div className="grid gap-4">
+            {editingGateway?.base_url != null ? (
+              <Input
+                label="Base URL"
+                value={formState.base_url || ""}
+                onChange={(event) =>
+                  updateFormField("base_url", event.target.value)
+                }
+                placeholder="https://api.example.com"
+                type="url"
+              />
+            ) : null}
+            {editingGateway?.redirect_url != null ? (
+              <Input
+                label="Redirect URL"
+                value={formState.redirect_url || ""}
+                onChange={(event) =>
+                  updateFormField("redirect_url", event.target.value)
+                }
+                placeholder="https://example.com/payment/return"
+                type="url"
+              />
+            ) : null}
+          </div>
+          {editingGateway &&
+          editingGateway.base_url == null &&
+          editingGateway.redirect_url == null ? (
+            <p className="text-sm text-[var(--vms-ink-muted)]">
+              No connection URLs are configured for this gateway.
+            </p>
+          ) : null}
+        </FormSection>
+      </FormDrawer>
     </>
   );
 }
