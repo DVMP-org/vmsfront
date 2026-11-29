@@ -76,10 +76,10 @@ function matchesSearch(integration: Integration, query: string) {
   const haystack = [
     integration.name,
     integration.description ?? "",
-    integration.config.description ?? "",
+    integration.config?.description ?? "",
     INTEGRATION_TYPE_LABELS[integration.provider] ?? "",
     integration.provider,
-    ...integration.capabilities.flatMap((capability) => [
+    ...(integration.capabilities ?? []).flatMap((capability) => [
       capability,
       capabilityLabel(capability),
     ]),
@@ -470,7 +470,7 @@ function IntegrationCard({
   const name = titleCase(integration.name);
   const status = integrationStatus(integration);
   const description =
-    integration.description?.trim() || integration.config.description?.trim();
+    integration.description?.trim() || integration.config?.description?.trim();
   const capabilities = [...new Set(integration.capabilities ?? [])];
 
   return (

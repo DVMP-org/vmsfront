@@ -207,7 +207,7 @@ function consoleInitials(value?: string | null) {
 function hasUnresolvedCheckpoint(error: unknown) {
   // The mobile and web consoles are both bound to the current SiteAdmin's
   // assigned checkpoint. Keep assignment and permission errors on this screen.
-  return /no checkpoint is assigned|checkpoint_events\.record/i.test(
+  return /no checkpoint is assigned|checkpoint_events\.record|several checkpoints|none is selected/i.test(
     parseApiError(error).message,
   );
 }
