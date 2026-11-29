@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@vms/plugin-sdk": "workspace:*"
+    "@dvmp-org/plugin-sdk": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^5"

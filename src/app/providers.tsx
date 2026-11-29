@@ -8,6 +8,7 @@ import { useAuthStore } from "@/store/auth-store";
 import { apiClient } from "@/lib/api-client";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { OneSignalWebPush } from "@/features/notifications/OneSignalWebPush";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const token = useAuthStore((state) => state.token);
@@ -40,6 +41,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <ErrorBoundary>
         <ThemeProvider>
           {children}
+          <OneSignalWebPush />
           <Toaster position="bottom-right" richColors />
         </ThemeProvider>
       </ErrorBoundary>

@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import "@fontsource-variable/inter";
 import "@fortawesome/fontawesome-free/css/all.min.css";
-import "@vms/ui/tokens.css";
+import "@dvmp-org/ui/tokens.css";
 import "react-datepicker/dist/react-datepicker.css";
 import "./globals.css";
 import "./marketing.css";

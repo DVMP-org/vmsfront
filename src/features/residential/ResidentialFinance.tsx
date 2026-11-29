@@ -25,7 +25,7 @@ import {
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { MetricStrip } from "@/features/dashboard/MetricStrip";
 import { formatMoneyWithCode } from "@/lib/currency";
-import { formatDate } from "@/lib/datetime";
+import { formatCalendarDate } from "@/lib/datetime";
 import { titleCase } from "@/lib/strings";
 import { parseApiError } from "@/lib/error-utils";
 import type { Assignment } from "@/features/charges/api";
@@ -181,7 +181,7 @@ function ResidentialFinanceView({ view }: { view: "register" | "arrears" }) {
           </strong>
           <span className="text-xs text-[var(--vms-ink-muted)]">
             {row.next_due_date
-              ? `Next ${formatDate(row.next_due_date)}`
+              ? `Next ${formatCalendarDate(row.next_due_date)}`
               : `${row.schedule_count} total`}
           </span>
         </span>

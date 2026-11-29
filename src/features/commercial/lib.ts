@@ -2,6 +2,27 @@ import { differenceInCalendarDays } from "date-fns/differenceInCalendarDays";
 
 import type { StatusTone } from "@/components/ui/StatusBadge";
 import type { Place } from "@/features/places/api";
+import { toDateInputValue, toZonedDateTimeInputValue } from "@/lib/datetime";
+
+export function calendarDaysUntil(
+  value: string | null | undefined,
+  now: Date = new Date(),
+  timeZone?: string | null,
+): number | null {
+  if (!value) return null;
+  const calendarDate = timeZone
+    ? toZonedDateTimeInputValue(value, timeZone).slice(0, 10)
+    : toDateInputValue(value);
+  const today = timeZone
+    ? toZonedDateTimeInputValue(now, timeZone).slice(0, 10)
+    : toDateInputValue(now);
+  if (!calendarDate || !today) return null;
+  return Math.round(
+    (Date.parse(`${calendarDate}T00:00:00Z`) -
+      Date.parse(`${today}T00:00:00Z`)) /
+      86_400_000,
+  );
+}
 
 export type LeaseAttention = {
   id: string;
@@ -21,14 +42,15 @@ export function buildLeaseAttention(
     party: { display_name: string };
     place: { id: string; name: string };
   }>,
+  timeZone?: string | null,
 ): LeaseAttention[] {
+  const now = new Date();
   return relationships.map((relationship) => {
-    const days = relationship.effective_to
-      ? differenceInCalendarDays(
-          new Date(relationship.effective_to),
-          new Date(),
-        )
-      : null;
+    const days = calendarDaysUntil(
+      relationship.effective_to,
+      now,
+      timeZone,
+    );
     return {
       id: relationship.id,
       tenant: relationship.party.display_name,

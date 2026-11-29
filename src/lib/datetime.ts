@@ -319,6 +319,21 @@ export function fromZonedDateInputValue(
   throw new Error("This calendar date does not exist in the Site time zone.");
 }
 
+/** Resolve the final millisecond on a Site calendar date. */
+export function fromZonedDateEndInputValue(
+  value: string,
+  timeZone: string,
+): Date {
+  fromZonedDateInputValue(value, timeZone);
+  const [year, month, day] = value.split("-").map(Number);
+  const nextDate = new Date(Date.UTC(year, month - 1, day + 1))
+    .toISOString()
+    .slice(0, 10);
+  return new Date(
+    fromZonedDateInputValue(nextDate, timeZone).getTime() - 1,
+  );
+}
+
 /**
  * Parse a `date` input into an instant.
  *

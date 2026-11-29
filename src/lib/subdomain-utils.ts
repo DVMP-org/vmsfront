@@ -1,7 +1,7 @@
 import {
   createSubdomainUtilities,
   RESERVED_SUBDOMAINS,
-} from "@vms/api-client/subdomain-utils";
+} from "@dvmp-org/api-client/subdomain-utils";
 
 const subdomains = createSubdomainUtilities({
   baseDomain: process.env.NEXT_PUBLIC_BASE_DOMAIN || "vmsfront.to",

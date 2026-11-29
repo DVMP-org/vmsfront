@@ -2,7 +2,7 @@ import { ComponentType } from "react";
 import type {
   MobilePluginManifest,
   MobileWorkspaceContribution,
-} from "@vms/plugin-sdk";
+} from "@dvmp-org/plugin-sdk";
 
 export type {
   MobileContributionDeclarationBase,
@@ -16,7 +16,7 @@ export type {
   MobileScreenDeclaration,
   MobileServiceDeclaration,
   MobileWorkspaceContribution,
-} from "@vms/plugin-sdk";
+} from "@dvmp-org/plugin-sdk";
 
 export interface PluginRoute {
   path: string;

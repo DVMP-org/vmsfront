@@ -1,16 +1,51 @@
 {
-  "name": "@vms/api-client",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@dvmp-org/api-client",
+  "version": "0.1.0",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/DVMP-org/vmsfront.git",
+    "directory": "packages/api-client"
+  },
+  "files": ["dist", "src"],
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "access": "restricted"
+  },
   "exports": {
-    ".": "./src/index.ts",
-    "./api-client": "./src/api-client.ts",
-    "./cookies": "./src/cookies.ts",
-    "./error-utils": "./src/error-utils.ts",
-    "./subdomain-utils": "./src/subdomain-utils.ts"
+    ".": {
+      "types": "./src/index.ts",
+      "react-native": "./src/index.ts",
+      "development": "./src/index.ts",
+      "import": "./dist/index.js"
+    },
+    "./api-client": {
+      "types": "./src/api-client.ts",
+      "react-native": "./src/api-client.ts",
+      "development": "./src/api-client.ts",
+      "import": "./dist/api-client.js"
+    },
+    "./cookies": {
+      "types": "./src/cookies.ts",
+      "react-native": "./src/cookies.ts",
+      "development": "./src/cookies.ts",
+      "import": "./dist/cookies.js"
+    },
+    "./error-utils": {
+      "types": "./src/error-utils.ts",
+      "react-native": "./src/error-utils.ts",
+      "development": "./src/error-utils.ts",
+      "import": "./dist/error-utils.js"
+    },
+    "./subdomain-utils": {
+      "types": "./src/subdomain-utils.ts",
+      "react-native": "./src/subdomain-utils.ts",
+      "development": "./src/subdomain-utils.ts",
+      "import": "./dist/subdomain-utils.js"
+    }
   },
   "scripts": {
+    "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

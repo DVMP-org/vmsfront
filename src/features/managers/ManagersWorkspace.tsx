@@ -30,6 +30,9 @@ export function ManagersWorkspace() {
   const [removing, setRemoving] = useState<SiteManager | null>(null);
   const [notice, setNotice] = useState("");
   const siteId = selectedSite?.id;
+  const canListRoles = access.isAdministrator && access.allowed("roles.list");
+  const canAssignRoles =
+    canListRoles && access.isAdministrator && access.allowed("roles.update");
   const managers = useQuery({
     queryKey: ["site-managers", siteId],
     queryFn: () => managersApi.list(siteId!),
@@ -39,11 +42,11 @@ export function ManagersWorkspace() {
   const roles = useQuery({
     queryKey: ["site-roles", siteId],
     queryFn: () => managersApi.roles(),
-    enabled: !!siteId,
+    enabled: !!siteId && canAssignRoles,
     retry: false,
   });
   const canAdd = access.isAdministrator && access.allowed("admins.create");
-  const canEditRoles = access.isAdministrator && access.allowed("roles.update");
+  const canEditRoles = canAssignRoles;
   const canRemove = access.isAdministrator && access.allowed("admins.update");
   const removeManager = useMutation({
     mutationFn: (assignmentId: string) => {
@@ -264,6 +267,14 @@ export function ManagersWorkspace() {
         open={addOpen}
         siteId={siteId}
         roles={roles.data?.items ?? []}
+        canAssignRoles={canAssignRoles}
+        rolesLoading={roles.isPending}
+        rolesError={
+          roles.isError && !roles.data
+            ? parseApiError(roles.error).message
+            : null
+        }
+        onRetryRoles={() => void roles.refetch()}
         onClose={() => setAddOpen(false)}
         onSaved={async () => {
           setAddOpen(false);
@@ -349,27 +360,41 @@ function AddManagerModal({
   open,
   siteId,
   roles,
+  canAssignRoles,
+  rolesLoading,
+  rolesError,
+  onRetryRoles,
   onClose,
   onSaved,
 }: {
   open: boolean;
   siteId: string;
   roles: SiteRole[];
+  canAssignRoles: boolean;
+  rolesLoading: boolean;
+  rolesError: string | null;
+  onRetryRoles: () => void;
   onClose: () => void;
   onSaved: () => Promise<void>;
 }) {
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
+  const [selectedRoleIds, setSelectedRoleIds] = useState<string[]>([]);
+  const [roleError, setRoleError] = useState("");
   const [errors, setErrors] = useState<
     Partial<Record<"displayName" | "email", string>>
   >({});
   const nameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
+  const rolesRef = useRef<HTMLFieldSetElement>(null);
   const mutation = useMutation({
     mutationFn: () =>
       managersApi.add(siteId, {
         display_name: displayName.trim(),
         email: email.trim(),
+        ...(canAssignRoles && roles.length
+          ? { role_ids: selectedRoleIds }
+          : {}),
       }),
     onSuccess: onSaved,
   });
@@ -377,7 +402,9 @@ function AddManagerModal({
     if (!open) return;
     setDisplayName("");
     setEmail("");
+    setSelectedRoleIds([]);
     setErrors({});
+    setRoleError("");
     mutation.reset();
     // A fresh invitation starts each time the add drawer opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -392,10 +419,18 @@ function AddManagerModal({
     } else if (emailRef.current?.validity.typeMismatch) {
       next.email = "Enter a valid email address.";
     }
+    if (canAssignRoles && roles.length && !selectedRoleIds.length) {
+      setRoleError("Select at least one Site role for this manager.");
+    } else {
+      setRoleError("");
+    }
     setErrors(next);
-    if (Object.keys(next).length) {
+    const missingRole =
+      canAssignRoles && roles.length > 0 && selectedRoleIds.length === 0;
+    if (Object.keys(next).length || missingRole) {
       if (next.displayName) nameRef.current?.focus();
       else emailRef.current?.focus();
+      if (!Object.keys(next).length) rolesRef.current?.focus();
       return;
     }
     mutation.mutate();
@@ -409,6 +444,7 @@ function AddManagerModal({
       onSubmit={submit}
       submitLabel="Add manager"
       isSubmitting={mutation.isPending}
+      canSubmit={!canAssignRoles || (!rolesLoading && !rolesError)}
       error={mutation.isError ? parseApiError(mutation.error).message : null}
       footerNote="Managers are separate from Place parties. The same identity can also hold a party relationship."
     >
@@ -461,11 +497,91 @@ function AddManagerModal({
             />
           )}
         </Field>
-        <p className="text-xs leading-5 text-[var(--vms-ink-muted)]">
-          New managers receive the full Site administration role. Available
-          roles: {roles.map((role) => role.name).join(", ") || "default Site role"}.
-        </p>
       </FormSection>
+      {canAssignRoles ? (
+        <FormSection
+          title="Site roles"
+          description="Choose the permissions this manager needs for this Site. You can change role assignments later."
+        >
+          {rolesLoading ? (
+            <p role="status" className="text-sm text-[var(--vms-ink-muted)]">
+              Loading Site roles…
+            </p>
+          ) : rolesError ? (
+            <InlineAlert
+              tone="danger"
+              title="Site roles could not be loaded"
+              action={
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="min-h-11"
+                  onClick={onRetryRoles}
+                >
+                  Retry
+                </Button>
+              }
+            >
+              {rolesError}
+            </InlineAlert>
+          ) : roles.length ? (
+            <fieldset
+              ref={rolesRef}
+              tabIndex={-1}
+              aria-invalid={roleError ? true : undefined}
+              aria-describedby={roleError ? "new-manager-roles-error" : undefined}
+              className="space-y-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+            >
+              <legend className="sr-only">Site roles for the new manager</legend>
+              {roles.map((role) => (
+                <div
+                  key={role.id}
+                  className="rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] px-3 transition-colors hover:bg-[var(--vms-surface-subtle)]"
+                >
+                  <Checkbox
+                    id={`new-site-manager-role-${role.id}`}
+                    label={role.name}
+                    description={
+                      role.description ||
+                      (role.permissions_parsed.includes("*")
+                        ? "Full Site access"
+                        : `${role.permissions_parsed.length} permissions`)
+                    }
+                    checked={selectedRoleIds.includes(role.id)}
+                    onChange={(event) => {
+                      if (mutation.isError) mutation.reset();
+                      setSelectedRoleIds((current) =>
+                        event.target.checked
+                          ? Array.from(new Set([...current, role.id]))
+                          : current.filter((id) => id !== role.id),
+                      );
+                      setRoleError("");
+                    }}
+                    className="py-2"
+                  />
+                </div>
+              ))}
+              {roleError ? (
+                <p
+                  id="new-manager-roles-error"
+                  role="alert"
+                  className="text-sm text-[var(--vms-danger)]"
+                >
+                  {roleError}
+                </p>
+              ) : null}
+              <p className="text-xs text-[var(--vms-ink-muted)]">
+                Selected: {selectedRoleIds.length} of {roles.length} roles
+              </p>
+            </fieldset>
+          ) : (
+            <p className="text-sm text-[var(--vms-ink-muted)]">
+              No Site roles are available yet. The default Site administrator role will be assigned.
+            </p>
+          )}
+        </FormSection>
+      ) : null}
     </FormDrawer>
   );
 }

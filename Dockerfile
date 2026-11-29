@@ -34,6 +34,7 @@ COPY --from=deps /app/playwright ./playwright
 
 COPY . .
 
+RUN pnpm --recursive --filter './packages/*' --if-present run build
 RUN pnpm build
 
 FROM node:22-alpine AS runner
