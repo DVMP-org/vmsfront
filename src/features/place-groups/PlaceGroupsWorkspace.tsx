@@ -13,12 +13,14 @@ import { DataTable, type Column } from "@/components/ui/DataTable";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { FormDrawer } from "@/components/ui/form/FormDrawer";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { AttachmentManager } from "@/features/files/components/AttachmentManager";
 import { parseApiError } from "@/lib/error-utils";
 import { placesApi } from "@/features/places/api";
 import { useSiteAccess } from "@/features/context/use-site-access";
 import { useAppStore } from "@/store/app-store";
+import { withSite } from "@/lib/site-context";
 import { placeGroupsApi, type PlaceGroup } from "./api";
 
 export function PlaceGroupsWorkspace() {
@@ -31,6 +33,7 @@ export function PlaceGroupsWorkspace() {
     "place_groups.create",
     "place_groups.update",
   ]);
+  const canCreatePlaces = access.allowed("places.create");
   const groups = useQuery({
     queryKey: ["place-groups", selectedSite?.id],
     queryFn: placeGroupsApi.list,
@@ -47,6 +50,14 @@ export function PlaceGroupsWorkspace() {
       }),
     enabled: !!selectedSite?.id,
   });
+  const hasActivePlaces = Boolean(places.data?.items.length);
+  const noActivePlaces = places.isSuccess && !hasActivePlaces;
+  const createPlaceHref = withSite("/admin/places", selectedSite?.id);
+  const createPlaceAction = canCreatePlaces ? (
+    <Button asChild size="sm" variant="outline">
+      <Link href={createPlaceHref}>Create Place</Link>
+    </Button>
+  ) : undefined;
   const columns: Column<PlaceGroup>[] = [
     {
       key: "name",
@@ -111,7 +122,7 @@ export function PlaceGroupsWorkspace() {
         title="Place groups"
         description="Group a logical subset of units and spaces for shared charges, policies and reporting."
         primaryAction={
-          canManage && selectedSite ? (
+          canManage && selectedSite && hasActivePlaces ? (
             <Button onClick={() => setCreateOpen(true)}>
               <Plus className="h-4 w-4" aria-hidden="true" />
               Create group
@@ -119,6 +130,38 @@ export function PlaceGroupsWorkspace() {
           ) : undefined
         }
       />
+      {places.isError ? (
+        <InlineAlert
+          tone="warning"
+          title="The active Place list could not be loaded"
+          action={
+            <Button
+              size="sm"
+              variant="outline"
+              isLoading={places.isFetching}
+              onClick={() => void places.refetch()}
+            >
+              Retry Places
+            </Button>
+          }
+        >
+          Group creation is paused until the Site’s active Places can be
+          confirmed. {parseApiError(places.error).message}
+        </InlineAlert>
+      ) : null}
+      {noActivePlaces && (groups.data?.length ?? 0) > 0 ? (
+        <InlineAlert
+          tone="info"
+          title="Place groups need an active Place"
+          action={createPlaceAction}
+        >
+          Existing groups remain available. Create or activate a Place before
+          adding another group.
+          {!canCreatePlaces
+            ? " Ask a Site administrator to create or activate one."
+            : null}
+        </InlineAlert>
+      ) : null}
       <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-3 sm:p-4">
         <DataTable
           data={groups.data ?? []}
@@ -130,15 +173,14 @@ export function PlaceGroupsWorkspace() {
             groups.isError ? parseApiError(groups.error).message : undefined
           }
           onRetry={() => groups.refetch()}
-          emptyMessage="No Place groups have been created."
-          emptyAction={
-            canManage ? (
-              <Button size="sm" onClick={() => setCreateOpen(true)}>
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                Create group
-              </Button>
-            ) : undefined
+          emptyMessage={
+            noActivePlaces
+              ? canCreatePlaces
+                ? "Create or activate a Place first. Groups organize Places for shared charges, policies and reporting."
+                : "An active Place is required before a group can be created. Ask a Site administrator to create or activate one."
+              : "No Place groups have been created for this Site yet."
           }
+          emptyAction={noActivePlaces ? createPlaceAction : undefined}
           mobileSummary={(group) => (
             <div className="space-y-2">
               <strong>{group.name}</strong>

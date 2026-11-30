@@ -1,4 +1,6 @@
 import { cn } from "@/lib/utils";
+import { LoaderCircle } from "lucide-react";
+import { VmsMark } from "@/components/brand/VmsBrand";
 
 export function Skeleton({
   className,
@@ -156,15 +158,17 @@ export function BootSkeleton({ label = "Loading" }: { label?: string }) {
       role="status"
       aria-busy="true"
       aria-label={label}
-      className="flex min-h-screen flex-col bg-[var(--vms-canvas)] text-[var(--vms-ink)]"
+      className="flex min-h-screen items-center justify-center bg-[var(--vms-canvas)] text-[var(--vms-ink)]"
     >
-      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-4 py-16 sm:px-6 lg:px-8">
-        <div className="mx-auto w-full max-w-md">
-          <Skeleton className="h-7 w-32" />
-          <Skeleton className="mt-6 h-3.5 w-full" />
-          <Skeleton className="mt-2.5 h-3.5 w-4/5" />
-          <Skeleton className="mt-8 h-28 w-full rounded-[var(--vms-radius-surface)]" />
-        </div>
+      <div className="flex items-center gap-3 rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] px-4 py-3">
+        <VmsMark size={28} />
+        <span className="text-sm font-medium text-[var(--vms-ink-muted)]">
+          {label}
+        </span>
+        <LoaderCircle
+          aria-hidden="true"
+          className="ml-1 size-4 animate-spin text-[var(--vms-ink-muted)] motion-reduce:animate-none"
+        />
       </div>
     </div>
   );

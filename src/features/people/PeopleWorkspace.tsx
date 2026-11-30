@@ -219,14 +219,10 @@ export default function PeopleWorkspace() {
             initialSearch={search}
             onSearchChange={setSearch}
             isLoading={people.isPending}
-            emptyMessage="No Parties are attached to this Site yet."
-            emptyAction={
-              canManage && !search.trim() ? (
-                <Button size="sm" onClick={() => setAddOpen(true)}>
-                  <Plus className="h-4 w-4" aria-hidden="true" />
-                  Add party
-                </Button>
-              ) : undefined
+            emptyMessage={
+              canManage
+                ? "No people are attached to Places in this Site yet. Use Add party to create the first relationship."
+                : "No people are attached to Places in this Site yet. Ask a Site manager to add a party."
             }
             mobileSummary={(person) => (
               <span className="flex items-center gap-3">

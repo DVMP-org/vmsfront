@@ -43,6 +43,7 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import { parseApiError } from "@/lib/error-utils";
 import { formatMoney } from "@/lib/currency";
 import {
+  formatCalendarDate,
   formatDate,
   formatDateTime,
   formatMonthYear,
@@ -275,9 +276,9 @@ function AnnouncementAlert({
     </div>
   );
 }
-const relative = (value: string) => {
+const relative = (value: string, timeZone?: string | null) => {
   const then = new Date(value).getTime();
-  if (Number.isNaN(then)) return formatDate(value);
+  if (Number.isNaN(then)) return formatDate(value, timeZone);
   const minutes = Math.round((Date.now() - then) / 60000);
   if (minutes < 1) return "Just now";
   if (minutes < 60) return `${minutes} min ago`;
@@ -285,7 +286,7 @@ const relative = (value: string) => {
   if (hours < 24) return `${hours} hr ago`;
   const days = Math.round(hours / 24);
   if (days < 7) return `${days} d ago`;
-  return formatDate(value);
+  return formatDate(value, timeZone);
 };
 /** Dismissed announcement ids survive reloads for this Party + Place. */
 function readDismissedAnnouncements(key: string): string[] {
@@ -309,20 +310,25 @@ const initials = (value: string) =>
     .map((part) => part[0]?.toUpperCase())
     .join("") || "V";
 /** Friendly bucket label used by the dashboard activity feed. */
-const dayBucket = (value: string) => {
+const dayBucket = (value: string, timeZone?: string | null) => {
   const target = new Date(value);
   if (Number.isNaN(target.getTime())) return "Earlier";
-  const startOfDay = (date: Date) => {
-    const copy = new Date(date);
-    copy.setHours(0, 0, 0, 0);
-    return copy.getTime();
+  const calendarKey = (date: Date) => {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      timeZone: timeZone || undefined,
+    }).formatToParts(date);
+    const part = (type: string) => parts.find((item) => item.type === type)?.value;
+    return `${part("year")}-${part("month")}-${part("day")}`;
   };
-  const diff = Math.round(
-    (startOfDay(new Date()) - startOfDay(target)) / 86_400_000,
-  );
+  const today = new Date(`${calendarKey(new Date())}T00:00:00Z`).getTime();
+  const targetDay = new Date(`${calendarKey(target)}T00:00:00Z`).getTime();
+  const diff = Math.round((today - targetDay) / 86_400_000);
   if (diff === 0) return "Today";
   if (diff === 1) return "Yesterday";
-  return formatDate(target);
+  return formatDate(target, timeZone);
 };
 /** `Starting now`, `in 3 h`, `in 2 days` for the upcoming visits card. */
 function visitCountdown(value: string) {
@@ -744,11 +750,11 @@ function Overview() {
   const activityGroups = useMemo(() => {
     const groups = new Map<string, typeof activity>();
     for (const entry of activity) {
-      const label = dayBucket(entry.when);
+      const label = dayBucket(entry.when, context.site_timezone);
       groups.set(label, [...(groups.get(label) ?? []), entry]);
     }
     return Array.from(groups.entries());
-  }, [activity]);
+  }, [activity, context.site_timezone]);
 
   const roleNames = Array.from(
     new Set(context.relationships.map((item) => roleLabel(item.role))),
@@ -847,7 +853,7 @@ function Overview() {
                 <AnnouncementAlert
                   tone={announcementTone(item.priority)}
                   title={item.title}
-                  meta={relative(item.published_at)}
+                  meta={relative(item.published_at, context.site_timezone)}
                   href={`/workspace/${place.id}/announcements`}
                   depth={depth}
                   onDismiss={() => dismissAnnouncement(item.id)}
@@ -966,7 +972,7 @@ function Overview() {
                           {formatMoney(nextDue.balance, nextDue.currency)}
                         </p>
                         <p className="mt-0.5 text-[11px] leading-4 text-[var(--vms-ink-muted)]">
-                          Due {formatDate(nextDue.due_date)} ·{" "}
+                          Due {formatCalendarDate(nextDue.due_date)} ·{" "}
                           {cadenceLabel(
                             nextDue.acknowledged_cadence ?? nextDue.recurrence,
                           )}
@@ -1095,8 +1101,8 @@ function Overview() {
                                 <span className="font-semibold text-[var(--vms-ink)]">
                                   {visitCountdown(invitation.valid_from)}
                                 </span>{" "}
-                                · {formatDate(invitation.valid_from)} ·{" "}
-                                {formatTime(invitation.valid_from)}
+                                · {formatDate(invitation.valid_from, context.site_timezone)} ·{" "}
+                                {formatTime(invitation.valid_from, context.site_timezone)}
                               </p>
                             </div>
                             <StatusPill status={invitation.status} />
@@ -1150,7 +1156,7 @@ function Overview() {
                               {item.title}
                             </p>
                             <p className="mt-0.5 text-xs text-[var(--vms-ink-muted)]">
-                              Raised {formatDate(item.created_at)} ·{" "}
+                              Raised {formatDate(item.created_at, context.site_timezone)} ·{" "}
                               {titleCase(item.category)}
                             </p>
                           </div>
@@ -1231,7 +1237,7 @@ function Overview() {
                           </p>
                         </div>
                         <span className="shrink-0 pt-0.5 text-[11px] tabular-nums text-[var(--vms-ink-muted)]">
-                          {relative(entry.when)}
+                          {relative(entry.when, context.site_timezone)}
                         </span>
                       </li>
                     ))}
@@ -1260,7 +1266,7 @@ function Overview() {
   );
 }
 function Announcements() {
-  const { place, party } = usePlaceWorkspace();
+  const { place, party, site_timezone } = usePlaceWorkspace();
   const [tab, setTab] = useState<"all" | "important" | "notice" | "fyi">("all");
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -1373,7 +1379,7 @@ function Announcements() {
                           {announcementPriorityLabel(item.priority)}
                         </Badge>
                         <span className="shrink-0 text-[11px] text-[var(--vms-ink-muted)]">
-                          {relative(item.published_at)}
+                          {relative(item.published_at, site_timezone)}
                         </span>
                       </div>
                       <p className="mt-2 text-sm font-semibold text-[var(--vms-ink)]">
@@ -1410,7 +1416,7 @@ function Announcements() {
                     {selected.title}
                   </h2>
                   <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
-                    Published {formatDateTime(selected.published_at)} · by{" "}
+                    Published {formatDateTime(selected.published_at, site_timezone)} · by{" "}
                     {qualifiedPlaceName(place)} management
                   </p>
                   <div className="mt-4 space-y-3 border-t border-[var(--vms-line)] pt-4 text-sm leading-6 text-[var(--vms-ink)]">
@@ -1637,7 +1643,7 @@ function Charges() {
                         {formatMoney(row.outstanding, row.currency)}
                       </td>
                       <td className="hidden whitespace-nowrap px-3 py-2.5 text-xs text-[var(--vms-ink-muted)] sm:table-cell">
-                        {row.next_due_date ? formatDate(row.next_due_date) : "—"}
+                        {row.next_due_date ? formatCalendarDate(row.next_due_date) : "—"}
                       </td>
                       <td className="hidden whitespace-nowrap px-3 py-2.5 text-center text-xs text-[var(--vms-ink-muted)] md:table-cell">
                         {`${row.open_count} open / ${row.schedule_count}`}
@@ -1708,7 +1714,7 @@ function Charges() {
               Next due
             </p>
             <p className="mt-1 text-lg font-semibold tracking-[-0.02em] text-[var(--vms-ink)]">
-              {nextDue ? formatDate(nextDue.due_date) : "Nothing scheduled"}
+              {nextDue ? formatCalendarDate(nextDue.due_date) : "Nothing scheduled"}
             </p>
             {nextDue ? (
               <>
@@ -1880,7 +1886,7 @@ function Charges() {
                             {formatMonthYear(item.due_date)}
                           </td>
                           <td className="whitespace-nowrap px-3 py-2.5 text-xs text-[var(--vms-ink-muted)]">
-                            {formatDate(item.due_date)}
+                            {formatCalendarDate(item.due_date)}
                           </td>
                           <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-[var(--vms-ink)]">
                             {formatMoney(item.amount, item.currency)}
@@ -1965,7 +1971,7 @@ function Charges() {
                         Due date
                       </p>
                       <p className="mt-0.5 text-base font-semibold text-[var(--vms-ink)]">
-                        {formatDate(selected.due_date)}
+                        {formatCalendarDate(selected.due_date)}
                       </p>
                     </div>
                   </div>
@@ -2376,7 +2382,7 @@ function Maintenance() {
                           {titleCase(item.category)}
                         </td>
                         <td className="hidden whitespace-nowrap px-3 py-2.5 text-xs text-[var(--vms-ink-muted)] md:table-cell">
-                          {formatDateTime(item.created_at)}
+                          {formatDateTime(item.created_at, context.site_timezone)}
                         </td>
                         <td className="px-3 py-2.5">
                           <StatusPill status={item.status} />
@@ -2556,6 +2562,7 @@ function MaintenanceDetails({
   request: PersonalMaintenance | null;
   onClose?: () => void;
 }) {
+  const { site_timezone } = usePlaceWorkspace();
   if (!request) return null;
   return (
     <div className={cn(surfaceClass, "px-4 py-4 sm:px-5 sm:py-5")}>
@@ -2584,7 +2591,7 @@ function MaintenanceDetails({
         </span>
         <span className="inline-flex items-center gap-1">
           <Clock3 aria-hidden className="h-3.5 w-3.5" />
-          Reported {formatDateTime(request.created_at)}
+          Reported {formatDateTime(request.created_at, site_timezone)}
         </span>
       </p>
 
@@ -2652,7 +2659,7 @@ function MaintenanceDetails({
             />
             <div className="min-w-0">
               <p className="text-[11px] font-semibold text-[var(--vms-ink)]">
-                {formatDateTime(request.created_at)}
+                {formatDateTime(request.created_at, site_timezone)}
               </p>
               <p className="mt-0.5 text-xs leading-5 text-[var(--vms-ink-muted)]">
                 Request received and logged for this Place.

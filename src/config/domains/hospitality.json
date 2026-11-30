@@ -78,7 +78,7 @@
           "label": "Guest service requests",
           "href": "/admin/hospitality/service-requests",
           "icon": "bell",
-          "module": "reservations"
+          "module": "service_requests"
         },
         {
           "label": "Room Maintenance",

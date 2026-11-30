@@ -33,12 +33,20 @@ import { relativeTime } from "@/lib/datetime";
 import { useAppStore } from "@/store/app-store";
 import { checkpointsApi } from "@/features/checkpoints/api";
 import { useQuery } from "@tanstack/react-query";
+import { useSiteAccess } from "@/features/context/use-site-access";
 
 const PAGE_SIZE_OPTIONS = [10, 20, 30, 50, 100];
 const PAGE_SIZE = 10;
 
 export default function AdminGatesPage() {
   const selectedSite = useAppStore((state) => state.selectedSite);
+  const access = useSiteAccess();
+  const canCreateGate =
+    access.allowed("gates.create") || access.allowed("places.update");
+  const canUpdateGates =
+    access.allowed("gates.update") || access.allowed("places.update");
+  const canDeleteGates =
+    access.allowed("gates.delete") || access.allowed("places.update");
   const config = useMemo(
     () => ({
       page: { defaultValue: 1 },
@@ -290,43 +298,60 @@ export default function AdminGatesPage() {
       header: "Actions",
       minWidth: 176,
       mobileHide: true,
-      accessor: (row) => (
-        <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => handleConfigure(row)}
-            aria-label={`Configure ${row.name}`}
-          >
-            <Settings className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => setAssigningGate(row)}
-            aria-label={`Assign checkpoint operators to ${row.name}`}
-          >
-            <UserPlus className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => handleDependency(row)}
-            aria-label={`Configure dependencies for ${row.name}`}
-          >
-            <GitBranch className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => setGatePendingDelete(row)}
-            className="text-[var(--vms-danger)] hover:bg-[var(--vms-danger-subtle)] hover:text-[var(--vms-danger)]"
-            aria-label={`Delete ${row.name}`}
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
-        </div>
-      ),
+      accessor: (row) => {
+        const actions = [
+          canUpdateGates && (
+            <Button
+              key="configure"
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => handleConfigure(row)}
+              aria-label={`Configure ${row.name}`}
+            >
+              <Settings className="h-4 w-4" />
+            </Button>
+          ),
+          canUpdateGates && (
+            <Button
+              key="operators"
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => setAssigningGate(row)}
+              aria-label={`Assign checkpoint operators to ${row.name}`}
+            >
+              <UserPlus className="h-4 w-4" />
+            </Button>
+          ),
+          canUpdateGates && (
+            <Button
+              key="dependencies"
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => handleDependency(row)}
+              aria-label={`Configure dependencies for ${row.name}`}
+            >
+              <GitBranch className="h-4 w-4" />
+            </Button>
+          ),
+          canDeleteGates && (
+            <Button
+              key="delete"
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => setGatePendingDelete(row)}
+              className="text-[var(--vms-danger)] hover:bg-[var(--vms-danger-subtle)] hover:text-[var(--vms-danger)]"
+              aria-label={`Delete ${row.name}`}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          ),
+        ].filter(Boolean);
+        return actions.length ? (
+          <div className="flex items-center gap-2">{actions}</div>
+        ) : (
+          <span className="text-xs text-[var(--vms-ink-muted)]">View only</span>
+        );
+      },
     },
   ];
 
@@ -346,10 +371,12 @@ export default function AdminGatesPage() {
           </Button>
         }
         primaryAction={
-          <Button onClick={() => setIsCreateModalOpen(true)}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Create gate
-          </Button>
+          canCreateGate ? (
+            <Button onClick={() => setIsCreateModalOpen(true)}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Create gate
+            </Button>
+          ) : undefined
         }
       />
 
@@ -380,7 +407,11 @@ export default function AdminGatesPage() {
           errorMessage={isError && !data ? parseApiError(error).message : null}
           isStale={isError && Boolean(data)}
           onRetry={() => void refetch()}
-          emptyMessage="No gates have been configured for this Site yet."
+          emptyMessage={
+            canCreateGate
+              ? "No gates have been configured for this Site yet. Create the first gate to define an access checkpoint."
+              : "No gates have been configured for this Site yet. Ask a Site administrator to create an access checkpoint."
+          }
           initialSearch={search}
           availableFilters={availableFilters}
           initialFilters={activeFilters}

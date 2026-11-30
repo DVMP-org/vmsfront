@@ -14,6 +14,7 @@ import { useAppStore } from "@/store/app-store";
 import { getFullName } from "@/lib/utils";
 import { parseApiError } from "@/lib/error-utils";
 import { WorkspaceLobbyHeader } from "@/components/layout/WorkspaceLobbyHeader";
+import { AppBarSkeleton, Skeleton } from "@/components/ui/Skeleton";
 import { LobbyWorkspaceCard } from "./LobbyWorkspaceCard";
 import {
   buildLobbyWorkspaces,
@@ -30,20 +31,61 @@ function initials(name: string | null | undefined): string {
     .join("");
 }
 
-function LobbySkeleton() {
+export function WorkspaceLobbyLoading() {
   return (
-    <div role="status" aria-label="Loading workspaces" className="space-y-5">
-      <span className="sr-only">Loading workspaces</span>
-      <div className="mx-auto h-9 w-48 animate-pulse rounded-[var(--vms-radius-control)] bg-[var(--vms-surface-subtle)]" />
-      <div className="mt-8 h-[92px] animate-pulse rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)]" />
-      <div className="space-y-4 pt-4">
-        {[0, 1].map((index) => (
-          <div
-            key={index}
-            className="h-[80px] animate-pulse rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)]"
-          />
-        ))}
-      </div>
+    <div
+      className="relative flex min-h-screen flex-col overflow-hidden bg-[var(--vms-canvas)] text-[var(--vms-ink)]"
+      style={{
+        backgroundImage:
+          "radial-gradient(55rem 35rem at 105% 4%, color-mix(in srgb, var(--vms-coral-accent) 7%, transparent), transparent 72%), radial-gradient(43rem 30rem at -10% 100%, color-mix(in srgb, var(--vms-coral-accent) 5%, transparent), transparent 74%)",
+      }}
+    >
+      <AppBarSkeleton />
+      <main className="relative mx-auto w-full max-w-[1220px] flex-1 px-4 pb-12 pt-8 sm:px-8 sm:pt-9">
+        <div
+          role="status"
+          aria-busy="true"
+          aria-label="Loading workspaces"
+          className="mx-auto w-full max-w-[980px]"
+        >
+          <Skeleton className="mx-auto mb-4 h-1.5 w-10 rounded-full" />
+          <Skeleton className="mx-auto h-10 w-52 max-w-full" />
+
+          <div className="mt-7 space-y-6">
+            {[0, 1].map((group) => (
+              <section key={group} aria-hidden="true">
+                <div className="mb-3 flex items-center gap-3">
+                  <Skeleton className="size-10 shrink-0" />
+                  <Skeleton className="h-5 w-44 max-w-[45%]" />
+                  <Skeleton className="ml-auto hidden h-6 w-24 rounded-full sm:block" />
+                </div>
+                <div className="space-y-1.5">
+                  {[0, 1].map((card) => (
+                    <div
+                      key={card}
+                      className={`flex min-h-[72px] items-center gap-3 rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] px-4 sm:gap-4 sm:px-5 ${group === 0 && card === 0 ? "min-h-[92px]" : ""}`}
+                    >
+                      <Skeleton
+                        className={`shrink-0 ${group === 0 && card === 0 ? "size-14" : "size-12"}`}
+                      />
+                      <div className="min-w-0 flex-1 border-l border-[var(--vms-line-strong)] pl-3 sm:pl-4">
+                        <Skeleton className="h-2.5 w-28 max-w-[45%]" />
+                        <Skeleton className="mt-2 h-4 w-56 max-w-[85%]" />
+                      </div>
+                      <Skeleton className="size-9 shrink-0" />
+                    </div>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+
+          <div className="mt-12 flex flex-col gap-3 border-t border-[var(--vms-line)] pt-6 sm:flex-row sm:items-center sm:justify-between">
+            <Skeleton className="h-4 w-52 max-w-full" />
+            <Skeleton className="h-4 w-16" />
+          </div>
+        </div>
+      </main>
     </div>
   );
 }
@@ -159,6 +201,10 @@ export function WorkspaceLobbyPage() {
     "your account";
   const organizationName = organization?.name || "your organization";
 
+  if (context.isPending || redirecting) {
+    return <WorkspaceLobbyLoading />;
+  }
+
   return (
     <div
       className="relative flex min-h-screen flex-col overflow-hidden bg-[var(--vms-canvas)] text-[var(--vms-ink)]"
@@ -170,8 +216,6 @@ export function WorkspaceLobbyPage() {
       <WorkspaceLobbyHeader canSwitchOrganization={canSwitchOrganization} />
 
       <main className="relative mx-auto w-full max-w-[1220px] flex-1 px-4 pb-12 pt-8 sm:px-8 sm:pt-9">
-        {context.isPending || redirecting ? <LobbySkeleton /> : null}
-
         {context.isError && !context.isPending ? (
           <LobbyPanel
             title="Your workspaces could not be loaded"

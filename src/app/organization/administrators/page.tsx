@@ -432,8 +432,10 @@ export default function OrganizationAdministratorsPage() {
         }}
         emptyMessage={
           search
-            ? "No administrators match this search"
-            : "No administrators yet"
+            ? "No administrators match this search."
+            : canCreate
+              ? "No organization administrators are listed yet. Use Add administrator above to delegate organization-level access."
+              : "No organization administrators are listed yet. Ask an organization administrator with member-creation access to add one."
         }
         selectable
         getRowId={(admin) => admin.id}

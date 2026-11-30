@@ -186,7 +186,9 @@ export function SiteRolesPanel({
           isStale={roles.isError && !!roles.data}
           onRetry={() => void roles.refetch()}
           emptyMessage={
-            search ? "No Site roles match this search" : "No Site roles yet"
+            search
+              ? "No Site roles match this search"
+              : "No custom Site roles have been created. New Site administrators use the default Site administrator role until a custom role is assigned."
           }
           getRowId={(role) => role.id}
           mobileSummary={(role) => (

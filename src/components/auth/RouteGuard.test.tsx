@@ -32,15 +32,17 @@ describe("RouteGuard", () => {
     mocks.pathname = "/admin";
   });
 
-  it("does not block the route behind a session verification screen", () => {
+  it("shows the branded preloader until the auth store hydrates", () => {
     render(
       <RouteGuard>
         <p>Operations shell</p>
       </RouteGuard>,
     );
 
-    expect(screen.getByText("Operations shell")).toBeInTheDocument();
-    expect(screen.queryByText(/verifying session/i)).toBeNull();
+    expect(
+      screen.getByRole("status", { name: "Loading VMS Core" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Operations shell")).toBeNull();
     expect(mocks.replace).not.toHaveBeenCalled();
   });
 

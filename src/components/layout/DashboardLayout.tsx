@@ -1,18 +1,50 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { Suspense, useState, useEffect, useCallback, useRef } from "react";
 import dynamic from "next/dynamic";
 import { Header } from "./Header";
 
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useRequireEmailVerification } from "@/hooks/use-email-verification-guard";
+import {
+  AppBarSkeleton,
+  PageSkeleton,
+  Skeleton,
+} from "@/components/ui/Skeleton";
+
+function SidebarLoadingSkeleton() {
+  return (
+    <aside
+      aria-hidden="true"
+      className="flex h-full w-64 shrink-0 flex-col border-r border-[var(--vms-line)] bg-[var(--vms-surface)]"
+    >
+      <div className="border-b border-[var(--vms-line)] p-3">
+        <Skeleton className="h-11 w-full rounded-md" />
+      </div>
+      <div className="flex-1 space-y-5 overflow-hidden p-3">
+        {[0, 1, 2].map((group) => (
+          <div key={group} className="space-y-1.5">
+            <Skeleton className="mb-2 ml-3 h-2.5 w-20" />
+            {[0, 1, 2].map((row) => (
+              <div
+                key={row}
+                className="flex h-10 items-center gap-3 rounded-[var(--vms-radius-control)] px-3"
+              >
+                <Skeleton className="h-4 w-4 shrink-0" />
+                <Skeleton className={`h-3 ${row % 2 ? "w-36" : "w-28"}`} />
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </aside>
+  );
+}
 
 const Sidebar = dynamic(() => import("./Sidebar").then((mod) => mod.Sidebar), {
   ssr: false,
-  loading: () => (
-    <div className="hidden lg:block w-64 h-full border-r bg-background flex-shrink-0" />
-  ),
+  loading: () => <SidebarLoadingSkeleton />,
 });
 
 interface DashboardLayoutProps {
@@ -111,11 +143,13 @@ export function DashboardLayout({ children, type }: DashboardLayoutProps) {
       className="app-shell flex h-screen flex-col overflow-hidden bg-[hsl(var(--background))] text-foreground"
       data-surface={type === "admin" ? "management" : "occupancy"}
     >
-      <Header
-        onMenuClick={handleMenuClick}
-        sidebarOpen={sidebarOpen}
-        type={type}
-      />
+      <Suspense fallback={<AppBarSkeleton />}>
+        <Header
+          onMenuClick={handleMenuClick}
+          sidebarOpen={sidebarOpen}
+          type={type}
+        />
+      </Suspense>
       <div className="flex min-h-0 flex-1">
         <AnimatePresence>
           {isMobile && sidebarOpen && (
@@ -156,7 +190,9 @@ export function DashboardLayout({ children, type }: DashboardLayoutProps) {
               )}
               style={{ willChange: "transform, width" }}
             >
-              <Sidebar type={type} onMobileClose={handleSidebarClose} />
+              <Suspense fallback={<SidebarLoadingSkeleton />}>
+                <Sidebar type={type} onMobileClose={handleSidebarClose} />
+              </Suspense>
             </motion.div>
           )}
         </AnimatePresence>
@@ -174,7 +210,9 @@ export function DashboardLayout({ children, type }: DashboardLayoutProps) {
                 "gap-4 xs:gap-5 sm:gap-5 md:gap-6",
               )}
             >
-              {children}
+              <Suspense fallback={<PageSkeleton label="Loading workspace" />}>
+                {children}
+              </Suspense>
             </div>
           </main>
         </div>

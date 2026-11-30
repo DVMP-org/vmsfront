@@ -8,6 +8,7 @@ export type DomainModuleKey =
   | "billing"
   | "access_control"
   | "maintenance"
+  | "service_requests"
   | "communication"
   | "documents"
   | "residential"

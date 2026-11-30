@@ -10,10 +10,6 @@ import {
   type Place,
   type PlaceTreeNode,
 } from "@/features/places/api";
-import type {
-  CommercialMaintenanceInput,
-  CommercialMaintenanceRequest,
-} from "./contracts";
 import { useAppStore } from "@/store/app-store";
 
 export interface RelationshipInput {
@@ -24,8 +20,6 @@ export interface RelationshipInput {
   effective_from?: string | null;
   effective_to?: string | null;
 }
-
-const maintenanceBase = "/admin/commercial/maintenance";
 
 const unwrap = async <T>(request: Promise<ApiResponse<T>>) =>
   (await request).data;
@@ -79,44 +73,6 @@ export const commercialApi = {
     }
     return assignments;
   },
-  maintenance: async (
-    params: {
-      page?: number;
-      page_size?: number;
-      search?: string;
-      status?: string;
-      priority?: string;
-    } = {},
-  ) =>
-    (
-      await apiClient.get<
-        ApiResponse<PaginatedResponse<CommercialMaintenanceRequest>>
-      >(maintenanceBase, {
-        params: { page: 1, page_size: 100, ...params },
-      })
-    ).data,
-  createMaintenance: (body: CommercialMaintenanceInput) =>
-    unwrap(
-      apiClient.post<ApiResponse<CommercialMaintenanceRequest>>(
-        maintenanceBase,
-        body,
-      ),
-    ),
-  updateMaintenance: (
-    id: string,
-    body: Partial<
-      Pick<
-        CommercialMaintenanceRequest,
-        "status" | "priority" | "assigned_to_party_id" | "due_at"
-      >
-    >,
-  ) =>
-    unwrap(
-      apiClient.patch<ApiResponse<CommercialMaintenanceRequest>>(
-        `${maintenanceBase}/${id}`,
-        body,
-      ),
-    ),
 };
 
 export function flattenPlaces(roots: PlaceTreeNode[]): PlaceTreeNode[] {

@@ -2,12 +2,18 @@
 
 import { OrganizationMemberGuard } from "@/components/auth/OrganizationMemberGuard";
 import { RouteGuard } from "@/components/auth/RouteGuard";
-import { WorkspaceLobbyPage } from "@/features/workspaces/WorkspaceLobbyPage";
+import {
+  WorkspaceLobbyLoading,
+  WorkspaceLobbyPage,
+} from "@/features/workspaces/WorkspaceLobbyPage";
 
 export default function WorkspaceLobbyRoute() {
   return (
     <RouteGuard>
-      <OrganizationMemberGuard standalone>
+      <OrganizationMemberGuard
+        standalone
+        loadingFallback={<WorkspaceLobbyLoading />}
+      >
         <WorkspaceLobbyPage />
       </OrganizationMemberGuard>
     </RouteGuard>

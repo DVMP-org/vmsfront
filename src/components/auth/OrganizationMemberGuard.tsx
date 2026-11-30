@@ -15,11 +15,13 @@ interface OrganizationMemberGuardProps {
    * full-page skeleton; routes inside a shell need only the content area.
    */
   standalone?: boolean;
+  loadingFallback?: React.ReactNode;
 }
 
 export function OrganizationMemberGuard({
   children,
   standalone = false,
+  loadingFallback,
 }: OrganizationMemberGuardProps) {
   // Fetch current organization from subdomain
   const {
@@ -65,11 +67,11 @@ export function OrganizationMemberGuard({
   const hasAccess = orgExists && isMember;
 
   if (isLoading) {
-    return standalone ? (
+    return loadingFallback ?? (standalone ? (
       <StandalonePageSkeleton label="Loading organization" />
     ) : (
       <PageSkeleton label="Loading organization" />
-    );
+    ));
   }
 
   if (verificationFailed) {

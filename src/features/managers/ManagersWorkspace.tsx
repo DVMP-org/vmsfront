@@ -210,7 +210,11 @@ export function ManagersWorkspace() {
           onSearchChange={setSearch}
           isLoading={managers.isPending}
           emptyMessage={
-            search ? "No Site managers match this search" : "No Site managers assigned yet"
+            search
+              ? "No Site managers match this search."
+              : canAdd
+                ? "No Site managers are assigned to this Site yet. Add a manager to delegate Site administration."
+                : "No Site managers are assigned to this Site yet. Ask an organization administrator to assign one."
           }
           mobileSummary={(manager) => (
             <div className="space-y-3">
