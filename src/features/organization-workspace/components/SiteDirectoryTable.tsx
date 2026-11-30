@@ -102,7 +102,7 @@ export function SiteDirectoryTable({
         role="region"
         aria-label="Organization Sites table"
         tabIndex={0}
-        className="hidden overflow-x-auto rounded-[var(--vms-radius-panel)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--vms-focus)] lg:block"
+        className="hidden overflow-x-auto rounded-[var(--vms-radius-panel)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--vms-focus)] xl:block"
       >
         <table className="w-full min-w-[960px] border-collapse text-left">
           <caption className="sr-only">Organization Sites</caption>
@@ -223,7 +223,7 @@ export function SiteDirectoryTable({
         </table>
       </div>
 
-      <ul className="divide-y divide-[var(--vms-line)] lg:hidden">
+      <ul className="divide-y divide-[var(--vms-line)] xl:hidden">
         {rows.map(({ site, depth, hasChildren }) => {
           const isExpanded = expanded.has(site.id);
           return (
@@ -238,7 +238,7 @@ export function SiteDirectoryTable({
                     aria-label={`${isExpanded ? "Collapse" : "Expand"} ${site.name}`}
                     aria-expanded={isExpanded}
                     onClick={() => onToggle(site.id)}
-                    className="grid h-9 w-9 shrink-0 place-items-center rounded-[var(--vms-radius-control)] text-[var(--vms-ink-muted)] hover:bg-[var(--vms-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+                    className="grid h-9 w-9 shrink-0 place-items-center rounded-[var(--vms-radius-control)] text-[var(--vms-ink-muted)] hover:bg-[var(--vms-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11"
                   >
                     <ChevronRight
                       className={cn(
