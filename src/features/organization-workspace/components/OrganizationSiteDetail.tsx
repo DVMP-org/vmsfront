@@ -125,7 +125,7 @@ export function OrganizationSiteDetail({ siteId }: { siteId: string }) {
     );
   }
 
-  if (detail.isError || !detail.data) {
+  if (!detail.data) {
     return (
       <div className="space-y-4">
         <OrganizationAdminHeader
@@ -238,6 +238,25 @@ export function OrganizationSiteDetail({ siteId }: { siteId: string }) {
           </>
         }
       />
+
+      {detail.isError ? (
+        <InlineAlert
+          tone="danger"
+          title="Site details could not be refreshed"
+          action={
+            <Button
+              size="sm"
+              variant="outline"
+              isLoading={detail.isFetching}
+              onClick={() => detail.refetch()}
+            >
+              Retry
+            </Button>
+          }
+        >
+          Showing the last loaded Site details. {parseApiError(detail.error).message}
+        </InlineAlert>
+      ) : null}
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-5">
