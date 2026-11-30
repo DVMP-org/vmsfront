@@ -272,6 +272,12 @@
           "href": "/workspace/{placeId}/maintenance",
           "icon": "wrench",
           "module": "maintenance"
+        },
+        {
+          "label": "Documents",
+          "href": "/workspace/{placeId}/documents",
+          "icon": "document",
+          "module": "documents"
         }
       ]
     },

@@ -94,6 +94,14 @@ export const adminLinks: AdminRoute[] = [
     group: "Community",
   },
   {
+    href: "/admin/documents",
+    label: "Documents",
+    icon: FileText,
+    permission: "documents.list",
+    module: "documents",
+    group: "Operations",
+  },
+  {
     href: "/admin/gates",
     label: "Gates",
     icon: DoorOpen,

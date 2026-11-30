@@ -35,6 +35,7 @@ import { myChargesApi } from "@/features/charges/my-charges/api";
 import { GuestStayBill } from "@/features/guest-stay/GuestStayBill";
 import { HospitalityGuestOverview } from "./HospitalityGuestOverview";
 import { PlaceSettingsPage } from "@/features/place-settings/PlaceSettingsPage";
+import { PlaceDocumentsSection } from "@/features/documents/PlaceDocumentsSection";
 import { ProfilePage } from "@/features/profile/ProfilePage";
 import { WalletSection } from "@/features/wallet/WalletSection";
 import { qualifiedPlaceName, roleLabel } from "@/features/workspaces/catalog";
@@ -453,6 +454,7 @@ const sectionDescription: Record<string, (placeName: string) => string> = {
   charges: (placeName) => `Charges and payment records for ${placeName}.`,
   wallet: () => "Your wallet balance, top-ups and payment history.",
   maintenance: () => "Requests you raised and their current progress.",
+  documents: (placeName) => `Shared documents and records for ${placeName}.`,
   profile: () => "Your shared identity, contact details and profile photo.",
   settings: (placeName) => `Preferences for ${placeName}.`,
 };
@@ -566,6 +568,9 @@ export function PlaceWorkspacePage({ section }: { section: string }) {
           <Charges />
         ))}
       {section === "maintenance" && <Maintenance />}
+      {section === "documents" && (
+        <PlaceDocumentsSection placeId={context.place.id} />
+      )}
       {section === "wallet" && <WalletSection />}
       {section === "profile" && (
         <ProfilePage audience={isHospitalityGuest ? "guest" : "resident"} />
