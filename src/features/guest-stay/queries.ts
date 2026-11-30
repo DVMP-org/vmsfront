@@ -19,7 +19,21 @@ export const guestStayKeys = {
     ["workspace", "guest-stays", stayId, "folio"] as const,
   housekeeping: (stayId: string) =>
     ["workspace", "guest-stays", stayId, "housekeeping"] as const,
+  serviceRequests: (stayId: string) =>
+    ["workspace", "guest-stays", stayId, "service-requests"] as const,
 };
+
+export function useGuestServiceRequests(stayId: string) {
+  return useQuery({ queryKey: guestStayKeys.serviceRequests(stayId), queryFn: () => guestStayApi.serviceRequests(stayId), retry: false });
+}
+export function useCreateGuestServiceRequest(stayId: string) {
+  const client = useQueryClient();
+  return useMutation({ mutationFn: (text: string) => guestStayApi.createServiceRequest(stayId, text), onSuccess: async () => { toast.success("Your room-service request was sent."); await client.invalidateQueries({ queryKey: guestStayKeys.serviceRequests(stayId) }); }, onError: (error) => toast.error(parseApiError(error).message) });
+}
+export function useDecideGuestServiceRequest(stayId: string) {
+  const client = useQueryClient();
+  return useMutation({ mutationFn: ({ id, decision }: { id: string; decision: "accept" | "decline" | "cancel" }) => guestStayApi.decideServiceRequest(stayId, id, decision), onSuccess: async () => { await client.invalidateQueries({ queryKey: guestStayKeys.serviceRequests(stayId) }); }, onError: (error) => toast.error(parseApiError(error).message) });
+}
 
 export function useGuestStays() {
   return useQuery({
