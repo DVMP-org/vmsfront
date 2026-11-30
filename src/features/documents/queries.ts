@@ -1,0 +1,137 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+
+import { placesApi, type PlaceTreeNode } from "@/features/places/api";
+import { parseApiError } from "@/lib/error-utils";
+
+import { documentsApi } from "./api";
+import type {
+  DocumentAcknowledgement,
+  DocumentCreateInput,
+  DocumentUpdateInput,
+} from "./types";
+
+export const documentKeys = {
+  all: ["documents"] as const,
+  site: (siteId?: string | null) => ["documents", "site", siteId ?? "none"] as const,
+  sitePage: (siteId: string | null | undefined, page: number) =>
+    [...documentKeys.site(siteId), page] as const,
+  place: (placeId?: string | null) => ["documents", "place", placeId ?? "none"] as const,
+  placePage: (placeId: string | null | undefined, page: number) =>
+    [...documentKeys.place(placeId), page] as const,
+  acknowledgements: (siteId: string, documentId: string) =>
+    [...documentKeys.site(siteId), documentId, "acknowledgements"] as const,
+};
+
+export function useSiteDocuments(siteId?: string | null, page = 1) {
+  return useQuery({
+    queryKey: documentKeys.sitePage(siteId, page),
+    queryFn: () => documentsApi.listSite(siteId!, { page, page_size: 50 }),
+    enabled: Boolean(siteId),
+    retry: false,
+  });
+}
+
+export function usePlaceDocuments(placeId?: string | null, page = 1) {
+  return useQuery({
+    queryKey: documentKeys.placePage(placeId, page),
+    queryFn: () => documentsApi.listPlace(placeId!, { page, page_size: 50 }),
+    enabled: Boolean(placeId),
+    retry: false,
+  });
+}
+
+export function useDocumentPlaceOptions(siteId?: string | null) {
+  return useQuery({
+    queryKey: [...documentKeys.site(siteId), "place-options"] as const,
+    queryFn: () => placesApi.tree(siteId!),
+    enabled: Boolean(siteId),
+    select: (roots): Array<{ id: string; name: string }> => {
+      const places: Array<{ id: string; name: string }> = [];
+      const visit = (nodes: PlaceTreeNode[]) => {
+        for (const place of nodes) {
+          places.push({ id: place.id, name: place.name });
+          if (place.children.length) visit(place.children);
+        }
+      };
+      visit(roots);
+      return places.sort((left, right) => left.name.localeCompare(right.name));
+    },
+  });
+}
+
+export function useDocumentAcknowledgements(
+  siteId: string | null | undefined,
+  documentId: string | null | undefined,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: documentKeys.acknowledgements(siteId ?? "none", documentId ?? "none"),
+    queryFn: () =>
+      documentsApi.acknowledgements(siteId!, documentId!, {
+        page: 1,
+        page_size: 100,
+      }),
+    enabled: Boolean(siteId && documentId && enabled),
+    select: (response): DocumentAcknowledgement[] => response.items,
+    retry: false,
+  });
+}
+
+export function useUploadDocument(siteId: string) {
+  return useMutation({
+    mutationFn: ({
+      file,
+      onProgress,
+    }: {
+      file: File;
+      onProgress?: (percent: number) => void;
+    }) => documentsApi.upload(siteId, file, onProgress),
+    onError: (error) => toast.error(parseApiError(error).message),
+  });
+}
+
+export function useCreateDocument(siteId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: DocumentCreateInput) => documentsApi.create(siteId, body),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: documentKeys.site(siteId) });
+      toast.success("Document added to the library");
+    },
+    onError: (error) => toast.error(parseApiError(error).message),
+  });
+}
+
+export function useUpdateDocument(siteId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      body,
+    }: {
+      id: string;
+      body: DocumentUpdateInput;
+    }) => documentsApi.update(siteId, id, body),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: documentKeys.site(siteId) });
+      toast.success("Document updated");
+    },
+    onError: (error) => toast.error(parseApiError(error).message),
+  });
+}
+
+export function useAcknowledgeDocument(placeId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (documentId: string) =>
+      documentsApi.acknowledge(placeId, documentId),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: documentKeys.place(placeId) });
+      toast.success("Acknowledgement recorded");
+    },
+    onError: (error) => toast.error(parseApiError(error).message),
+  });
+}

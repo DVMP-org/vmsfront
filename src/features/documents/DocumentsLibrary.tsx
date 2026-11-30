@@ -1,0 +1,368 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { CheckCircle2, Clock3, Download, FileText, Plus, X } from "lucide-react";
+
+import { Button } from "@/components/ui/Button";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { useSiteAccess } from "@/features/context/use-site-access";
+import { FileUploader } from "@/features/files/components/FileUploader";
+import { attachmentUrl } from "@/features/files/api";
+import type { Attachment } from "@/features/files/types";
+import { useAppStore } from "@/store/app-store";
+import { formatDate } from "@/lib/datetime";
+import { titleCase } from "@/lib/strings";
+import { formatFileSize } from "@/features/files/lib";
+
+import {
+  useCreateDocument,
+  useDocumentAcknowledgements,
+  useDocumentPlaceOptions,
+  useSiteDocuments,
+  useUploadDocument,
+} from "./queries";
+import type { DocumentCategory } from "./types";
+
+const categories: DocumentCategory[] = [
+  "agreement",
+  "policy",
+  "receipt",
+  "identity",
+  "permit",
+  "other",
+];
+
+export function DocumentsLibrary() {
+  const selectedSite = useAppStore((state) => state.selectedSite);
+  const access = useSiteAccess();
+  const siteId = selectedSite?.id;
+  const [page, setPage] = useState(1);
+  const [uploaded, setUploaded] = useState<Attachment | null>(null);
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [category, setCategory] = useState<DocumentCategory>("other");
+  const [placeId, setPlaceId] = useState("");
+  const [expiresOn, setExpiresOn] = useState("");
+  const [requiresAcknowledgement, setRequiresAcknowledgement] = useState(false);
+  const [isTemplate, setIsTemplate] = useState(false);
+  const [templateId, setTemplateId] = useState("");
+  const [acknowledgementDocument, setAcknowledgementDocument] = useState<string | null>(null);
+
+  const documents = useSiteDocuments(siteId, page);
+  const places = useDocumentPlaceOptions(siteId);
+  const upload = useUploadDocument(siteId ?? "");
+  const create = useCreateDocument(siteId ?? "");
+  const acknowledgements = useDocumentAcknowledgements(
+    siteId,
+    acknowledgementDocument,
+    Boolean(acknowledgementDocument),
+  );
+  const templates = documents.data?.items.filter((document) => document.is_template) ?? [];
+  const canRead = access.allowed("documents.list");
+  const canCreate = access.allowed("documents.create");
+
+  async function uploadFile(file: File, onProgress: (percent: number) => void) {
+    if (!siteId) return;
+    const attachment = await upload.mutateAsync({ file, onProgress });
+    setUploaded(attachment);
+    setTitle(file.name.replace(/\.[^.]+$/, ""));
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!siteId || !uploaded || !title.trim()) return;
+    await create.mutateAsync({
+      file_id: uploaded.file_id,
+      title: title.trim(),
+      description: description.trim() || null,
+      category,
+      place_id: isTemplate ? null : placeId || null,
+      template_document_id: isTemplate ? null : templateId || null,
+      is_template: isTemplate,
+      requires_acknowledgement: isTemplate ? false : requiresAcknowledgement,
+      expires_on: isTemplate ? null : expiresOn || null,
+    });
+    setUploaded(null);
+    setTitle("");
+    setDescription("");
+    setCategory("other");
+    setPlaceId("");
+    setExpiresOn("");
+    setRequiresAcknowledgement(false);
+    setIsTemplate(false);
+    setTemplateId("");
+    setPage(1);
+  }
+
+  return (
+    <main className="space-y-5 pb-10 text-[var(--vms-ink)]">
+      <PageHeader
+        eyebrow={selectedSite?.name ?? "Site"}
+        title="Documents"
+        description="Keep agreements, policies, receipts and operating records in one library across your property domains."
+      />
+
+      {!selectedSite ? (
+        <StateCard title="Select a Site" detail="Choose a Site to view its document library." />
+      ) : access.workspace.isPending ? (
+        <StateCard title="Checking Site access" detail="Loading your Site permissions." />
+      ) : !canRead ? (
+        <StateCard title="Access unavailable" detail="Your Site role does not include document library access." />
+      ) : (
+        <>
+          {canCreate ? (
+            <section className="rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4 sm:p-5">
+              <div className="mb-4 flex items-center gap-2">
+                <Plus aria-hidden className="size-4" />
+                <h2 className="text-base font-semibold">Add a document</h2>
+              </div>
+              {!uploaded ? (
+                <FileUploader
+                  kind="document"
+                  multiple={false}
+                  label="Choose a private document"
+                  helper="PDF, Word, Excel, PowerPoint, CSV or text. The document is stored privately."
+                  buttonLabel="Choose file"
+                  onUpload={uploadFile}
+                />
+              ) : (
+                <form onSubmit={submit} className="grid gap-4 lg:grid-cols-2">
+                  <div className="lg:col-span-2 flex items-center justify-between gap-3 rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] p-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <FileText aria-hidden className="size-5 shrink-0 text-[var(--vms-ink-muted)]" />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium">{uploaded.original_name}</p>
+                        <p className="text-xs text-[var(--vms-ink-muted)]">{formatFileSize(uploaded.size_bytes)}</p>
+                      </div>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      aria-label="Remove selected file"
+                      onClick={() => setUploaded(null)}
+                    >
+                      <X aria-hidden className="size-4" />
+                    </Button>
+                  </div>
+                  <Field label="Title">
+                    <input
+                      className={controlClass}
+                      value={title}
+                      onChange={(event) => setTitle(event.target.value)}
+                      maxLength={255}
+                      required
+                    />
+                  </Field>
+                  <Field label="Category">
+                    <select
+                      className={controlClass}
+                      value={category}
+                      onChange={(event) => setCategory(event.target.value as DocumentCategory)}
+                    >
+                      {categories.map((item) => <option key={item} value={item}>{titleCase(item)}</option>)}
+                    </select>
+                  </Field>
+                  {!isTemplate && templates.length ? (
+                    <Field label="Based on template">
+                      <select
+                        className={controlClass}
+                        value={templateId}
+                        onChange={(event) => setTemplateId(event.target.value)}
+                      >
+                        <option value="">No template</option>
+                        {templates.map((template) => (
+                          <option key={template.id} value={template.id}>{template.title}</option>
+                        ))}
+                      </select>
+                    </Field>
+                  ) : null}
+                  <Field label="Place">
+                    <select
+                      className={controlClass}
+                      value={isTemplate ? "" : placeId}
+                      disabled={isTemplate}
+                      onChange={(event) => setPlaceId(event.target.value)}
+                    >
+                      <option value="">Site-wide document</option>
+                      {(places.data ?? []).map((place) => (
+                        <option key={place.id} value={place.id}>{place.name}</option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label="Expiry date">
+                    <input
+                      type="date"
+                      className={controlClass}
+                      value={expiresOn}
+                      disabled={isTemplate}
+                      onChange={(event) => setExpiresOn(event.target.value)}
+                    />
+                  </Field>
+                  <Field label="Description">
+                    <textarea
+                      className={`${controlClass} min-h-20 resize-y`}
+                      value={description}
+                      onChange={(event) => setDescription(event.target.value)}
+                      maxLength={10000}
+                    />
+                  </Field>
+                  <div className="flex flex-col gap-3 self-end pb-2">
+                    <label className="flex min-h-11 items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={isTemplate}
+                        onChange={(event) => {
+                          setIsTemplate(event.target.checked);
+                          if (event.target.checked) setRequiresAcknowledgement(false);
+                        }}
+                      />
+                      Save as a reusable template
+                    </label>
+                    <label className="flex min-h-11 items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={requiresAcknowledgement}
+                        disabled={isTemplate}
+                        onChange={(event) => setRequiresAcknowledgement(event.target.checked)}
+                      />
+                      Require Place members to acknowledge
+                    </label>
+                  </div>
+                  <div className="lg:col-span-2 flex justify-end">
+                    <Button type="submit" isLoading={create.isPending} disabled={!title.trim()}>
+                      Add to library
+                    </Button>
+                  </div>
+                </form>
+              )}
+            </section>
+          ) : null}
+
+          <section aria-label="Document library" className="space-y-3">
+            {documents.isPending ? (
+              <StateCard title="Loading documents" detail="Fetching the Site library." />
+            ) : documents.isError ? (
+              <StateCard
+                title="Could not load documents"
+                detail="Try loading the library again."
+                action={<Button variant="outline" onClick={() => void documents.refetch()}>Retry</Button>}
+              />
+            ) : documents.data?.items.length ? (
+              <>
+                <div className="grid gap-3 xl:grid-cols-2">
+                  {documents.data.items.map((document) => {
+                    const placeName = places.data?.find((place) => place.id === document.place_id)?.name;
+                    return (
+                      <article key={document.id} className="rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4 sm:p-5">
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="flex min-w-0 items-start gap-3">
+                            <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-[var(--vms-surface-subtle)]">
+                              <FileText aria-hidden className="size-5" />
+                            </span>
+                            <div className="min-w-0">
+                              <h3 className="break-words font-semibold">{document.title}</h3>
+                              <p className="mt-1 break-all text-xs text-[var(--vms-ink-muted)]">{document.original_name} · {formatFileSize(document.size_bytes)}</p>
+                            </div>
+                          </div>
+                          <a
+                            href={attachmentUrl(document.url) ?? undefined}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--vms-ink)] hover:bg-[var(--vms-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+                            aria-label={`Open ${document.title}`}
+                          >
+                            <Download aria-hidden className="size-4" />
+                          </a>
+                        </div>
+                        {document.description ? <p className="mt-3 text-sm text-[var(--vms-ink-muted)]">{document.description}</p> : null}
+                        <div className="mt-4 flex flex-wrap gap-2 text-xs">
+                          <span className="rounded-full border border-[var(--vms-line)] px-2.5 py-1">{titleCase(document.category)}</span>
+                          <span className="rounded-full border border-[var(--vms-line)] px-2.5 py-1">{document.is_template ? "Template" : placeName ?? "Site-wide"}</span>
+                          {document.expires_on ? (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--vms-line)] px-2.5 py-1"><Clock3 aria-hidden className="size-3.5" /> Expires {formatDate(document.expires_on)}</span>
+                          ) : null}
+                          {document.requires_acknowledgement ? (
+                            <button
+                              type="button"
+                              className="inline-flex min-h-9 items-center gap-1 rounded-full border border-[var(--vms-line)] px-2.5 py-1 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+                              onClick={() => setAcknowledgementDocument(document.id)}
+                            >
+                              <CheckCircle2 aria-hidden className="size-3.5" />
+                              {document.acknowledgement_count ?? 0} acknowledged
+                            </button>
+                          ) : null}
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+                {acknowledgementDocument ? (
+                  <section className="rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4" aria-label="Document acknowledgements">
+                    <div className="flex items-center justify-between gap-3">
+                      <h2 className="font-semibold">Acknowledgements</h2>
+                      <Button variant="ghost" size="sm" onClick={() => setAcknowledgementDocument(null)}>Close</Button>
+                    </div>
+                    {acknowledgements.isPending ? <p className="mt-3 text-sm text-[var(--vms-ink-muted)]">Loading acknowledgements…</p> : null}
+                    {acknowledgements.isError ? <p role="alert" className="mt-3 text-sm text-[var(--vms-danger)]">Could not load acknowledgements.</p> : null}
+                    {acknowledgements.data?.length ? (
+                      <ul className="mt-3 divide-y divide-[var(--vms-line)]">
+                        {acknowledgements.data.map((item) => (
+                          <li key={item.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm">
+                            <span>{item.party_name}</span>
+                            <time className="text-[var(--vms-ink-muted)]">{formatDate(item.acknowledged_at)}</time>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : !acknowledgements.isPending && !acknowledgements.isError ? (
+                      <p className="mt-3 text-sm text-[var(--vms-ink-muted)]">No acknowledgements yet.</p>
+                    ) : null}
+                  </section>
+                ) : null}
+                <div className="flex items-center justify-between gap-3 border-t border-[var(--vms-line)] pt-3 text-sm">
+                  <span className="text-[var(--vms-ink-muted)]">{documents.data.total} documents · page {page} of {documents.data.total_pages}</span>
+                  <div className="flex gap-2">
+                    <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>Previous</Button>
+                    <Button size="sm" variant="outline" disabled={page >= documents.data.total_pages} onClick={() => setPage((value) => value + 1)}>Next</Button>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <StateCard title="No documents yet" detail="Upload an agreement, policy or other record to start this Site's shared library." />
+            )}
+          </section>
+        </>
+      )}
+    </main>
+  );
+}
+
+const controlClass = "min-h-11 w-full rounded-md border border-[var(--vms-line)] bg-[var(--vms-surface)] px-3 py-2 text-sm text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]";
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="block space-y-1.5 text-sm font-medium">
+      <span>{label}</span>
+      {children}
+    </label>
+  );
+}
+
+function StateCard({
+  title,
+  detail,
+  action,
+}: {
+  title: string;
+  detail: string;
+  action?: React.ReactNode;
+}) {
+  return (
+    <div className="rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] px-5 py-8 text-center">
+      <FileText aria-hidden className="mx-auto size-6 text-[var(--vms-ink-muted)]" />
+      <h2 className="mt-3 font-semibold">{title}</h2>
+      <p className="mx-auto mt-1 max-w-xl text-sm text-[var(--vms-ink-muted)]">{detail}</p>
+      {action ? <div className="mt-4">{action}</div> : null}
+    </div>
+  );
+}

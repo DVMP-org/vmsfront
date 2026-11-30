@@ -798,7 +798,8 @@ export type AttentionKind =
   | "billing"
   | "maintenance"
   | "stay"
-  | "lease";
+  | "lease"
+  | "documents";
 
 export interface AttentionItem {
   code: string;
