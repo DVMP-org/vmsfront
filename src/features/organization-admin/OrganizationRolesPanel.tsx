@@ -248,7 +248,11 @@ export function OrganizationRolesPanel({
         isStale={roles.isError && !!roles.data}
         onRetry={() => void roles.refetch()}
         emptyMessage={
-          search ? "No roles match this search" : "No organization roles yet"
+          search
+            ? "No roles match this search"
+            : canCreate
+              ? "No organization roles are configured yet. Create the first role to define which permissions organization administrators receive."
+              : "No organization roles are configured yet. Contact an organization administrator with role-management access to create roles."
         }
         mobileSummary={(role) => (
           <div className="space-y-2">

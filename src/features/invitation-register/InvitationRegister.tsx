@@ -411,15 +411,10 @@ export function InvitationRegister() {
           search
             ? "No invitations match this search."
             : status === "all"
-              ? "No invitations have been issued for this Site yet."
+              ? canCreate
+                ? "No invitations have been issued for this Site yet. Use Create invitation above to invite a visitor."
+                : "No invitations have been issued for this Site yet. Ask a Site administrator with invitation access to create one."
               : `No ${status} invitations.`
-        }
-        emptyAction={
-          canCreate && status === "all" && !search ? (
-            <Button size="sm" onClick={() => setCreateOpen(true)}>
-              Create invitation
-            </Button>
-          ) : undefined
         }
         selectable
         getRowId={(invitation) => invitation.id}

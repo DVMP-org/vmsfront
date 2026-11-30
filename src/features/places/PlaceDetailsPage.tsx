@@ -226,9 +226,9 @@ export function PlaceDetailsPage({ placeId }: { placeId: string }) {
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>Residents &amp; relationships</CardTitle>
+          <CardTitle>People &amp; relationships</CardTitle>
           <CardDescription>
-            People assigned to {currentPlace.name}.
+            People assigned to {currentPlace.name} and their relationship status.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -244,7 +244,11 @@ export function PlaceDetailsPage({ placeId }: { placeId: string }) {
                   : null
               }
               onRetry={() => relationships.refetch()}
-              emptyMessage="No people have been assigned to this place."
+              emptyMessage={
+                canAssign
+                  ? `No people are assigned to ${currentPlace.name} yet. Use ${assignmentCopy.action} above to create the first relationship.`
+                  : `No people are assigned to ${currentPlace.name} yet. Ask a Site administrator to add a relationship.`
+              }
               mobileSummary={(row) => (
                 <div className="flex min-w-0 items-center justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">

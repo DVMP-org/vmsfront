@@ -328,15 +328,10 @@ export function ContractorDirectory() {
                 search
                   ? "No contractors match this search."
                   : statusFilter === "all"
-                    ? "No contractors registered for this Site yet."
+                    ? canManage
+                      ? "No contractors are registered for this Site yet. Use Register contractor above to add an external person or firm with a bounded access window."
+                      : "No contractors are registered for this Site yet. Ask a Site administrator to register external workers."
                     : `No ${contractorStatusLabel(statusFilter).toLowerCase()} contractors match this view.`
-              }
-              emptyAction={
-                canManage && statusFilter === "all" && !search ? (
-                  <Button size="sm" onClick={() => setCreateOpen(true)}>
-                    Register contractor
-                  </Button>
-                ) : undefined
               }
               tableLabel="Contractors"
               mobileSummary={(row) => (

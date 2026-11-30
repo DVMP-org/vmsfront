@@ -44,14 +44,14 @@ export interface GuestServiceRequest {
   id: string;
   hospitality_stay_id: string;
   party_id: string;
-  room_place_id: string;
+  place_id: string;
   request_text: string;
   status: "requested" | "quoted" | "accepted" | "declined" | "fulfilled" | "cancelled";
   quote_description: string | null;
   quoted_amount: string | null;
   currency: string | null;
   guest_name?: string | null;
-  room_name?: string | null;
+  place_name?: string | null;
   created_at: string;
 }
 export interface BillingStay extends Stay {
@@ -193,19 +193,6 @@ export interface GuestRoomHousekeeping {
   room_id: string;
   room_name: string;
   status: HousekeepingStatus;
-  updated_at: string;
-}
-export interface HospitalityMaintenanceRequest {
-  id: string;
-  room_id: string | null;
-  room_name: string | null;
-  title: string;
-  description: string;
-  priority: "low" | "normal" | "high" | "urgent";
-  status: "open" | "assigned" | "in_progress" | "resolved" | "closed";
-  assigned_to: string | null;
-  reported_by: string;
-  created_at: string;
   updated_at: string;
 }
 export const guestName = (stay: Stay) =>

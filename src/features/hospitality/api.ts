@@ -6,7 +6,6 @@ import {
   type GuestFolio,
   type GuestOnboardingReceipt,
   type GuestSummary,
-  type HospitalityMaintenanceRequest,
   type HospitalityRoom,
   type HousekeepingRoomDetail,
   type HousekeepingStatus,
@@ -265,41 +264,6 @@ export const hospitalityApi = {
       (
         await apiClient.post<ApiResponse<GuestFolio>>(
           `${base}/${stayId}/folio/payments`,
-          body,
-        )
-      ).data,
-  },
-  maintenance: {
-    list: async (status?: string) =>
-      (
-        await apiClient.get<ApiResponse<HospitalityMaintenanceRequest[]>>(
-          `${moduleBase}/maintenance`,
-          { params: { status: status || undefined } },
-        )
-      ).data,
-    create: async (body: {
-      room_id?: string | null;
-      title: string;
-      description: string;
-      priority: string;
-    }) =>
-      (
-        await apiClient.post<ApiResponse<HospitalityMaintenanceRequest>>(
-          `${moduleBase}/maintenance`,
-          body,
-        )
-      ).data,
-    update: async (
-      id: string,
-      body: Partial<{
-        status: string;
-        priority: string;
-        assigned_to: string | null;
-      }>,
-    ) =>
-      (
-        await apiClient.patch<ApiResponse<HospitalityMaintenanceRequest>>(
-          `${moduleBase}/maintenance/${id}`,
           body,
         )
       ).data,

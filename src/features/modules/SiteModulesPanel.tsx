@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BedDouble,
+  Bell,
   Building2,
   Calculator,
   CalendarDays,
@@ -48,6 +49,7 @@ const moduleIcons: Record<DomainModuleKey, LucideIcon> = {
   billing: Receipt,
   access_control: ShieldCheck,
   maintenance: Wrench,
+  service_requests: Bell,
   communication: Megaphone,
   documents: FileText,
   residential: Home,
