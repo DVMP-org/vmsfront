@@ -16,6 +16,7 @@ import { ReportPanel } from "@/features/dashboard/DashboardPrimitives";
 import { GuestStayAttention } from "./GuestStayAttention";
 import { GuestStayFolio } from "./GuestStayFolio";
 import { GuestStayHousekeeping } from "./GuestStayHousekeeping";
+import { GuestStayServiceRequests } from "./GuestStayServiceRequests";
 import { useGuestStays } from "./queries";
 
 const STAY_RANK: Record<string, number> = {
@@ -134,7 +135,7 @@ export function GuestStayDashboard({
       ) : (
         <div className="divide-y divide-[var(--vms-line)]">
           {items.map((stay) => (
-            <StayCard key={stay.id} stay={stay} siteTimezone={siteTimezone} />
+            <StayCard key={stay.id} stay={stay} siteTimezone={siteTimezone} placeId={placeId} />
           ))}
         </div>
       )}
@@ -146,9 +147,11 @@ export function GuestStayDashboard({
 function StayCard({
   stay,
   siteTimezone,
+  placeId,
 }: {
   stay: Stay;
   siteTimezone?: string | null;
+  placeId?: string;
 }) {
   const room = currentRoom(stay);
   const accessExpired =
@@ -220,6 +223,10 @@ function StayCard({
           </p>
         </div>
       </article>
+
+      {stay.status === "checked_in" && !accessExpired && room ? (
+        <GuestStayServiceRequests stayId={stay.id} placeId={placeId} />
+      ) : null}
 
       {stay.status === "checked_in" && !accessExpired && room ? (
         <GuestStayHousekeeping stayId={stay.id} roomName={room.room.name} />
