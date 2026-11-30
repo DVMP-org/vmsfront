@@ -10,7 +10,7 @@ import { FileUploader } from "@/features/files/components/FileUploader";
 import { attachmentUrl } from "@/features/files/api";
 import type { Attachment } from "@/features/files/types";
 import { useAppStore } from "@/store/app-store";
-import { formatDate } from "@/lib/datetime";
+import { formatCalendarDate, formatDate } from "@/lib/datetime";
 import { titleCase } from "@/lib/strings";
 import { formatFileSize } from "@/features/files/lib";
 
@@ -18,6 +18,7 @@ import {
   useCreateDocument,
   useDocumentAcknowledgements,
   useDocumentPlaceOptions,
+  useDocumentTemplates,
   useSiteDocuments,
   useUploadDocument,
 } from "./queries";
@@ -34,8 +35,11 @@ const categories: DocumentCategory[] = [
 
 export function DocumentsLibrary() {
   const selectedSite = useAppStore((state) => state.selectedSite);
+  return <SiteDocumentLibrary key={selectedSite?.id} siteId={selectedSite?.id} siteName={selectedSite?.name} />;
+}
+
+function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?: string }) {
   const access = useSiteAccess();
-  const siteId = selectedSite?.id;
   const [page, setPage] = useState(1);
   const [uploaded, setUploaded] = useState<Attachment | null>(null);
   const [title, setTitle] = useState("");
@@ -48,18 +52,13 @@ export function DocumentsLibrary() {
   const [templateId, setTemplateId] = useState("");
   const [acknowledgementDocument, setAcknowledgementDocument] = useState<string | null>(null);
 
-  const documents = useSiteDocuments(siteId, page);
-  const places = useDocumentPlaceOptions(siteId);
+  const canRead = !access.workspace.isPending && access.allowed("documents.list");
+  const canCreate = access.allowed("documents.create");
+  const documents = useSiteDocuments(siteId, page, canRead);
+  const templates = useDocumentTemplates(siteId, canRead && canCreate && Boolean(uploaded) && !isTemplate);
+  const places = useDocumentPlaceOptions(canRead ? siteId : undefined);
   const upload = useUploadDocument(siteId ?? "");
   const create = useCreateDocument(siteId ?? "");
-  const acknowledgements = useDocumentAcknowledgements(
-    siteId,
-    acknowledgementDocument,
-    Boolean(acknowledgementDocument),
-  );
-  const templates = documents.data?.items.filter((document) => document.is_template) ?? [];
-  const canRead = access.allowed("documents.list");
-  const canCreate = access.allowed("documents.create");
 
   async function uploadFile(file: File, onProgress: (percent: number) => void) {
     if (!siteId) return;
@@ -97,12 +96,12 @@ export function DocumentsLibrary() {
   return (
     <main className="space-y-5 pb-10 text-[var(--vms-ink)]">
       <PageHeader
-        eyebrow={selectedSite?.name ?? "Site"}
+        eyebrow={siteName ?? "Site"}
         title="Documents"
         description="Keep agreements, policies, receipts and operating records in one library across your property domains."
       />
 
-      {!selectedSite ? (
+      {!siteId ? (
         <StateCard title="Select a Site" detail="Choose a Site to view its document library." />
       ) : access.workspace.isPending ? (
         <StateCard title="Checking Site access" detail="Loading your Site permissions." />
@@ -163,19 +162,28 @@ export function DocumentsLibrary() {
                       {categories.map((item) => <option key={item} value={item}>{titleCase(item)}</option>)}
                     </select>
                   </Field>
-                  {!isTemplate && templates.length ? (
+                  {!isTemplate ? (
                     <Field label="Based on template">
                       <select
                         className={controlClass}
                         value={templateId}
+                        disabled={templates.isPending || templates.isError || !templates.data?.length}
                         onChange={(event) => setTemplateId(event.target.value)}
                       >
-                        <option value="">No template</option>
-                        {templates.map((template) => (
+                        <option value="">
+                          {templates.isPending ? "Loading templates…" : templates.isError ? "Templates unavailable" : "No template"}
+                        </option>
+                        {templates.data?.map((template) => (
                           <option key={template.id} value={template.id}>{template.title}</option>
                         ))}
                       </select>
                     </Field>
+                  ) : null}
+                  {!isTemplate && templates.isError ? (
+                    <div className="flex items-center gap-2">
+                      <span role="alert" className="text-sm text-[var(--vms-danger)]">Could not load templates.</span>
+                      <Button type="button" size="sm" variant="outline" onClick={() => void templates.refetch()}>Retry templates</Button>
+                    </div>
                   ) : null}
                   <Field label="Place">
                     <select
@@ -280,7 +288,7 @@ export function DocumentsLibrary() {
                           <span className="rounded-full border border-[var(--vms-line)] px-2.5 py-1">{titleCase(document.category)}</span>
                           <span className="rounded-full border border-[var(--vms-line)] px-2.5 py-1">{document.is_template ? "Template" : placeName ?? "Site-wide"}</span>
                           {document.expires_on ? (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--vms-line)] px-2.5 py-1"><Clock3 aria-hidden className="size-3.5" /> Expires {formatDate(document.expires_on)}</span>
+                            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--vms-line)] px-2.5 py-1"><Clock3 aria-hidden className="size-3.5" /> Expires {formatCalendarDate(document.expires_on)}</span>
                           ) : null}
                           {document.requires_acknowledgement ? (
                             <button
@@ -298,26 +306,12 @@ export function DocumentsLibrary() {
                   })}
                 </div>
                 {acknowledgementDocument ? (
-                  <section className="rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4" aria-label="Document acknowledgements">
-                    <div className="flex items-center justify-between gap-3">
-                      <h2 className="font-semibold">Acknowledgements</h2>
-                      <Button variant="ghost" size="sm" onClick={() => setAcknowledgementDocument(null)}>Close</Button>
-                    </div>
-                    {acknowledgements.isPending ? <p className="mt-3 text-sm text-[var(--vms-ink-muted)]">Loading acknowledgements…</p> : null}
-                    {acknowledgements.isError ? <p role="alert" className="mt-3 text-sm text-[var(--vms-danger)]">Could not load acknowledgements.</p> : null}
-                    {acknowledgements.data?.length ? (
-                      <ul className="mt-3 divide-y divide-[var(--vms-line)]">
-                        {acknowledgements.data.map((item) => (
-                          <li key={item.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm">
-                            <span>{item.party_name}</span>
-                            <time className="text-[var(--vms-ink-muted)]">{formatDate(item.acknowledged_at)}</time>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : !acknowledgements.isPending && !acknowledgements.isError ? (
-                      <p className="mt-3 text-sm text-[var(--vms-ink-muted)]">No acknowledgements yet.</p>
-                    ) : null}
-                  </section>
+                  <AcknowledgementsPanel
+                    key={acknowledgementDocument}
+                    siteId={siteId}
+                    documentId={acknowledgementDocument}
+                    onClose={() => setAcknowledgementDocument(null)}
+                  />
                 ) : null}
                 <div className="flex items-center justify-between gap-3 border-t border-[var(--vms-line)] pt-3 text-sm">
                   <span className="text-[var(--vms-ink-muted)]">{documents.data.total} documents · page {page} of {documents.data.total_pages}</span>
@@ -334,6 +328,66 @@ export function DocumentsLibrary() {
         </>
       )}
     </main>
+  );
+}
+
+function AcknowledgementsPanel({
+  siteId,
+  documentId,
+  onClose,
+}: {
+  siteId: string;
+  documentId: string;
+  onClose: () => void;
+}) {
+  const [page, setPage] = useState(1);
+  const acknowledgements = useDocumentAcknowledgements(siteId, documentId, page);
+  const result = acknowledgements.data;
+
+  return (
+    <section className="rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4" aria-label="Document acknowledgements">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-semibold">Acknowledgements</h2>
+        <Button variant="ghost" size="sm" onClick={onClose}>Close</Button>
+      </div>
+      {acknowledgements.isPending ? (
+        <p role="status" className="mt-3 text-sm text-[var(--vms-ink-muted)]">Loading acknowledgements…</p>
+      ) : acknowledgements.isError ? (
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+          <p role="alert" className="text-[var(--vms-danger)]">Could not load acknowledgements.</p>
+          {page > 1 ? <Button variant="outline" size="sm" onClick={() => setPage(page - 1)}>Previous</Button> : null}
+          <Button variant="outline" size="sm" onClick={() => void acknowledgements.refetch()}>Retry</Button>
+        </div>
+      ) : result ? (
+        <>
+          {result.items.length ? (
+            <ul className="mt-3 divide-y divide-[var(--vms-line)]">
+              {result.items.map((item) => (
+                <li key={item.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm">
+                  <span>{item.party_name}</span>
+                  <time dateTime={item.acknowledged_at} className="text-[var(--vms-ink-muted)]">{formatDate(item.acknowledged_at)}</time>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 text-sm text-[var(--vms-ink-muted)]">
+              {result.total ? "No acknowledgements on this page." : "No acknowledgements yet."}
+            </p>
+          )}
+          {page > 1 || result.total_pages > 1 ? (
+            <nav aria-label="Acknowledgement pages" className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--vms-line)] pt-3 text-sm">
+              <span className="text-[var(--vms-ink-muted)]">
+                {result.total} acknowledgements · page {page} of {Math.max(page, result.total_pages)}
+              </span>
+              <div className="flex gap-2">
+                <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button>
+                <Button size="sm" variant="outline" disabled={page >= result.total_pages} onClick={() => setPage(page + 1)}>Next</Button>
+              </div>
+            </nav>
+          ) : null}
+        </>
+      ) : null}
+    </section>
   );
 }
 
