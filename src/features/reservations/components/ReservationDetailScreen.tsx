@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ArrowLeft } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { BookingActivitySection } from "@/features/bookings/components/detail/BookingActivitySection";
 import { CancelBookingDialog } from "@/features/bookings/components/detail/CancelBookingDialog";
@@ -78,7 +79,7 @@ export function ReservationDetailScreen({ bookingId }: { bookingId: string }) {
         );
     }
 
-    if (booking.isError || !booking.data) {
+    if (!booking.data) {
         return (
             <PanelState
                 kind="error"
@@ -128,6 +129,25 @@ export function ReservationDetailScreen({ bookingId }: { bookingId: string }) {
                     {data.guest_count === 1 ? "guest" : "guests"}
                 </p>
             </div>
+
+            {booking.isError ? (
+                <InlineAlert
+                    tone="warning"
+                    title="Reservation details could not be refreshed"
+                    action={
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            isLoading={booking.isFetching}
+                            onClick={() => void booking.refetch()}
+                        >
+                            Retry
+                        </Button>
+                    }
+                >
+                    Showing the last loaded reservation details.
+                </InlineAlert>
+            ) : null}
 
             <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start">
                 <div className="flex min-w-0 flex-col gap-4">
