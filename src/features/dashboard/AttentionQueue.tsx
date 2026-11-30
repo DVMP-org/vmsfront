@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   CreditCard,
   FileClock,
+  FileText,
   ShieldAlert,
   Wrench,
 } from "lucide-react";
@@ -34,6 +35,7 @@ const CODE_COPY: Record<string, string> = {
   "stay.expiring": "Guest stay ending soon",
   "stay.extension_requested": "Guest requested a stay extension",
   "lease.expiring": "Lease ending soon",
+  "document.expiring": "Document expiry needs review",
 };
 
 const KIND_COPY: Record<
@@ -59,6 +61,11 @@ const KIND_COPY: Record<
     label: "Leases",
     href: "/admin/leases",
     Icon: FileClock,
+  },
+  documents: {
+    label: "Documents",
+    href: "/admin/documents",
+    Icon: FileText,
   },
 };
 

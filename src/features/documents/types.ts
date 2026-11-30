@@ -1,0 +1,71 @@
+export type DocumentCategory =
+  | "agreement"
+  | "policy"
+  | "receipt"
+  | "identity"
+  | "permit"
+  | "other";
+
+export interface LibraryDocument {
+  id: string;
+  site_id: string | null;
+  place_id: string | null;
+  file_id: string;
+  template_document_id: string | null;
+  title: string;
+  description: string | null;
+  category: DocumentCategory;
+  is_template: boolean;
+  requires_acknowledgement: boolean;
+  expires_on: string | null;
+  original_name: string;
+  mime_type: string;
+  size_bytes: number;
+  url: string;
+  created_at: string;
+  updated_at: string;
+  acknowledged: boolean | null;
+  acknowledged_at: string | null;
+  acknowledgement_count: number | null;
+}
+
+export interface DocumentPage {
+  items: LibraryDocument[];
+  total: number;
+  page: number;
+  page_size: number;
+  total_pages: number;
+  has_next?: boolean;
+  has_previous?: boolean;
+}
+
+export interface DocumentCreateInput {
+  file_id: string;
+  title: string;
+  description?: string | null;
+  category: DocumentCategory;
+  place_id?: string | null;
+  template_document_id?: string | null;
+  is_template?: boolean;
+  requires_acknowledgement?: boolean;
+  expires_on?: string | null;
+}
+
+export interface DocumentUpdateInput {
+  file_id?: string;
+  title?: string;
+  description?: string | null;
+  category?: DocumentCategory;
+  template_document_id?: string | null;
+  requires_acknowledgement?: boolean;
+  expires_on?: string | null;
+}
+
+export interface DocumentAcknowledgement {
+  id: string;
+  document_id: string;
+  file_id: string;
+  party_id: string;
+  party_name: string;
+  acknowledged_at: string;
+}
