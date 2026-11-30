@@ -128,6 +128,8 @@ function OrgAdminPlugins({ organizationId }: { organizationId: string }) {
   const rows: PluginRecord[] =
     view === "installed" ? installedRows : catalogRows;
   const active = view === "installed" ? installed : catalog;
+  const hasPluginFilters =
+    Boolean(debouncedSearch.trim()) || (view === "catalog" && Boolean(category));
 
   const selectedPlugin: PluginRecord | undefined =
     installed.data?.find((plugin) => plugin.id === selectedId) ??
@@ -265,15 +267,19 @@ function OrgAdminPlugins({ organizationId }: { organizationId: string }) {
               <EmptyState
                 icon={Puzzle}
                 title={
-                  debouncedSearch
+                  hasPluginFilters
                     ? "No matching plugins"
                     : view === "installed"
                       ? "No plugins installed yet"
                       : "No plugins available"
                 }
                 description={
-                  debouncedSearch
-                    ? "Try another name, category or clear the search."
+                  hasPluginFilters
+                    ? debouncedSearch.trim() && view === "catalog" && category
+                      ? "Try another search or choose All categories."
+                      : debouncedSearch.trim()
+                        ? "Try another name or description, or clear the search."
+                        : "Choose All categories or select another category."
                     : view === "installed"
                       ? "Browse the catalogue to install a tool for this organization."
                       : "Every catalogue plugin is already installed, or your plan includes none."
