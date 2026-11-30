@@ -40,18 +40,25 @@ export interface StayExtensionRequest {
   guest_name?: string | null;
   room_name?: string | null;
 }
-export interface GuestServiceRequest {
+export interface ServiceRequest {
   id: string;
-  hospitality_stay_id: string;
-  party_id: string;
-  room_place_id: string;
-  request_text: string;
-  status: "requested" | "quoted" | "accepted" | "declined" | "fulfilled" | "cancelled";
+  site_id: string;
+  place_id: string | null;
+  requester_party_id: string | null;
+  request_type: string;
+  title: string;
+  description: string;
+  status: "requested" | "assigned" | "acknowledged" | "quoted" | "accepted" | "declined" | "fulfilled" | "cancelled";
+  assigned_to_site_admin_id: string | null;
+  assigned_by_site_admin_id: string | null;
+  acknowledged_by_site_admin_id: string | null;
+  acknowledged_at: string | null;
+  context: { stay_id: string; room_place_id: string; folio_line_id: string | null };
   quote_description: string | null;
   quoted_amount: string | null;
   currency: string | null;
-  guest_name?: string | null;
-  room_name?: string | null;
+  requester_name: string | null;
+  place_name: string | null;
   created_at: string;
 }
 export interface BillingStay extends Stay {

@@ -27,6 +27,6 @@ export function useHospitalityAccess() {
     allowed: (action: string) =>
       profile.isFetchedAfterMount &&
       !profile.isError &&
-      access.allowed(`hospitality_stays.${action}`),
+      access.allowed(action.includes(".") ? action : `hospitality_stays.${action}`),
   };
 }

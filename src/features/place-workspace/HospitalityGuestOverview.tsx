@@ -36,7 +36,7 @@ import { cn } from "@/lib/utils";
  * saying — below it. Nothing here offers an action the guest cannot finish.
  */
 export function HospitalityGuestOverview() {
-    const { place, party, guest_access_expired, site_timezone } = usePlaceWorkspace();
+    const { place, party, guest_access_expired, site_timezone, modules } = usePlaceWorkspace();
     const announcements = useQuery({
         queryKey: ["place-announcements", place.id, party.id],
         queryFn: () => placeWorkspaceApi.announcements(place.id),
@@ -73,14 +73,14 @@ export function HospitalityGuestOverview() {
     if (guest_access_expired) {
         return (
             <div className="space-y-4">
-                <GuestStayDashboard placeId={place.id} siteTimezone={site_timezone} />
+                <GuestStayDashboard placeId={place.id} siteTimezone={site_timezone} modules={modules} />
             </div>
         );
     }
 
     return (
         <div className="space-y-4">
-            <GuestStayDashboard placeId={place.id} siteTimezone={site_timezone} />
+            <GuestStayDashboard placeId={place.id} siteTimezone={site_timezone} modules={modules} />
 
             <SectionCard
                 title="During your stay"

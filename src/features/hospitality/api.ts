@@ -15,7 +15,7 @@ import {
   type RoomOperationalStatus,
   type StayExtensionRequest,
   type Stay,
-  type GuestServiceRequest,
+  type ServiceRequest,
 } from "./contracts";
 const base = "/admin/hospitality/stays";
 const moduleBase = "/admin/hospitality";
@@ -119,8 +119,10 @@ export const hospitalityApi = {
       ).data,
   },
   serviceRequests: {
-    list: async (status = "all") => (await apiClient.get<ApiResponse<GuestServiceRequest[]>>(`${moduleBase}/service-requests`, { params: { status } })).data,
-    act: async (id: string, body: { action: "quote" | "decline" | "fulfill"; quote_description?: string; quoted_amount?: string }) => (await apiClient.patch<ApiResponse<GuestServiceRequest>>(`${moduleBase}/service-requests/${id}`, body)).data,
+    list: async (status = "all") => (await apiClient.get<ApiResponse<ServiceRequest[]>>(`${moduleBase}/service-requests`, { params: { status } })).data,
+    assign: async (id: string, assigned_to_site_admin_id: string) => (await apiClient.patch<ApiResponse<ServiceRequest>>(`${moduleBase}/service-requests/${id}/assignment`, { assigned_to_site_admin_id })).data,
+    act: async (id: string, body: { action: "acknowledge" | "quote" | "decline" | "fulfill"; quote_description?: string; quoted_amount?: string }) => (await apiClient.patch<ApiResponse<ServiceRequest>>(`${moduleBase}/service-requests/${id}`, body)).data,
+    folio: async (id: string) => (await apiClient.get<ApiResponse<GuestFolio>>(`${moduleBase}/service-requests/${id}/folio`)).data,
   },
   /**
    * The vocabulary a room's amenities are chosen from.

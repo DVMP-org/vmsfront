@@ -27,9 +27,11 @@ const STAY_RANK: Record<string, number> = {
 export function GuestStayDashboard({
   placeId,
   siteTimezone,
+  modules = [],
 }: {
   placeId?: string;
   siteTimezone?: string | null;
+  modules?: string[];
 } = {}) {
   const stays = useGuestStays();
   const [now, setNow] = useState(() => Date.now());
@@ -135,7 +137,7 @@ export function GuestStayDashboard({
       ) : (
         <div className="divide-y divide-[var(--vms-line)]">
           {items.map((stay) => (
-            <StayCard key={stay.id} stay={stay} siteTimezone={siteTimezone} placeId={placeId} />
+            <StayCard key={stay.id} stay={stay} siteTimezone={siteTimezone} placeId={placeId} modules={modules} />
           ))}
         </div>
       )}
@@ -148,10 +150,12 @@ function StayCard({
   stay,
   siteTimezone,
   placeId,
+  modules,
 }: {
   stay: Stay;
   siteTimezone?: string | null;
   placeId?: string;
+  modules: string[];
 }) {
   const room = currentRoom(stay);
   const accessExpired =
@@ -224,7 +228,7 @@ function StayCard({
         </div>
       </article>
 
-      {stay.status === "checked_in" && !accessExpired && room ? (
+      {stay.status === "checked_in" && !accessExpired && room && modules.includes("service_requests") ? (
         <GuestStayServiceRequests stayId={stay.id} placeId={placeId} />
       ) : null}
 

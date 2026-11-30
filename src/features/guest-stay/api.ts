@@ -6,7 +6,7 @@ import type {
   GuestRoomHousekeeping,
   StayExtensionRequest,
   Stay,
-  GuestServiceRequest,
+  ServiceRequest,
 } from "@/features/hospitality/contracts";
 
 export const guestStayApi = {
@@ -69,15 +69,15 @@ export const guestStayApi = {
       )
     ).data,
   serviceRequests: async (stayId: string) =>
-    (await apiClient.get<ApiResponse<GuestServiceRequest[]>>(
+    (await apiClient.get<ApiResponse<ServiceRequest[]>>(
       `/workspace/hospitality/stays/${stayId}/service-requests`,
     )).data,
-  createServiceRequest: async (stayId: string, request_text: string) =>
-    (await apiClient.post<ApiResponse<GuestServiceRequest>>(
-      `/workspace/hospitality/stays/${stayId}/service-requests`, { request_text },
+  createServiceRequest: async (stayId: string, description: string) =>
+    (await apiClient.post<ApiResponse<ServiceRequest>>(
+      `/workspace/hospitality/stays/${stayId}/service-requests`, { description },
     )).data,
   decideServiceRequest: async (stayId: string, requestId: string, decision: "accept" | "decline" | "cancel") =>
-    (await apiClient.patch<ApiResponse<GuestServiceRequest>>(
+    (await apiClient.patch<ApiResponse<ServiceRequest>>(
       `/workspace/hospitality/stays/${stayId}/service-requests/${requestId}`, { decision },
     )).data,
 };

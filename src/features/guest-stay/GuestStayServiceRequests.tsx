@@ -3,11 +3,11 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
-import { GuestServiceRequest } from "@/features/hospitality/contracts";
+import { ServiceRequest } from "@/features/hospitality/contracts";
 import { useCreateGuestServiceRequest, useDecideGuestServiceRequest, useGuestServiceRequests } from "./queries";
 
-const label: Record<GuestServiceRequest["status"], string> = {
-  requested: "Sent to hotel staff", quoted: "Quote ready", accepted: "Accepted", declined: "Declined", fulfilled: "Completed", cancelled: "Cancelled",
+const label: Record<ServiceRequest["status"], string> = {
+  requested: "Received", assigned: "Assigned to staff", acknowledged: "Being handled", quoted: "Quote ready", accepted: "Accepted", declined: "Declined", fulfilled: "Completed", cancelled: "Cancelled",
 };
 
 export function GuestStayServiceRequests({ stayId, placeId }: { stayId: string; placeId?: string }) {
@@ -34,7 +34,7 @@ export function GuestStayServiceRequests({ stayId, placeId }: { stayId: string; 
       <div><Button type="submit" size="sm" disabled={create.isPending || description.trim().length < 3}>{create.isPending ? "Sending…" : "Send request"}</Button></div>
     </form> : kind === "housekeeping" ? <p className="mt-3 text-sm text-[var(--vms-ink-muted)]">Use the room-care controls below to request cleaning or tell the team no service is needed.</p> : <p className="mt-3 text-sm text-[var(--vms-ink-muted)]">For a room repair or safety issue, {placeId ? <Link className="font-semibold underline" href={`/workspace/${placeId}/maintenance/new`}>open a maintenance request</Link> : "contact reception for help."}</p>}
     {requests.data?.length ? <ul className="mt-4 divide-y divide-[var(--vms-line)]">{requests.data.map((request) => <li key={request.id} className="py-3 text-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-medium">{request.request_text}</span><span className="text-xs text-[var(--vms-ink-muted)]">{label[request.status]}</span></div>
+      <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-medium">{request.description}</span><span className="text-xs text-[var(--vms-ink-muted)]">{label[request.status]}</span></div>
       {request.status === "quoted" ? <div className="mt-2 flex flex-wrap items-center gap-2"><span>{request.quote_description} · {request.currency} {request.quoted_amount}</span><Button size="sm" onClick={() => decide.mutate({ id: request.id, decision: "accept" })}>Accept quote</Button><Button size="sm" variant="outline" onClick={() => decide.mutate({ id: request.id, decision: "decline" })}>Decline</Button></div> : null}
     </li>)}</ul> : null}
   </section>;

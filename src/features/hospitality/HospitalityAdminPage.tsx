@@ -20,6 +20,7 @@ export function HospitalityAdminPage({
   description,
   primaryAction,
   secondaryActions,
+  permission = "list",
   children,
 }: {
   access: HospitalityAccess;
@@ -27,6 +28,7 @@ export function HospitalityAdminPage({
   description: string;
   primaryAction?: ReactNode;
   secondaryActions?: ReactNode;
+  permission?: string;
   children: ReactNode;
 }) {
   if (access.isLoading) {
@@ -59,7 +61,7 @@ export function HospitalityAdminPage({
     );
   }
 
-  if (!access.allowed("list")) {
+  if (!access.allowed(permission)) {
     return (
       <main className="mx-auto w-full max-w-[1440px] pb-10 pt-3 text-[var(--vms-ink)]">
         <InlineAlert tone="warning" title="Hospitality access required">
