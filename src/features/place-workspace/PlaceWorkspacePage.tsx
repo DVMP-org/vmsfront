@@ -45,9 +45,9 @@ import { parseApiError } from "@/lib/error-utils";
 import { formatMoney } from "@/lib/currency";
 import {
   formatCalendarDate,
+  formatCalendarMonthYear,
   formatDate,
   formatDateTime,
-  formatMonthYear,
   formatTime,
 } from "@/lib/datetime";
 import { titleCase } from "@/lib/strings";
@@ -1888,7 +1888,7 @@ function Charges() {
                           )}
                         >
                           <td className="hidden whitespace-nowrap px-3 py-2.5 text-xs text-[var(--vms-ink-muted)] sm:table-cell">
-                            {formatMonthYear(item.due_date)}
+                            {formatCalendarMonthYear(item.due_date)}
                           </td>
                           <td className="whitespace-nowrap px-3 py-2.5 text-xs text-[var(--vms-ink-muted)]">
                             {formatCalendarDate(item.due_date)}
