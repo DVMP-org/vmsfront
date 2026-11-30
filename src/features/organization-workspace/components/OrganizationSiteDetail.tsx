@@ -316,7 +316,11 @@ export function OrganizationSiteDetail({ siteId }: { siteId: string }) {
             {site.child_sites.length === 0 ? (
               <EmptyPanel
                 title="No child Sites"
-                description="Places can be added directly to this Site, or child Sites can be created for sub-communities."
+                description={
+                  allowed("create")
+                    ? "Create a child Site above when a sub-community needs its own operating boundary; keep spaces managed together in this Site."
+                    : "This Site has no subordinate operating boundaries. Ask an organization administrator to create a child Site for a separately managed sub-community."
+                }
               />
             ) : (
               <ul className="divide-y divide-[var(--vms-line)]">
