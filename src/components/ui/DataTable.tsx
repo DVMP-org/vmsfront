@@ -712,6 +712,12 @@ export function DataTable<T extends Record<string, any>>({
   const displayTotal =
     serverSide && total !== undefined ? total : sortedData.length;
 
+  const pageRowIds = paginatedData.map((row) => rowIdOf(row));
+  const selectedOnPage = pageRowIds.filter((rowId) => selected.has(rowId)).length;
+  const allSelected =
+    pageRowIds.length > 0 && selectedOnPage === pageRowIds.length;
+  const someSelected = selectedOnPage > 0 && !allSelected;
+
   // Handle sorting
   const handleSort = (columnKey: string) => {
     setSortState((prev) => {
@@ -794,18 +800,13 @@ export function DataTable<T extends Record<string, any>>({
   };
 
   const toggleSelectAll = () => {
-    if (selected.size === paginatedData.length) {
-      setSelected(new Set());
-    } else {
-      const allIds = new Set(paginatedData.map((row) => rowIdOf(row)));
-      setSelected(allIds);
-    }
+    const nextSelected = new Set(selected);
+    pageRowIds.forEach((rowId) => {
+      if (allSelected) nextSelected.delete(rowId);
+      else nextSelected.add(rowId);
+    });
+    setSelected(nextSelected);
   };
-
-  const allSelected =
-    paginatedData.length > 0 && selected.size === paginatedData.length;
-  const someSelected =
-    selected.size > 0 && selected.size < paginatedData.length;
 
   // Clear all filters
   const clearAllFilters = () => {
