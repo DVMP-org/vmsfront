@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, CalendarDays, Mail, Phone, Users } from "lucide-react";
+import { ArrowUpRight, BedDouble, CalendarDays, CircleDollarSign, Mail, Phone, Users } from "lucide-react";
 
 import { DataTable, type Column } from "@/components/ui/DataTable";
 import { Button } from "@/components/ui/Button";
@@ -106,9 +106,20 @@ export function GuestStaysTab({
         },
         {
             key: "room",
-            header: "Room",
-            minWidth: 130,
-            accessor: (stay) => stay.room_assignments.at(-1)?.room.name ?? "Not assigned",
+            header: "Rooms assigned",
+            minWidth: 160,
+            accessor: (stay) => stay.room_assignments.length ? (
+                <div className="flex flex-col gap-1 text-xs">
+                    {stay.room_assignments.map((assignment) => (
+                        <span key={assignment.id} className="font-medium text-[var(--vms-ink)]">
+                            {assignment.room.name}
+                            <span className="ml-1 font-normal text-[var(--vms-ink-muted)]">
+                                ({formatDateTime(assignment.assigned_from, siteTimezone)}{assignment.assigned_to ? ` – ${formatDateTime(assignment.assigned_to, siteTimezone)}` : " – latest assignment"})
+                            </span>
+                        </span>
+                    ))}
+                </div>
+            ) : <span className="text-[var(--vms-ink-muted)]">Not assigned</span>,
         },
         {
             key: "actual",
@@ -150,7 +161,7 @@ export function GuestStaysTab({
     return (
         <section aria-label="Guest stay history" className="space-y-3">
             <div>
-                <h2 className="text-lg font-semibold text-[var(--vms-ink)]">Stays & history</h2>
+            <h2 className="text-lg font-semibold text-[var(--vms-ink)]">Stays & rooms</h2>
                 <p className="text-sm text-[var(--vms-ink-muted)]">Current, upcoming and completed stays for this guest at the selected Site.</p>
             </div>
             <DataTable
@@ -191,19 +202,22 @@ export function GuestAccountActivityTab({
         : "Charges and payments recorded for this guest's stays.";
 
     return (
-        <section aria-label="Guest account activity" className="mx-auto max-w-4xl space-y-4">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                    <h2 className="text-lg font-semibold text-[var(--vms-ink)]">Account activity</h2>
-                    <p className="text-sm text-[var(--vms-ink-muted)]">Review the folio for any current or previous stay.</p>
+        <section aria-label="Guest account activity" className="space-y-5">
+            <div className="flex flex-col gap-4 rounded-2xl border border-[var(--vms-line)] bg-gradient-to-br from-[var(--vms-surface-subtle)] to-[var(--vms-surface)] p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+                <div className="flex min-w-0 items-start gap-3">
+                    <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[var(--vms-surface)] text-[var(--vms-action)] shadow-sm"><CircleDollarSign aria-hidden className="size-5" /></span>
+                    <div className="min-w-0">
+                        <h2 className="text-lg font-semibold text-[var(--vms-ink)]">Account activity</h2>
+                        <p className="mt-1 max-w-xl text-sm leading-5 text-[var(--vms-ink-muted)]">Charges, payments and outstanding balances, organized by stay. Choose a visit to review its account.</p>
+                    </div>
                 </div>
                 {stays.length ? (
-                    <label className="flex flex-col gap-1 text-xs font-semibold text-[var(--vms-ink-muted)]">
-                        Choose a stay
+                    <label className="flex min-w-56 flex-col gap-1.5 text-xs font-semibold text-[var(--vms-ink-muted)] sm:max-w-72">
+                        Account for stay
                         <select
                             value={selectedStayId}
                             onChange={(event) => onStayChange(event.target.value)}
-                            className="min-h-10 min-w-64 rounded-md border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-sm font-normal text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+                            className="min-h-11 rounded-lg border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-sm font-medium text-[var(--vms-ink)] shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
                         >
                             {stays.map((stay) => (
                                 <option key={stay.id} value={stay.id}>
@@ -214,6 +228,15 @@ export function GuestAccountActivityTab({
                     </label>
                 ) : null}
             </div>
+            {selectedStay ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] px-4 py-3">
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+                        <span className="inline-flex items-center gap-2 font-semibold text-[var(--vms-ink)]"><CalendarDays aria-hidden className="size-4 text-[var(--vms-ink-muted)]" />{formatDate(selectedStay.planned_check_in, siteTimezone)} – {formatDate(selectedStay.planned_check_out, siteTimezone)}</span>
+                        <span className="inline-flex items-center gap-2 text-[var(--vms-ink-muted)]"><BedDouble aria-hidden className="size-4" />{selectedStay.room_assignments.at(-1)?.room.name ?? "Room not assigned"}</span>
+                    </div>
+                    <GuestStatusBadge status={selectedStay.status} />
+                </div>
+            ) : null}
             {stays.length ? (
                 <GuestFolioSnapshot
                     contextKey={contextKey}

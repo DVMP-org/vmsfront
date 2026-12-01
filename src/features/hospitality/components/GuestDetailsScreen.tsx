@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { Mail, Phone, UserRound } from "lucide-react";
+import { useEffect, useState } from "react";
+import { UserRound } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
@@ -10,17 +10,19 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import PageLoader from "@/components/ui/PageLoader";
 import { PanelState } from "@/features/dashboard/DashboardPrimitives";
 import { formatDate } from "@/lib/datetime";
-import { useHospitalityGuest, useResendGuestOnboarding } from "../queries";
+import { useHospitalityGuest } from "../queries";
 import type { Stay } from "../contracts";
 import { useHospitalityAccess } from "../use-hospitality-access";
 import { GuestStatusBadge } from "./GuestStatusBadge";
 import { GuestDetailsTabs } from "./GuestDetailsTabs";
 import { GuestAccountActivityTab, GuestOverviewTab, GuestStaysTab } from "./GuestDetailsPanels";
+import { GuestOperationsTab } from "./GuestOperationsTab";
 
 const tabs = [
     { id: "overview", label: "Overview" },
-    { id: "stays", label: "Stays & history" },
+    { id: "stays", label: "Stays & rooms" },
     { id: "account", label: "Account activity" },
+    { id: "operations", label: "Operations" },
 ] as const;
 
 type GuestTab = typeof tabs[number]["id"];
@@ -36,13 +38,43 @@ function nextReservationFor(stays: Stay[]) {
         .sort((first, second) => Date.parse(first.planned_check_in) - Date.parse(second.planned_check_in))[0] ?? null;
 }
 
+function tabFromLocation(): GuestTab {
+    if (typeof window === "undefined") return "overview";
+    const requested = new URL(window.location.href).searchParams.get("tab");
+    return tabs.some((tab) => tab.id === requested) ? requested as GuestTab : "overview";
+}
+
+function updateGuestQuery(params: Record<string, string | null>) {
+    const url = new URL(window.location.href);
+    for (const [key, value] of Object.entries(params)) {
+        if (value) url.searchParams.set(key, value);
+        else url.searchParams.delete(key);
+    }
+    window.history.pushState({}, "", url);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+}
+
 export function GuestDetailsScreen({ guestId }: { guestId: string }) {
     const access = useHospitalityAccess();
     const canView = access.allowed("show");
     const guest = useHospitalityGuest(access.contextKey, guestId, canView);
-    const resendOnboarding = useResendGuestOnboarding(guestId);
-    const [activeTab, setActiveTab] = useState<GuestTab>("overview");
-    const [folioStayId, setFolioStayId] = useState<string | null>(null);
+    const [activeTab, setActiveTab] = useState<GuestTab>(tabFromLocation);
+    const [queryStayId, setQueryStayId] = useState<string | null>(null);
+
+    useEffect(() => {
+        const sync = () => {
+            setActiveTab(tabFromLocation());
+            setQueryStayId(new URL(window.location.href).searchParams.get("stay"));
+        };
+        sync();
+        window.addEventListener("popstate", sync);
+        return () => window.removeEventListener("popstate", sync);
+    }, []);
+
+    const selectTab = (tab: GuestTab) => {
+        setActiveTab(tab);
+        updateGuestQuery({ tab });
+    };
 
     if (access.isLoading) {
         return <main className="mx-auto w-full max-w-[1440px] pb-10 pt-3 text-[var(--vms-ink)]"><PageLoader message="Loading hospitality permissions…" /></main>;
@@ -86,14 +118,10 @@ export function GuestDetailsScreen({ guestId }: { guestId: string }) {
     );
     const currentStay = currentStayFor(stays, data.stay_id);
     const nextReservation = nextReservationFor(stays);
-    const selectedFolioStay = stays.find((stay) => stay.id === folioStayId)
+    const selectedFolioStay = stays.find((stay) => stay.id === queryStayId)
         ?? currentStay
         ?? stays.find((stay) => stay.status === "checked_out")
         ?? null;
-    const canResendOnboarding =
-        access.allowed("update") &&
-        Boolean(data.email) &&
-        (data.stay_status === "reserved" || data.stay_status === "checked_in");
     const description = [data.email, data.phone].filter(Boolean).join(" · ") || "No contact details recorded.";
     const bookingSearch = data.email || data.phone || data.display_name;
     const bookingHref = `/admin/bookings?guest=${encodeURIComponent(bookingSearch)}&guest_name=${encodeURIComponent(data.display_name)}`;
@@ -108,11 +136,6 @@ export function GuestDetailsScreen({ guestId }: { guestId: string }) {
                 secondaryActions={(
                 <div className="flex flex-wrap items-center gap-2">
                     <Button asChild variant="outline"><Link href={bookingHref}>View bookings</Link></Button>
-                    {canResendOnboarding ? (
-                        <Button type="button" variant="outline" isLoading={resendOnboarding.isPending} onClick={() => resendOnboarding.mutate()}>
-                            <Mail className="size-4" aria-hidden /> Resend magic link
-                        </Button>
-                    ) : null}
                     <Button asChild variant="outline"><Link href="/admin/hospitality/guests">Back to guests</Link></Button>
                 </div>
             )}
@@ -135,7 +158,7 @@ export function GuestDetailsScreen({ guestId }: { guestId: string }) {
                     <GuestDetailsTabs<GuestTab>
                         items={tabs}
                         value={activeTab}
-                        onChange={setActiveTab}
+                        onChange={selectTab}
                         label="Guest profile sections"
                         panelId={panelId}
                     />
@@ -150,16 +173,26 @@ export function GuestDetailsScreen({ guestId }: { guestId: string }) {
                             />
                         ) : activeTab === "stays" ? (
                             <GuestStaysTab stays={stays} siteTimezone={access.siteTimezone} canView={canView} />
-                        ) : (
+                        ) : activeTab === "account" ? (
                             <GuestAccountActivityTab
                                 stays={stays}
                                 selectedStay={selectedFolioStay}
                                 selectedStayId={selectedFolioStay?.id ?? ""}
-                                onStayChange={setFolioStayId}
+                                onStayChange={(id) => {
+                                    setQueryStayId(id);
+                                    updateGuestQuery({ tab: "account", stay: id });
+                                }}
                                 contextKey={access.contextKey}
                                 siteTimezone={access.siteTimezone}
                                 canView={canView}
                                 currentStayId={currentStay?.id ?? null}
+                            />
+                        ) : (
+                            <GuestOperationsTab
+                                guest={data}
+                                contextKey={access.contextKey}
+                                siteId={access.selectedSite?.id ?? null}
+                                siteTimezone={access.siteTimezone}
                             />
                         )}
                     </div>

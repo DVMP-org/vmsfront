@@ -72,7 +72,6 @@ vi.mock("../queries", () => ({
     }),
     useHospitalityGuest: () => ({ data: { ...guest, stays: [upcomingStay, currentStay, previousStay] }, isPending: false, isError: false }),
     useHospitalityFolio: () => ({ data: folio, isPending: false, isError: false }),
-    useResendGuestOnboarding: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
 vi.mock("../use-hospitality-access", () => ({

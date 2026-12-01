@@ -69,3 +69,11 @@ export interface DocumentAcknowledgement {
   party_name: string;
   acknowledged_at: string;
 }
+
+export interface GuestDocumentAcknowledgement {
+  id: string;
+  document_id: string;
+  document_title: string;
+  category: DocumentCategory;
+  acknowledged_at: string;
+}

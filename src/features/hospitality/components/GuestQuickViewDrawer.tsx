@@ -6,7 +6,7 @@ import { ArrowUpRight, Mail, Phone, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { PanelState } from "@/features/dashboard/DashboardPrimitives";
 import { formatDate, formatDateTime } from "@/lib/datetime";
-import { useHospitalityGuest, useResendGuestOnboarding } from "../queries";
+import { useHospitalityGuest } from "../queries";
 import { useHospitalityAccess } from "../use-hospitality-access";
 import { GuestFolioSnapshot } from "./GuestFolioSnapshot";
 import { GuestStatusBadge } from "./GuestStatusBadge";
@@ -25,7 +25,6 @@ export function GuestQuickViewDrawer({
     const access = useHospitalityAccess();
     const canViewGuest = access.allowed("show");
     const guest = useHospitalityGuest(access.contextKey, guestId, canViewGuest);
-    const resendOnboarding = useResendGuestOnboarding(guestId ?? "");
     const data = guest.data;
 
     if (!guestId) {
@@ -67,12 +66,6 @@ export function GuestQuickViewDrawer({
     const primaryStay = currentStay ?? recent[0];
     const currentRoom = currentStay?.room_assignments.at(-1)?.room.name;
     const bookingSearch = data.email || data.phone || data.display_name;
-    // A link exists only for a stay that has not ended, and only for a guest
-    // the server can actually reach.
-    const canResendOnboarding =
-        access.allowed("update") &&
-        Boolean(data.email) &&
-        (data.stay_status === "reserved" || data.stay_status === "checked_in");
 
     return (
         <div className="flex flex-col gap-5">
@@ -241,17 +234,6 @@ export function GuestQuickViewDrawer({
             </section>
 
             <div className="flex flex-wrap items-center justify-between gap-2">
-                {canResendOnboarding ? (
-                    <Button
-                        type="button"
-                        variant="outline"
-                        isLoading={resendOnboarding.isPending}
-                        onClick={() => resendOnboarding.mutate()}
-                    >
-                        <Mail className="size-4" aria-hidden />
-                        Resend magic link
-                    </Button>
-                ) : null}
                 <div className="flex flex-wrap gap-2">
                     <Button asChild variant="outline">
                         <Link href={`/admin/bookings?guest=${encodeURIComponent(bookingSearch)}&guest_name=${encodeURIComponent(data.display_name)}`}>

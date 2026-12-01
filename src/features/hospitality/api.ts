@@ -4,7 +4,6 @@ import {
   type BillingStay,
   type GuestDetail,
   type GuestFolio,
-  type GuestOnboardingReceipt,
   type GuestSummary,
   type HospitalityRoom,
   type HousekeepingRoomDetail,
@@ -81,12 +80,6 @@ export const hospitalityApi = {
       (
         await apiClient.get<ApiResponse<GuestDetail>>(
           `${moduleBase}/guests/${partyId}`,
-        )
-      ).data,
-    resendOnboarding: async (partyId: string) =>
-      (
-        await apiClient.post<ApiResponse<GuestOnboardingReceipt>>(
-          `${moduleBase}/guests/${partyId}/resend-onboarding`,
         )
       ).data,
   },

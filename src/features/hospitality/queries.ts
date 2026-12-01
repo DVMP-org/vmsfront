@@ -244,21 +244,6 @@ export function useHospitalityGuest(
   });
 }
 
-/** Send the guest's workspace magic link again, from the guest record. */
-export function useResendGuestOnboarding(partyId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async () => hospitalityApi.guests.resendOnboarding(partyId),
-    onSuccess: async (receipt) => {
-      toast.success(`Magic link sent to ${receipt.email}`);
-      await queryClient.invalidateQueries({ queryKey: guestKeys.all });
-    },
-    onError: (error) => {
-      toast.error(parseApiError(error).message);
-    },
-  });
-}
-
 export const hospitalityAmenityKeys = {
   all: ["hospitality", "amenities"] as const,
 }; /**

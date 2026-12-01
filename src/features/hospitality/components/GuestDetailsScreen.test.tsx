@@ -74,7 +74,6 @@ vi.mock("../queries", () => ({
         isFetching: false,
         refetch: vi.fn(),
     }),
-    useResendGuestOnboarding: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
 vi.mock("../use-hospitality-access", () => ({
@@ -105,7 +104,7 @@ it("shows a guest overview with the active stay and contact snapshot", () => {
 it("shows stay history and lets admins inspect a selected stay folio", () => {
     render(<GuestDetailsScreen guestId="party-1" />);
 
-    fireEvent.click(screen.getByRole("tab", { name: "Stays & history" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Stays & rooms" }));
     const history = screen.getByRole("table", { name: "Guest stay history" });
     expect(within(history).getAllByText("Suite 12").length).toBeGreaterThan(0);
     expect(within(history).getAllByText(/Sam Guest/).length).toBeGreaterThan(0);
