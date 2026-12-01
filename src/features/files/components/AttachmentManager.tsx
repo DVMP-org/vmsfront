@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { createPortal } from "react-dom";
 import {
   ArrowLeft,
   ArrowRight,
@@ -13,12 +12,13 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
+import { Modal } from "@/components/ui/Modal";
 import { formatDate } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
 import { cn } from "@/lib/utils";
 
 import { attachmentUrl } from "../api";
-import { fileExtension, formatFileSize, reorderIds } from "../lib";
+import { fileExtension, formatFileSize, reorderIds, validateFile } from "../lib";
 import {
   useAttachments,
   useRemoveAttachment,
@@ -122,6 +122,12 @@ function AttachmentBody({
   const primary = useSetPrimaryAttachment(entityType, entityId);
   const remove = useRemoveAttachment(entityType, entityId);
   const [cropFile, setCropFile] = useState<File | null>(null);
+  const [cropError, setCropError] = useState<string | null>(null);
+  const [croppedUpload, setCroppedUpload] = useState<{
+    file: File;
+    progress: number;
+    error?: string;
+  } | null>(null);
 
   const attachments = query.data ?? [];
   const isDocuments = variant === "documents";
@@ -154,7 +160,31 @@ function AttachmentBody({
 
   function pickForCrop(file: File | undefined) {
     if (!file) return;
+    setCroppedUpload(null);
+    setCropError(null);
+    const validation = validateFile(file, "image");
+    if (!validation.valid) {
+      setCropError(validation.message ?? "That image cannot be uploaded.");
+      return;
+    }
+    setCropError(null);
     setCropFile(file);
+  }
+
+  function uploadCroppedFile(file: File) {
+    setCropError(null);
+    setCroppedUpload({ file, progress: 0 });
+    void uploadFile(file, (progress) =>
+      setCroppedUpload((current) =>
+        current?.file === file ? { ...current, progress } : current,
+      ),
+    )
+      .then(() => setCroppedUpload(null))
+      .catch((error) => {
+        const message = parseApiError(error).message;
+        setCropError(message);
+        setCroppedUpload({ file, progress: 0, error: message });
+      });
   }
 
   return (
@@ -207,6 +237,27 @@ function AttachmentBody({
         />
       ) : null}
 
+      {cropError ? (
+        <div className="flex flex-wrap items-center gap-3" role="alert">
+          <p className="text-sm text-[var(--vms-danger)]">{cropError}</p>
+          {croppedUpload?.error ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => uploadCroppedFile(croppedUpload.file)}
+            >
+              Retry upload
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+      {croppedUpload && !croppedUpload.error ? (
+        <p role="status" className="text-sm text-[var(--vms-ink-muted)]">
+          Uploading cropped image · {croppedUpload.progress}%
+        </p>
+      ) : null}
+
       {isDocuments ? (
         <DocumentList
           attachments={attachments}
@@ -235,31 +286,25 @@ function AttachmentBody({
         />
       ) : null}
 
-      {cropFile ? (
-        typeof document !== "undefined"
-          ? createPortal(
-              <div className="fixed inset-0 z-[60] grid place-items-center overflow-y-auto bg-black/40 p-4">
-                <div
-                  className="my-auto w-full max-w-md rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-5 shadow-xl"
-                  role="dialog"
-                  aria-modal="true"
-                  aria-label="Crop image"
-                >
-                  <ImageCropper
-                    file={cropFile}
-                    aspect={aspect}
-                    onCancel={() => setCropFile(null)}
-                    onCropped={(file) => {
-                      setCropFile(null);
-                      void uploadFile(file, () => undefined);
-                    }}
-                  />
-                </div>
-              </div>,
-              document.body,
-            )
-          : null
-      ) : null}
+      <Modal
+        isOpen={Boolean(cropFile)}
+        onClose={() => setCropFile(null)}
+        title="Crop image"
+        description="Adjust the image before it is uploaded."
+        size="sm"
+      >
+        {cropFile ? (
+          <ImageCropper
+            file={cropFile}
+            aspect={aspect}
+            onCancel={() => setCropFile(null)}
+            onCropped={(file) => {
+              setCropFile(null);
+              uploadCroppedFile(file);
+            }}
+          />
+        ) : null}
+      </Modal>
     </section>
   );
 }
@@ -426,12 +471,12 @@ function SingleImage({
 
       <div className="flex flex-wrap items-center gap-2">
         {allowCrop ? (
-          <label className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-[var(--vms-line)] px-3 text-sm font-medium text-[var(--vms-ink)] hover:bg-[var(--vms-surface-subtle)]">
+          <label className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-[var(--vms-line)] px-3 text-sm font-medium text-[var(--vms-ink)] hover:bg-[var(--vms-surface-subtle)] focus-within:outline-none focus-within:ring-2 focus-within:ring-[var(--vms-focus)] focus-within:ring-offset-2">
             {attachment ? "Replace" : "Upload"}
             <input
               type="file"
               className="sr-only"
-              accept="image/png,image/jpeg,image/webp"
+              accept="image/png,image/jpeg,image/webp,image/gif"
               onChange={(event) => {
                 onPick(event.target.files?.[0]);
                 event.target.value = "";

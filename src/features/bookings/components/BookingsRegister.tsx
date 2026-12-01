@@ -476,7 +476,7 @@ export function BookingsRegister() {
         onClose={() => setSettingsOpen(false)}
         title="Booking page"
         description="The images, copy, contact details and sections guests see when they book direct."
-        className="max-w-3xl"
+        className="max-w-6xl"
       >
         <BookingPageSettings />
       </Drawer>

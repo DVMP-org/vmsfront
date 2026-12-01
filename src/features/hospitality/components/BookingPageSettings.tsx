@@ -217,7 +217,7 @@ export function BookingPageSettings() {
         .filter(Boolean) as string[];
 
     return (
-        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
             <form
                 className="space-y-5"
                 onSubmit={(event) => {
