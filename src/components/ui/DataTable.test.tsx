@@ -6,6 +6,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Column, DataTable } from "./DataTable";
 import { PaginationBar } from "./PaginationBar";
@@ -16,6 +17,41 @@ const columns: Column<Person>[] = [
   { key: "name", header: "Name", sortable: true },
   { key: "role", header: "Role" },
 ];
+
+function PaginatedSelectionHarness({
+  onArchive,
+}: {
+  onArchive: (ids: string[]) => void;
+}) {
+  const [page, setPage] = useState(1);
+  const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
+  const rows =
+    page === 1
+      ? [
+          { id: "row-1", name: "Ada", role: "Resident" },
+          { id: "row-2", name: "Bea", role: "Resident" },
+        ]
+      : [
+          { id: "row-3", name: "Chen", role: "Resident" },
+          { id: "row-4", name: "Devi", role: "Resident" },
+        ];
+
+  return (
+    <DataTable
+      data={rows}
+      columns={columns}
+      selectable
+      serverSide
+      total={4}
+      pageSize={2}
+      currentPage={page}
+      onPageChange={setPage}
+      selectedRows={selectedRows}
+      onSelectionChange={setSelectedRows}
+      bulkActions={[{ label: "Export", onClick: onArchive }]}
+    />
+  );
+}
 
 describe("DataTable register foundation", () => {
   it("renders an optional labelled mobile representation without duplicating actions", () => {
@@ -213,6 +249,25 @@ describe("DataTable register foundation", () => {
     await waitFor(() =>
       expect(archive).toHaveBeenCalledExactlyOnceWith(["one"]),
     );
+  });
+
+  it("selects and clears only the current page while keeping other page selections", () => {
+    const archive = vi.fn();
+    render(<PaginatedSelectionHarness onArchive={archive} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Select all" }));
+    fireEvent.click(screen.getByRole("button", { name: "Page 2" }));
+    expect(screen.getByRole("button", { name: "Select all" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Select all" }));
+    fireEvent.click(screen.getByRole("button", { name: "Page 1" }));
+    expect(screen.getByRole("button", { name: "Deselect all" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Deselect all" }));
+    expect(screen.getByText("2 items selected")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Export" }));
+
+    expect(archive).toHaveBeenCalledExactlyOnceWith(["row-3", "row-4"]);
   });
 
   it("applies searchable select filters to client-side collections", async () => {
