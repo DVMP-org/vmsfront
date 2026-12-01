@@ -46,10 +46,13 @@ export function DataTablePagination({
     1,
     Math.min(page - Math.floor(maxPages / 2), safeTotalPages - maxPages + 1),
   );
-  const pageNumbers = Array.from(
-    { length: Math.min(maxPages, safeTotalPages) },
-    (_, index) => firstPage + index,
-  );
+  const pageNumbers =
+    total === 0
+      ? []
+      : Array.from(
+          { length: Math.min(maxPages, safeTotalPages) },
+          (_, index) => firstPage + index,
+        );
 
   return (
     <nav

@@ -296,6 +296,20 @@ describe("DataTable register foundation", () => {
     ).toHaveAttribute("aria-pressed", "true");
   });
 
+  it("shows no active page number when a register has no results", () => {
+    render(
+      <DataTable
+        data={[]}
+        columns={columns}
+        tableLabel="Empty register"
+      />,
+    );
+
+    expect(screen.getByText("Page 0 of 0")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Page 1" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
+  });
+
   it("applies searchable select filters to client-side collections", async () => {
     render(
       <DataTable
