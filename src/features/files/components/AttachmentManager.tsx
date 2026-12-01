@@ -227,6 +227,7 @@ function AttachmentBody({
 
       {single ? (
         <SingleImage
+          key={current?.id ?? "empty"}
           attachment={current}
           variant={variant}
           aspect={aspect}
@@ -322,10 +323,13 @@ function ImagePreviewFallback({ className }: { className: string }) {
 }
 
 function GalleryThumbnail({ attachment }: { attachment: Attachment }) {
-  const src = attachmentUrl(attachment.thumbnail_url);
-  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const thumbnailSrc = attachmentUrl(attachment.thumbnail_url);
+  const originalSrc = attachmentUrl(attachment.url);
+  const [useOriginal, setUseOriginal] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const src = useOriginal ? originalSrc : thumbnailSrc ?? originalSrc;
 
-  if (!src || failedSrc === src) {
+  if (!src || failed) {
     return <ImagePreviewFallback className="size-full" />;
   }
 
@@ -335,7 +339,13 @@ function GalleryThumbnail({ attachment }: { attachment: Attachment }) {
       src={src}
       alt={attachment.caption ?? attachment.original_name}
       loading="eager"
-      onError={() => setFailedSrc(src)}
+      onError={() => {
+        if (!useOriginal && originalSrc && src !== originalSrc) {
+          setUseOriginal(true);
+        } else {
+          setFailed(true);
+        }
+      }}
       className="size-full object-cover"
     />
   );
@@ -459,8 +469,11 @@ function SingleImage({
   upload: (file: File, onProgress: (percent: number) => void) => Promise<void>;
 }) {
   const [progress, setProgress] = useState<number | null>(null);
-  const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const src = attachmentUrl(attachment?.thumbnail_url ?? attachment?.url);
+  const [useOriginal, setUseOriginal] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const thumbnailSrc = attachmentUrl(attachment?.thumbnail_url);
+  const originalSrc = attachmentUrl(attachment?.url);
+  const src = useOriginal ? originalSrc : thumbnailSrc ?? originalSrc;
   const isRound = variant === "avatar";
   return (
     <div className="flex flex-wrap items-center gap-4">
@@ -472,12 +485,18 @@ function SingleImage({
           !isRound && aspect === "wide" && "h-24 w-44",
         )}
       >
-        {src && failedSrc !== src ? (
+        {src && !failed ? (
           // eslint-disable-next-line @next/next/no-img-element -- signed API content
           <img
             src={src}
             alt={attachment?.caption ?? attachment?.original_name ?? "Image"}
-            onError={() => setFailedSrc(src)}
+            onError={() => {
+              if (!useOriginal && originalSrc && src !== originalSrc) {
+                setUseOriginal(true);
+              } else {
+                setFailed(true);
+              }
+            }}
             className="size-full object-cover"
           />
         ) : (
