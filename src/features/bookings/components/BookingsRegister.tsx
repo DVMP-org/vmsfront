@@ -246,17 +246,18 @@ export function BookingsRegister() {
       },
     },
     {
-      key: "status",
-      header: "Status",
-      minWidth: 150,
+      key: "booking_status",
+      header: "Booking status",
+      minWidth: 145,
+      accessor: (booking) => <BookingStatusBadge status={booking.status} />,
+    },
+    {
+      key: "payment_status",
+      header: "Payment status",
+      minWidth: 145,
       accessor: (booking) => {
         const payment = paymentStatusView(booking.financials);
-        return (
-          <div className="flex flex-col items-start gap-1">
-            <BookingStatusBadge status={booking.status} />
-            <StatusBadge tone={payment.tone}>{payment.label}</StatusBadge>
-          </div>
-        );
+        return <StatusBadge tone={payment.tone}>{payment.label}</StatusBadge>;
       },
     },
     {
@@ -394,9 +395,15 @@ export function BookingsRegister() {
                   phone: booking.requester_phone,
                 }}
               />
-              <span className="flex flex-wrap items-center gap-2 text-xs text-[var(--vms-ink-muted)]">
-                <BookingStatusBadge status={booking.status} />
-                <StatusBadge tone={payment.tone}>{payment.label}</StatusBadge>
+              <span className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[var(--vms-ink-muted)]">
+                <span className="flex items-center gap-1.5">
+                  <span>Booking</span>
+                  <BookingStatusBadge status={booking.status} />
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span>Payment</span>
+                  <StatusBadge tone={payment.tone}>{payment.label}</StatusBadge>
+                </span>
                 {booking.reference ? (
                   <span className="font-mono">{booking.reference}</span>
                 ) : null}
