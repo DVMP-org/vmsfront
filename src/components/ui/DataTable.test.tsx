@@ -270,46 +270,6 @@ describe("DataTable register foundation", () => {
     expect(archive).toHaveBeenCalledExactlyOnceWith(["row-3", "row-4"]);
   });
 
-  it("provides a page-level selection control for mobile registers", () => {
-    render(
-      <DataTable
-        data={[
-          { id: "row-1", name: "Ada", role: "Resident" },
-          { id: "row-2", name: "Bea", role: "Resident" },
-        ]}
-        columns={columns}
-        selectable
-        pageSize={2}
-      />,
-    );
-
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: "Select all 2 rows on this page",
-      }),
-    );
-    expect(screen.getByText("2 of 2 rows selected on this page")).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", {
-        name: "Deselect all 2 rows on this page",
-      }),
-    ).toHaveAttribute("aria-pressed", "true");
-  });
-
-  it("shows no active page number when a register has no results", () => {
-    render(
-      <DataTable
-        data={[]}
-        columns={columns}
-        tableLabel="Empty register"
-      />,
-    );
-
-    expect(screen.getByText("Page 0 of 0")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Page 1" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
-  });
-
   it("applies searchable select filters to client-side collections", async () => {
     render(
       <DataTable

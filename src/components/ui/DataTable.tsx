@@ -1076,7 +1076,6 @@ export function DataTable<T extends Record<string, any>>({
         hasActiveFilters={Boolean(hasActiveFilters)}
         onClearAll={clearAllFilters}
         rowIdOf={rowIdOf}
-        selectedCountOnPage={selectedOnPage}
         rowClassName={rowClassName}
         enableRowStriping={enableRowStriping}
         mobileSummary={mobileSummary}
