@@ -40,5 +40,5 @@ it("lists one row per guest with their stay state and contact", () => {
     expect(screen.getAllByText("Ada Guest").length).toBeGreaterThan(0);
     expect(screen.getAllByText("ada@example.test").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Checked in").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("2 stays").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("2 stays on record").length).toBeGreaterThan(0);
 });
