@@ -264,6 +264,7 @@ export function BookingsRegister() {
       header: "",
       minWidth: 90,
       mobileHide: true,
+      mobileAction: true,
       accessor: (booking) => (
         <Button
           type="button"

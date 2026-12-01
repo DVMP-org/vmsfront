@@ -117,6 +117,7 @@ export function GuestsDirectory() {
             header: "",
             minWidth: 90,
             mobileHide: true,
+            mobileAction: true,
             accessor: (guest) => (
                 <Button
                     type="button"

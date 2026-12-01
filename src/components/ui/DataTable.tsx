@@ -95,6 +95,8 @@ export interface Column<T> {
   minWidth?: number;
   /** Keep utility/action columns out of the generated mobile summary. */
   mobileHide?: boolean;
+  /** Render this hidden column in the mobile summary's Actions row. */
+  mobileAction?: boolean;
   /** Start hidden in the column chooser; users can opt back in. */
   hiddenByDefault?: boolean;
 }
@@ -1005,20 +1007,38 @@ export function DataTable<T extends Record<string, any>>({
       .filter((column) => !column.mobileHide)
       .slice(0, 4);
     const mobileActionColumn = visibleColumns.find(
-      (column) => column.mobileHide && /actions?/i.test(column.key),
+      (column) => column.mobileHide && column.mobileAction,
+    ) ?? visibleColumns.find(
+      (column) =>
+        column.mobileHide && /actions?/i.test(`${column.key} ${column.header}`),
     );
 
     return (
       <dl className="grid gap-3">
-        {summaryColumns.map((column) => (
+        {summaryColumns.map((column, index) => (
           <div
             key={column.key}
-            className="grid min-w-0 grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-3"
+            className={cn(
+              "grid min-w-0 gap-1",
+              index === 0
+                ? "border-b border-[var(--vms-line)] pb-3"
+                : "grid-cols-[minmax(5.5rem,0.8fr)_minmax(0,1.2fr)] items-start gap-3",
+            )}
           >
-            <dt className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--vms-ink-muted)]">
+            <dt
+              className={cn(
+                "text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--vms-ink-muted)]",
+                index === 0 && "sr-only",
+              )}
+            >
               {column.header}
             </dt>
-            <dd className="min-w-0 text-sm text-[var(--vms-ink)]">
+            <dd
+              className={cn(
+                "min-w-0 text-sm text-[var(--vms-ink)]",
+                index === 0 && "text-base font-semibold leading-6",
+              )}
+            >
               {column.accessor
                 ? column.accessor(row)
                 : String(row[column.key] ?? "—")}

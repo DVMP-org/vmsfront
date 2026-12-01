@@ -144,6 +144,7 @@ export function BillingDirectory() {
       header: "Folio",
       minWidth: 130,
       mobileHide: true,
+      mobileAction: true,
       accessor: (stay) => (
         <Button asChild variant="outline" size="sm">
           <Link href={`/admin/hospitality/billing/${stay.id}`}>
