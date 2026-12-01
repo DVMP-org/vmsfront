@@ -509,11 +509,11 @@ function SingleImage({
 
       <div className="flex flex-wrap items-center gap-2">
         {allowCrop ? (
-          <label className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-[var(--vms-line)] px-3 text-sm font-medium text-[var(--vms-ink)] hover:bg-[var(--vms-surface-subtle)] focus-within:outline-none focus-within:ring-2 focus-within:ring-[var(--vms-focus)] focus-within:ring-offset-2">
+          <label className="relative inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-[var(--vms-line)] px-3 text-sm font-medium text-[var(--vms-ink)] hover:bg-[var(--vms-surface-subtle)] focus-within:outline-none focus-within:ring-2 focus-within:ring-[var(--vms-focus)] focus-within:ring-offset-2">
             {attachment ? "Replace" : "Upload"}
             <input
               type="file"
-              className="sr-only"
+              className="absolute left-1/2 top-1/2 size-px -translate-x-1/2 -translate-y-1/2 opacity-0"
               accept="image/png,image/jpeg,image/webp,image/gif"
               onChange={(event) => {
                 onPick(event.target.files?.[0]);

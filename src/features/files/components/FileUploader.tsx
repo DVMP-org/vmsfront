@@ -118,25 +118,25 @@ export function FileUploader({
   return (
     <div className="space-y-3">
       <div
+        className={cn(
+          "relative rounded-xl border border-dashed px-4 py-5 text-center transition-colors",
+          dragging
+            ? "border-[var(--vms-active-accent)] bg-[var(--vms-coral-soft)]"
+            : "border-[var(--vms-line)] bg-[var(--vms-surface-subtle)]",
+          disabled && "opacity-60",
+        )}
         onDragOver={(event) => {
           event.preventDefault();
           if (!disabled) setDragging(true);
         }}
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
-        className={cn(
-          "rounded-xl border border-dashed px-4 py-5 text-center transition-colors",
-          dragging
-            ? "border-[var(--vms-active-accent)] bg-[var(--vms-coral-soft)]"
-            : "border-[var(--vms-line)] bg-[var(--vms-surface-subtle)]",
-          disabled && "opacity-60",
-        )}
       >
         <input
           ref={inputRef}
           id={inputId}
           type="file"
-          className="sr-only"
+          className="absolute left-1/2 top-1/2 size-px -translate-x-1/2 -translate-y-1/2 opacity-0"
           accept={
             accept ??
             (kind === "image"
