@@ -12,12 +12,13 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
+import { Modal } from "@/components/ui/Modal";
 import { formatDate } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
 import { cn } from "@/lib/utils";
 
 import { attachmentUrl } from "../api";
-import { fileExtension, formatFileSize, reorderIds } from "../lib";
+import { fileExtension, formatFileSize, reorderIds, validateFile } from "../lib";
 import {
   useAttachments,
   useRemoveAttachment,
@@ -121,6 +122,12 @@ function AttachmentBody({
   const primary = useSetPrimaryAttachment(entityType, entityId);
   const remove = useRemoveAttachment(entityType, entityId);
   const [cropFile, setCropFile] = useState<File | null>(null);
+  const [cropError, setCropError] = useState<string | null>(null);
+  const [croppedUpload, setCroppedUpload] = useState<{
+    file: File;
+    progress: number;
+    error?: string;
+  } | null>(null);
 
   const attachments = query.data ?? [];
   const isDocuments = variant === "documents";
@@ -153,11 +160,35 @@ function AttachmentBody({
 
   function pickForCrop(file: File | undefined) {
     if (!file) return;
+    setCroppedUpload(null);
+    setCropError(null);
+    const validation = validateFile(file, "image");
+    if (!validation.valid) {
+      setCropError(validation.message ?? "That image cannot be uploaded.");
+      return;
+    }
+    setCropError(null);
     setCropFile(file);
   }
 
+  function uploadCroppedFile(file: File) {
+    setCropError(null);
+    setCroppedUpload({ file, progress: 0 });
+    void uploadFile(file, (progress) =>
+      setCroppedUpload((current) =>
+        current?.file === file ? { ...current, progress } : current,
+      ),
+    )
+      .then(() => setCroppedUpload(null))
+      .catch((error) => {
+        const message = parseApiError(error).message;
+        setCropError(message);
+        setCroppedUpload({ file, progress: 0, error: message });
+      });
+  }
+
   return (
-    <section className="space-y-4">
+    <section className="min-w-0 space-y-4">
       {title || description ? (
         <header>
           {title ? (
@@ -196,6 +227,7 @@ function AttachmentBody({
 
       {single ? (
         <SingleImage
+          key={current?.id ?? "empty"}
           attachment={current}
           variant={variant}
           aspect={aspect}
@@ -204,6 +236,27 @@ function AttachmentBody({
           allowCrop={allowCrop}
           upload={uploadFile}
         />
+      ) : null}
+
+      {cropError ? (
+        <div className="flex flex-wrap items-center gap-3" role="alert">
+          <p className="text-sm text-[var(--vms-danger)]">{cropError}</p>
+          {croppedUpload?.error ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => uploadCroppedFile(croppedUpload.file)}
+            >
+              Retry upload
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+      {croppedUpload && !croppedUpload.error ? (
+        <p role="status" className="text-sm text-[var(--vms-ink-muted)]">
+          Uploading cropped image · {croppedUpload.progress}%
+        </p>
       ) : null}
 
       {isDocuments ? (
@@ -234,22 +287,67 @@ function AttachmentBody({
         />
       ) : null}
 
-      {cropFile ? (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
-          <div className="w-full max-w-md rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-5 shadow-xl">
-            <ImageCropper
-              file={cropFile}
-              aspect={aspect}
-              onCancel={() => setCropFile(null)}
-              onCropped={(file) => {
-                setCropFile(null);
-                void uploadFile(file, () => undefined);
-              }}
-            />
-          </div>
-        </div>
-      ) : null}
+      <Modal
+        isOpen={Boolean(cropFile)}
+        onClose={() => setCropFile(null)}
+        title="Crop image"
+        description="Adjust the image before it is uploaded."
+        size="sm"
+      >
+        {cropFile ? (
+          <ImageCropper
+            file={cropFile}
+            aspect={aspect}
+            onCancel={() => setCropFile(null)}
+            onCropped={(file) => {
+              setCropFile(null);
+              uploadCroppedFile(file);
+            }}
+          />
+        ) : null}
+      </Modal>
     </section>
+  );
+}
+
+function ImagePreviewFallback({ className }: { className: string }) {
+  return (
+    <span
+      role="img"
+      aria-label="Image preview unavailable"
+      className={cn("grid place-items-center text-[var(--vms-ink-muted)]", className)}
+    >
+      <ImageIcon aria-hidden="true" className="size-6" />
+    </span>
+  );
+}
+
+function GalleryThumbnail({ attachment }: { attachment: Attachment }) {
+  const thumbnailSrc = attachmentUrl(attachment.thumbnail_url);
+  const originalSrc = attachmentUrl(attachment.url);
+  const [useOriginal, setUseOriginal] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const src = useOriginal ? originalSrc : thumbnailSrc ?? originalSrc;
+
+  if (!src || failed) {
+    return <ImagePreviewFallback className="size-full" />;
+  }
+
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- signed API content, not an optimizable asset
+    <img
+      src={src}
+      alt={attachment.caption ?? attachment.original_name}
+      loading="eager"
+      onError={() => {
+        if (!useOriginal && originalSrc && src !== originalSrc) {
+          setUseOriginal(true);
+        } else {
+          setFailed(true);
+        }
+      }}
+      className="size-full object-cover"
+    />
   );
 }
 
@@ -274,28 +372,15 @@ function GalleryGrid({
     );
   }
   return (
-    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+    <ul className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
       {attachments.map((attachment, index) => {
-        const src = attachmentUrl(attachment.thumbnail_url);
         return (
           <li
             key={attachment.id}
-            className="group relative overflow-hidden rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)]"
+            className="group relative min-w-0 overflow-hidden rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)]"
           >
             <div className="relative aspect-square">
-              {src ? (
-                // eslint-disable-next-line @next/next/no-img-element -- signed API content, not an optimizable asset
-                <img
-                  src={src}
-                  alt={attachment.caption ?? attachment.original_name}
-                  loading="lazy"
-                  className="size-full object-cover"
-                />
-              ) : (
-                <span className="grid size-full place-items-center text-[var(--vms-ink-muted)]">
-                  <ImageIcon aria-hidden="true" className="size-6" />
-                </span>
-              )}
+              <GalleryThumbnail attachment={attachment} />
               {attachment.is_primary ? (
                 <span className="absolute left-2 top-2 rounded-full bg-[var(--vms-active-accent)] px-2 py-0.5 text-[11px] font-medium text-white">
                   Cover
@@ -384,7 +469,11 @@ function SingleImage({
   upload: (file: File, onProgress: (percent: number) => void) => Promise<void>;
 }) {
   const [progress, setProgress] = useState<number | null>(null);
-  const src = attachmentUrl(attachment?.thumbnail_url ?? attachment?.url);
+  const [useOriginal, setUseOriginal] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const thumbnailSrc = attachmentUrl(attachment?.thumbnail_url);
+  const originalSrc = attachmentUrl(attachment?.url);
+  const src = useOriginal ? originalSrc : thumbnailSrc ?? originalSrc;
   const isRound = variant === "avatar";
   return (
     <div className="flex flex-wrap items-center gap-4">
@@ -396,17 +485,22 @@ function SingleImage({
           !isRound && aspect === "wide" && "h-24 w-44",
         )}
       >
-        {src ? (
+        {src && !failed ? (
           // eslint-disable-next-line @next/next/no-img-element -- signed API content
           <img
             src={src}
             alt={attachment?.caption ?? attachment?.original_name ?? "Image"}
+            onError={() => {
+              if (!useOriginal && originalSrc && src !== originalSrc) {
+                setUseOriginal(true);
+              } else {
+                setFailed(true);
+              }
+            }}
             className="size-full object-cover"
           />
         ) : (
-          <span className="grid size-full place-items-center text-[var(--vms-ink-muted)]">
-            <ImageIcon aria-hidden="true" className="size-6" />
-          </span>
+          <ImagePreviewFallback className="size-full" />
         )}
         {progress !== null ? (
           <span className="absolute inset-x-0 bottom-0 h-1 bg-[var(--vms-active-accent)] transition-[width]" style={{ width: `${progress}%` }} />
@@ -415,12 +509,12 @@ function SingleImage({
 
       <div className="flex flex-wrap items-center gap-2">
         {allowCrop ? (
-          <label className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-[var(--vms-line)] px-3 text-sm font-medium text-[var(--vms-ink)] hover:bg-[var(--vms-surface-subtle)]">
+          <label className="relative inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-[var(--vms-line)] px-3 text-sm font-medium text-[var(--vms-ink)] hover:bg-[var(--vms-surface-subtle)] focus-within:outline-none focus-within:ring-2 focus-within:ring-[var(--vms-focus)] focus-within:ring-offset-2">
             {attachment ? "Replace" : "Upload"}
             <input
               type="file"
-              className="sr-only"
-              accept="image/png,image/jpeg,image/webp"
+              className="absolute left-1/2 top-1/2 size-px -translate-x-1/2 -translate-y-1/2 opacity-0"
+              accept="image/png,image/jpeg,image/webp,image/gif"
               onChange={(event) => {
                 onPick(event.target.files?.[0]);
                 event.target.value = "";

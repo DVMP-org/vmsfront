@@ -84,6 +84,11 @@ export function MaintenanceWorkspace({ domain }: { domain: DomainUseCase }) {
   const [activeRequest, setActiveRequest] = useState<MaintenanceRequest | null>(
     null,
   );
+  const [linkedIssueId, setLinkedIssueId] = useState("");
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    setLinkedIssueId(new URLSearchParams(window.location.search).get("issue") ?? "");
+  }, []);
   const tree = useMaintenanceTree(selectedSite?.id);
   const spaces = useMemo(() => {
     const roots = tree.data ?? [];
@@ -103,6 +108,21 @@ export function MaintenanceWorkspace({ domain }: { domain: DomainUseCase }) {
     place_id: filterValue(filters, "place"),
   });
   const summary = useMaintenanceSummary(selectedSite?.id, domain);
+  const linkedIssue = useMaintenanceDetail(
+    selectedSite?.id ?? "",
+    linkedIssueId || undefined,
+  );
+  useEffect(() => {
+    const request = linkedIssue.data;
+    if (
+      !request ||
+      request.site_id !== selectedSite?.id ||
+      request.domain !== domain
+    ) {
+      return;
+    }
+    setActiveRequest(request);
+  }, [linkedIssue.data, selectedSite?.id, domain]);
   const create = useCreateMaintenanceRequest(experience.terminology.maintenance);
   const update = useUpdateMaintenanceRequest();
 

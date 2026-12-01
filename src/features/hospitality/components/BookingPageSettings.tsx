@@ -217,8 +217,10 @@ export function BookingPageSettings() {
         .filter(Boolean) as string[];
 
     return (
-        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+            <div className="min-w-0 space-y-5">
             <form
+                id="booking-page-settings-form"
                 className="space-y-5"
                 onSubmit={(event) => {
                     event.preventDefault();
@@ -384,6 +386,13 @@ export function BookingPageSettings() {
                     </div>
                 </section>
 
+                {update.isError ? (
+                    <InlineAlert tone="danger" title="That did not save">
+                        {parseApiError(update.error).message}
+                    </InlineAlert>
+                ) : null}
+            </form>
+
                 <section className="space-y-5 rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-5">
                     <div>
                         <h2 className="text-base font-semibold">Images</h2>
@@ -425,12 +434,6 @@ export function BookingPageSettings() {
                     />
                 </section>
 
-                {update.isError ? (
-                    <InlineAlert tone="danger" title="That did not save">
-                        {parseApiError(update.error).message}
-                    </InlineAlert>
-                ) : null}
-
                 <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--vms-line)] bg-[var(--vms-surface)] py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                     {siteSlug ? (
                         <Link
@@ -443,14 +446,14 @@ export function BookingPageSettings() {
                             Open booking page
                         </Link>
                     ) : <span className="text-xs text-[var(--vms-ink-muted)]">Booking link unavailable</span>}
-                    <Button type="submit" isLoading={update.isPending} disabled={!dirty || update.isPending}>
+                    <Button type="submit" form="booking-page-settings-form" isLoading={update.isPending} disabled={!dirty || update.isPending}>
                         <Save aria-hidden="true" className="size-4" />
                         Save booking page
                     </Button>
                 </div>
-            </form>
+            </div>
 
-            <aside className="space-y-4">
+            <aside className="min-w-0 space-y-4">
                 <h2 className="text-sm font-semibold">Page preview</h2>
                 <div className="overflow-hidden rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] shadow-sm">
                     <div

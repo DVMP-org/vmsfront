@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download } from "lucide-react";
@@ -74,11 +75,17 @@ function HospitalityWorkspace({
   propertyId?: string;
   propertyName?: string;
 }) {
+  const router = useRouter();
   const client = useQueryClient();
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const stayId = new URLSearchParams(window.location.search).get("stay");
+    if (stayId) setSelected(stayId);
+  }, []);
   const profile = useQuery({
     queryKey: ["hospitality-profile", context],
     queryFn: async () => (await adminService.getAdminProfile()).data,
@@ -127,6 +134,14 @@ function HospitalityWorkspace({
     setNotice(message);
     client.setQueryData(["hospitality", context, "detail", stay.id], stay);
     await client.invalidateQueries({ queryKey: ["hospitality", context] });
+  };
+  const closeStay = () => {
+    setSelected(null);
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("stay")) {
+      url.searchParams.delete("stay");
+      router.replace(`${url.pathname}${url.search}${url.hash}`, { scroll: false });
+    }
   };
   if (!enabled || profile.isPending || !profile.isFetchedAfterMount)
     return (
@@ -453,7 +468,7 @@ function HospitalityWorkspace({
         contextKey={context}
         siteTimezone={workspaceContext.data?.site_timezone}
         isOpen={!!selected}
-        onClose={() => setSelected(null)}
+        onClose={closeStay}
         stay={detail.data}
         isLoading={detail.isPending}
         error={detail.isError ? parseApiError(detail.error).message : null}

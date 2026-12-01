@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Mail } from "lucide-react";
+import { ArrowUpRight, Mail, Phone, UserRound } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { PanelState } from "@/features/dashboard/DashboardPrimitives";
@@ -47,6 +47,11 @@ export function GuestQuickViewDrawer({
     }
 
     const recent = data.stays.slice(-5).reverse();
+    const currentStay = data.stay_status === "checked_in"
+        ? data.stays.find((stay) => stay.id === data.stay_id)
+        : undefined;
+    const currentRoom = currentStay?.room_assignments.at(-1)?.room.name;
+    const bookingSearch = data.email || data.phone || data.display_name;
     // A link exists only for a stay that has not ended, and only for a guest
     // the server can actually reach.
     const canResendOnboarding =
@@ -66,24 +71,43 @@ export function GuestQuickViewDrawer({
                     isRetrying={guest.isFetching}
                 />
             ) : null}
-            <div className="flex flex-col gap-1">
-                <h3 className="text-lg font-semibold text-[var(--vms-ink)]">
-                    {data.display_name}
-                </h3>
-                <p className="text-sm text-[var(--vms-ink-muted)]">
-                    {data.email || data.phone || "No contact recorded"}
-                </p>
+            <div className="rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4">
+                <div className="flex items-start gap-3">
+                    <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[var(--vms-surface-subtle)] text-[var(--vms-ink-muted)]">
+                        <UserRound aria-hidden="true" className="size-5" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                        <h3 className="text-lg font-semibold text-[var(--vms-ink)]">
+                            {data.display_name}
+                        </h3>
+                        <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
+                            Hospitality guest · {data.stays_count} {data.stays_count === 1 ? "stay" : "stays"} at this Site
+                        </p>
+                    </div>
+                    <span className={data.is_active
+                        ? "rounded-full bg-[var(--vms-success-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--vms-success)]"
+                        : "rounded-full bg-[var(--vms-surface-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--vms-ink-muted)]"}
+                    >
+                        {data.is_active ? "Active" : "Inactive"}
+                    </span>
+                </div>
+                <div className="mt-4 flex flex-col gap-2 border-t border-[var(--vms-line)] pt-3 text-sm">
+                    {data.email ? (
+                        <a className="inline-flex min-h-9 items-center gap-2 text-[var(--vms-ink)] underline-offset-2 hover:underline" href={`mailto:${data.email}`}>
+                            <Mail aria-hidden="true" className="size-4 text-[var(--vms-ink-muted)]" />
+                            <span className="break-all">{data.email}</span>
+                        </a>
+                    ) : <span className="text-[var(--vms-ink-muted)]">No email recorded</span>}
+                    {data.phone ? (
+                        <a className="inline-flex min-h-9 items-center gap-2 text-[var(--vms-ink)] underline-offset-2 hover:underline" href={`tel:${data.phone}`}>
+                            <Phone aria-hidden="true" className="size-4 text-[var(--vms-ink-muted)]" />
+                            {data.phone}
+                        </a>
+                    ) : <span className="text-[var(--vms-ink-muted)]">No phone recorded</span>}
+                </div>
             </div>
 
             <dl className="grid grid-cols-2 gap-3 text-sm">
-                <div>
-                    <dt className="text-xs text-[var(--vms-ink-muted)]">Phone</dt>
-                    <dd>{data.phone || "—"}</dd>
-                </div>
-                <div>
-                    <dt className="text-xs text-[var(--vms-ink-muted)]">Stays at this Site</dt>
-                    <dd className="tabular-nums">{data.stays_count}</dd>
-                </div>
                 <div>
                     <dt className="text-xs text-[var(--vms-ink-muted)]">Latest stay</dt>
                     <dd>
@@ -107,14 +131,55 @@ export function GuestQuickViewDrawer({
                     </dd>
                 </div>
                 <div>
-                    <dt className="text-xs text-[var(--vms-ink-muted)]">Checked in</dt>
+                    <dt className="text-xs text-[var(--vms-ink-muted)]">Actual check-in</dt>
                     <dd>
                         {data.actual_check_in
                             ? formatDateTime(data.actual_check_in, access.siteTimezone)
                             : "—"}
                     </dd>
                 </div>
+                <div>
+                    <dt className="text-xs text-[var(--vms-ink-muted)]">Actual check-out</dt>
+                    <dd>
+                        {data.actual_check_out
+                            ? formatDateTime(data.actual_check_out, access.siteTimezone)
+                            : "—"}
+                    </dd>
+                </div>
             </dl>
+
+            {data.stay_status === "checked_in" && data.stay_id ? (
+                <section className="rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                            <h4 className="text-sm font-semibold text-[var(--vms-ink)]">Current stay</h4>
+                            <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
+                                {currentRoom ? `Room ${currentRoom} · ` : "Room unassigned · "}
+                                {formatDate(currentStay?.planned_check_in ?? data.planned_check_in, access.siteTimezone)} → {formatDate(currentStay?.planned_check_out ?? data.planned_check_out, access.siteTimezone)}
+                            </p>
+                            {currentStay?.actual_check_in ?? data.actual_check_in ? (
+                                <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
+                                    Checked in {formatDateTime(currentStay?.actual_check_in ?? data.actual_check_in, access.siteTimezone)}
+                                    {currentStay?.is_overstay ? " · Overstay" : ""}
+                                </p>
+                            ) : null}
+                        </div>
+                        <GuestStatusBadge status={data.stay_status} />
+                    </div>
+                    <Button asChild size="sm" className="mt-3">
+                        <Link href={`/admin?stay=${encodeURIComponent(data.stay_id)}`}>
+                            Open current stay <ArrowUpRight aria-hidden="true" className="size-4" />
+                        </Link>
+                    </Button>
+                </section>
+            ) : (
+                <section className="rounded-xl border border-dashed border-[var(--vms-line)] p-4">
+                    <h4 className="text-sm font-semibold text-[var(--vms-ink)]">Current stay</h4>
+                    <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
+                        This guest is not checked in at the moment.
+                    </p>
+                </section>
+            )}
 
             <section className="flex flex-col gap-2">
                 <h4 className="text-sm font-semibold text-[var(--vms-ink)]">
@@ -143,6 +208,12 @@ export function GuestQuickViewDrawer({
                                     <span className="text-xs text-[var(--vms-ink-muted)]">
                                         {room ? `Room ${room}` : "No room assigned"}
                                     </span>
+                                    <Link
+                                        href={`/admin?stay=${encodeURIComponent(stay.id)}`}
+                                        className="mt-1 inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-[var(--vms-action)] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+                                    >
+                                        Open stay <ArrowUpRight aria-hidden="true" className="size-3.5" />
+                                    </Link>
                                 </li>
                             );
                         })}
@@ -150,7 +221,7 @@ export function GuestQuickViewDrawer({
                 )}
             </section>
 
-            <div className="flex flex-wrap items-center justify-end gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
                 {canResendOnboarding ? (
                     <Button
                         type="button"
@@ -162,13 +233,20 @@ export function GuestQuickViewDrawer({
                         Resend magic link
                     </Button>
                 ) : null}
+                <div className="flex flex-wrap gap-2">
+                    <Button asChild variant="outline">
+                        <Link href={`/admin/bookings?guest=${encodeURIComponent(bookingSearch)}&guest_name=${encodeURIComponent(data.display_name)}`}>
+                            View bookings
+                        </Link>
+                    </Button>
+                    <Button asChild>
+                        <Link href={`/admin/hospitality/guests/${data.party_id}`}>
+                            Full guest details <ArrowUpRight aria-hidden="true" className="size-4" />
+                        </Link>
+                    </Button>
+                </div>
                 <Button type="button" variant="ghost" onClick={onClose}>
                     Close
-                </Button>
-                <Button asChild>
-                    <Link href={`/admin/hospitality/guests/${data.party_id}`}>
-                        View full details →
-                    </Link>
                 </Button>
             </div>
         </div>
