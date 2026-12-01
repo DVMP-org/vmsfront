@@ -17,7 +17,7 @@ import { Modal } from "@/components/ui/Modal";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { MetricStrip } from "@/features/dashboard/MetricStrip";
 import { parseApiError } from "@/lib/error-utils";
-import { formatDate } from "@/lib/datetime";
+import { formatCalendarDate, formatDate } from "@/lib/datetime";
 import { ResidentialShell, useResidentialAccess } from "./ResidentialShell";
 import { residentialApi } from "./api";
 import {
@@ -36,7 +36,7 @@ const audiences: AnnouncementAudience[] = [
 ];
 
 export default function ResidentialAnnouncements() {
-  const { contextKey, selectedSite, canManageAnnouncements } =
+  const { contextKey, selectedSite, canManageAnnouncements, siteTimezone } =
     useResidentialAccess();
   const queryClient = useQueryClient();
   const [formOpen, setFormOpen] = useState(false);
@@ -140,7 +140,9 @@ export default function ResidentialAnnouncements() {
       sortable: true,
       minWidth: 125,
       accessor: (announcement) =>
-        announcement.published_at ? formatDate(announcement.published_at) : "—",
+        announcement.published_at
+          ? formatDate(announcement.published_at, siteTimezone)
+          : "—",
     },
     {
       key: "expires_at",
@@ -149,7 +151,7 @@ export default function ResidentialAnnouncements() {
       minWidth: 125,
       accessor: (announcement) =>
         announcement.expires_at
-          ? formatDate(announcement.expires_at)
+          ? formatCalendarDate(announcement.expires_at.slice(0, 10))
           : "No expiry",
     },
     {
@@ -323,7 +325,7 @@ export default function ResidentialAnnouncements() {
                   <dt className="text-[var(--vms-ink-muted)]">Published</dt>
                   <dd className="mt-0.5 font-medium">
                     {announcement.published_at
-                      ? formatDate(announcement.published_at)
+                      ? formatDate(announcement.published_at, siteTimezone)
                       : "Not published"}
                   </dd>
                 </div>
@@ -331,7 +333,7 @@ export default function ResidentialAnnouncements() {
                   <dt className="text-[var(--vms-ink-muted)]">Expires</dt>
                   <dd className="mt-0.5 font-medium">
                     {announcement.expires_at
-                      ? formatDate(announcement.expires_at)
+                      ? formatCalendarDate(announcement.expires_at.slice(0, 10))
                       : "No expiry"}
                   </dd>
                 </div>
