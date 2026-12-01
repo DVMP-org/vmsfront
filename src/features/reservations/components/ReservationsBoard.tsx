@@ -17,6 +17,7 @@ import { BookingCreateForm } from "@/features/bookings/components/BookingCreateF
 import { advanceCalendarDate, filterRange, filterValue, stayNights } from "@/features/bookings/lib";
 import { useBookings } from "@/features/bookings/queries";
 import { useHospitalityRooms } from "@/features/hospitality/queries";
+import { availabilityHref } from "@/features/hospitality/availability-link";
 import { formatMoney } from "@/lib/currency";
 import { formatDate, fromZonedDateInputValue } from "@/lib/datetime";
 import { ConvertReservationDialog } from "./ConvertReservationDialog";
@@ -63,6 +64,7 @@ export function ReservationsBoard() {
 
   const rooms = useHospitalityRooms();
   const stayFilter = filterRange(filters, "stay");
+  const selectedRoomId = filterValue(filters, "place_id");
   const siteTimezone = access.siteTimezone;
   const canQuery = (!stayFilter.from && !stayFilter.to) || Boolean(siteTimezone);
   const roomNames = useMemo(() => {
@@ -248,7 +250,13 @@ export function ReservationsBoard() {
         }
         secondaryActions={
           <Button asChild size="sm" variant="outline">
-            <Link href="/admin/hospitality/calendar">
+            <Link
+              href={availabilityHref({
+                from: stayFilter.from,
+                to: stayFilter.to,
+                room: selectedRoomId ? roomNames.get(selectedRoomId) : null,
+              })}
+            >
               Check room availability
             </Link>
           </Button>
