@@ -11,17 +11,43 @@ import type {
   LibraryDocument,
 } from "./types";
 
+export const SITE_DOCUMENT_PAGE_SIZE = 50;
+
 export const documentsApi = {
   listSite: async (
     siteId: string,
     params: { page: number; page_size: number },
+    signal?: AbortSignal,
   ): Promise<DocumentPage> =>
     (
       await apiClient.get<ApiResponse<PaginatedResponse<LibraryDocument>>>(
         `/admin/sites/${siteId}/documents`,
-        { params },
+        { params, signal },
       )
     ).data,
+
+  listTemplates: async (
+    siteId: string,
+    signal?: AbortSignal,
+  ): Promise<Array<Pick<LibraryDocument, "id" | "title">>> => {
+    const templates = new Map<string, { id: string; title: string }>();
+    // The Site endpoint lists both templates and documents; only expose
+    // template options, and keep them independent of the displayed page.
+    for (let page = 1; ; page += 1) {
+      const result = await documentsApi.listSite(
+        siteId,
+        { page, page_size: SITE_DOCUMENT_PAGE_SIZE },
+        signal,
+      );
+      for (const { id, title, is_template } of result.items) {
+        if (is_template) templates.set(id, { id, title });
+      }
+      if (!(page < result.total_pages)) break;
+    }
+    return [...templates.values()].sort((left, right) =>
+      left.title.localeCompare(right.title),
+    );
+  },
 
   upload: (
     siteId: string,

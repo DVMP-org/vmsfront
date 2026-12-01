@@ -6,9 +6,8 @@ import { toast } from "sonner";
 import { placesApi, type PlaceTreeNode } from "@/features/places/api";
 import { parseApiError } from "@/lib/error-utils";
 
-import { documentsApi } from "./api";
+import { documentsApi, SITE_DOCUMENT_PAGE_SIZE } from "./api";
 import type {
-  DocumentAcknowledgement,
   DocumentCreateInput,
   DocumentUpdateInput,
 } from "./types";
@@ -18,18 +17,30 @@ export const documentKeys = {
   site: (siteId?: string | null) => ["documents", "site", siteId ?? "none"] as const,
   sitePage: (siteId: string | null | undefined, page: number) =>
     [...documentKeys.site(siteId), page] as const,
+  templates: (siteId?: string | null) =>
+    [...documentKeys.site(siteId), "templates"] as const,
   place: (placeId?: string | null) => ["documents", "place", placeId ?? "none"] as const,
   placePage: (placeId: string | null | undefined, page: number) =>
     [...documentKeys.place(placeId), page] as const,
-  acknowledgements: (siteId: string, documentId: string) =>
-    [...documentKeys.site(siteId), documentId, "acknowledgements"] as const,
+  acknowledgements: (siteId: string, documentId: string, page: number) =>
+    [...documentKeys.site(siteId), documentId, "acknowledgements", page] as const,
 };
 
-export function useSiteDocuments(siteId?: string | null, page = 1) {
+export function useSiteDocuments(siteId?: string | null, page = 1, enabled = true) {
   return useQuery({
     queryKey: documentKeys.sitePage(siteId, page),
-    queryFn: () => documentsApi.listSite(siteId!, { page, page_size: 50 }),
-    enabled: Boolean(siteId),
+    queryFn: ({ signal }) =>
+      documentsApi.listSite(siteId!, { page, page_size: SITE_DOCUMENT_PAGE_SIZE }, signal),
+    enabled: Boolean(siteId && enabled),
+    retry: false,
+  });
+}
+
+export function useDocumentTemplates(siteId: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: documentKeys.templates(siteId),
+    queryFn: ({ signal }) => documentsApi.listTemplates(siteId!, signal),
+    enabled: Boolean(siteId && enabled),
     retry: false,
   });
 }
@@ -62,20 +73,14 @@ export function useDocumentPlaceOptions(siteId?: string | null) {
   });
 }
 
-export function useDocumentAcknowledgements(
-  siteId: string | null | undefined,
-  documentId: string | null | undefined,
-  enabled: boolean,
-) {
+export function useDocumentAcknowledgements(siteId: string, documentId: string, page: number) {
   return useQuery({
-    queryKey: documentKeys.acknowledgements(siteId ?? "none", documentId ?? "none"),
+    queryKey: documentKeys.acknowledgements(siteId, documentId, page),
     queryFn: () =>
-      documentsApi.acknowledgements(siteId!, documentId!, {
-        page: 1,
+      documentsApi.acknowledgements(siteId, documentId, {
+        page,
         page_size: 100,
       }),
-    enabled: Boolean(siteId && documentId && enabled),
-    select: (response): DocumentAcknowledgement[] => response.items,
     retry: false,
   });
 }
