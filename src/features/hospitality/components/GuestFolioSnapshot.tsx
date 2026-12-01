@@ -15,11 +15,15 @@ export function GuestFolioSnapshot({
   stayId,
   siteTimezone,
   canView,
+  title = "Current stay activity",
+  description = "Charges and payments on the active stay folio.",
 }: {
   contextKey: string;
   stayId: string | null;
   siteTimezone?: string | null;
   canView: boolean;
+  title?: string;
+  description?: string;
 }) {
   const folio = useHospitalityFolio(contextKey, stayId, canView);
 
@@ -33,8 +37,8 @@ export function GuestFolioSnapshot({
           <ReceiptText aria-hidden className="size-4" />
         </span>
         <div>
-          <h4 id="guest-folio-snapshot-title" className="text-sm font-semibold text-[var(--vms-ink)]">Current stay activity</h4>
-          <p className="mt-0.5 text-xs text-[var(--vms-ink-muted)]">Charges and payments on the active stay folio.</p>
+          <h4 id="guest-folio-snapshot-title" className="text-sm font-semibold text-[var(--vms-ink)]">{title}</h4>
+          <p className="mt-0.5 text-xs text-[var(--vms-ink-muted)]">{description}</p>
         </div>
       </div>
 

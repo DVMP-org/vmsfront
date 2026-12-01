@@ -231,12 +231,16 @@ export function useHospitalityGuests(contextKey: string, params: {
 }
 
 /** One guest and their stay history at this Site. */
-export function useHospitalityGuest(contextKey: string, partyId: string | null) {
+export function useHospitalityGuest(
+  contextKey: string,
+  partyId: string | null,
+  enabled = true,
+) {
   return useQuery({
     queryKey: guestKeys.detail(contextKey, partyId),
     queryFn: async () =>
       (await hospitalityApi.guests.get(partyId as string)) as GuestDetail,
-    enabled: Boolean(partyId),
+    enabled: Boolean(partyId) && enabled,
   });
 }
 

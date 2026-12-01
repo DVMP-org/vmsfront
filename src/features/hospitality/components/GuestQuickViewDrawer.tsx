@@ -23,12 +23,23 @@ export function GuestQuickViewDrawer({
     onClose: () => void;
 }) {
     const access = useHospitalityAccess();
-    const guest = useHospitalityGuest(access.contextKey, guestId);
+    const canViewGuest = access.allowed("show");
+    const guest = useHospitalityGuest(access.contextKey, guestId, canViewGuest);
     const resendOnboarding = useResendGuestOnboarding(guestId ?? "");
     const data = guest.data;
 
     if (!guestId) {
         return null;
+    }
+
+    if (!canViewGuest) {
+        return (
+            <PanelState
+                kind="error"
+                title="Guest detail access required"
+                description="You do not have permission to view this guest's stay details."
+            />
+        );
     }
 
     if (guest.isPending || !data) {
