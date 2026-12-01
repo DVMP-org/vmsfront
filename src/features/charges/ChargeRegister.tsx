@@ -141,6 +141,7 @@ export function ChargeRegister() {
       key: "open",
       header: "Action",
       mobileHide: true,
+      mobileAction: true,
       className: "text-right",
       minWidth: 110,
       accessor: (schedule) => (
