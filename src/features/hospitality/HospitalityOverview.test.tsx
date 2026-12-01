@@ -11,6 +11,7 @@ import { TooltipProvider } from "@/components/ui/Tooltip";
 import Page from "./HospitalityOverview";
 const mocks = vi.hoisted(() => ({
   profile: vi.fn(),
+  dailyFlow: vi.fn(),
   list: vi.fn(),
   get: vi.fn(),
   action: vi.fn(),
@@ -28,6 +29,9 @@ vi.mock("@/store/app-store", () => ({
 }));
 vi.mock("@/store/auth-store", () => ({
   useAuthStore: (select: any) => select({ user: { id: "user" } }),
+}));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: vi.fn() }),
 }));
 vi.mock("@/services/admin-service", () => ({
   adminService: { getAdminProfile: mocks.profile },
@@ -100,6 +104,7 @@ function mount() {
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.profile.mockResolvedValue({ data: { effective_permissions: ["*"] } });
+  mocks.dailyFlow.mockResolvedValue({ arrivals: 2, departures: 1 });
   mocks.list.mockResolvedValue({
     items: [stay],
     page: 1,
