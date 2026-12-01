@@ -5,7 +5,7 @@ import { CheckCircle2, Download, FileText, ShieldCheck } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { attachmentUrl } from "@/features/files/api";
-import { formatDate } from "@/lib/datetime";
+import { formatCalendarDate } from "@/lib/datetime";
 import { titleCase } from "@/lib/strings";
 
 import { useAcknowledgeDocument, usePlaceDocuments } from "./queries";
@@ -51,7 +51,7 @@ export function PlaceDocumentsSection({ placeId }: { placeId: string }) {
                 {document.description ? <p className="mt-2 text-sm text-[var(--vms-ink-muted)]">{document.description}</p> : null}
                 <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[var(--vms-ink-muted)]">
                   <span>{titleCase(document.category)}</span>
-                  {document.expires_on ? <span>Expires {formatDate(document.expires_on)}</span> : null}
+                  {document.expires_on ? <span>Expires {formatCalendarDate(document.expires_on)}</span> : null}
                   {document.acknowledged ? (
                     <span className="inline-flex items-center gap-1 text-[var(--vms-success)]"><CheckCircle2 aria-hidden className="size-3.5" /> Acknowledged</span>
                   ) : document.requires_acknowledgement ? (
