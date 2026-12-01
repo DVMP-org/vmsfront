@@ -47,11 +47,12 @@ export function GuestQuickViewDrawer({
         );
     }
 
-    const recent = [...data.stays]
-        .sort((first, second) => Date.parse(second.planned_check_in) - Date.parse(first.planned_check_in))
-        .slice(0, 5);
     const activeStays = data.stays.filter((stay) => stay.status === "checked_in");
     const currentStay = activeStays.find((stay) => stay.id === data.stay_id) ?? activeStays[0];
+    const recent = data.stays
+        .filter((stay) => stay.status === "checked_out")
+        .sort((first, second) => Date.parse(second.planned_check_in) - Date.parse(first.planned_check_in))
+        .slice(0, 5);
     const primaryStay = currentStay ?? recent[0];
     const currentRoom = currentStay?.room_assignments.at(-1)?.room.name;
     const bookingSearch = data.email || data.phone || data.display_name;
@@ -186,13 +187,13 @@ export function GuestQuickViewDrawer({
                 canView={access.allowed("show")}
             />
 
-            <section className="flex flex-col gap-2">
+            <section aria-labelledby="guest-recent-stays-title" className="flex flex-col gap-2">
                 <h4 className="text-sm font-semibold text-[var(--vms-ink)]">
-                    Recent stays
+                    <span id="guest-recent-stays-title">Recent stays</span>
                 </h4>
                 {recent.length === 0 ? (
                     <p className="text-sm text-[var(--vms-ink-muted)]">
-                        No stays recorded at this Site.
+                        No previous stays recorded at this Site yet.
                     </p>
                 ) : (
                     <ul className="flex flex-col divide-y divide-[var(--vms-line)] rounded-lg border border-[var(--vms-line)]">

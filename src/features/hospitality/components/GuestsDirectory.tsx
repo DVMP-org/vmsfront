@@ -59,23 +59,27 @@ export function GuestsDirectory() {
         {
             key: "guest",
             header: "Guest",
-            minWidth: 200,
+            minWidth: 150,
             accessor: (guest) => (
-                <div className="flex flex-col gap-0.5">
-                    <Link
-                        href={`/admin/hospitality/guests/${guest.party_id}`}
-                        className="font-medium text-[var(--vms-ink)] underline-offset-2 hover:underline"
-                    >
-                        {guest.display_name}
-                    </Link>
-                    <span
-                        className="max-w-52 truncate text-xs text-[var(--vms-ink-muted)]"
-                        title={guest.email || guest.phone || undefined}
-                    >
-                        {guest.email || guest.phone || "No contact recorded"}
-                    </span>
-                </div>
+                <Link
+                    href={`/admin/hospitality/guests/${guest.party_id}`}
+                    className="font-medium text-[var(--vms-ink)] underline-offset-2 hover:underline"
+                >
+                    {guest.display_name}
+                </Link>
             ),
+        },
+        {
+            key: "email",
+            header: "Email",
+            minWidth: 180,
+            accessor: (guest) => guest.email || <span className="text-[var(--vms-ink-muted)]">—</span>,
+        },
+        {
+            key: "phone",
+            header: "Phone",
+            minWidth: 130,
+            accessor: (guest) => guest.phone || <span className="text-[var(--vms-ink-muted)]">—</span>,
         },
         {
             key: "account",
@@ -99,12 +103,19 @@ export function GuestsDirectory() {
             ),
         },
         {
-            key: "latest",
-            header: "Guest activity",
-            minWidth: 190,
+            key: "stay_status",
+            header: "Current stay",
+            minWidth: 115,
             accessor: (guest) => (
-                <div className="flex flex-col items-start gap-0.5">
-                    <GuestStatusBadge status={guest.stay_status} />
+                <GuestStatusBadge status={guest.stay_status} />
+            ),
+        },
+        {
+            key: "stay_dates",
+            header: "Stay dates",
+            minWidth: 210,
+            accessor: (guest) => (
+                <div className="flex flex-col gap-0.5 text-[11px] text-[var(--vms-ink-muted)]">
                     {guest.planned_check_in ? (
                         <span className="whitespace-nowrap text-[11px] text-[var(--vms-ink-muted)]">
                             {formatDate(guest.planned_check_in, access.siteTimezone)}
@@ -112,6 +123,11 @@ export function GuestsDirectory() {
                                 ? ` → ${formatDate(guest.planned_check_out, access.siteTimezone)}`
                                 : ""}
                         </span>
+                    ) : null}
+                    {guest.actual_check_in ? (
+                        <span>Arrived {formatDate(guest.actual_check_in, access.siteTimezone)}</span>
+                    ) : guest.actual_check_out ? (
+                        <span>Departed {formatDate(guest.actual_check_out, access.siteTimezone)}</span>
                     ) : null}
                 </div>
             ),
@@ -143,7 +159,6 @@ export function GuestsDirectory() {
             description="People who have stayed, or are due to stay, at this Site. Open a guest for contact details and every stay on record."
         >
             <DataTable
-                className="max-w-5xl"
                 data={guests}
                 columns={columns}
                 enableCardView={false}
