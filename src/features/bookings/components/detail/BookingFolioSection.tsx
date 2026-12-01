@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { PanelState } from "@/features/dashboard/DashboardPrimitives";
 import { formatMoney } from "@/lib/currency";
 import { formatDateTime } from "@/lib/datetime";
@@ -77,7 +78,7 @@ export function BookingFolioSection({
                     title="Loading the bill"
                     description="Fetching the folio lines."
                 />
-            ) : folio.isError || !folio.data ? (
+            ) : !folio.data ? (
                 <PanelState
                     kind="error"
                     compact
@@ -87,6 +88,24 @@ export function BookingFolioSection({
                 />
             ) : (
                 <>
+                    {folio.isError ? (
+                        <InlineAlert
+                            tone="warning"
+                            title="The bill could not be refreshed"
+                            action={
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    isLoading={folio.isFetching}
+                                    onClick={() => void folio.refetch()}
+                                >
+                                    Retry
+                                </Button>
+                            }
+                        >
+                            Showing the last loaded folio.
+                        </InlineAlert>
+                    ) : null}
                     <dl className="grid grid-cols-2 gap-3 rounded-lg border border-[var(--vms-line)] px-3 py-2 text-sm sm:grid-cols-4">
                         <div className="flex flex-col">
                             <dt className="text-[11px] uppercase tracking-wide text-[var(--vms-ink-muted)]">

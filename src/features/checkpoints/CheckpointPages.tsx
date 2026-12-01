@@ -1020,11 +1020,17 @@ function Console({
           </span>
         </div>
         <div>
+          <UserRound aria-hidden="true" />
           <span>
-            <small>Operator</small>
-            <strong>{gate.data?.operator_name || "—"}</strong>
+            <small>Assigned operator</small>
+            <strong>
+              {gate.isPending
+                ? "Checking assignment"
+                : gate.isError && !noAssignment
+                  ? "Unable to verify"
+                  : gate.data?.operator_name || "Not assigned"}
+            </strong>
           </span>
-
         </div>
         <div>
           {online ? (

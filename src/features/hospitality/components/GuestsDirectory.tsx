@@ -117,6 +117,7 @@ export function GuestsDirectory() {
             header: "",
             minWidth: 90,
             mobileHide: true,
+            mobileAction: true,
             accessor: (guest) => (
                 <Button
                     type="button"
@@ -197,8 +198,19 @@ export function GuestsDirectory() {
                             {guest.email || guest.phone || "No contact recorded"}
                         </span>
                         <span className="text-xs text-[var(--vms-ink-muted)]">
-                            {guest.stays_count} {guest.stays_count === 1 ? "stay" : "stays"}
+                            {guest.stays_count} {guest.stays_count === 1 ? "stay" : "stays"} on record
                         </span>
+                        {guest.planned_check_in ? (
+                            <span className="text-xs text-[var(--vms-ink-muted)]">
+                                <span className="font-medium text-[var(--vms-ink)]">
+                                    Latest stay ·{" "}
+                                </span>
+                                {formatDate(guest.planned_check_in, access.siteTimezone)}
+                                {guest.planned_check_out
+                                    ? ` → ${formatDate(guest.planned_check_out, access.siteTimezone)}`
+                                    : ""}
+                            </span>
+                        ) : null}
                         <Button
                             type="button"
                             size="sm"

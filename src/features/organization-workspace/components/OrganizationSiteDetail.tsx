@@ -71,8 +71,12 @@ function SiteFacts({ site }: { site: OrganizationSite }) {
       <DetailRow label="Address">{site.address || "—"}</DetailRow>
       <DetailRow label="Time zone">{site.timezone}</DetailRow>
       <DetailRow label="Slug">{site.slug}</DetailRow>
-      <DetailRow label="Created">{formatDate(site.created_at)}</DetailRow>
-      <DetailRow label="Updated">{formatDate(site.updated_at)}</DetailRow>
+      <DetailRow label="Created">
+        {formatDate(site.created_at, site.timezone)}
+      </DetailRow>
+      <DetailRow label="Updated">
+        {formatDate(site.updated_at, site.timezone)}
+      </DetailRow>
     </dl>
   );
 }
@@ -125,7 +129,7 @@ export function OrganizationSiteDetail({ siteId }: { siteId: string }) {
     );
   }
 
-  if (detail.isError || !detail.data) {
+  if (!detail.data) {
     return (
       <div className="space-y-4">
         <OrganizationAdminHeader
@@ -239,6 +243,25 @@ export function OrganizationSiteDetail({ siteId }: { siteId: string }) {
         }
       />
 
+      {detail.isError ? (
+        <InlineAlert
+          tone="danger"
+          title="Site details could not be refreshed"
+          action={
+            <Button
+              size="sm"
+              variant="outline"
+              isLoading={detail.isFetching}
+              onClick={() => detail.refetch()}
+            >
+              Retry
+            </Button>
+          }
+        >
+          Showing the last loaded Site details. {parseApiError(detail.error).message}
+        </InlineAlert>
+      ) : null}
+
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-5">
           <SurfaceCard>
@@ -316,7 +339,11 @@ export function OrganizationSiteDetail({ siteId }: { siteId: string }) {
             {site.child_sites.length === 0 ? (
               <EmptyPanel
                 title="No child Sites"
-                description="Places can be added directly to this Site, or child Sites can be created for sub-communities."
+                description={
+                  allowed("create")
+                    ? "Create a child Site above when a sub-community needs its own operating boundary; keep spaces managed together in this Site."
+                    : "This Site has no subordinate operating boundaries. Ask an organization administrator to create a child Site for a separately managed sub-community."
+                }
               />
             ) : (
               <ul className="divide-y divide-[var(--vms-line)]">

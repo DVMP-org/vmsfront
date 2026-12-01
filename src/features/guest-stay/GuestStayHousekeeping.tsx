@@ -3,6 +3,7 @@
 import { CheckCircle2, Clock3, Sparkles } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { parseApiError } from "@/lib/error-utils";
 import type { HousekeepingStatus } from "@/features/hospitality/contracts";
@@ -45,22 +46,24 @@ export function GuestStayHousekeeping({
         );
     }
 
-    if (state.isError || !state.data) {
+    if (!state.data) {
         return (
-            <div
-                role="alert"
-                className="rounded-[var(--vms-radius-control)] border border-[color-mix(in_srgb,var(--vms-danger)_35%,white)] bg-[var(--vms-danger-subtle)] p-3 text-xs text-[var(--vms-danger)]"
+            <InlineAlert
+                tone="danger"
+                title="Housekeeping could not be loaded"
+                action={
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        isLoading={state.isFetching}
+                        onClick={() => void state.refetch()}
+                    >
+                        Try again
+                    </Button>
+                }
             >
-                <p className="font-semibold">Housekeeping could not be loaded</p>
-                <p className="mt-1">{parseApiError(state.error).message}</p>
-                <button
-                    type="button"
-                    onClick={() => state.refetch()}
-                    className="mt-2 min-h-11 font-semibold underline"
-                >
-                    Try again
-                </button>
-            </div>
+                {parseApiError(state.error).message}
+            </InlineAlert>
         );
     }
 
@@ -91,6 +94,26 @@ export function GuestStayHousekeeping({
                 </span>
             </div>
 
+            {state.isError ? (
+                <InlineAlert
+                    className="mt-3"
+                    tone="warning"
+                    title="Housekeeping status could not be refreshed"
+                    action={
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            isLoading={state.isFetching}
+                            onClick={() => void state.refetch()}
+                        >
+                            Retry
+                        </Button>
+                    }
+                >
+                    Showing the last known room status. Refresh before requesting a change.
+                </InlineAlert>
+            ) : null}
+
             {staffWorking ? (
                 <p className="mt-2 flex items-center gap-2 text-sm text-[var(--vms-ink-muted)]">
                     <Clock3 className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -110,7 +133,7 @@ export function GuestStayHousekeeping({
                             <Button
                                 variant={status === "dirty" ? "secondary" : "primary"}
                                 size="sm"
-                                disabled={status === "dirty"}
+                                disabled={state.isError || status === "dirty"}
                                 isLoading={update.isPending && update.variables === "dirty"}
                                 leftNode={<Sparkles className="h-4 w-4" aria-hidden="true" />}
                                 onClick={() => update.mutate("dirty")}
@@ -122,7 +145,7 @@ export function GuestStayHousekeeping({
                             <Button
                                 variant="outline"
                                 size="sm"
-                                disabled={status === "clean"}
+                                disabled={state.isError || status === "clean"}
                                 isLoading={update.isPending && update.variables === "clean"}
                                 leftNode={
                                     <CheckCircle2 className="h-4 w-4" aria-hidden="true" />

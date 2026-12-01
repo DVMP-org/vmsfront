@@ -45,6 +45,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
+import { StatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
 import { FormDrawer, FormRecordSummary } from "@/components/ui/form/FormDrawer";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormSection } from "@/components/ui/form/FormSection";
@@ -67,31 +68,31 @@ import {
   useUpdateInvitation,
 } from "./queries";
 
-const statusMeta: Record<string, { label: string; className: string }> = {
+const statusMeta: Record<
+  VisitAuthorizationStatus,
+  { label: string; tone: StatusTone }
+> = {
   pending: {
     label: "Pending",
-    className:
-      "border-[var(--vms-info)] bg-[color-mix(in_srgb,var(--vms-info)_10%,white)] text-[var(--vms-info)]",
+    tone: "info",
   },
   expired: {
     label: "Expired",
-    className: "border-zinc-200 bg-zinc-50 text-zinc-600   ",
+    tone: "neutral",
   },
   cancelled: {
     label: "Cancelled",
-    className: "border-zinc-200 bg-zinc-50 text-zinc-600   ",
+    tone: "neutral",
   },
   revoked: {
     label: "Revoked",
-    className:
-      "border-[var(--vms-danger)] bg-[var(--vms-danger-subtle)] text-[var(--vms-danger)]   ",
+    tone: "danger",
   },
 };
 
-const activeStatusMeta = {
+const activeStatusMeta: { label: string; tone: StatusTone } = {
   label: "Active",
-  className:
-    "border-[var(--vms-info)] bg-[color-mix(in_srgb,var(--vms-info)_10%,white)] text-[var(--vms-info)]",
+  tone: "info",
 };
 
 /**
@@ -189,15 +190,12 @@ function InvitationStatus({
 }) {
   const meta = statusPresentation(status, displayStatus);
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold",
-        meta.className,
-      )}
+    <StatusBadge
+      tone={meta.tone}
+      icon={<span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />}
     >
-      <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />
       {meta.label}
-    </span>
+    </StatusBadge>
   );
 }
 
@@ -1326,7 +1324,10 @@ function InvitationRow({
   onOpen: () => void;
   onCancel: () => void;
 }) {
-  const status = statusMeta[invitation.status];
+  const status = statusPresentation(
+    invitation.status,
+    invitation.display_status,
+  );
   const cancellable =
     invitation.status === "pending";
   return (
@@ -1338,14 +1339,9 @@ function InvitationRow({
               .map((guest) => guest.display_name_snapshot)
               .join(", ")}
           </h3>
-          <span
-            className={cn(
-              "rounded-full border px-2 py-0.5 text-[10px] font-semibold",
-              status.className,
-            )}
-          >
+          <StatusBadge tone={status.tone} className="min-h-5 px-2 text-[10px]">
             {status.label}
-          </span>
+          </StatusBadge>
         </div>
         <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-zinc-500 ">
           <span className="inline-flex items-center gap-1">
@@ -1553,14 +1549,9 @@ function InvitationDetail({
           <div className="space-y-5 p-5">
             <div className="flex flex-wrap items-center gap-2">
               {status ? (
-                <span
-                  className={cn(
-                    "rounded-full border px-2.5 py-1 text-xs font-semibold",
-                    status.className,
-                  )}
-                >
+                <StatusBadge tone={status.tone}>
                   {status.label}
-                </span>
+                </StatusBadge>
               ) : null}
               <span className="text-xs text-zinc-500 ">
                 Issued {formatTimestamp(data.requested_at)}

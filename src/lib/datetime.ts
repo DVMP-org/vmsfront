@@ -29,28 +29,30 @@ export function formatDate(value: DateInput, timeZone?: string | null): string {
   });
 }
 
-/** `4 Nov 2026` for a date-only value without interpreting it as a UTC instant. */
-export function formatCalendarDate(value: DateInput): string {
-  if (typeof value === "string") {
-    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-    if (match) {
-      const [, year, month, day] = match;
-      const date = new Date(Number(year), Number(month) - 1, Number(day));
-      if (
-        date.getFullYear() !== Number(year) ||
-        date.getMonth() !== Number(month) - 1 ||
-        date.getDate() !== Number(day)
-      ) {
-        return EMPTY;
-      }
-      return date.toLocaleDateString(undefined, {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      });
-    }
+function formatCalendar(
+  value: DateInput,
+  options: Intl.DateTimeFormatOptions,
+): string {
+  const date = toDate(value);
+  if (!date) return EMPTY;
+
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    // A calendar date has no time zone. Keep its date parts in every viewer zone.
+    if (date.toISOString().slice(0, 10) !== value) return EMPTY;
+    return date.toLocaleDateString(undefined, { ...options, timeZone: "UTC" });
   }
-  return formatDate(value);
+
+  return date.toLocaleDateString(undefined, options);
+}
+
+/** `4 Nov 2026` for a date-only value. */
+export function formatCalendarDate(value: DateInput): string {
+  return formatCalendar(value, { day: "numeric", month: "short", year: "numeric" });
+}
+
+/** `November 2026` for a date-only value. */
+export function formatCalendarMonthYear(value: DateInput): string {
+  return formatCalendar(value, { month: "long", year: "numeric" });
 }
 
 /** `November 2026` */

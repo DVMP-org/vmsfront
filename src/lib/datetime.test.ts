@@ -1,5 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
+  formatCalendarDate,
+  formatCalendarMonthYear,
+  formatMonthYear,
   fromZonedDateTimeInputValue,
   toZonedDateTimeInputValue,
 } from "./datetime";
@@ -29,5 +32,38 @@ describe("Site-local date and time inputs", () => {
     expect(() =>
       fromZonedDateTimeInputValue("2027-02-30T10:00", "Africa/Lagos"),
     ).toThrow("valid date");
+  });
+});
+
+describe("Calendar billing dates", () => {
+  it("keeps the billing month and due date aligned west of UTC", () => {
+    vi.stubEnv("TZ", "America/Los_Angeles");
+    try {
+      const dueDate = "2026-12-01";
+      const expected = new Date(2026, 11, 1);
+
+      // The same instant, unlike the due date, belongs to November locally.
+      const instant = "2026-12-01T00:00:00Z";
+      expect(new Date(instant).getMonth()).toBe(10);
+      expect(formatCalendarMonthYear(instant)).toBe(formatMonthYear(instant));
+
+      expect(formatCalendarMonthYear(dueDate)).toBe(
+        expected.toLocaleDateString(undefined, { month: "long", year: "numeric" }),
+      );
+      expect(formatCalendarDate(dueDate)).toBe(
+        expected.toLocaleDateString(undefined, {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        }),
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("rejects an impossible calendar date in both formats", () => {
+    expect(formatCalendarMonthYear("2026-02-30")).toBe("—");
+    expect(formatCalendarDate("2026-02-30")).toBe("—");
   });
 });

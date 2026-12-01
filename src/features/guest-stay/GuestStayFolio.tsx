@@ -2,6 +2,8 @@
 
 import { ReceiptText } from "lucide-react";
 
+import { Button } from "@/components/ui/Button";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { formatMoney } from "@/lib/currency";
 import { formatDateTime } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
@@ -41,22 +43,24 @@ export function GuestStayFolio({
     );
   }
 
-  if (folio.isError || !folio.data) {
+  if (!folio.data) {
     return (
-      <div
-        role="alert"
-        className="rounded-[var(--vms-radius-control)] border border-[color-mix(in_srgb,var(--vms-danger)_35%,white)] bg-[var(--vms-danger-subtle)] p-3 text-xs text-[var(--vms-danger)]"
+      <InlineAlert
+        tone="danger"
+        title="Your bill could not be loaded"
+        action={
+          <Button
+            size="sm"
+            variant="outline"
+            isLoading={folio.isFetching}
+            onClick={() => void folio.refetch()}
+          >
+            Try again
+          </Button>
+        }
       >
-        <p className="font-semibold">Your bill could not be loaded</p>
-        <p className="mt-1">{parseApiError(folio.error).message}</p>
-        <button
-          type="button"
-          onClick={() => folio.refetch()}
-          className="mt-2 min-h-11 font-semibold underline"
-        >
-          Try again
-        </button>
-      </div>
+        {parseApiError(folio.error).message}
+      </InlineAlert>
     );
   }
 
@@ -86,6 +90,26 @@ export function GuestStayFolio({
           {settled ? "Settled" : "Open"}
         </span>
       </div>
+
+      {folio.isError ? (
+        <InlineAlert
+          className="mt-3"
+          tone="warning"
+          title="Your bill could not be refreshed"
+          action={
+            <Button
+              size="sm"
+              variant="outline"
+              isLoading={folio.isFetching}
+              onClick={() => void folio.refetch()}
+            >
+              Try again
+            </Button>
+          }
+        >
+          Showing the last loaded bill. {parseApiError(folio.error).message}
+        </InlineAlert>
+      ) : null}
 
       {data.lines.length === 0 ? (
         <p className="mt-3 text-sm text-[var(--vms-ink-muted)]">

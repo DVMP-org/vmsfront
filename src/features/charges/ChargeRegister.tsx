@@ -141,6 +141,7 @@ export function ChargeRegister() {
       key: "open",
       header: "Action",
       mobileHide: true,
+      mobileAction: true,
       className: "text-right",
       minWidth: 110,
       accessor: (schedule) => (
@@ -244,10 +245,21 @@ export function ChargeRegister() {
             mobileSummary={(schedule) => (
               <div className="space-y-2">
                 <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <strong>{schedule.charge_definition.name}</strong>
+                  <div className="min-w-0">
+                    <Link
+                      href={`/admin/charges/definitions/${schedule.charge_definition.id}`}
+                      className="font-semibold underline-offset-4 hover:underline"
+                    >
+                      {schedule.charge_definition.name}
+                    </Link>
                     <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
-                      {schedule.target_place.name} · Due{" "}
+                      <Link
+                        href={`/admin/places/${schedule.target_place.id}`}
+                        className="underline-offset-4 hover:underline"
+                      >
+                        {schedule.target_place.name}
+                      </Link>
+                      {" · Due "}
                       {formatCalendarDate(schedule.due_date)}
                     </p>
                   </div>
@@ -259,9 +271,26 @@ export function ChargeRegister() {
                   {schedule.current_responsibility?.responsible_party
                     .display_name ?? "Unassigned payer"}
                 </p>
-                <p className="text-sm font-semibold tabular-nums">
-                  Balance {formatMoneyWithCode(schedule.balance, schedule.currency)}
-                </p>
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-[var(--vms-line)] pt-2 text-sm">
+                  <div className="min-w-0">
+                    <dt className="text-xs text-[var(--vms-ink-muted)]">Billed</dt>
+                    <dd className="mt-0.5 truncate font-medium tabular-nums">
+                      {formatMoneyWithCode(schedule.amount, schedule.currency)}
+                    </dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="text-xs text-[var(--vms-ink-muted)]">Paid</dt>
+                    <dd className="mt-0.5 truncate font-medium tabular-nums">
+                      {formatMoneyWithCode(schedule.amount_paid, schedule.currency)}
+                    </dd>
+                  </div>
+                  <div className="col-span-2 flex items-center justify-between gap-3 border-t border-[var(--vms-line)] pt-2 font-semibold">
+                    <dt>Balance</dt>
+                    <dd className="whitespace-nowrap tabular-nums">
+                      {formatMoneyWithCode(schedule.balance, schedule.currency)}
+                    </dd>
+                  </div>
+                </dl>
                 <Button asChild variant="outline" size="sm">
                   <Link
                     href={`/admin/charges/assignments/${schedule.charge_assignment_id}`}

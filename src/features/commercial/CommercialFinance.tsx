@@ -207,6 +207,7 @@ function CommercialFinanceView({ view }: { view: "register" | "arrears" }) {
       key: "open",
       header: "Actions",
       mobileHide: true,
+      mobileAction: true,
       className: "w-28 text-right",
       minWidth: 104,
       accessor: (row) => (

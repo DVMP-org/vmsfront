@@ -17,7 +17,7 @@ import { Modal } from "@/components/ui/Modal";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { MetricStrip } from "@/features/dashboard/MetricStrip";
 import { parseApiError } from "@/lib/error-utils";
-import { formatDate } from "@/lib/datetime";
+import { formatCalendarDate, formatDate } from "@/lib/datetime";
 import { ResidentialShell, useResidentialAccess } from "./ResidentialShell";
 import { residentialApi } from "./api";
 import {
@@ -36,7 +36,7 @@ const audiences: AnnouncementAudience[] = [
 ];
 
 export default function ResidentialAnnouncements() {
-  const { contextKey, selectedSite, canManageAnnouncements } =
+  const { contextKey, selectedSite, canManageAnnouncements, siteTimezone } =
     useResidentialAccess();
   const queryClient = useQueryClient();
   const [formOpen, setFormOpen] = useState(false);
@@ -84,6 +84,11 @@ export default function ResidentialAnnouncements() {
     onError: (error) =>
       setFeedback({ tone: "danger", message: parseApiError(error).message }),
   });
+  const publishOne = (announcement: Announcement) =>
+    update.mutate({
+      ids: [announcement.id],
+      body: { status: "published" },
+    });
   const columns: Column<Announcement>[] = [
     {
       key: "title",
@@ -135,7 +140,9 @@ export default function ResidentialAnnouncements() {
       sortable: true,
       minWidth: 125,
       accessor: (announcement) =>
-        announcement.published_at ? formatDate(announcement.published_at) : "—",
+        announcement.published_at
+          ? formatDate(announcement.published_at, siteTimezone)
+          : "—",
     },
     {
       key: "expires_at",
@@ -144,7 +151,7 @@ export default function ResidentialAnnouncements() {
       minWidth: 125,
       accessor: (announcement) =>
         announcement.expires_at
-          ? formatDate(announcement.expires_at)
+          ? formatCalendarDate(announcement.expires_at.slice(0, 10))
           : "No expiry",
     },
     {
@@ -160,12 +167,7 @@ export default function ResidentialAnnouncements() {
               <Button
                 size="sm"
                 variant="ghost"
-                onClick={() =>
-                  update.mutate({
-                    ids: [announcement.id],
-                    body: { status: "published" },
-                  })
-                }
+                onClick={() => publishOne(announcement)}
               >
                 Publish
               </Button>
@@ -299,25 +301,67 @@ export default function ResidentialAnnouncements() {
           mobileSummary={(announcement) => (
             <div className="space-y-2">
               <div className="flex items-start justify-between gap-3">
-                <strong>{announcement.title}</strong>
+                <div className="flex min-w-0 items-start gap-2">
+                  {announcement.is_pinned ? (
+                    <Pin
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--vms-coral)]"
+                      aria-label="Pinned"
+                    />
+                  ) : null}
+                  <strong className="min-w-0">{announcement.title}</strong>
+                </div>
                 <StatusBadge tone={announcementTone(announcement.status)}>
                   {titleCase(announcement.status)}
                 </StatusBadge>
               </div>
+              <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+                <div>
+                  <dt className="text-[var(--vms-ink-muted)]">Audience</dt>
+                  <dd className="mt-0.5 font-medium">
+                    {titleCase(announcement.audience)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[var(--vms-ink-muted)]">Published</dt>
+                  <dd className="mt-0.5 font-medium">
+                    {announcement.published_at
+                      ? formatDate(announcement.published_at, siteTimezone)
+                      : "Not published"}
+                  </dd>
+                </div>
+                <div className="col-span-2">
+                  <dt className="text-[var(--vms-ink-muted)]">Expires</dt>
+                  <dd className="mt-0.5 font-medium">
+                    {announcement.expires_at
+                      ? formatCalendarDate(announcement.expires_at.slice(0, 10))
+                      : "No expiry"}
+                  </dd>
+                </div>
+              </dl>
               <p className="line-clamp-2 text-xs text-[var(--vms-ink-muted)]">
                 {announcement.body}
               </p>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setFeedback(null);
-                  setActive(announcement);
-                  setFormOpen(true);
-                }}
-              >
-                {canManageAnnouncements ? "Edit announcement" : "Read notice"}
-              </Button>
+              <div className="flex flex-wrap gap-2 border-t border-[var(--vms-line)] pt-2 [&_button]:min-h-11">
+                {canManageAnnouncements && announcement.status !== "published" ? (
+                  <Button
+                    size="sm"
+                    onClick={() => publishOne(announcement)}
+                  >
+                    Publish
+                  </Button>
+                ) : null}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setFeedback(null);
+                    setActive(announcement);
+                    setFormOpen(true);
+                  }}
+                >
+                  {canManageAnnouncements ? "Edit announcement" : "Read notice"}
+                </Button>
+              </div>
             </div>
           )}
         />
