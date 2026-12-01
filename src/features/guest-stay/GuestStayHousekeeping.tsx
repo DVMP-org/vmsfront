@@ -48,20 +48,22 @@ export function GuestStayHousekeeping({
 
     if (!state.data) {
         return (
-            <div
-                role="alert"
-                className="rounded-[var(--vms-radius-control)] border border-[color-mix(in_srgb,var(--vms-danger)_35%,white)] bg-[var(--vms-danger-subtle)] p-3 text-xs text-[var(--vms-danger)]"
+            <InlineAlert
+                tone="danger"
+                title="Housekeeping could not be loaded"
+                action={
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        isLoading={state.isFetching}
+                        onClick={() => void state.refetch()}
+                    >
+                        Try again
+                    </Button>
+                }
             >
-                <p className="font-semibold">Housekeeping could not be loaded</p>
-                <p className="mt-1">{parseApiError(state.error).message}</p>
-                <button
-                    type="button"
-                    onClick={() => state.refetch()}
-                    className="mt-2 min-h-11 font-semibold underline"
-                >
-                    Try again
-                </button>
-            </div>
+                {parseApiError(state.error).message}
+            </InlineAlert>
         );
     }
 
