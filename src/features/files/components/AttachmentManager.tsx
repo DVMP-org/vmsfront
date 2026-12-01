@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowLeft,
   ArrowRight,
@@ -235,19 +236,29 @@ function AttachmentBody({
       ) : null}
 
       {cropFile ? (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
-          <div className="w-full max-w-md rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-5 shadow-xl">
-            <ImageCropper
-              file={cropFile}
-              aspect={aspect}
-              onCancel={() => setCropFile(null)}
-              onCropped={(file) => {
-                setCropFile(null);
-                void uploadFile(file, () => undefined);
-              }}
-            />
-          </div>
-        </div>
+        typeof document !== "undefined"
+          ? createPortal(
+              <div className="fixed inset-0 z-[60] grid place-items-center overflow-y-auto bg-black/40 p-4">
+                <div
+                  className="my-auto w-full max-w-md rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-5 shadow-xl"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="Crop image"
+                >
+                  <ImageCropper
+                    file={cropFile}
+                    aspect={aspect}
+                    onCancel={() => setCropFile(null)}
+                    onCropped={(file) => {
+                      setCropFile(null);
+                      void uploadFile(file, () => undefined);
+                    }}
+                  />
+                </div>
+              </div>,
+              document.body,
+            )
+          : null
       ) : null}
     </section>
   );

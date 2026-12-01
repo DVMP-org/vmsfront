@@ -160,7 +160,7 @@ export function ImageCropper({
   ]);
 
   return (
-    <div className="space-y-4" role="dialog" aria-label="Crop image">
+    <div className="space-y-4">
       <div
         className="relative mx-auto overflow-hidden rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] touch-none"
         style={{ width: boxWidth, height: boxHeight }}
