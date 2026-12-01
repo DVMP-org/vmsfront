@@ -375,7 +375,10 @@ export function RoomEditor({
         ) : null}
       </Section>
 
-      <Section title="What it has">
+      <Section
+        title="Amenities"
+        hint="Optional. Choose every feature this room offers; your selections stay visible above."
+      >
         <AmenityPicker
           options={amenities.data ?? []}
           selected={values.amenities}
