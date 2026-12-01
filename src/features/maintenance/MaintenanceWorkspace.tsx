@@ -338,22 +338,49 @@ export function MaintenanceWorkspace({ domain }: { domain: DomainUseCase }) {
           mobileSummary={(item) => (
             <div className="space-y-2">
               <div className="flex items-start justify-between gap-3">
-                <strong>{item.title}</strong>
-                <Badge variant={statusTone[item.status]}>
-                  {humanize(item.status)}
-                </Badge>
+                <div className="min-w-0">
+                  <strong className="block">{item.title}</strong>
+                  <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
+                    {item.place.name} · {humanize(item.category)}
+                  </p>
+                </div>
+                <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
+                  <Badge variant={statusTone[item.status]}>
+                    {humanize(item.status)}
+                  </Badge>
+                  <Badge variant={priorityTone[item.priority]}>
+                    {humanize(item.priority)}
+                  </Badge>
+                </div>
               </div>
-              <p className="text-sm">{item.place.name}</p>
+              <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+                <div>
+                  <dt className="text-[var(--vms-ink-muted)]">Ticket</dt>
+                  <dd className="mt-0.5 font-mono font-medium">
+                    {ticketReference(item)}
+                  </dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className="text-[var(--vms-ink-muted)]">Due</dt>
+                  <dd className="mt-0.5 truncate font-medium">
+                    {item.due_at
+                      ? formatTimestamp(item.due_at, access.siteTimezone)
+                      : "No due date"}
+                  </dd>
+                </div>
+              </dl>
               <div className="flex items-center gap-2 text-xs text-[var(--vms-ink-muted)]">
                 Requested by <Requester request={item} />
               </div>
               <p className="text-xs text-[var(--vms-ink-muted)]">
-                {humanize(item.priority)} priority ·{" "}
-                {item.assigned_to?.display_name || "Unassigned"}
+                Assigned to {item.assigned_to?.display_name || "Unassigned"}
               </p>
               <div className="flex items-center gap-2 text-xs text-[var(--vms-ink-muted)]">
                 Evidence <MaintenanceEvidence request={item} />
               </div>
+              <p className="text-xs text-[var(--vms-ink-muted)]">
+                Updated {formatTimestamp(item.updated_at, access.siteTimezone)}
+              </p>
               <Button
                 size="sm"
                 variant="outline"
