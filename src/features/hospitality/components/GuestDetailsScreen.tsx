@@ -16,13 +16,17 @@ import { useHospitalityAccess } from "../use-hospitality-access";
 import { GuestStatusBadge } from "./GuestStatusBadge";
 import { GuestDetailsTabs } from "./GuestDetailsTabs";
 import { GuestAccountActivityTab, GuestOverviewTab, GuestStaysTab } from "./GuestDetailsPanels";
-import { GuestOperationsTab } from "./GuestOperationsTab";
+import { PartyOperationsTab, type PartyOperationSection } from "@/features/party-profile/PartyOperationsTab";
 
 const tabs = [
     { id: "overview", label: "Overview" },
     { id: "stays", label: "Stays & rooms" },
     { id: "account", label: "Account activity" },
-    { id: "operations", label: "Operations" },
+    { id: "invitations", label: "Invitations" },
+    { id: "movements", label: "Movements" },
+    { id: "service-requests", label: "Service requests" },
+    { id: "maintenance", label: "Maintenance" },
+    { id: "documents", label: "Documents" },
 ] as const;
 
 type GuestTab = typeof tabs[number]["id"];
@@ -58,7 +62,7 @@ export function GuestDetailsScreen({ guestId }: { guestId: string }) {
     const access = useHospitalityAccess();
     const canView = access.allowed("show");
     const guest = useHospitalityGuest(access.contextKey, guestId, canView);
-    const [activeTab, setActiveTab] = useState<GuestTab>(tabFromLocation);
+    const [activeTab, setActiveTab] = useState<GuestTab>("overview");
     const [queryStayId, setQueryStayId] = useState<string | null>(null);
 
     useEffect(() => {
@@ -188,11 +192,15 @@ export function GuestDetailsScreen({ guestId }: { guestId: string }) {
                                 currentStayId={currentStay?.id ?? null}
                             />
                         ) : (
-                            <GuestOperationsTab
-                                guest={data}
+                            <PartyOperationsTab
+                                section={activeTab as PartyOperationSection}
+                                partyId={data.party_id}
+                                partyName={data.display_name}
                                 contextKey={access.contextKey}
                                 siteId={access.selectedSite?.id ?? null}
                                 siteTimezone={access.siteTimezone}
+                                domain="hospitality"
+                                placeIds={[...new Set(data.stays.flatMap((stay) => stay.room_assignments.map((assignment) => assignment.room.id)))]}
                             />
                         )}
                     </div>

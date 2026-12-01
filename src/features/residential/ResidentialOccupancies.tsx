@@ -21,8 +21,10 @@ import {
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { parseApiError } from "@/lib/error-utils";
 import { formatDate } from "@/lib/datetime";
+import { formatMoneyWithCode } from "@/lib/currency";
 import type { WorkspaceRelationship } from "@/types";
 import { PlaceAssignmentModal } from "@/features/places/PlaceAssignmentModal";
+import { leasesApi } from "@/features/leases/api";
 import { ResidentialShell, useResidentialAccess } from "./ResidentialShell";
 import { descendantIds, flattenPlaces, residentialApi } from "./api";
 import { occupancyRoles, titleCase } from "./contracts";
@@ -62,6 +64,8 @@ export default function ResidentialOccupancies() {
     canManagePeople,
     canUpdateRelationships,
     canCreateUnits,
+    canListFinance,
+    canListLeases,
   } = useResidentialAccess();
   const queryClient = useQueryClient();
   const [createOpen, setCreateOpen] = useState(false);
@@ -127,6 +131,23 @@ export default function ResidentialOccupancies() {
   );
 
   const selectedDetail = rows.find((row) => row.id === detailId);
+  const detailCharges = useQuery({
+    queryKey: ["residential", contextKey, "resident-drawer-charges", selectedDetail?.relationship.party.id, selectedDetail?.unit_id],
+    queryFn: residentialApi.chargeAssignments,
+    enabled: Boolean(selectedDetail && canListFinance),
+    retry: false,
+    select: (items) => items.filter((item) =>
+      item.target_place.id === selectedDetail?.unit_id &&
+      item.current_responsibility?.responsible_party.id === selectedDetail?.relationship.party.id,
+    ),
+  });
+  const detailLeases = useQuery({
+    queryKey: ["residential", contextKey, "resident-drawer-leases", selectedDetail?.relationship.party.id, selectedDetail?.unit_id],
+    queryFn: () => leasesApi.list({ party_id: selectedDetail!.relationship.party.id, place_id: selectedDetail!.unit_id }),
+    enabled: Boolean(selectedDetail && canListLeases),
+    retry: false,
+    select: (result) => result.items,
+  });
   const retainedDetail = useRef<{
     contextKey: QueryContext;
     row: OccupancyRow;
@@ -669,7 +690,7 @@ export default function ResidentialOccupancies() {
                   ? `${detail.unit_name} · ${titleCase(detail.role)}`
                   : undefined
               }
-              className="max-w-md"
+              className="max-w-lg"
             >
               {detail && (
                 <>
@@ -680,12 +701,12 @@ export default function ResidentialOccupancies() {
                       size="lg"
                       className="h-20 w-20 rounded-xl text-xl"
                     />
-                    <div>
+                    <div className="min-w-0">
                       <h3 className="text-xl font-semibold">
                         {detail.person_name}
                       </h3>
                       <p className="text-sm text-[var(--vms-ink-muted)]">
-                        {detail.unit_name} · {titleCase(detail.role)}
+                        {selectedSite?.name || "Selected Site"} · {detail.unit_name} · {titleCase(detail.role)}
                       </p>
                       <div className="mt-2">
                         <StatusBadge tone={relationshipTone(detail.status)}>
@@ -697,7 +718,7 @@ export default function ResidentialOccupancies() {
                   <div className="border-b border-[var(--vms-line)] py-4">
                     <h3 className="font-semibold">Contact information</h3>
                     <p className="mt-2 break-all text-sm">
-                      {detail.email || "No email available"}
+                      {detail.email ? <a className="underline underline-offset-2" href={`mailto:${detail.email}`}>{detail.email}</a> : "No email available"}
                     </p>
                   </div>
                   <div className="border-b border-[var(--vms-line)] py-4">
@@ -714,6 +735,20 @@ export default function ResidentialOccupancies() {
                     <p className="mt-2 text-sm">
                       {detail.unit_name} · {titleCase(detail.role)}
                     </p>
+                  </div>
+                  <div className="py-4">
+                    <h3 className="font-semibold">Resident snapshot</h3>
+                    <div className="mt-3 grid grid-cols-2 gap-3">
+                      <div className="rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] p-3">
+                        <p className="text-xs text-[var(--vms-ink-muted)]">Charge responsibilities</p>
+                        <p className="mt-1 text-sm font-semibold">{!canListFinance ? "Restricted" : detailCharges.isPending ? "Loading…" : detailCharges.data?.length ? `${detailCharges.data.length} current` : "None recorded"}</p>
+                      </div>
+                      <div className="rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] p-3">
+                        <p className="text-xs text-[var(--vms-ink-muted)]">Lease records</p>
+                        <p className="mt-1 text-sm font-semibold">{!canListLeases ? "Restricted" : detailLeases.isPending ? "Loading…" : detailLeases.data?.filter((lease) => ["active", "expiring"].includes(lease.status)).length ? `${detailLeases.data.filter((lease) => ["active", "expiring"].includes(lease.status)).length} current` : "No current lease"}</p>
+                      </div>
+                    </div>
+                    {canListFinance && detailCharges.data?.length ? <ul className="mt-3 space-y-1 text-xs text-[var(--vms-ink-muted)]">{detailCharges.data.slice(0, 3).map((item) => <li key={item.id} className="flex justify-between gap-3"><span className="truncate">{item.charge_definition.name}</span><span className="shrink-0 tabular-nums">{formatMoneyWithCode(item.outstanding_amount, item.charge_definition.currency)}</span></li>)}</ul> : null}
                   </div>
                   <div className="py-4">
                     <h3 className="font-semibold">Household members</h3>
@@ -741,8 +776,12 @@ export default function ResidentialOccupancies() {
                     href={`/admin/residential/occupancies/${encodeURIComponent(detail.id)}`}
                     className="flex min-h-11 items-center justify-center rounded-md bg-[var(--vms-action)] px-4 text-sm font-semibold text-[var(--vms-on-action)]"
                   >
-                    View full profile
+                    Open resident profile
                   </Link>
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    <Link href={`/admin/residential/occupancies/${encodeURIComponent(detail.id)}?tab=charges`} className="flex min-h-10 items-center justify-center rounded-md border border-[var(--vms-line)] px-3 text-xs font-semibold">Charges</Link>
+                    <Link href={`/admin/residential/occupancies/${encodeURIComponent(detail.id)}?tab=lease`} className="flex min-h-10 items-center justify-center rounded-md border border-[var(--vms-line)] px-3 text-xs font-semibold">Lease</Link>
+                  </div>
                   {canUpdateRelationships && detail.status === "pending" && (
                     <Button
                       className="mt-2 w-full"
