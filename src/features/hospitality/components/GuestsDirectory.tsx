@@ -59,7 +59,7 @@ export function GuestsDirectory() {
         {
             key: "guest",
             header: "Guest",
-            minWidth: 200,
+            minWidth: 220,
             accessor: (guest) => (
                 <div className="flex flex-col gap-0.5">
                     <Link
@@ -71,18 +71,22 @@ export function GuestsDirectory() {
                     <span className="text-xs text-[var(--vms-ink-muted)]">
                         {guest.email || "No email recorded"}
                     </span>
+                    <span className="text-xs text-[var(--vms-ink-muted)]">
+                        {guest.phone || "No phone recorded"}
+                    </span>
                 </div>
             ),
         },
         {
-            key: "phone",
-            header: "Phone",
-            minWidth: 140,
+            key: "account",
+            header: "Guest account",
+            minWidth: 130,
             accessor: (guest) => (
-                <span className="text-sm">
-                    {guest.phone || (
-                        <span className="text-[var(--vms-ink-muted)]">—</span>
-                    )}
+                <span className={guest.is_active
+                    ? "inline-flex items-center rounded-full bg-[var(--vms-success-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--vms-success)]"
+                    : "inline-flex items-center rounded-full bg-[var(--vms-surface-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--vms-ink-muted)]"}
+                >
+                    {guest.is_active ? "Active" : "Inactive"}
                 </span>
             ),
         },
@@ -96,8 +100,8 @@ export function GuestsDirectory() {
         },
         {
             key: "latest",
-            header: "Latest stay",
-            minWidth: 190,
+            header: "Most relevant stay",
+            minWidth: 220,
             accessor: (guest) => (
                 <div className="flex flex-col items-start gap-1">
                     <GuestStatusBadge status={guest.stay_status} />
@@ -109,7 +113,26 @@ export function GuestsDirectory() {
                                 : ""}
                         </span>
                     ) : null}
+                    {guest.actual_check_in ? (
+                        <span className="text-[11px] text-[var(--vms-ink-muted)]">
+                            Checked in {formatDate(guest.actual_check_in, access.siteTimezone)}
+                        </span>
+                    ) : null}
                 </div>
+            ),
+        },
+        {
+            key: "current_stay",
+            header: "Current stay",
+            minWidth: 150,
+            accessor: (guest) => guest.stay_status === "checked_in" && guest.stay_id ? (
+                <Button asChild size="sm" variant="outline">
+                    <Link href={`/admin?stay=${encodeURIComponent(guest.stay_id)}`}>
+                        Open stay
+                    </Link>
+                </Button>
+            ) : (
+                <span className="text-xs text-[var(--vms-ink-muted)]">No active stay</span>
             ),
         },
         {
@@ -195,7 +218,10 @@ export function GuestsDirectory() {
                             <GuestStatusBadge status={guest.stay_status} />
                         </div>
                         <span className="text-xs text-[var(--vms-ink-muted)]">
-                            {guest.email || guest.phone || "No contact recorded"}
+                            {guest.email || "No email recorded"}
+                        </span>
+                        <span className="text-xs text-[var(--vms-ink-muted)]">
+                            {guest.phone || "No phone recorded"}
                         </span>
                         <span className="text-xs text-[var(--vms-ink-muted)]">
                             {guest.stays_count} {guest.stays_count === 1 ? "stay" : "stays"} on record
@@ -210,6 +236,18 @@ export function GuestsDirectory() {
                                     ? ` → ${formatDate(guest.planned_check_out, access.siteTimezone)}`
                                     : ""}
                             </span>
+                        ) : null}
+                        {guest.actual_check_in ? (
+                            <span className="text-xs text-[var(--vms-ink-muted)]">
+                                Checked in {formatDate(guest.actual_check_in, access.siteTimezone)}
+                            </span>
+                        ) : null}
+                        {guest.stay_status === "checked_in" && guest.stay_id ? (
+                            <Button asChild size="sm" variant="outline">
+                                <Link href={`/admin?stay=${encodeURIComponent(guest.stay_id)}`}>
+                                    Open current stay
+                                </Link>
+                            </Button>
                         ) : null}
                         <Button
                             type="button"

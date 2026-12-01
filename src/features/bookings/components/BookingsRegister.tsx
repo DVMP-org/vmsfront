@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Settings2 } from "lucide-react";
 
 import {
@@ -68,6 +68,7 @@ const STATUS_OPTIONS: Array<{
 export function BookingsRegister() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
+  const [guestFilter, setGuestFilter] = useState<{ term: string; name: string } | null>(null);
   const [filters, setFilters] = useState<FilterConfig[]>([]);
   const [creating, setCreating] = useState(false);
   const [createFormState, setCreateFormState] = useState({
@@ -76,6 +77,29 @@ export function BookingsRegister() {
   });
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [openBookingId, setOpenBookingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const term = params.get("guest")?.trim();
+    if (!term) return;
+    setSearch(term);
+    setGuestFilter({ term, name: params.get("guest_name")?.trim() || term });
+    setPage(1);
+  }, []);
+
+  const clearGuestFilter = () => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("guest");
+    url.searchParams.delete("guest_name");
+    window.history.replaceState(
+      window.history.state,
+      "",
+      `${url.pathname}${url.search}${url.hash}`,
+    );
+    setGuestFilter(null);
+    setSearch("");
+    setPage(1);
+  };
 
   const siteAccess = useSiteAccess();
   const stayFilter = filterRange(filters, "stay");
@@ -303,6 +327,17 @@ export function BookingsRegister() {
         }
       />
 
+      {guestFilter ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface)] px-4 py-3 text-sm">
+          <p className="text-[var(--vms-ink)]">
+            Showing bookings matching <strong>{guestFilter.term}</strong> for {guestFilter.name}.
+          </p>
+          <Button type="button" size="sm" variant="outline" onClick={clearGuestFilter}>
+            Clear guest filter
+          </Button>
+        </div>
+      ) : null}
+
       {!canQuery ? (
         <p role="status" className="rounded-lg border border-[var(--vms-line)] px-3 py-2 text-sm text-[var(--vms-ink-muted)]">
           Stay-date results need this Site&apos;s time zone.{" "}
@@ -319,6 +354,7 @@ export function BookingsRegister() {
         getRowId={(booking) => booking.id}
         tableLabel="Site bookings"
         searchPlaceholder="Search by guest name, email or phone"
+        initialSearch={search}
         serverSide
         total={canQuery ? (list.data?.total ?? 0) : 0}
         currentPage={page}
@@ -327,6 +363,17 @@ export function BookingsRegister() {
         pageSizeOptions={[PAGE_SIZE]}
         onSearchChange={(value) => {
           setSearch(value);
+          if (guestFilter && value !== guestFilter.term) {
+            const url = new URL(window.location.href);
+            url.searchParams.delete("guest");
+            url.searchParams.delete("guest_name");
+            window.history.replaceState(
+              window.history.state,
+              "",
+              `${url.pathname}${url.search}${url.hash}`,
+            );
+            setGuestFilter(null);
+          }
           setPage(1);
         }}
         /* The server applies the filters, so the table must not apply them a
