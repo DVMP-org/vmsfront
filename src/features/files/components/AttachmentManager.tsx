@@ -188,7 +188,7 @@ function AttachmentBody({
   }
 
   return (
-    <section className="space-y-4">
+    <section className="min-w-0 space-y-4">
       {title || description ? (
         <header>
           {title ? (
@@ -309,6 +309,38 @@ function AttachmentBody({
   );
 }
 
+function ImagePreviewFallback({ className }: { className: string }) {
+  return (
+    <span
+      role="img"
+      aria-label="Image preview unavailable"
+      className={cn("grid place-items-center text-[var(--vms-ink-muted)]", className)}
+    >
+      <ImageIcon aria-hidden="true" className="size-6" />
+    </span>
+  );
+}
+
+function GalleryThumbnail({ attachment }: { attachment: Attachment }) {
+  const src = attachmentUrl(attachment.thumbnail_url);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+
+  if (!src || failedSrc === src) {
+    return <ImagePreviewFallback className="size-full" />;
+  }
+
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- signed API content, not an optimizable asset
+    <img
+      src={src}
+      alt={attachment.caption ?? attachment.original_name}
+      loading="eager"
+      onError={() => setFailedSrc(src)}
+      className="size-full object-cover"
+    />
+  );
+}
+
 function GalleryGrid({
   attachments,
   onMove,
@@ -330,28 +362,15 @@ function GalleryGrid({
     );
   }
   return (
-    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+    <ul className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
       {attachments.map((attachment, index) => {
-        const src = attachmentUrl(attachment.thumbnail_url);
         return (
           <li
             key={attachment.id}
-            className="group relative overflow-hidden rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)]"
+            className="group relative min-w-0 overflow-hidden rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)]"
           >
             <div className="relative aspect-square">
-              {src ? (
-                // eslint-disable-next-line @next/next/no-img-element -- signed API content, not an optimizable asset
-                <img
-                  src={src}
-                  alt={attachment.caption ?? attachment.original_name}
-                  loading="lazy"
-                  className="size-full object-cover"
-                />
-              ) : (
-                <span className="grid size-full place-items-center text-[var(--vms-ink-muted)]">
-                  <ImageIcon aria-hidden="true" className="size-6" />
-                </span>
-              )}
+              <GalleryThumbnail attachment={attachment} />
               {attachment.is_primary ? (
                 <span className="absolute left-2 top-2 rounded-full bg-[var(--vms-active-accent)] px-2 py-0.5 text-[11px] font-medium text-white">
                   Cover
@@ -440,6 +459,7 @@ function SingleImage({
   upload: (file: File, onProgress: (percent: number) => void) => Promise<void>;
 }) {
   const [progress, setProgress] = useState<number | null>(null);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const src = attachmentUrl(attachment?.thumbnail_url ?? attachment?.url);
   const isRound = variant === "avatar";
   return (
@@ -452,17 +472,16 @@ function SingleImage({
           !isRound && aspect === "wide" && "h-24 w-44",
         )}
       >
-        {src ? (
+        {src && failedSrc !== src ? (
           // eslint-disable-next-line @next/next/no-img-element -- signed API content
           <img
             src={src}
             alt={attachment?.caption ?? attachment?.original_name ?? "Image"}
+            onError={() => setFailedSrc(src)}
             className="size-full object-cover"
           />
         ) : (
-          <span className="grid size-full place-items-center text-[var(--vms-ink-muted)]">
-            <ImageIcon aria-hidden="true" className="size-6" />
-          </span>
+          <ImagePreviewFallback className="size-full" />
         )}
         {progress !== null ? (
           <span className="absolute inset-x-0 bottom-0 h-1 bg-[var(--vms-active-accent)] transition-[width]" style={{ width: `${progress}%` }} />
