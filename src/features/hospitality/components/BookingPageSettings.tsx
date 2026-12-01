@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ExternalLink, Image as ImageIcon, RotateCcw, Save } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
+import { Drawer } from "@/components/ui/Drawer";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Input } from "@/components/ui/Input";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
@@ -86,7 +87,33 @@ function draftsMatch(first: Draft, second: Draft): boolean {
  * its copy and chooses images. There is no drag-and-drop canvas and no HTML
  * field, so nothing saved here can become arbitrary markup on the booking page.
  */
-export function BookingPageSettings() {
+export function BookingPageSettings({
+    isOpen = true,
+    onClose = () => {},
+}: {
+    isOpen?: boolean;
+    onClose?: () => void;
+} = {}) {
+    const [footer, setFooter] = useState<ReactNode>(null);
+    return (
+        <Drawer
+            isOpen={isOpen}
+            onClose={onClose}
+            title="Booking page"
+            description="The images, copy, contact details and sections guests see when they book direct."
+            className="max-w-6xl"
+            footer={footer}
+        >
+            <BookingPageSettingsForm onFooterChange={setFooter} />
+        </Drawer>
+    );
+}
+
+function BookingPageSettingsForm({
+    onFooterChange,
+}: {
+    onFooterChange: (footer: ReactNode) => void;
+}) {
     const selectedSite = useAppStore((state) => state.selectedSite);
     const siteId = selectedSite?.id ?? "";
     const workspace = useWorkspaceContext();
@@ -115,6 +142,44 @@ export function BookingPageSettings() {
     }, [query.data, loadedSiteId, saved, draft]);
 
     const dirty = saved !== null && !draftsMatch(draft, saved);
+
+    useEffect(() => {
+        if (!selectedSite?.id || loadedSiteId !== siteId || !query.data) {
+            onFooterChange(null);
+            return;
+        }
+        onFooterChange(
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                {siteSlug ? (
+                    <Link
+                        href={`/book/${siteSlug}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium underline-offset-4 hover:underline"
+                    >
+                        <ExternalLink aria-hidden="true" className="size-4" />
+                        Open booking page
+                    </Link>
+                ) : (
+                    <span className="text-xs text-[var(--vms-ink-muted)]">
+                        Booking link unavailable
+                    </span>
+                )}
+                {dirty ? (
+                    <Button
+                        type="submit"
+                        form="booking-page-settings-form"
+                        isLoading={update.isPending}
+                        disabled={!dirty || update.isPending}
+                    >
+                        <Save aria-hidden="true" className="size-4" />
+                        Save booking page
+                    </Button>
+                ) : null}
+            </div>,
+        );
+        return () => onFooterChange(null);
+    }, [dirty, loadedSiteId, onFooterChange, query.data, selectedSite?.id, siteId, siteSlug, update.isPending]);
 
     function applySaved(page: HospitalityPublicPage) {
         const next = toDraft(page);
@@ -434,23 +499,6 @@ export function BookingPageSettings() {
                     />
                 </section>
 
-                <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--vms-line)] bg-[var(--vms-surface)] py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-                    {siteSlug ? (
-                        <Link
-                            href={`/book/${siteSlug}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium underline-offset-4 hover:underline"
-                        >
-                            <ExternalLink aria-hidden="true" className="size-4" />
-                            Open booking page
-                        </Link>
-                    ) : <span className="text-xs text-[var(--vms-ink-muted)]">Booking link unavailable</span>}
-                    <Button type="submit" form="booking-page-settings-form" isLoading={update.isPending} disabled={!dirty || update.isPending}>
-                        <Save aria-hidden="true" className="size-4" />
-                        Save booking page
-                    </Button>
-                </div>
             </div>
 
             <aside className="min-w-0 space-y-4">
