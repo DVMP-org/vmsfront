@@ -161,6 +161,7 @@ export function DataTableResults<T extends Record<string, any>>({
   hasActiveFilters,
   onClearAll,
   rowIdOf,
+  selectedCountOnPage,
   rowClassName,
   enableRowStriping,
   mobileSummary,
@@ -190,6 +191,7 @@ export function DataTableResults<T extends Record<string, any>>({
   hasActiveFilters: boolean;
   onClearAll: () => void;
   rowIdOf: (row: T) => string;
+  selectedCountOnPage: number;
   rowClassName?: (row: T) => string;
   enableRowStriping: boolean;
   mobileSummary?: (row: T) => ReactNode;
@@ -258,6 +260,42 @@ export function DataTableResults<T extends Record<string, any>>({
                   Retry
                 </Button>
               ) : null}
+            </div>
+          ) : null}
+
+          {selectable && data.length > 0 ? (
+            <div
+              className={cn(
+                "mb-3 flex min-h-11 items-center justify-between gap-3 rounded-md border border-[var(--vms-line)] bg-[var(--vms-surface)] px-3 py-2",
+                viewMode === "cards" ? "flex" : "md:hidden",
+              )}
+            >
+              <span className="text-xs text-[var(--vms-ink-muted)] sm:text-sm">
+                {selectedCountOnPage} of {data.length} rows selected on this page
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={onToggleSelectAll}
+                aria-pressed={allSelected}
+                aria-label={`${allSelected ? "Deselect" : "Select"} all ${data.length} rows on this page`}
+                className="min-h-11 shrink-0 gap-2"
+              >
+                {allSelected ? (
+                  <CheckSquare className="h-4 w-4" aria-hidden="true" />
+                ) : someSelected ? (
+                  <span
+                    className="grid h-4 w-4 place-items-center rounded-sm border border-current"
+                    aria-hidden="true"
+                  >
+                    <span className="h-0.5 w-2 bg-current" />
+                  </span>
+                ) : (
+                  <Square className="h-4 w-4" aria-hidden="true" />
+                )}
+                {allSelected ? "Deselect page" : "Select page"}
+              </Button>
             </div>
           ) : null}
 
