@@ -501,7 +501,7 @@ function BookingPageSettingsForm({
 
             </div>
 
-            <aside className="min-w-0 space-y-4">
+            <aside className="min-w-0 space-y-4 lg:sticky lg:top-5 lg:self-start">
                 <h2 className="text-sm font-semibold">Page preview</h2>
                 <div className="overflow-hidden rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] shadow-sm">
                     <div

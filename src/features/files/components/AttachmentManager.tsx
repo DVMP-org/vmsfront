@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -471,6 +471,20 @@ function SingleImage({
   const [progress, setProgress] = useState<number | null>(null);
   const [useOriginal, setUseOriginal] = useState(false);
   const [failed, setFailed] = useState(false);
+  const pickerInputRef = useRef<HTMLInputElement>(null);
+  const pickerTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const pickerOpenRef = useRef(false);
+  useEffect(() => {
+    const restorePickerFocus = () => {
+      if (!pickerOpenRef.current) return;
+      pickerOpenRef.current = false;
+      window.requestAnimationFrame(() =>
+        pickerTriggerRef.current?.focus({ preventScroll: true }),
+      );
+    };
+    window.addEventListener("focus", restorePickerFocus);
+    return () => window.removeEventListener("focus", restorePickerFocus);
+  }, []);
   const thumbnailSrc = attachmentUrl(attachment?.thumbnail_url);
   const originalSrc = attachmentUrl(attachment?.url);
   const src = useOriginal ? originalSrc : thumbnailSrc ?? originalSrc;
@@ -509,18 +523,33 @@ function SingleImage({
 
       <div className="flex flex-wrap items-center gap-2">
         {allowCrop ? (
-          <label className="relative inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-[var(--vms-line)] px-3 text-sm font-medium text-[var(--vms-ink)] hover:bg-[var(--vms-surface-subtle)] focus-within:outline-none focus-within:ring-2 focus-within:ring-[var(--vms-focus)] focus-within:ring-offset-2">
-            {attachment ? "Replace" : "Upload"}
+          <>
             <input
+              ref={pickerInputRef}
               type="file"
-              className="absolute left-1/2 top-1/2 size-px -translate-x-1/2 -translate-y-1/2 opacity-0"
+              aria-hidden="true"
+              tabIndex={-1}
+              className="fixed left-0 top-0 size-px opacity-0"
               accept="image/png,image/jpeg,image/webp,image/gif"
               onChange={(event) => {
+                pickerOpenRef.current = false;
                 onPick(event.target.files?.[0]);
                 event.target.value = "";
+                pickerTriggerRef.current?.focus({ preventScroll: true });
               }}
             />
-          </label>
+            <Button
+              type="button"
+              ref={pickerTriggerRef}
+              variant="outline"
+              onClick={() => {
+                pickerOpenRef.current = true;
+                pickerInputRef.current?.click();
+              }}
+            >
+              {attachment ? "Replace" : "Upload"}
+            </Button>
+          </>
         ) : (
           <FileUploader
             kind="image"
