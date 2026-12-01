@@ -15,6 +15,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
 import { Input } from "@/components/ui/Input";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { cn } from "@/lib/utils";
 import type { FilterDefinition } from "./DataTable";
 
@@ -77,15 +78,7 @@ export function DataTableToolbar({
   onDensityChange: () => void;
 }) {
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-  const [isTabletOrLarger, setIsTabletOrLarger] = useState(false);
-
-  useEffect(() => {
-    const query = window.matchMedia("(min-width: 768px)");
-    const syncViewport = () => setIsTabletOrLarger(query.matches);
-    syncViewport();
-    query.addEventListener("change", syncViewport);
-    return () => query.removeEventListener("change", syncViewport);
-  }, []);
+  const isTabletOrLarger = useMediaQuery("(min-width: 768px)");
 
   useEffect(() => {
     if (isTabletOrLarger) setMobileFiltersOpen(false);
