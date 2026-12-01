@@ -18,6 +18,7 @@ import { humanize } from "@/lib/strings";
 import { hospitalityApi } from "@/features/hospitality/api";
 import { HousekeepingDrawer } from "@/features/hospitality/components/HousekeepingDrawer";
 import { RoomEditor } from "@/features/hospitality/components/RoomEditor";
+import { RoomIssuesDialog } from "@/features/hospitality/components/RoomIssuesDialog";
 import {
   HospitalityAdminPage,
   ModuleMetrics,
@@ -51,6 +52,7 @@ export default function HospitalityRoomsPage() {
   const [housekeepingRoomId, setHousekeepingRoomId] = useState<string | null>(
     null,
   );
+  const [issueRoom, setIssueRoom] = useState<HospitalityRoom | null>(null);
   const [notice, setNotice] = useState("");
   const rooms = useQuery({
     queryKey: ["hospitality-rooms", access.contextKey],
@@ -171,9 +173,16 @@ export default function HospitalityRoomsPage() {
       minWidth: 80,
       accessor: (room) =>
         room.maintenance_open ? (
-          <span className="font-semibold text-[var(--vms-danger)]">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="min-h-11 px-2 font-semibold text-[var(--vms-danger)] underline underline-offset-4"
+            aria-label={`View ${room.maintenance_open} open issues for ${room.name}`}
+            onClick={() => setIssueRoom(room)}
+          >
             {room.maintenance_open} open
-          </span>
+          </Button>
         ) : (
           <span className="text-[var(--vms-ink-muted)]">Clear</span>
         ),
@@ -415,6 +424,12 @@ export default function HospitalityRoomsPage() {
         canEdit={access.allowed("update")}
         assignees={assignees}
         siteTimezone={access.siteTimezone}
+      />
+      <RoomIssuesDialog
+        room={issueRoom}
+        siteId={access.selectedSite?.id ?? ""}
+        siteTimezone={access.siteTimezone}
+        onClose={() => setIssueRoom(null)}
       />
       <RoomEditor
         key={editing?.id || "new-room"}
