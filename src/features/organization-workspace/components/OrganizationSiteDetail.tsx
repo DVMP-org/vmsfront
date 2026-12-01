@@ -71,8 +71,12 @@ function SiteFacts({ site }: { site: OrganizationSite }) {
       <DetailRow label="Address">{site.address || "—"}</DetailRow>
       <DetailRow label="Time zone">{site.timezone}</DetailRow>
       <DetailRow label="Slug">{site.slug}</DetailRow>
-      <DetailRow label="Created">{formatDate(site.created_at)}</DetailRow>
-      <DetailRow label="Updated">{formatDate(site.updated_at)}</DetailRow>
+      <DetailRow label="Created">
+        {formatDate(site.created_at, site.timezone)}
+      </DetailRow>
+      <DetailRow label="Updated">
+        {formatDate(site.updated_at, site.timezone)}
+      </DetailRow>
     </dl>
   );
 }

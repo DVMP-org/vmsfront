@@ -7,6 +7,7 @@ import { ArrowLeft } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { PanelState } from "@/features/dashboard/DashboardPrimitives";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatDate } from "@/lib/datetime";
@@ -108,30 +109,35 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2">
-        <Link
-          href="/admin/bookings"
-          className="inline-flex w-fit items-center gap-1 text-xs font-medium text-[var(--vms-ink-muted)] hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-accent)]"
-        >
-          <ArrowLeft aria-hidden className="h-3.5 w-3.5" />
-          All bookings
-        </Link>
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-lg font-semibold text-[var(--vms-ink)]">
-            {heading}
-          </h1>
-          <BookingStatusBadge status={data.status} />
-          <StatusBadge tone={payment.tone}>{payment.label}</StatusBadge>
-        </div>
-        <p className="text-xs text-[var(--vms-ink-muted)]">
-          {data.requester_name} · {formatDate(data.check_in_at, siteAccess.siteTimezone)} →{" "}
-          {formatDate(data.check_out_at, siteAccess.siteTimezone)}
-          {nights !== null
-            ? ` · ${nights} ${nights === 1 ? "night" : "nights"}`
-            : ""}{" "}
-          · {data.guest_count} {data.guest_count === 1 ? "guest" : "guests"}
-        </p>
-      </div>
+      <PageHeader
+        eyebrow="Booking"
+        title={heading}
+        breadcrumbs={
+          <Link
+            href="/admin/bookings"
+            className="mb-3 inline-flex min-h-9 items-center gap-1 rounded-[var(--vms-radius-control)] px-2 text-xs font-medium text-[var(--vms-ink-muted)] hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+          >
+            <ArrowLeft aria-hidden className="h-3.5 w-3.5" />
+            All bookings
+          </Link>
+        }
+        description={
+          <>
+            {data.requester_name} · {formatDate(data.check_in_at, siteAccess.siteTimezone)} →{" "}
+            {formatDate(data.check_out_at, siteAccess.siteTimezone)}
+            {nights !== null
+              ? ` · ${nights} ${nights === 1 ? "night" : "nights"}`
+              : ""}{" "}
+            · {data.guest_count} {data.guest_count === 1 ? "guest" : "guests"}
+          </>
+        }
+        metadata={
+          <div className="flex flex-wrap items-center gap-2">
+            <BookingStatusBadge status={data.status} />
+            <StatusBadge tone={payment.tone}>{payment.label}</StatusBadge>
+          </div>
+        }
+      />
 
       {booking.isError ? (
         <InlineAlert

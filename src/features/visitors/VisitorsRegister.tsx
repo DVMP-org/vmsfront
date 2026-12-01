@@ -212,6 +212,7 @@ export function VisitorsRegister({
               </span>
             </div>
             <p className="text-sm">Host: {row.host}</p>
+            <p className="text-sm">Destination: {row.destination}</p>
             <p className="text-xs text-[var(--vms-ink-muted)]">
               Valid until {formatDateTime(row.validTo, siteTimezone)}
             </p>

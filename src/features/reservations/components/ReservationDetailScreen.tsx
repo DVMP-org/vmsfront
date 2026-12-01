@@ -6,6 +6,7 @@ import { ArrowLeft } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { BookingActivitySection } from "@/features/bookings/components/detail/BookingActivitySection";
 import { CancelBookingDialog } from "@/features/bookings/components/detail/CancelBookingDialog";
@@ -104,31 +105,36 @@ export function ReservationDetailScreen({ bookingId }: { bookingId: string }) {
 
     return (
         <div className="flex flex-col gap-4">
-            <div className="flex flex-col gap-2">
-                <Link
-                    href="/admin/reservations"
-                    className="inline-flex w-fit items-center gap-1 text-xs font-medium text-[var(--vms-ink-muted)] hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-accent)]"
-                >
-                    <ArrowLeft aria-hidden className="h-3.5 w-3.5" />
-                    All reservations
-                </Link>
-                <div className="flex flex-wrap items-center gap-3">
-                    <h1 className="text-lg font-semibold text-[var(--vms-ink)]">
-                        {data.reference ?? data.requester_name}
-                    </h1>
-                    <StatusBadge tone={reservationBookingStatusTone(data.status)}>
-                        {reservationBookingStatusLabel(data.status)}
-                    </StatusBadge>
-                    {data.place_id ? null : (
-                        <StatusBadge tone="warning">No room yet</StatusBadge>
-                    )}
-                </div>
-                <p className="text-xs text-[var(--vms-ink-muted)]">
-                    {data.requester_name} · {formatDate(data.check_in_at, access.siteTimezone)} →{" "}
-                    {formatDate(data.check_out_at, access.siteTimezone)} · {data.guest_count}{" "}
-                    {data.guest_count === 1 ? "guest" : "guests"}
-                </p>
-            </div>
+            <PageHeader
+                eyebrow="Reservation"
+                title={data.reference ?? data.requester_name}
+                breadcrumbs={
+                    <Link
+                        href="/admin/reservations"
+                        className="mb-3 inline-flex min-h-9 items-center gap-1 rounded-[var(--vms-radius-control)] px-2 text-xs font-medium text-[var(--vms-ink-muted)] hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+                    >
+                        <ArrowLeft aria-hidden className="h-3.5 w-3.5" />
+                        All reservations
+                    </Link>
+                }
+                description={
+                    <>
+                        {data.requester_name} · {formatDate(data.check_in_at, access.siteTimezone)} →{" "}
+                        {formatDate(data.check_out_at, access.siteTimezone)} · {data.guest_count}{" "}
+                        {data.guest_count === 1 ? "guest" : "guests"}
+                    </>
+                }
+                metadata={
+                    <div className="flex flex-wrap items-center gap-2">
+                        <StatusBadge tone={reservationBookingStatusTone(data.status)}>
+                            {reservationBookingStatusLabel(data.status)}
+                        </StatusBadge>
+                        {data.place_id ? null : (
+                            <StatusBadge tone="warning">No room yet</StatusBadge>
+                        )}
+                    </div>
+                }
+            />
 
             {booking.isError ? (
                 <InlineAlert

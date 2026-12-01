@@ -171,6 +171,40 @@ export default function CommercialTenants() {
     },
     onError: (error) => toast.error(parseApiError(error).message),
   });
+  const relationshipAction = (row: TenantRow) => {
+    if (!canManagePeople) return null;
+    if (["pending", "active"].includes(row.status)) {
+      return (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() =>
+            confirmAction({
+              title: "End tenancy?",
+              description: `End ${row.tenant}'s relationship with ${row.space}? Their access through this relationship will end.`,
+              confirmLabel: "End tenancy",
+              onConfirm: () =>
+                update.mutateAsync({ ids: [row.id], action: "end" }),
+            })
+          }
+        >
+          End tenancy
+        </Button>
+      );
+    }
+    if (row.status === "ended") {
+      return (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => update.mutate({ ids: [row.id], action: "activate" })}
+        >
+          Reactivate
+        </Button>
+      );
+    }
+    return null;
+  };
   const columns: Column<TenantRow>[] = [
     {
       key: "tenant",
@@ -246,32 +280,7 @@ export default function CommercialTenants() {
       className: "w-28 text-right",
       minWidth: 104,
       mobileHide: true,
-      accessor: (row) =>
-        canManagePeople && ["pending", "active"].includes(row.status) ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() =>
-              confirmAction({
-                title: "End tenancy?",
-                description: `End ${row.tenant}'s relationship with ${row.space}? Their access through this relationship will end.`,
-                confirmLabel: "End tenancy",
-                onConfirm: () =>
-                  update.mutateAsync({ ids: [row.id], action: "end" }),
-              })
-            }
-          >
-            End tenancy
-          </Button>
-        ) : row.status === "ended" && canManagePeople ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => update.mutate({ ids: [row.id], action: "activate" })}
-          >
-            Reactivate
-          </Button>
-        ) : null,
+      accessor: relationshipAction,
     },
   ];
   const filters: FilterDefinition[] = [
@@ -420,26 +429,44 @@ export default function CommercialTenants() {
           }}
           emptyMessage="No business tenant relationships match this property."
           tableLabel="Commercial business tenants and leases"
-          mobileSummary={(row) => (
-            <div className="space-y-2">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <strong>{row.tenant}</strong>
-                  <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
-                    {row.space} · {titleCase(row.role)}
-                  </p>
+          mobileSummary={(row) => {
+            const action = relationshipAction(row);
+            return (
+              <div className="space-y-2">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <strong>{row.tenant}</strong>
+                    <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
+                      {row.space} · {titleCase(row.role)}
+                    </p>
+                    {row.email ? (
+                      <p className="mt-1 truncate text-xs text-[var(--vms-ink-muted)]">
+                        {row.email}
+                      </p>
+                    ) : null}
+                  </div>
+                  <div className="flex shrink-0 flex-col items-end gap-1.5">
+                    <StatusBadge tone={leaseTone(row.lease_state)}>
+                      {titleCase(row.lease_state)}
+                    </StatusBadge>
+                    <StatusBadge tone={relationshipTone(row.status)}>
+                      {titleCase(row.status)}
+                    </StatusBadge>
+                  </div>
                 </div>
-                <StatusBadge tone={leaseTone(row.lease_state)}>
-                  {titleCase(row.lease_state)}
-                </StatusBadge>
+                <p className="text-xs text-[var(--vms-ink-muted)]">
+                  {row.ends
+                    ? `Ends ${formatDate(row.ends, siteTimezone)}`
+                    : "Open-ended relationship"}
+                </p>
+                {action ? (
+                  <div className="flex flex-wrap gap-2 border-t border-[var(--vms-line)] pt-2 [&_button]:min-h-11">
+                    {action}
+                  </div>
+                ) : null}
               </div>
-              <p className="text-xs text-[var(--vms-ink-muted)]">
-                {row.ends
-                  ? `Ends ${formatDate(row.ends, siteTimezone)}`
-                  : "Open-ended relationship"}
-              </p>
-            </div>
-          )}
+            );
+          }}
         />
       </section>
       <AssignTenantModal
