@@ -4,21 +4,30 @@ import {
   useState,
   useMemo,
   useCallback,
-  ReactNode,
   useEffect,
   useRef,
+  type ReactNode,
 } from "react";
+import { Button } from "./Button";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "./Table";
-import { Input } from "./Input";
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  Calendar as CalendarIcon,
+} from "lucide-react";
+import DatePicker from "react-datepicker";
+import { format } from "date-fns/format";
+import { parseISO } from "date-fns/parseISO";
+import { isValid } from "date-fns/isValid";
+import { cn } from "@/lib/utils";
+import { SearchableSelect } from "./SearchableSelect";
 import { useConfirmAction } from "./useConfirmAction";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { DataTableToolbar, type DataTableFilterChip } from "./DataTableToolbar";
+import { DataTableResults } from "./DataTableResults";
+import { DataTableBulkActions } from "./DataTableBulkActions";
+import { DataTablePagination } from "./DataTablePagination";
 
 /**
  * A React key must be a primitive. Tables whose rows carry no `id` used to fall
@@ -50,38 +59,6 @@ function stableRowId(row: unknown, explicit: unknown): string {
   }
   return toRowId(row);
 }
-import { Button } from "./Button";
-import { Drawer } from "./Drawer";
-import {
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
-  ArrowUpDown,
-  ArrowUp,
-  ArrowDown,
-  Search,
-  X,
-  CheckSquare,
-  Square,
-  FilterX,
-  Calendar as CalendarIcon,
-  Columns3,
-  Inbox,
-  LayoutGrid,
-  List,
-  RefreshCw,
-  Rows3,
-  SearchX,
-  SlidersHorizontal,
-  TriangleAlert,
-} from "lucide-react";
-import DatePicker from "react-datepicker";
-import { format } from "date-fns/format";
-import { parseISO } from "date-fns/parseISO";
-import { isValid } from "date-fns/isValid";
-import { cn } from "@/lib/utils";
-import { SearchableSelect } from "./SearchableSelect";
 
 export interface Column<T> {
   key: string;
@@ -173,6 +150,8 @@ interface DataTableProps<T> {
   // Bulk actions
   bulkActions?: BulkAction[];
   isLoading?: boolean | null;
+  /** Disable pagination controls while the active page request is in flight. */
+  isFetching?: boolean;
   /** Optional mobile representation. When provided, the desktop table becomes a labelled row-summary list below md. */
   mobileSummary?: (row: T) => ReactNode;
   /** Optional card content for the card view. Falls back to the row summary. */
@@ -194,10 +173,8 @@ interface DataTableProps<T> {
   /** Show the shared columns and density controls. */
   enableViewControls?: boolean;
   /**
-   * Wrap search, filters, actions and rows in one bordered surface.
-   *
-   * Directories use this so the controls and the table read as a single panel
-   * rather than a floating toolbar above a detached table.
+   * @deprecated Registers use the full page content column. Kept for caller
+   * compatibility while older feature wrappers are migrated.
    */
   card?: boolean;
   /**
@@ -250,6 +227,7 @@ export function DataTable<T extends Record<string, any>>({
   disableClientSideSorting = false,
   bulkActions = [],
   isLoading = false,
+  isFetching = false,
   mobileSummary,
   renderCard,
   enableCardView = true,
@@ -262,15 +240,9 @@ export function DataTable<T extends Record<string, any>>({
   rowClassName,
   enableRowStriping = false,
   enableViewControls = true,
-  card = false,
   hierarchy,
 }: DataTableProps<T>) {
   const useCompactPagination = useMediaQuery("(max-width: 479px)");
-  const isTabletOrLarger = useMediaQuery("(min-width: 768px)");
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-  useEffect(() => {
-    if (isTabletOrLarger) setMobileFiltersOpen(false);
-  }, [isTabletOrLarger]);
   // Validate and normalize inputs to prevent runtime errors
   const safeData = useMemo(() => (Array.isArray(data) ? data : []), [data]);
   const safeColumns = useMemo(
@@ -740,6 +712,12 @@ export function DataTable<T extends Record<string, any>>({
   const displayTotal =
     serverSide && total !== undefined ? total : sortedData.length;
 
+  const pageRowIds = paginatedData.map((row) => rowIdOf(row));
+  const selectedOnPage = pageRowIds.filter((rowId) => selected.has(rowId)).length;
+  const allSelected =
+    pageRowIds.length > 0 && selectedOnPage === pageRowIds.length;
+  const someSelected = selectedOnPage > 0 && !allSelected;
+
   // Handle sorting
   const handleSort = (columnKey: string) => {
     setSortState((prev) => {
@@ -822,18 +800,13 @@ export function DataTable<T extends Record<string, any>>({
   };
 
   const toggleSelectAll = () => {
-    if (selected.size === paginatedData.length) {
-      setSelected(new Set());
-    } else {
-      const allIds = new Set(paginatedData.map((row) => rowIdOf(row)));
-      setSelected(allIds);
-    }
+    const nextSelected = new Set(selected);
+    pageRowIds.forEach((rowId) => {
+      if (allSelected) nextSelected.delete(rowId);
+      else nextSelected.add(rowId);
+    });
+    setSelected(nextSelected);
   };
-
-  const allSelected =
-    paginatedData.length > 0 && selected.size === paginatedData.length;
-  const someSelected =
-    selected.size > 0 && selected.size < paginatedData.length;
 
   // Clear all filters
   const clearAllFilters = () => {
@@ -856,6 +829,41 @@ export function DataTable<T extends Record<string, any>>({
 
   const hasActiveFilters = currentFilters.length > 0 || localSearchTerm;
   const hasSelectedRows = selected.size > 0;
+
+  const activeFilterChips: DataTableFilterChip[] = availableFilters.flatMap(
+    (filter) => {
+      if (filter.type === "date-range") {
+        const from = filterValues[`${filter.field}_from`];
+        const to = filterValues[`${filter.field}_to`];
+        if (!from && !to) return [];
+        return [
+          {
+            key: filter.field,
+            label: filter.label,
+            value: [from, to].filter(Boolean).join(" – "),
+            onRemove: () => {
+              handleFilterChange(`${filter.field}_from`, "");
+              handleFilterChange(`${filter.field}_to`, "");
+            },
+          },
+        ];
+      }
+
+      const value = filterValues[filter.field];
+      if (!value) return [];
+      const selectedOption = filter.options?.find(
+        (option) => option.value === value,
+      );
+      return [
+        {
+          key: filter.field,
+          label: filter.label,
+          value: selectedOption?.label ?? value,
+          onRemove: () => handleFilterChange(filter.field, ""),
+        },
+      ];
+    },
+  );
 
   const handleBulkAction = (action: BulkAction) => {
     const selectedIds = Array.from(selected);
@@ -997,866 +1005,101 @@ export function DataTable<T extends Record<string, any>>({
     );
   };
 
-  // Three or more filters compete with search and row actions in the shared
-  // toolbar at tablet and compact desktop widths. Keep those sets grouped until
-  // the toolbar has enough room to show every control without compressing.
-  const denseFilterLayout = availableFilters.length >= 3;
-
-  const generatedMobileSummary = (row: T) => {
-    const summaryColumns = visibleColumns
-      .filter((column) => !column.mobileHide)
-      .slice(0, 4);
-    const mobileActionColumn = visibleColumns.find(
-      (column) => column.mobileHide && column.mobileAction,
-    ) ?? visibleColumns.find(
-      (column) =>
-        column.mobileHide && /actions?/i.test(`${column.key} ${column.header}`),
-    );
-
-    return (
-      <dl className="grid gap-3">
-        {summaryColumns.map((column, index) => (
-          <div
-            key={column.key}
-            className={cn(
-              "grid min-w-0 gap-1",
-              index === 0
-                ? "border-b border-[var(--vms-line)] pb-3"
-                : "grid-cols-[minmax(5.5rem,0.8fr)_minmax(0,1.2fr)] items-start gap-3",
-            )}
-          >
-            <dt
-              className={cn(
-                "text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--vms-ink-muted)]",
-                index === 0 && "sr-only",
-              )}
-            >
-              {column.header}
-            </dt>
-            <dd
-              className={cn(
-                "min-w-0 text-sm text-[var(--vms-ink)]",
-                index === 0 && "text-base font-semibold leading-6",
-              )}
-            >
-              {column.accessor
-                ? column.accessor(row)
-                : String(row[column.key] ?? "—")}
-            </dd>
-          </div>
-        ))}
-        {mobileActionColumn?.accessor ? (
-          <div className="grid min-w-0 grid-cols-[minmax(5.5rem,0.8fr)_minmax(0,1.2fr)] items-center gap-3 border-t border-[var(--vms-line)] pt-3">
-            <dt className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--vms-ink-muted)]">
-              Actions
-            </dt>
-            <dd className="flex min-w-0 flex-wrap items-center gap-2 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_button]:min-h-11">
-              {mobileActionColumn.accessor(row)}
-            </dd>
-          </div>
-        ) : null}
-      </dl>
-    );
-  };
-
   return (
     <div
       className={cn(
-        "space-y-3 xs:space-y-4",
-        card &&
-          "overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]",
+        "w-full space-y-4",
         className,
       )}
     >
       {confirmationDialog}
-      {availableFilters.length > 0 ? (
-        <Drawer
-          isOpen={mobileFiltersOpen}
-          onClose={() => setMobileFiltersOpen(false)}
-          title={`${tableLabel} filters`}
-          description="Filter the records shown in this table. Changes apply immediately."
-          className="max-w-md"
-          footer={
-            <div className="flex items-center justify-between gap-3">
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={clearFilters}
-                disabled={currentFilters.length === 0}
-              >
-                Clear filters
-              </Button>
-              <Button
-                type="button"
-                onClick={() => setMobileFiltersOpen(false)}
-              >
-                Done
-              </Button>
-            </div>
-          }
-        >
-          <div className="grid gap-3">
-            {availableFilters.map((filter) => (
-              <div key={filter.field}>{renderFilterControl(filter)}</div>
-            ))}
-          </div>
-        </Drawer>
-      ) : null}
-      {(searchable || availableFilters.length > 0 || enableViewControls) && (
-        <div className="m-2 flex flex-wrap items-center gap-2 p-2 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-          {searchable ? (
-            <div className="relative min-w-[13rem] flex-1 sm:max-w-[22rem]">
-              <Search
-                className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--vms-ink-muted)]"
-                aria-hidden="true"
-              />
-              <Input
-                ref={searchInputRef}
-                aria-label={searchPlaceholder}
-                placeholder={searchPlaceholder}
-                value={localSearchTerm}
-                onChange={(event) => handleSearchChange(event.target.value)}
-                className="h-11 pl-9 text-sm md:h-9"
-              />
-            </div>
-          ) : null}
+      <DataTableToolbar
+        tableLabel={tableLabel}
+        searchable={searchable}
+        searchPlaceholder={searchPlaceholder}
+        searchValue={localSearchTerm}
+        searchInputRef={searchInputRef}
+        onSearchChange={handleSearchChange}
+        availableFilters={availableFilters}
+        activeFilterCount={currentFilters.length}
+        filterChips={activeFilterChips}
+        renderFilterControl={renderFilterControl}
+        onClearAll={clearAllFilters}
+        hasActiveFilters={Boolean(hasActiveFilters)}
+        displayTotal={displayTotal}
+        enableViewControls={enableViewControls}
+        columnPickerRef={columnPickerRef}
+        columns={safeColumns}
+        visibleColumnKeys={visibleColumnKeys}
+        onToggleColumn={toggleColumn}
+        onResetColumns={resetVisibleColumns}
+        cardViewEnabled={cardViewEnabled}
+        viewMode={viewMode}
+        onViewModeChange={() =>
+          setViewMode((current) => current === "table" ? "cards" : "table")
+        }
+        density={density}
+        onDensityChange={() =>
+          setDensity((current) => current === "comfortable" ? "compact" : "comfortable")
+        }
+      />
 
-          {availableFilters.length > 0 ? (
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="min-h-11 gap-2 md:hidden"
-                onClick={() => setMobileFiltersOpen(true)}
-                aria-haspopup="dialog"
-                aria-expanded={mobileFiltersOpen}
-              >
-                <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-                Filters
-                {currentFilters.length ? (
-                  <span className="rounded-full bg-[var(--vms-ink)] px-1.5 text-[10px] text-[var(--vms-surface)]">
-                    {currentFilters.length}
-                  </span>
-                ) : null}
-              </Button>
-              <div
-                className={cn(
-                  "hidden flex-wrap items-center gap-2",
-                  denseFilterLayout ? "xl:flex" : "md:flex",
-                )}
-              >
-                {availableFilters.map(renderFilterControl)}
-              </div>
-              <details
-                className={cn(
-                  "order-last hidden w-full",
-                  denseFilterLayout && "md:block xl:hidden",
-                )}
-              >
-                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] md:min-h-9 [&::-webkit-details-marker]:hidden">
-                  <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-                  Filters
-                  {currentFilters.length ? (
-                    <span className="rounded-full bg-foreground px-1.5 text-[10px] text-background">
-                      {currentFilters.length}
-                    </span>
-                  ) : null}
-                </summary>
-                <div className="mt-2 grid max-h-[60dvh] gap-3 overflow-y-auto rounded-md border border-[var(--vms-line)] bg-[var(--vms-surface)] p-3 md:grid-cols-2">
-                  {availableFilters.map(renderFilterControl)}
-                </div>
-              </details>
-            </>
-          ) : null}
+      <DataTableBulkActions
+        selectedCount={selectable ? selected.size : 0}
+        actions={bulkActions}
+        onAction={handleBulkAction}
+        onClear={() => setSelected(new Set())}
+      />
 
-          <div className="ml-auto flex items-center gap-1.5">
-            <span
-              className="hidden whitespace-nowrap px-1 text-xs text-[var(--vms-ink-muted)] sm:inline"
-              aria-live="polite"
-            >
-              {displayTotal} result{displayTotal === 1 ? "" : "s"}
-            </span>
-            {hasActiveFilters ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={clearAllFilters}
-                aria-label="Clear search and filters"
-                className="min-h-11 gap-1.5 px-2 md:min-h-9"
-              >
-                <FilterX className="h-4 w-4" aria-hidden="true" />
-                <span className="hidden lg:inline">Clear</span>
-              </Button>
-            ) : null}
-            {enableViewControls ? (
-              <>
-                <details
-                  ref={columnPickerRef}
-                  className="relative"
-                  onKeyDown={(event) => {
-                    if (event.key !== "Escape" || !event.currentTarget.open)
-                      return;
-                    event.preventDefault();
-                    event.stopPropagation();
-                    event.currentTarget.open = false;
-                    event.currentTarget.querySelector("summary")?.focus();
-                  }}
-                >
-                  <summary
-                    aria-label="Choose visible columns"
-                    className="flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-md border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-2.5 text-xs font-medium [&::-webkit-details-marker]:hidden"
-                  >
-                    <Columns3 className="h-4 w-4" aria-hidden="true" />
-                    <span className="hidden sm:inline">Columns</span>
-                  </summary>
-                  <fieldset className="absolute right-0 z-30 mt-2 w-60 rounded-md border border-[var(--vms-line)] bg-[var(--vms-surface)] p-3 shadow-xl">
-                    <legend className="mb-2 px-1 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--vms-ink-muted)]">
-                      Visible columns
-                    </legend>
-                    <div className="grid max-h-64 gap-1 overflow-y-auto">
-                      {safeColumns.map((column) => (
-                        <label
-                          key={column.key}
-                          className="flex min-h-9 cursor-pointer items-center gap-2 rounded px-1.5 text-sm hover:bg-[var(--vms-surface-subtle)]"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={visibleColumnKeys.has(column.key)}
-                            onChange={() => toggleColumn(column.key)}
-                            className="h-4 w-4 rounded border-[var(--vms-line-strong)]"
-                          />
-                          {column.header}
-                        </label>
-                      ))}
-                    </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={resetVisibleColumns}
-                      className="mt-2 h-8 w-full justify-start px-2 text-xs"
-                    >
-                      Reset columns
-                    </Button>
-                  </fieldset>
-                </details>
-                {cardViewEnabled ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      setViewMode((current) =>
-                        current === "table" ? "cards" : "table",
-                      )
-                    }
-                    className="h-9 w-9 p-0"
-                    aria-pressed={viewMode === "cards"}
-                    aria-label="Card view"
-                    tooltip={
-                      viewMode === "table"
-                        ? "Switch to card view"
-                        : "Switch to list view"
-                    }
-                  >
-                    {viewMode === "table" ? (
-                      <LayoutGrid className="h-4 w-4" aria-hidden="true" />
-                    ) : (
-                      <List className="h-4 w-4" aria-hidden="true" />
-                    )}
-                  </Button>
-                ) : null}
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    setDensity((current) =>
-                      current === "comfortable" ? "compact" : "comfortable",
-                    )
-                  }
-                  className="h-11 w-11 p-0 sm:h-9 sm:w-9"
-                  aria-label={
-                    density === "comfortable"
-                      ? "Use compact row density"
-                      : "Use comfortable row density"
-                  }
-                  tooltip={
-                    density === "comfortable"
-                      ? "Compact density"
-                      : "Comfortable density"
-                  }
-                >
-                  <Rows3 className="h-4 w-4" aria-hidden="true" />
-                </Button>
-              </>
-            ) : null}
-          </div>
-        </div>
-      )}
+      <DataTableResults
+        data={paginatedData}
+        visibleColumns={visibleColumns}
+        isLoading={isLoading}
+        errorMessage={errorMessage}
+        isStale={isStale}
+        staleMessage={staleMessage}
+        onRetry={onRetry}
+        tableLabel={tableLabel}
+        scrollHint={scrollHint}
+        viewMode={viewMode}
+        selectable={selectable}
+        selected={selected}
+        onToggleRowSelection={toggleRowSelection}
+        onToggleSelectAll={toggleSelectAll}
+        allSelected={allSelected}
+        someSelected={someSelected}
+        density={density}
+        sortState={sortState}
+        onSort={handleSort}
+        emptyMessage={emptyMessage}
+        emptyAction={emptyAction}
+        hasActiveFilters={Boolean(hasActiveFilters)}
+        onClearAll={clearAllFilters}
+        rowIdOf={rowIdOf}
+        rowClassName={rowClassName}
+        enableRowStriping={enableRowStriping}
+        mobileSummary={mobileSummary}
+        renderCard={renderCard}
+      />
 
-      {/* Bulk Actions Toolbar */}
-      {selectable && hasSelectedRows && bulkActions.length > 0 && (
-        <div className="flex flex-col gap-3 rounded-md bg-foreground px-3 py-2.5 text-background sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2">
-            <CheckSquare className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
-            <span className="text-xs font-medium sm:text-sm" aria-live="polite">
-              {selected.size} {selected.size === 1 ? "item" : "items"} selected
-            </span>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {bulkActions.map((action, index) => (
-              <Button
-                key={index}
-                variant={action.variant || "outline"}
-                size="sm"
-                onClick={() => handleBulkAction(action)}
-                aria-label={action.label}
-                className={cn(
-                  "min-h-11 gap-1.5 px-2.5 text-xs sm:min-h-8 sm:text-sm",
-                  action.variant === "destructive"
-                    ? "border-red-300/40 bg-transparent text-red-100 hover:bg-red-400/15 hover:text-white"
-                    : "border-white/20 bg-white/5 text-white hover:bg-white/15 hover:text-white",
-                )}
-              >
-                {action.icon && (
-                  <action.icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                )}
-                <span className="hidden xs:inline">{action.label}</span>
-                <span className="xs:hidden">{action.label.split(" ")[0]}</span>
-              </Button>
-            ))}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setSelected(new Set())}
-              className="h-8 gap-1.5 px-2 text-background hover:bg-white/10 hover:text-white"
-            >
-              <X className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              <span className="hidden xs:inline">Clear</span>
-            </Button>
-          </div>
-        </div>
-      )}
+      <DataTablePagination
+        page={currentPage}
+        pageSize={pageSize}
+        pageSizeOptions={pageSizeOptions}
+        onPageSizeChange={onPageSizeChange}
+        showPagination={showPagination}
+        total={displayTotal}
+        totalPages={totalPages}
+        compact={useCompactPagination}
+        onPageChange={setCurrentPage}
+        isFetching={isFetching}
+      />
 
-      {/* Table */}
-      <div className="m-2 rounded-lg bg-[var(--vms-surface)] overflow-hidden">
-        {isLoading ? (
-          <div
-            className="space-y-px bg-border"
-            role="status"
-            aria-label="Loading collection"
-          >
-            {Array.from({ length: 5 }, (_, index) => (
-              <div
-                key={index}
-                className="grid grid-cols-[2rem_minmax(0,2fr)_minmax(0,1fr)_6rem] items-center gap-3 bg-[var(--vms-surface)] px-4 py-3"
-              >
-                <span className="h-4 w-4 animate-pulse rounded bg-[var(--vms-surface-subtle)]" />
-                <span className="h-4 max-w-64 animate-pulse rounded bg-[var(--vms-surface-subtle)]" />
-                <span className="h-4 max-w-36 animate-pulse rounded bg-[var(--vms-surface-subtle)]" />
-                <span className="h-6 animate-pulse rounded-full bg-[var(--vms-surface-subtle)]" />
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="relative">
-            {errorMessage ? (
-              <div
-                className="mb-3 flex flex-col gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900 sm:flex-row sm:items-center sm:justify-between"
-                role="alert"
-              >
-                <span className="flex items-center gap-2">
-                  <TriangleAlert
-                    className="h-4 w-4 flex-none"
-                    aria-hidden="true"
-                  />
-                  {errorMessage}
-                </span>
-                {onRetry ? (
-                  <Button variant="outline" size="sm" onClick={onRetry}>
-                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                    Retry
-                  </Button>
-                ) : null}
-              </div>
-            ) : null}
-            {isStale ? (
-              <div
-                className="mb-3 flex flex-col gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between"
-                role="status"
-              >
-                <span className="flex items-center gap-2">
-                  <TriangleAlert
-                    className="h-4 w-4 flex-none"
-                    aria-hidden="true"
-                  />
-                  {staleMessage}
-                </span>
-                {onRetry ? (
-                  <Button variant="outline" size="sm" onClick={onRetry}>
-                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                    Retry
-                  </Button>
-                ) : null}
-              </div>
-            ) : null}
-            {/* Horizontal scroll container with shadow indicators */}
-            <div
-              className={viewMode === "cards" ? "hidden" : "hidden md:block"}
-            >
-              <Table
-                aria-label={tableLabel}
-                className="min-w-full text-xs sm:text-sm"
-                scrollLabel={tableLabel}
-                scrollHint={scrollHint}
-              >
-                <TableHeader>
-                  <TableRow>
-                    {selectable && (
-                      <TableHead className="w-12">
-                        <button
-                          onClick={toggleSelectAll}
-                          className="flex min-h-11 min-w-11 items-center justify-center rounded p-1 transition-colors hover:bg-[var(--vms-surface-subtle)]"
-                          aria-label={
-                            allSelected ? "Deselect all" : "Select all"
-                          }
-                        >
-                          {allSelected ? (
-                            <CheckSquare className="h-4 w-4 text-[var(--vms-action)]" />
-                          ) : someSelected ? (
-                            <div className="h-4 w-4 border-2 border-primary rounded bg-primary/20" />
-                          ) : (
-                            <Square className="h-4 w-4 text-[var(--vms-ink-muted)]" />
-                          )}
-                        </button>
-                      </TableHead>
-                    )}
-                    {visibleColumns.map((column) => (
-                      <TableHead
-                        key={column.key}
-                        className={cn(
-                          column.className,
-                          column.responsiveHide === "sm" &&
-                            "hidden sm:table-cell",
-                          column.responsiveHide === "md" &&
-                            "hidden md:table-cell",
-                          column.responsiveHide === "lg" &&
-                            "hidden lg:table-cell",
-                          column.responsiveHide === "xl" &&
-                            "hidden xl:table-cell",
-                        )}
-                        style={
-                          column.minWidth
-                            ? { minWidth: column.minWidth }
-                            : undefined
-                        }
-                        aria-sort={
-                          sortState.column === column.key && sortState.direction
-                            ? sortState.direction === "asc"
-                              ? "ascending"
-                              : "descending"
-                            : column.sortable
-                              ? "none"
-                              : undefined
-                        }
-                      >
-                        <div className="flex items-center gap-1.5 sm:gap-2">
-                          <span className="whitespace-nowrap">
-                            {column.header}
-                          </span>
-                          {column.sortable && (
-                            <button
-                              onClick={() => handleSort(column.key)}
-                              className="flex min-h-11 min-w-11 items-center justify-center rounded transition-colors hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] md:min-h-8 md:min-w-8"
-                              aria-label={`Sort by ${column.header}`}
-                            >
-                              {sortState.column === column.key ? (
-                                sortState.direction === "asc" ? (
-                                  <ArrowUp className="h-4 w-4" />
-                                ) : (
-                                  <ArrowDown className="h-4 w-4" />
-                                )
-                              ) : (
-                                <ArrowUpDown className="h-4 w-4 text-[var(--vms-ink-muted)]" />
-                              )}
-                            </button>
-                          )}
-                        </div>
-                      </TableHead>
-                    ))}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {paginatedData.length === 0 ? (
-                    <TableRow>
-                      <TableCell
-                        colSpan={visibleColumns.length + (selectable ? 1 : 0)}
-                        className="h-24 text-center"
-                      >
-                        <div className="flex flex-col items-center justify-center gap-3 py-8">
-                          {hasActiveFilters ? (
-                            <SearchX
-                              className="h-6 w-6 text-[var(--vms-ink-muted)]"
-                              aria-hidden="true"
-                            />
-                          ) : (
-                            <Inbox
-                              className="h-6 w-6 text-[var(--vms-ink-muted)]"
-                              aria-hidden="true"
-                            />
-                          )}
-                          <p className="font-medium text-[var(--vms-ink)]">
-                            {hasActiveFilters
-                              ? "Nothing matches the current search and filters."
-                              : emptyMessage}
-                          </p>
-                          {hasActiveFilters && (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={clearAllFilters}
-                            >
-                              Clear search and filters
-                            </Button>
-                          )}
-                          {!hasActiveFilters && emptyAction}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    paginatedData.map((row, index) => {
-                      const rowId = rowIdOf(row);
-                      const isSelected = selected.has(rowId);
-                      const isEven = index % 2 === 0;
-                      const customClassName = rowClassName
-                        ? rowClassName(row)
-                        : "";
-                      const stripingClassName =
-                        enableRowStriping && isEven
-                          ? "bg-[color-mix(in_srgb,var(--vms-surface-subtle)_30%,transparent)]"
-                          : "";
-
-                      return (
-                        <TableRow
-                          key={rowId || index}
-                          className={cn(
-                            "hover:bg-[color-mix(in_srgb,var(--vms-surface-subtle)_50%,transparent)] transition-colors",
-                            stripingClassName,
-                            customClassName,
-                            isSelected && "bg-primary/10",
-                          )}
-                        >
-                          {selectable && (
-                            <TableCell>
-                              <button
-                                onClick={() => toggleRowSelection(rowId)}
-                                className="flex items-center justify-center p-1 hover:bg-[var(--vms-surface-subtle)] rounded transition-colors"
-                                aria-label={
-                                  isSelected ? "Deselect row" : "Select row"
-                                }
-                              >
-                                {isSelected ? (
-                                  <CheckSquare className="h-4 w-4 text-[var(--vms-action)]" />
-                                ) : (
-                                  <Square className="h-4 w-4 text-[var(--vms-ink-muted)]" />
-                                )}
-                              </button>
-                            </TableCell>
-                          )}
-                          {visibleColumns.map((column) => (
-                            <TableCell
-                              key={column.key}
-                              className={cn(
-                                column.className,
-                                density === "compact" && "py-1.5 xs:py-1.5",
-                                column.responsiveHide === "sm" &&
-                                  "hidden sm:table-cell",
-                                column.responsiveHide === "md" &&
-                                  "hidden md:table-cell",
-                                column.responsiveHide === "lg" &&
-                                  "hidden lg:table-cell",
-                                column.responsiveHide === "xl" &&
-                                  "hidden xl:table-cell",
-                              )}
-                              style={
-                                column.minWidth
-                                  ? { minWidth: column.minWidth }
-                                  : undefined
-                              }
-                            >
-                              {column.accessor
-                                ? column.accessor(row)
-                                : String(row[column.key] ?? "-")}
-                            </TableCell>
-                          ))}
-                        </TableRow>
-                      );
-                    })
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-            <ul
-              className={cn(
-                "divide-y divide-[var(--vms-line)] rounded-lg border border-[var(--vms-line)] md:hidden",
-                viewMode === "cards" && "hidden",
-              )}
-              aria-label={`${tableLabel} row summaries`}
-            >
-              {paginatedData.length === 0 ? (
-                <li className="flex flex-col items-center justify-center gap-3 px-4 py-8 text-center text-sm text-[var(--vms-ink-muted)]">
-                  {hasActiveFilters ? (
-                    <SearchX className="h-6 w-6" aria-hidden="true" />
-                  ) : (
-                    <Inbox className="h-6 w-6" aria-hidden="true" />
-                  )}
-                  <p className="font-medium text-[var(--vms-ink)]">
-                    {hasActiveFilters
-                      ? "Nothing matches the current search and filters."
-                      : emptyMessage}
-                  </p>
-                  {hasActiveFilters ? (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={clearAllFilters}
-                    >
-                      Clear search and filters
-                    </Button>
-                  ) : null}
-                  {!hasActiveFilters ? emptyAction : null}
-                </li>
-              ) : (
-                paginatedData.map((row, index) => {
-                  const rowId = rowIdOf(row);
-                  return (
-                    <li
-                      key={rowId || index}
-                      className={cn(
-                        "px-4 py-4",
-                        selected.has(rowId) &&
-                          "bg-[color-mix(in_srgb,var(--vms-action)_8%,transparent)]",
-                      )}
-                    >
-                      {selectable ? (
-                        <label className="mb-3 flex min-h-11 items-center gap-2 text-xs font-medium">
-                          <input
-                            type="checkbox"
-                            checked={selected.has(rowId)}
-                            onChange={() => toggleRowSelection(rowId)}
-                            className="h-5 w-5 rounded border-[var(--vms-line-strong)]"
-                          />
-                          Select row
-                        </label>
-                      ) : null}
-                      {(mobileSummary || generatedMobileSummary)(row)}
-                    </li>
-                  );
-                })
-              )}
-            </ul>
-            {viewMode === "cards" ? (
-              <div
-                role="list"
-                aria-label={`${tableLabel} cards`}
-                className="grid gap-3 p-2 sm:grid-cols-2 xl:grid-cols-3"
-              >
-                {paginatedData.length === 0 ? (
-                  <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-[var(--vms-line)] px-4 py-10 text-center text-sm text-[var(--vms-ink-muted)] sm:col-span-2 xl:col-span-3">
-                    {hasActiveFilters ? (
-                      <SearchX className="h-6 w-6" aria-hidden="true" />
-                    ) : (
-                      <Inbox className="h-6 w-6" aria-hidden="true" />
-                    )}
-                    <p className="font-medium text-[var(--vms-ink)]">
-                      {hasActiveFilters
-                        ? "Nothing matches the current search and filters."
-                        : emptyMessage}
-                    </p>
-                    {hasActiveFilters ? (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={clearAllFilters}
-                      >
-                        Clear search and filters
-                      </Button>
-                    ) : null}
-                    {!hasActiveFilters ? emptyAction : null}
-                  </div>
-                ) : (
-                  paginatedData.map((row, index) => {
-                    const rowId = rowIdOf(row);
-                    const isSelected = selected.has(rowId);
-                    const renderContent =
-                      renderCard ?? mobileSummary ?? generatedMobileSummary;
-                    return (
-                      <article
-                        role="listitem"
-                        key={rowId || index}
-                        className={cn(
-                          "rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4",
-                          isSelected &&
-                            "border-[var(--vms-ink)] bg-[var(--vms-surface-subtle)]",
-                        )}
-                      >
-                        {selectable ? (
-                          <label className="mb-3 flex min-h-11 items-center gap-2 text-xs font-medium">
-                            <input
-                              type="checkbox"
-                              checked={isSelected}
-                              onChange={() => toggleRowSelection(rowId)}
-                              className="h-5 w-5 rounded border-[var(--vms-line-strong)]"
-                            />
-                            Select row
-                          </label>
-                        ) : null}
-                        {renderContent(row)}
-                      </article>
-                    );
-                  })
-                )}
-              </div>
-            ) : null}
-          </div>
-        )}
-      </div>
-
-      {/* Pagination */}
-      {showPagination && (
-        <div className="m-2 flex flex-col gap-3 xs:flex-row xs:items-center xs:justify-between">
-          <div className="flex items-center gap-4 text-xs xs:text-sm text-[var(--vms-ink-muted)]">
-            <div className="px-2 flex items-center gap-2">
-              <span className="whitespace-nowrap">Rows per page</span>
-              <select
-                value={pageSize}
-                onChange={(e) => onPageSizeChange?.(Number(e.target.value))}
-                className="h-11 w-[76px] rounded-md border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-2 py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] sm:h-9 sm:w-[70px]"
-                disabled={!onPageSizeChange}
-              >
-                {pageSizeOptions.map((size) => (
-                  <option key={size} value={size}>
-                    {size}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <span className="hidden sm:inline">
-                Showing{" "}
-                {displayTotal === 0 ? 0 : (currentPage - 1) * pageSize + 1} to{" "}
-                {Math.min(currentPage * pageSize, displayTotal)} of{" "}
-                {displayTotal} results
-              </span>
-              <span className="sm:hidden">
-                Page {displayTotal === 0 ? 0 : currentPage} of {totalPages}
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-center gap-1 my-4">
-            {/* First/Prev - hidden on very small screens */}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setCurrentPage(1)}
-              disabled={currentPage === 1}
-              className="hidden xs:flex h-11 w-11 p-0 sm:h-9 sm:w-9"
-              aria-label="First page"
-            >
-              <ChevronsLeft className="h-3.5 sm:h-4 w-3.5 sm:w-4" />
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-              disabled={currentPage === 1}
-              className="h-11 w-11 p-0 sm:h-9 sm:w-9"
-              aria-label="Previous page"
-            >
-              <ChevronLeft className="h-3.5 sm:h-4 w-3.5 sm:w-4" />
-            </Button>
-
-            {/* Page numbers - show fewer on mobile */}
-            <div className="flex items-center gap-0.5 sm:gap-1">
-              {Array.from(
-                {
-                  length: Math.min(useCompactPagination ? 3 : 5, totalPages),
-                },
-                (_, i) => {
-                  const maxPages = useCompactPagination ? 3 : 5;
-                  let pageNum: number;
-                  if (totalPages <= maxPages) {
-                    pageNum = i + 1;
-                  } else if (currentPage <= Math.ceil(maxPages / 2)) {
-                    pageNum = i + 1;
-                  } else if (
-                    currentPage >=
-                    totalPages - Math.floor(maxPages / 2)
-                  ) {
-                    pageNum = totalPages - maxPages + 1 + i;
-                  } else {
-                    pageNum = currentPage - Math.floor(maxPages / 2) + i;
-                  }
-
-                  return (
-                    <Button
-                      key={pageNum}
-                      variant={currentPage === pageNum ? "primary" : "outline"}
-                      size="sm"
-                      onClick={() => setCurrentPage(pageNum)}
-                      className="min-h-11 min-w-11 px-2 text-xs sm:min-h-9 sm:min-w-9"
-                    >
-                      {pageNum}
-                    </Button>
-                  );
-                },
-              )}
-            </div>
-
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() =>
-                setCurrentPage(Math.min(totalPages, currentPage + 1))
-              }
-              disabled={currentPage === totalPages}
-              className="h-11 w-11 p-0 sm:h-9 sm:w-9"
-              aria-label="Next page"
-            >
-              <ChevronRight className="h-3.5 sm:h-4 w-3.5 sm:w-4" />
-            </Button>
-            {/* Last - hidden on very small screens */}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setCurrentPage(totalPages)}
-              disabled={currentPage === totalPages}
-              className="hidden xs:flex h-11 w-11 p-0 sm:h-9 sm:w-9"
-              aria-label="Last page"
-            >
-              <ChevronsRight className="h-3.5 sm:h-4 w-3.5 sm:w-4" />
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {/* Results Info */}
-      {!showPagination && (
-        <div className="text-xs xs:text-sm text-[var(--vms-ink-muted)] text-center">
-          Showing {displayTotal} result{displayTotal !== 1 ? "s" : ""}
-        </div>
-      )}
-
-      {/* Selection Info */}
-      {selectable && selected.size > 0 && (
-        <div className="text-xs text-[var(--vms-ink-muted)] border-t border-[var(--vms-line)] pt-3">
+      {selectable && selected.size > 0 ? (
+        <p className="border-t border-[var(--vms-line)] pt-3 text-xs text-[var(--vms-ink-muted)]" aria-live="polite">
           {selected.size} row{selected.size !== 1 ? "s" : ""} selected
-        </div>
-      )}
+        </p>
+      ) : null}
     </div>
   );
 }
