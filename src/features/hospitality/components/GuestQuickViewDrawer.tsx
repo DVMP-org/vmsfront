@@ -8,6 +8,7 @@ import { PanelState } from "@/features/dashboard/DashboardPrimitives";
 import { formatDate, formatDateTime } from "@/lib/datetime";
 import { useHospitalityGuest, useResendGuestOnboarding } from "../queries";
 import { useHospitalityAccess } from "../use-hospitality-access";
+import { GuestFolioSnapshot } from "./GuestFolioSnapshot";
 import { GuestStatusBadge } from "./GuestStatusBadge";
 
 /**
@@ -21,8 +22,8 @@ export function GuestQuickViewDrawer({
     guestId: string | null;
     onClose: () => void;
 }) {
-    const guest = useHospitalityGuest(guestId);
     const access = useHospitalityAccess();
+    const guest = useHospitalityGuest(access.contextKey, guestId);
     const resendOnboarding = useResendGuestOnboarding(guestId ?? "");
     const data = guest.data;
 
@@ -46,10 +47,12 @@ export function GuestQuickViewDrawer({
         );
     }
 
-    const recent = data.stays.slice(-5).reverse();
-    const currentStay = data.stay_status === "checked_in"
-        ? data.stays.find((stay) => stay.id === data.stay_id)
-        : undefined;
+    const recent = [...data.stays]
+        .sort((first, second) => Date.parse(second.planned_check_in) - Date.parse(first.planned_check_in))
+        .slice(0, 5);
+    const activeStays = data.stays.filter((stay) => stay.status === "checked_in");
+    const currentStay = activeStays.find((stay) => stay.id === data.stay_id) ?? activeStays[0];
+    const primaryStay = currentStay ?? recent[0];
     const currentRoom = currentStay?.room_assignments.at(-1)?.room.name;
     const bookingSearch = data.email || data.phone || data.display_name;
     // A link exists only for a stay that has not ended, and only for a guest
@@ -111,66 +114,61 @@ export function GuestQuickViewDrawer({
                 <div>
                     <dt className="text-xs text-[var(--vms-ink-muted)]">Latest stay</dt>
                     <dd>
-                        <GuestStatusBadge status={data.stay_status} />
+                        <GuestStatusBadge status={primaryStay?.status ?? data.stay_status} />
                     </dd>
                 </div>
                 <div>
                     <dt className="text-xs text-[var(--vms-ink-muted)]">Arrival</dt>
                     <dd>
-                        {data.planned_check_in
-                            ? formatDate(data.planned_check_in, access.siteTimezone)
+                        {primaryStay?.planned_check_in ?? data.planned_check_in
+                            ? formatDate(primaryStay?.planned_check_in ?? data.planned_check_in, access.siteTimezone)
                             : "—"}
                     </dd>
                 </div>
                 <div>
                     <dt className="text-xs text-[var(--vms-ink-muted)]">Departure</dt>
                     <dd>
-                        {data.planned_check_out
-                            ? formatDate(data.planned_check_out, access.siteTimezone)
+                        {primaryStay?.planned_check_out ?? data.planned_check_out
+                            ? formatDate(primaryStay?.planned_check_out ?? data.planned_check_out, access.siteTimezone)
                             : "—"}
                     </dd>
                 </div>
                 <div>
                     <dt className="text-xs text-[var(--vms-ink-muted)]">Actual check-in</dt>
                     <dd>
-                        {data.actual_check_in
-                            ? formatDateTime(data.actual_check_in, access.siteTimezone)
+                        {primaryStay?.actual_check_in ?? data.actual_check_in
+                            ? formatDateTime(primaryStay?.actual_check_in ?? data.actual_check_in, access.siteTimezone)
                             : "—"}
                     </dd>
                 </div>
                 <div>
                     <dt className="text-xs text-[var(--vms-ink-muted)]">Actual check-out</dt>
                     <dd>
-                        {data.actual_check_out
-                            ? formatDateTime(data.actual_check_out, access.siteTimezone)
+                        {primaryStay?.actual_check_out ?? data.actual_check_out
+                            ? formatDateTime(primaryStay?.actual_check_out ?? data.actual_check_out, access.siteTimezone)
                             : "—"}
                     </dd>
                 </div>
             </dl>
 
-            {data.stay_status === "checked_in" && data.stay_id ? (
+            {currentStay ? (
                 <section className="rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] p-4">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
                             <h4 className="text-sm font-semibold text-[var(--vms-ink)]">Current stay</h4>
                             <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
                                 {currentRoom ? `Room ${currentRoom} · ` : "Room unassigned · "}
-                                {formatDate(currentStay?.planned_check_in ?? data.planned_check_in, access.siteTimezone)} → {formatDate(currentStay?.planned_check_out ?? data.planned_check_out, access.siteTimezone)}
+                                {formatDate(currentStay.planned_check_in, access.siteTimezone)} → {formatDate(currentStay.planned_check_out, access.siteTimezone)}
                             </p>
-                            {currentStay?.actual_check_in ?? data.actual_check_in ? (
+                            {currentStay.actual_check_in ? (
                                 <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
-                                    Checked in {formatDateTime(currentStay?.actual_check_in ?? data.actual_check_in, access.siteTimezone)}
-                                    {currentStay?.is_overstay ? " · Overstay" : ""}
+                                    Checked in {formatDateTime(currentStay.actual_check_in, access.siteTimezone)}
+                                    {currentStay.is_overstay ? " · Overstay" : ""}
                                 </p>
                             ) : null}
                         </div>
-                        <GuestStatusBadge status={data.stay_status} />
+                        <GuestStatusBadge status={currentStay.status} />
                     </div>
-                    <Button asChild size="sm" className="mt-3">
-                        <Link href={`/admin?stay=${encodeURIComponent(data.stay_id)}`}>
-                            Open current stay <ArrowUpRight aria-hidden="true" className="size-4" />
-                        </Link>
-                    </Button>
                 </section>
             ) : (
                 <section className="rounded-xl border border-dashed border-[var(--vms-line)] p-4">
@@ -180,6 +178,13 @@ export function GuestQuickViewDrawer({
                     </p>
                 </section>
             )}
+
+            <GuestFolioSnapshot
+                contextKey={access.contextKey}
+                stayId={currentStay?.id ?? null}
+                siteTimezone={access.siteTimezone}
+                canView={access.allowed("show")}
+            />
 
             <section className="flex flex-col gap-2">
                 <h4 className="text-sm font-semibold text-[var(--vms-ink)]">
@@ -208,12 +213,14 @@ export function GuestQuickViewDrawer({
                                     <span className="text-xs text-[var(--vms-ink-muted)]">
                                         {room ? `Room ${room}` : "No room assigned"}
                                     </span>
-                                    <Link
-                                        href={`/admin?stay=${encodeURIComponent(stay.id)}`}
-                                        className="mt-1 inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-[var(--vms-action)] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
-                                    >
-                                        Open stay <ArrowUpRight aria-hidden="true" className="size-3.5" />
-                                    </Link>
+                                    {access.allowed("show") ? (
+                                        <Link
+                                            href={`/admin/hospitality/billing/${stay.id}`}
+                                            className="mt-1 inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-[var(--vms-action)] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+                                        >
+                                            View folio <ArrowUpRight aria-hidden="true" className="size-3.5" />
+                                        </Link>
+                                    ) : null}
                                 </li>
                             );
                         })}

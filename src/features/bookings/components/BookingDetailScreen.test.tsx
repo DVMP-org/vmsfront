@@ -20,6 +20,7 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@/features/hospitality/queries", () => ({
   useHospitalityRooms: () => ({ data: [], isPending: false }),
+  useHospitalityFolio: () => ({ data: null, isPending: false, isError: false }),
   // The detail page opens the same housekeeping drawer the Rooms register
   // uses; only the assignee list is needed to render it closed.
   useHousekeepingAssignees: () => [],

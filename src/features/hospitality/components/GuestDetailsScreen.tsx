@@ -20,8 +20,8 @@ import { GuestStatusBadge } from "./GuestStatusBadge";
  * the desk does not have to reconstruct it from the bookings register.
  */
 export function GuestDetailsScreen({ guestId }: { guestId: string }) {
-    const guest = useHospitalityGuest(guestId);
     const access = useHospitalityAccess();
+    const guest = useHospitalityGuest(access.contextKey, guestId);
     const resendOnboarding = useResendGuestOnboarding(guestId);
     const data = guest.data;
 
