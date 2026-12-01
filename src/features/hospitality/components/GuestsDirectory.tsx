@@ -59,7 +59,7 @@ export function GuestsDirectory() {
         {
             key: "guest",
             header: "Guest",
-            minWidth: 220,
+            minWidth: 200,
             accessor: (guest) => (
                 <div className="flex flex-col gap-0.5">
                     <Link
@@ -68,11 +68,11 @@ export function GuestsDirectory() {
                     >
                         {guest.display_name}
                     </Link>
-                    <span className="text-xs text-[var(--vms-ink-muted)]">
-                        {guest.email || "No email recorded"}
-                    </span>
-                    <span className="text-xs text-[var(--vms-ink-muted)]">
-                        {guest.phone || "No phone recorded"}
+                    <span
+                        className="max-w-52 truncate text-xs text-[var(--vms-ink-muted)]"
+                        title={guest.email || guest.phone || undefined}
+                    >
+                        {guest.email || guest.phone || "No contact recorded"}
                     </span>
                 </div>
             ),
@@ -80,7 +80,7 @@ export function GuestsDirectory() {
         {
             key: "account",
             header: "Guest account",
-            minWidth: 130,
+            minWidth: 108,
             accessor: (guest) => (
                 <span className={guest.is_active
                     ? "inline-flex items-center rounded-full bg-[var(--vms-success-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--vms-success)]"
@@ -93,7 +93,7 @@ export function GuestsDirectory() {
         {
             key: "stays",
             header: "Stays",
-            minWidth: 90,
+            minWidth: 64,
             accessor: (guest) => (
                 <span className="tabular-nums">{guest.stays_count}</span>
             ),
@@ -101,26 +101,16 @@ export function GuestsDirectory() {
         {
             key: "latest",
             header: "Guest activity",
-            minWidth: 220,
+            minWidth: 190,
             accessor: (guest) => (
-                <div className="flex flex-col items-start gap-1">
+                <div className="flex flex-col items-start gap-0.5">
                     <GuestStatusBadge status={guest.stay_status} />
                     {guest.planned_check_in ? (
-                        <span className="text-[11px] text-[var(--vms-ink-muted)]">
+                        <span className="whitespace-nowrap text-[11px] text-[var(--vms-ink-muted)]">
                             {formatDate(guest.planned_check_in, access.siteTimezone)}
                             {guest.planned_check_out
                                 ? ` → ${formatDate(guest.planned_check_out, access.siteTimezone)}`
                                 : ""}
-                        </span>
-                    ) : null}
-                    {guest.actual_check_in ? (
-                        <span className="text-[11px] text-[var(--vms-ink-muted)]">
-                            Checked in {formatDate(guest.actual_check_in, access.siteTimezone)}
-                        </span>
-                    ) : null}
-                    {guest.actual_check_out ? (
-                        <span className="text-[11px] text-[var(--vms-ink-muted)]">
-                            Checked out {formatDate(guest.actual_check_out, access.siteTimezone)}
                         </span>
                     ) : null}
                 </div>
@@ -129,7 +119,7 @@ export function GuestsDirectory() {
         {
             key: "open",
             header: "",
-            minWidth: 90,
+            minWidth: 100,
             mobileHide: true,
             mobileAction: true,
             accessor: (guest) => (
@@ -153,9 +143,11 @@ export function GuestsDirectory() {
             description="People who have stayed, or are due to stay, at this Site. Open a guest for contact details and every stay on record."
         >
             <DataTable
-                card
+                className="max-w-5xl"
                 data={guests}
                 columns={columns}
+                enableCardView={false}
+                initialDensity="compact"
                 getRowId={(guest) => guest.party_id}
                 tableLabel="Site guests"
                 searchPlaceholder="Search by name, email or phone"

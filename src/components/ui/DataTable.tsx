@@ -172,6 +172,8 @@ interface DataTableProps<T> {
   enableRowStriping?: boolean;
   /** Show the shared columns and density controls. */
   enableViewControls?: boolean;
+  /** Set the initial density for registers that need a tighter default. */
+  initialDensity?: "compact" | "comfortable";
   /**
    * @deprecated Registers use the full page content column. Kept for caller
    * compatibility while older feature wrappers are migrated.
@@ -240,6 +242,7 @@ export function DataTable<T extends Record<string, any>>({
   rowClassName,
   enableRowStriping = false,
   enableViewControls = true,
+  initialDensity = "comfortable",
   hierarchy,
 }: DataTableProps<T>) {
   const useCompactPagination = useMediaQuery("(max-width: 479px)");
@@ -296,7 +299,7 @@ export function DataTable<T extends Record<string, any>>({
     () => new Set(initialVisibleColumnKeys),
   );
   const [density, setDensity] = useState<"compact" | "comfortable">(
-    "comfortable",
+    initialDensity,
   );
   // Table is the canonical register view; cards are an optional alternate view.
   // A hierarchy keeps the table because card order would lose parent context.

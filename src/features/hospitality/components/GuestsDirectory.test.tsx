@@ -87,6 +87,8 @@ it("lists one row per guest with their stay state and contact", () => {
     expect(screen.getAllByText("2 stays on record").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Guest activity").length).toBeGreaterThan(0);
     expect(screen.queryByText("Open stay")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Card view" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Use comfortable row density" })).toBeInTheDocument();
 });
 
 it("opens a current-stay snapshot with folio activity and filtered booking link", async () => {
