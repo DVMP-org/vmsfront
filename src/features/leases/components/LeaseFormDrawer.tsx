@@ -10,6 +10,9 @@ import { FormSection } from "@/components/ui/form/FormSection";
 import { LabelledSwitch } from "@/components/ui/LabelledSwitch";
 import { FileUploader } from "@/features/files/components/FileUploader";
 import { attachmentUrl } from "@/features/files/api";
+import type { Attachment } from "@/features/files/types";
+import { DocumentAssignmentPicker } from "@/features/documents/DocumentAssignmentPicker";
+import { SiteMediaPicker } from "@/features/documents/SiteMediaPicker";
 import {
   useCreateDocument,
   useUploadDocument,
@@ -60,6 +63,8 @@ type Draft = {
   notes: string;
   extras: ExtraLine[];
   documents: LeaseDocument[];
+  documentIds: string[];
+  folderIds: string[];
 };
 
 const cadenceOptions: { value: ChargeRecurrence; label: string }[] = [
@@ -117,6 +122,8 @@ function emptyDraft(siteTimezone?: string | null): Draft {
     notes: "",
     extras: [],
     documents: [],
+    documentIds: [],
+    folderIds: [],
   };
 }
 
@@ -155,6 +162,10 @@ function draftFrom(lease: Lease, siteTimezone?: string | null): Draft {
         create_definition: line.create_definition,
       })),
     documents: lease.documents ?? [],
+    documentIds: (lease.documents ?? [])
+      .filter((document) => document.is_directly_assigned)
+      .map((document) => document.id),
+    folderIds: (lease.document_folders ?? []).map((folder) => folder.id),
   };
 }
 
@@ -173,6 +184,7 @@ export function LeaseFormDrawer({
   lease,
   places,
   canAttachDocuments,
+  canViewDocuments,
   siteTimezone,
   timezoneLoading,
   timezoneError,
@@ -184,6 +196,7 @@ export function LeaseFormDrawer({
   lease?: Lease | null;
   places: PlaceOption[];
   canAttachDocuments: boolean;
+  canViewDocuments: boolean;
   siteTimezone?: string | null;
   timezoneLoading: boolean;
   timezoneError: string | null;
@@ -315,7 +328,8 @@ export function LeaseFormDrawer({
       notice_days: Number(draft.notice_days) || 0,
       notes: draft.notes || null,
       charge_lines: chargeLines,
-      document_ids: draft.documents.map((document) => document.id),
+      document_ids: draft.documentIds,
+      folder_ids: draft.folderIds,
     };
 
     if (lease) {
@@ -329,6 +343,45 @@ export function LeaseFormDrawer({
     ? parseApiError(mutation.error).message
     : null;
   const visible = (key: string) => (showErrors ? errors[key] : undefined);
+
+  async function attachExistingFile(file: Attachment) {
+    if (!siteId || !draft.place_id) return;
+    setPendingUploads((count) => count + 1);
+    try {
+      const document = await createDocument.mutateAsync({
+        file_id: file.file_id,
+        title: file.original_name.replace(/\.[^.]+$/, ""),
+        category: "agreement",
+        place_id: file.entity_type === "place" ? draft.place_id : null,
+        is_template: false,
+        requires_acknowledgement: false,
+      });
+      setDraft((current) => ({
+        ...current,
+        documents: current.documents.some((item) => item.id === document.id)
+          ? current.documents
+          : [
+              ...current.documents,
+              {
+                id: document.id,
+                title: document.title,
+                category: document.category,
+                original_name: document.original_name,
+                mime_type: document.mime_type,
+                size_bytes: document.size_bytes,
+                url: document.url,
+                created_at: document.created_at,
+                requires_acknowledgement: document.requires_acknowledgement,
+                acknowledged_at: document.acknowledged_at,
+                is_directly_assigned: true,
+              },
+            ],
+        documentIds: [...new Set([...current.documentIds, document.id])],
+      }));
+    } finally {
+      setPendingUploads((count) => Math.max(0, count - 1));
+    }
+  }
 
   return (
     <FormDrawer
@@ -376,6 +429,14 @@ export function LeaseFormDrawer({
                   documents:
                     current.place_id === event.target.value
                       ? current.documents
+                      : [],
+                  documentIds:
+                    current.place_id === event.target.value
+                      ? current.documentIds
+                      : [],
+                  folderIds:
+                    current.place_id === event.target.value
+                      ? current.folderIds
                       : [],
                 }));
               }}
@@ -751,60 +812,77 @@ export function LeaseFormDrawer({
 
       <FormSection
         title="Agreement documents"
-        description="Files are saved in the Site Documents library and linked to this lease. Changing the space clears these attachments."
+        description="Reuse library documents or folders across leases, or upload a new agreement. Acknowledgement requirements are set on this lease’s document link."
       >
+        {siteId && canViewDocuments ? (
+          <DocumentAssignmentPicker
+            siteId={siteId}
+            documentIds={draft.documentIds}
+            folderIds={draft.folderIds}
+            onDocumentIdsChange={(ids) => update$("documentIds", ids)}
+            onFolderIdsChange={(ids) => update$("folderIds", ids)}
+          />
+        ) : null}
         {!canAttachDocuments ? (
           <p className="text-sm text-[var(--vms-ink-muted)]">
             Your Site role cannot add documents to the library.
           </p>
         ) : null}
         {canAttachDocuments ? (
-          <FileUploader
-            kind="document"
-            multiple
-            disabled={!siteId || !draft.place_id || uploadingDocuments}
-            label={
-              draft.place_id ? undefined : "Choose a space before adding files"
-            }
-            helper="PDF, Word, Excel, PowerPoint, CSV or text. Files stay private to authorized users."
-            onUpload={async (file, onProgress) => {
-              setPendingUploads((count) => count + 1);
-              try {
-                if (!siteId || !draft.place_id)
-                  throw new Error("Choose a space first.");
-                const uploaded = await uploadDocument.mutateAsync({
-                  file,
-                  onProgress,
-                });
-                const document = await createDocument.mutateAsync({
-                  file_id: uploaded.file_id,
-                  title: file.name,
-                  category: "agreement",
-                  place_id: draft.place_id,
-                  is_template: false,
-                  requires_acknowledgement: false,
-                });
-                setDraft((current) => ({
-                  ...current,
-                  documents: [
-                    ...current.documents,
-                    {
-                      id: document.id,
-                      title: document.title,
-                      category: document.category,
-                      original_name: document.original_name,
-                      mime_type: document.mime_type,
-                      size_bytes: document.size_bytes,
-                      url: document.url,
-                      created_at: document.created_at,
-                    },
-                  ],
-                }));
-              } finally {
-                setPendingUploads((count) => Math.max(0, count - 1));
-              }
-            }}
-          />
+          <div className="space-y-4">
+            {siteId && canViewDocuments && draft.place_id ? (
+              <SiteMediaPicker
+                siteId={siteId}
+                placeId={draft.place_id}
+                disabled={uploadingDocuments}
+                onSelect={(file) => void attachExistingFile(file)}
+              />
+            ) : null}
+            <FileUploader
+              kind="document"
+              multiple
+              disabled={!siteId || !draft.place_id || uploadingDocuments}
+              label={draft.place_id ? "Or upload a new private document" : "Choose a space before adding files"}
+              helper="PDF, Word, Excel, PowerPoint, CSV or text. Files stay private to authorized users."
+              onUpload={async (file, onProgress) => {
+                setPendingUploads((count) => count + 1);
+                try {
+                  if (!siteId) throw new Error("Choose a Site first.");
+                  const uploaded = await uploadDocument.mutateAsync({ file, onProgress });
+                  const document = await createDocument.mutateAsync({
+                    file_id: uploaded.file_id,
+                    title: file.name,
+                    category: "agreement",
+                    place_id: null,
+                    is_template: false,
+                    requires_acknowledgement: false,
+                  });
+                  setDraft((current) => ({
+                    ...current,
+                    documents: [
+                      ...current.documents,
+                      {
+                        id: document.id,
+                        title: document.title,
+                        category: document.category,
+                        original_name: document.original_name,
+                        mime_type: document.mime_type,
+                        size_bytes: document.size_bytes,
+                        url: document.url,
+                        created_at: document.created_at,
+                        requires_acknowledgement: false,
+                        acknowledged_at: null,
+                        is_directly_assigned: true,
+                      },
+                    ],
+                    documentIds: [...new Set([...current.documentIds, document.id])],
+                  }));
+                } finally {
+                  setPendingUploads((count) => Math.max(0, count - 1));
+                }
+              }}
+            />
+          </div>
         ) : null}
         {draft.documents.length ? (
           <ul className="divide-y divide-[var(--vms-line)] rounded-[var(--vms-radius-control)] border border-[var(--vms-line)]">
@@ -835,10 +913,11 @@ export function LeaseFormDrawer({
                   aria-label={`Remove ${document.title} from this lease`}
                   disabled={uploadingDocuments}
                   onClick={() =>
-                    update$(
-                      "documents",
-                      draft.documents.filter((item) => item.id !== document.id),
-                    )
+                    setDraft((current) => ({
+                      ...current,
+                      documents: current.documents.filter((item) => item.id !== document.id),
+                      documentIds: current.documentIds.filter((id) => id !== document.id),
+                    }))
                   }
                 >
                   <X className="size-4" aria-hidden="true" />

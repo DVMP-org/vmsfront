@@ -45,6 +45,14 @@ export interface LeaseDocument {
   size_bytes: number;
   url: string;
   created_at: string;
+  requires_acknowledgement: boolean;
+  is_directly_assigned: boolean;
+  acknowledged_at: string | null;
+}
+
+export interface LeaseDocumentFolder {
+  id: string;
+  name: string;
 }
 
 export interface Lease {
@@ -75,6 +83,7 @@ export interface Lease {
   party_name: string | null;
   charge_lines: LeaseChargeLine[];
   documents?: LeaseDocument[];
+  document_folders?: LeaseDocumentFolder[];
 }
 
 export interface LeaseChargeLineInput {
@@ -101,6 +110,7 @@ export interface LeaseInput {
   notes?: string | null;
   charge_lines: LeaseChargeLineInput[];
   document_ids?: string[];
+  folder_ids?: string[];
 }
 
 export type LeaseUpdateInput = Partial<

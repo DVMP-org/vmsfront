@@ -11,14 +11,34 @@ import type {
   DocumentPage,
   DocumentUpdateInput,
   LibraryDocument,
+  LibraryDocumentFolder,
 } from "./types";
 
 export const SITE_DOCUMENT_PAGE_SIZE = 50;
 
 export const documentsApi = {
+
+  listFolders: async (siteId: string): Promise<LibraryDocumentFolder[]> =>
+    (
+      await apiClient.get<ApiResponse<LibraryDocumentFolder[]>>(
+        `/admin/sites/${siteId}/documents/folders`,
+      )
+    ).data,
+
+  createFolder: async (
+    siteId: string,
+    name: string,
+  ): Promise<LibraryDocumentFolder> =>
+    (
+      await apiClient.post<ApiResponse<LibraryDocumentFolder>>(
+        `/admin/sites/${siteId}/documents/folders`,
+        { name },
+      )
+    ).data,
+
   listSite: async (
     siteId: string,
-    params: { page: number; page_size: number },
+    params: { page: number; page_size: number; site_wide_only?: boolean },
     signal?: AbortSignal,
   ): Promise<DocumentPage> =>
     (

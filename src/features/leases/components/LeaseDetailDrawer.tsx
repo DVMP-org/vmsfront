@@ -230,23 +230,37 @@ export function LeaseDetailDrawer({
             Agreement documents
           </h3>
           {lease.documents?.length ? (
-            <ul className="divide-y divide-[var(--vms-line)] rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)]">
-              {lease.documents.map((document) => (
-                <li key={document.id} className="px-3 py-2.5">
-                  <a
-                    href={attachmentUrl(document.url) ?? undefined}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-sm font-medium text-[var(--vms-action)] underline-offset-2 hover:underline"
-                  >
-                    {document.title}
-                  </a>
-                  <p className="mt-0.5 truncate text-xs text-[var(--vms-ink-muted)]">
-                    {document.original_name}
-                  </p>
-                </li>
-              ))}
-            </ul>
+            <>
+              {lease.document_folders?.length ? (
+                <p className="mb-2 text-xs text-[var(--vms-ink-muted)]">
+                  Assigned folders: {lease.document_folders.map((folder) => folder.name).join(", ")}
+                </p>
+              ) : null}
+              <ul className="divide-y divide-[var(--vms-line)] rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)]">
+                {lease.documents.map((document) => (
+                  <li key={document.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
+                    <div className="min-w-0">
+                      <a
+                        href={attachmentUrl(document.url) ?? undefined}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-sm font-medium text-[var(--vms-action)] underline-offset-2 hover:underline"
+                      >
+                        {document.title}
+                      </a>
+                      <p className="mt-0.5 truncate text-xs text-[var(--vms-ink-muted)]">
+                        {document.original_name}
+                      </p>
+                    </div>
+                    {document.requires_acknowledgement ? (
+                      <span className={`text-xs font-medium ${document.acknowledged_at ? "text-[var(--vms-success)]" : "text-[var(--vms-warning)]"}`}>
+                        {document.acknowledged_at ? "Acknowledged" : "Acknowledgement required"}
+                      </span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </>
           ) : (
             <p className="text-sm text-[var(--vms-ink-muted)]">
               No documents are attached to this agreement.

@@ -15,8 +15,12 @@ import type {
 export const documentKeys = {
   all: ["documents"] as const,
   site: (siteId?: string | null) => ["documents", "site", siteId ?? "none"] as const,
-  sitePage: (siteId: string | null | undefined, page: number) =>
-    [...documentKeys.site(siteId), page] as const,
+  folders: (siteId?: string | null) =>
+    [...documentKeys.site(siteId), "folders"] as const,
+  sitePage: (siteId: string | null | undefined, page: number, siteWideOnly = false) =>
+    [...documentKeys.site(siteId), page, siteWideOnly] as const,
+  siteMedia: (siteId: string | null | undefined, page: number, search: string) =>
+    [...documentKeys.site(siteId), "media", page, search] as const,
   templates: (siteId?: string | null) =>
     [...documentKeys.site(siteId), "templates"] as const,
   place: (placeId?: string | null) => ["documents", "place", placeId ?? "none"] as const,
@@ -26,15 +30,40 @@ export const documentKeys = {
     [...documentKeys.site(siteId), documentId, "acknowledgements", page] as const,
 };
 
-export function useSiteDocuments(siteId?: string | null, page = 1, enabled = true) {
+export function useSiteDocumentFolders(
+  siteId?: string | null,
+  enabled = true,
+) {
   return useQuery({
-    queryKey: documentKeys.sitePage(siteId, page),
-    queryFn: ({ signal }) =>
-      documentsApi.listSite(siteId!, { page, page_size: SITE_DOCUMENT_PAGE_SIZE }, signal),
+    queryKey: documentKeys.folders(siteId),
+    queryFn: () => documentsApi.listFolders(siteId!),
     enabled: Boolean(siteId && enabled),
     retry: false,
   });
 }
+
+export function useCreateDocumentFolder(siteId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (name: string) => documentsApi.createFolder(siteId, name),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: documentKeys.folders(siteId) });
+      toast.success("Folder created");
+    },
+    onError: (error) => toast.error(parseApiError(error).message),
+  });
+}
+
+export function useSiteDocuments(siteId?: string | null, page = 1, enabled = true, siteWideOnly = false) {
+  return useQuery({
+    queryKey: documentKeys.sitePage(siteId, page, siteWideOnly),
+    queryFn: ({ signal }) =>
+      documentsApi.listSite(siteId!, { page, page_size: SITE_DOCUMENT_PAGE_SIZE, site_wide_only: siteWideOnly }, signal),
+    enabled: Boolean(siteId && enabled),
+    retry: false,
+  });
+}
+
 
 export function useDocumentTemplates(siteId: string | undefined, enabled: boolean) {
   return useQuery({

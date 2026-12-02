@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ShieldCheck } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Mail, ShieldCheck } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormDrawer, FormHint } from "@/components/ui/form/FormDrawer";
 import { AttachmentManager } from "@/features/files/components/AttachmentManager";
+import { attachmentUrl } from "@/features/files/api";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { Switch } from "@/components/ui/Switch";
@@ -17,13 +18,14 @@ import {
   toZonedDateTimeInputValue,
 } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
+import { DocumentAssignmentPicker } from "@/features/documents/DocumentAssignmentPicker";
 
 import type { Contractor, ContractorStatus } from "../api";
 import {
   contractorExtendedAccessEnd,
   contractorStatusLabel,
 } from "../lib";
-import { useUpdateContractor } from "../queries";
+import { useResendContractorLink, useUpdateContractor } from "../queries";
 
 const MANAGEABLE_STATUSES: ContractorStatus[] = [
   "invited",
@@ -38,10 +40,11 @@ interface Draft {
   access_to: string;
   status: ContractorStatus;
   requires_permit: boolean;
-  permit_reference: string;
   permit_expires_at: string;
   purpose: string;
   notes: string;
+  documentIds: string[];
+  folderIds: string[];
 }
 
 function draftFrom(
@@ -57,12 +60,15 @@ function draftFrom(
       : "",
     status: contractor.status,
     requires_permit: contractor.requires_permit,
-    permit_reference: contractor.permit_reference ?? "",
     permit_expires_at: contractor.permit_expires_at
       ? toDateInputValue(contractor.permit_expires_at.slice(0, 10))
       : "",
     purpose: contractor.purpose ?? "",
     notes: contractor.notes ?? "",
+    documentIds: (contractor.documents ?? [])
+      .filter((document) => document.is_directly_assigned)
+      .map((document) => document.id),
+    folderIds: (contractor.document_folders ?? []).map((folder) => folder.id),
   };
 }
 
@@ -74,33 +80,39 @@ export function EditContractorDrawer({
   contractor,
   siteId,
   siteTimezone,
+  canAssignDocuments,
+  canResendMagicLink,
   onClose,
 }: {
-  contractor: Contractor | null;
+  contractor: Contractor;
   siteId?: string | null;
   siteTimezone?: string | null;
+  canAssignDocuments: boolean;
+  canResendMagicLink: boolean;
   onClose: () => void;
 }) {
-  const [draft, setDraft] = useState<Draft | null>(null);
+  const [draft, setDraft] = useState<Draft>(() =>
+    draftFrom(contractor, siteTimezone),
+  );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const mutation = useUpdateContractor(siteId);
+  const resendLink = useResendContractorLink(siteId);
+  const previousTimezone = useRef(siteTimezone);
 
   useEffect(() => {
-    if (!contractor) {
-      setDraft(null);
+    if (previousTimezone.current === siteTimezone) {
       return;
     }
+    previousTimezone.current = siteTimezone;
     setDraft(draftFrom(contractor, siteTimezone));
     setErrors({});
     mutation.reset();
-    // Reset when the record or Site zone changes; typing must not reset it.
+    // Reformat stored UTC timestamps when the Site zone loads or changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [contractor?.id, siteTimezone]);
-
-  if (!contractor || !draft) return null;
+  }, [siteTimezone]);
 
   function update<Key extends keyof Draft>(key: Key, value: Draft[Key]) {
-    setDraft((current) => (current ? { ...current, [key]: value } : current));
+    setDraft((current) => ({ ...current, [key]: value }));
     setErrors((current) => {
       if (!current[key]) return current;
       const next = { ...current };
@@ -111,7 +123,6 @@ export function EditContractorDrawer({
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!contractor || !draft) return;
     const next: Record<string, string> = {};
     let accessFrom: Date | null = null;
     let accessTo: Date | null = null;
@@ -146,10 +157,7 @@ export function EditContractorDrawer({
       }
     }
     if (draft.requires_permit) {
-      if (!draft.permit_reference.trim()) {
-        next.permit_reference = "Record the permit reference.";
-      }
-      if (!fromDateInputValue(draft.permit_expires_at)) {
+      if (!draft.permit_expires_at) {
         next.permit_expires_at = "Record when the permit expires.";
       }
     }
@@ -165,15 +173,14 @@ export function EditContractorDrawer({
         access_from: accessFrom.toISOString(),
         access_to: accessTo.toISOString(),
         requires_permit: draft.requires_permit,
-        permit_reference: draft.requires_permit
-          ? draft.permit_reference.trim()
-          : null,
         permit_expires_at:
           draft.requires_permit && draft.permit_expires_at
             ? fromDateInputValue(draft.permit_expires_at)?.toISOString() ?? null
             : null,
         purpose: draft.purpose.trim() || null,
         notes: draft.notes.trim() || null,
+        document_ids: draft.documentIds,
+        folder_ids: draft.folderIds,
       },
       { onSuccess: onClose },
     );
@@ -201,7 +208,7 @@ export function EditContractorDrawer({
           ? "Loading the Site time zone before access can be changed."
           : terminal
           ? "Revoked contractors are read-only records kept for audit."
-          : "Changes apply to the next gate scan; the contractor is not re-invited."
+          : "Saved changes apply to future gate scans. Use the action above to send a fresh magic link."
       }
     >
       <FormErrorSummary errors={errors} />
@@ -306,7 +313,7 @@ export function EditContractorDrawer({
 
       <FormSection
         title="Permit"
-        description="Permit details appear on the contractor's invitation."
+        description="The Site generates the permit reference and includes it in the contractor's invitation."
         icon={ShieldCheck}
       >
         <Switch
@@ -318,24 +325,14 @@ export function EditContractorDrawer({
         />
         {draft.requires_permit ? (
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field
-              id="contractor-edit-permit-reference"
-              label="Permit reference"
-              required
-              error={errors.permit_reference}
-            >
-              {(control) => (
-                <input
-                  {...control}
-                  className={fieldControlClassName}
-                  value={draft.permit_reference}
-                  onChange={(event) =>
-                    update("permit_reference", event.target.value)
-                  }
-                  disabled={terminal}
-                />
-              )}
-            </Field>
+            <div className="rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] p-3">
+              <p className="text-xs font-medium text-[var(--vms-ink-muted)]">
+                Generated permit reference
+              </p>
+              <p className="mt-1 font-mono text-sm font-semibold">
+                {contractor.permit_reference || "Generated when saved"}
+              </p>
+            </div>
             <Field
               id="contractor-edit-permit-expiry"
               label="Permit expires"
@@ -357,6 +354,65 @@ export function EditContractorDrawer({
             </Field>
           </div>
         ) : null}
+      </FormSection>
+
+      {canResendMagicLink ? (
+        <FormSection
+          title="Contractor magic link"
+          description={`Send a fresh private document-review link to ${contractor.email}. Any earlier link will stop working.`}
+          icon={Mail}
+        >
+          <Button
+            type="button"
+            variant="outline"
+            disabled={
+              terminal ||
+              contractor.status === "expired" ||
+              !Number.isFinite(Date.parse(contractor.access_to)) ||
+              new Date(contractor.access_to).getTime() <= Date.now() ||
+              resendLink.isPending
+            }
+            isLoading={resendLink.isPending}
+            onClick={() => resendLink.mutate(contractor.id)}
+          >
+            <Mail className="mr-1.5 size-4" aria-hidden="true" />
+            Resend magic link
+          </Button>
+        </FormSection>
+      ) : null}
+
+      <FormSection
+        title="Shared documents"
+        description="Assign Site library documents or folders. Acknowledgements are tracked on this contractor’s document links."
+      >
+        {canAssignDocuments && siteId ? (
+          <>
+            <DocumentAssignmentPicker
+              siteId={siteId}
+              documentIds={draft.documentIds}
+              folderIds={draft.folderIds}
+              disabled={terminal}
+              onDocumentIdsChange={(ids) => update("documentIds", ids)}
+              onFolderIdsChange={(ids) => update("folderIds", ids)}
+            />
+            {contractor.documents?.length ? (
+              <ul className="mt-3 divide-y divide-[var(--vms-line)] rounded-lg border border-[var(--vms-line)]">
+                {contractor.documents.map((document) => (
+                  <li key={document.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                    <a href={attachmentUrl(document.url) ?? undefined} target="_blank" rel="noreferrer" className="text-sm font-medium underline-offset-2 hover:underline">{document.title}</a>
+                    {document.requires_acknowledgement ? (
+                      <span className={`text-xs ${document.acknowledged_at ? "text-[var(--vms-success)]" : "text-[var(--vms-warning)]"}`}>
+                        {document.acknowledged_at ? "Acknowledged" : "Awaiting acknowledgement"}
+                      </span>
+                    ) : <span className="text-xs text-[var(--vms-ink-muted)]">No acknowledgement required</span>}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </>
+        ) : (
+          <p className="text-sm text-[var(--vms-ink-muted)]">Your Site role cannot view the document library.</p>
+        )}
       </FormSection>
 
       <FormSection

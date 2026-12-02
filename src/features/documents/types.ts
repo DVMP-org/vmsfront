@@ -10,6 +10,7 @@ export interface LibraryDocument {
   id: string;
   site_id: string | null;
   place_id: string | null;
+  folder_id: string | null;
   file_id: string;
   template_document_id: string | null;
   title: string;
@@ -29,6 +30,15 @@ export interface LibraryDocument {
   acknowledgement_count: number | null;
 }
 
+export interface LibraryDocumentFolder {
+  id: string;
+  site_id: string;
+  name: string;
+  document_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface DocumentPage {
   items: LibraryDocument[];
   total: number;
@@ -45,6 +55,7 @@ export interface DocumentCreateInput {
   description?: string | null;
   category: DocumentCategory;
   place_id?: string | null;
+  folder_id?: string | null;
   template_document_id?: string | null;
   is_template?: boolean;
   requires_acknowledgement?: boolean;

@@ -41,6 +41,7 @@ export function ContractorDirectory() {
   const canManage =
     access.isAdministrator ||
     access.allowed(["contractors.create", "contractors.update"]);
+  const canAssignDocuments = access.isAdministrator || access.allowed("documents.list");
   const [createOpen, setCreateOpen] = useState(false);
   const [managed, setManaged] = useState<Contractor | null>(null);
   const [statusFilter, setStatusFilter] = useState<
@@ -372,13 +373,21 @@ export function ContractorDirectory() {
         onClose={() => setCreateOpen(false)}
         siteId={selectedSite?.id}
         siteTimezone={access.siteTimezone}
+        canAssignDocuments={canAssignDocuments}
       />
-      <EditContractorDrawer
-        contractor={managed}
-        siteId={selectedSite?.id}
-        siteTimezone={access.siteTimezone}
-        onClose={() => setManaged(null)}
-      />
+      {managed ? (
+        <EditContractorDrawer
+          key={managed.id}
+          contractor={managed}
+          siteId={selectedSite?.id}
+          siteTimezone={access.siteTimezone}
+          canAssignDocuments={canAssignDocuments}
+          canResendMagicLink={
+            access.isAdministrator || access.allowed("contractors.update")
+          }
+          onClose={() => setManaged(null)}
+        />
+      ) : null}
       {confirmationDialog}
     </main>
   );

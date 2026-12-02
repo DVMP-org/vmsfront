@@ -17,10 +17,12 @@ import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 
 import {
   useCreateDocument,
+  useCreateDocumentFolder,
   useDocumentAcknowledgements,
   useDocumentPlaceOptions,
   useDocumentTemplates,
   useSiteDocuments,
+  useSiteDocumentFolders,
   useUploadDocument,
 } from "./queries";
 import type { DocumentCategory } from "./types";
@@ -68,6 +70,8 @@ function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?:
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState<DocumentCategory>("other");
   const [placeId, setPlaceId] = useState("");
+  const [folderId, setFolderId] = useState("");
+  const [folderName, setFolderName] = useState("");
   const [expiresOn, setExpiresOn] = useState("");
   const [requiresAcknowledgement, setRequiresAcknowledgement] = useState(false);
   const [isTemplate, setIsTemplate] = useState(false);
@@ -82,10 +86,12 @@ function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?:
   const canRead = !access.workspace.isPending && access.allowed("documents.list");
   const canCreate = access.allowed("documents.create");
   const documents = useSiteDocuments(siteId, page, canRead);
+  const folders = useSiteDocumentFolders(siteId, canRead);
   const templates = useDocumentTemplates(siteId, canRead && canCreate && Boolean(uploaded) && !isTemplate);
   const places = useDocumentPlaceOptions(canRead ? siteId : undefined);
   const upload = useUploadDocument(siteId ?? "");
   const create = useCreateDocument(siteId ?? "");
+  const createFolder = useCreateDocumentFolder(siteId ?? "");
 
   useEffect(() => {
     syncToUrl({ documents_page: page });
@@ -107,6 +113,7 @@ function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?:
       description: description.trim() || null,
       category,
       place_id: isTemplate ? null : placeId || null,
+      folder_id: isTemplate ? null : folderId || null,
       template_document_id: isTemplate ? null : templateId || null,
       is_template: isTemplate,
       requires_acknowledgement: isTemplate ? false : requiresAcknowledgement,
@@ -117,6 +124,7 @@ function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?:
     setDescription("");
     setCategory("other");
     setPlaceId("");
+    setFolderId("");
     setExpiresOn("");
     setRequiresAcknowledgement(false);
     setIsTemplate(false);
@@ -146,15 +154,44 @@ function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?:
                 <Plus aria-hidden className="size-4" />
                 <h2 className="text-base font-semibold">Add a document</h2>
               </div>
+                    <form
+                      className="mb-4 flex flex-wrap items-end gap-3 rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] p-3"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        if (!folderName.trim()) return;
+                        createFolder.mutate(folderName.trim(), {
+                          onSuccess: () => setFolderName(""),
+                        });
+                      }}
+                    >
+                      <Field label="Create a library folder">
+                        <input
+                          className={controlClass}
+                          value={folderName}
+                          onChange={(event) => setFolderName(event.target.value)}
+                          maxLength={120}
+                          placeholder="e.g. Lease agreements"
+                        />
+                      </Field>
+                      <Button type="submit" variant="secondary" isLoading={createFolder.isPending} disabled={!folderName.trim()}>
+                        <Plus aria-hidden className="mr-1.5 size-4" />
+                        Create folder
+                      </Button>
+                    </form>
               {!uploaded ? (
-                <FileUploader
-                  kind="document"
-                  multiple={false}
-                  label="Choose a private document"
-                  helper="PDF, Word, Excel, PowerPoint, CSV or text. The document is stored privately."
-                  buttonLabel="Choose file"
-                  onUpload={uploadFile}
-                />
+                      <div className="space-y-4">
+
+                        <div className="rounded-xl border border-dashed border-[var(--vms-line)] p-4">
+                          <FileUploader
+                            kind="document"
+                            multiple={false}
+                            label="Or upload a new private document"
+                            helper="PDF, Word, Excel, PowerPoint, CSV or text. The document is stored privately."
+                            buttonLabel="Upload file"
+                            onUpload={uploadFile}
+                          />
+                        </div>
+                      </div>
               ) : (
                 <form onSubmit={submit} className="grid gap-4 lg:grid-cols-2">
                   <div className="lg:col-span-2 flex items-center justify-between gap-3 rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] p-3">
@@ -220,7 +257,7 @@ function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?:
                     <select
                       className={controlClass}
                       value={isTemplate ? "" : placeId}
-                      disabled={isTemplate}
+                              disabled={isTemplate || uploaded.entity_type === "place"}
                       onChange={(event) => setPlaceId(event.target.value)}
                     >
                       <option value="">Site-wide document</option>
@@ -229,6 +266,19 @@ function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?:
                       ))}
                     </select>
                   </Field>
+                          <Field label="Folder">
+                            <select
+                              className={controlClass}
+                              value={isTemplate ? "" : folderId}
+                              disabled={isTemplate || folders.isPending}
+                              onChange={(event) => setFolderId(event.target.value)}
+                            >
+                              <option value="">No folder</option>
+                              {(folders.data ?? []).map((folder) => (
+                                <option key={folder.id} value={folder.id}>{folder.name}</option>
+                              ))}
+                            </select>
+                          </Field>
                   <Field label="Expiry date">
                     <input
                       type="date"
@@ -318,6 +368,11 @@ function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?:
                         <div className="mt-4 flex flex-wrap gap-2 text-xs">
                           <span className="rounded-full border border-[var(--vms-line)] px-2.5 py-1">{titleCase(document.category)}</span>
                           <span className="rounded-full border border-[var(--vms-line)] px-2.5 py-1">{document.is_template ? "Template" : placeName ?? "Site-wide"}</span>
+                          {document.folder_id ? (
+                            <span className="rounded-full border border-[var(--vms-line)] px-2.5 py-1">
+                              {folders.data?.find((folder) => folder.id === document.folder_id)?.name ?? "Folder"}
+                            </span>
+                          ) : null}
                           {document.expires_on ? (
                             <span className="inline-flex items-center gap-1 rounded-full border border-[var(--vms-line)] px-2.5 py-1"><Clock3 aria-hidden className="size-3.5" /> Expires {formatCalendarDate(document.expires_on)}</span>
                           ) : null}

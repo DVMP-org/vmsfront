@@ -52,3 +52,25 @@ export function useAcceptLease(
     onError: (error) => toast.error(parseApiError(error).message),
   });
 }
+
+export function useAcknowledgeLeaseDocument(
+  placeId: string | null | undefined,
+  partyId: string | null | undefined,
+  leaseId: string,
+) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (documentId: string) =>
+      placeWorkspaceApi.acknowledgeLeaseDocument(placeId!, leaseId, documentId),
+    onSuccess: async () => {
+      await client.invalidateQueries({
+        queryKey: workspaceAgreementKeys.leases(
+          placeId ?? "none",
+          partyId ?? "none",
+        ),
+      });
+      toast.success("Document acknowledged");
+    },
+    onError: (error) => toast.error(parseApiError(error).message),
+  });
+}
