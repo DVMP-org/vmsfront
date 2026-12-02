@@ -137,6 +137,11 @@ function SiteDocumentLibrary({
     !activeFolderId,
     librarySearch.trim(),
   );
+  const documentPage = documents.data ?? {
+    items: [],
+    total: 0,
+    total_pages: 1,
+  };
   const folders = useSiteDocumentFolders(siteId, canRead);
   const templates = useDocumentTemplates(
     siteId,
@@ -575,7 +580,7 @@ function SiteDocumentLibrary({
                   </Button>
                 }
               />
-            ) : documents.data ? (
+            ) : (
               <>
                 <div className="grid gap-4 lg:grid-cols-[230px_minmax(0,1fr)]">
                   <aside
@@ -856,7 +861,7 @@ function SiteDocumentLibrary({
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-[var(--vms-line)]">
-                            {documents.data.items.map((document) => {
+                            {documentPage.items.map((document) => {
                               const placeName = places.data?.find(
                                 (place) => place.id === document.place_id,
                               )?.name;
@@ -1032,7 +1037,7 @@ function SiteDocumentLibrary({
                                 </tr>
                               );
                             })}
-                            {!documents.data.items.length &&
+                            {!documentPage.items.length &&
                             !(folders.data ?? []).some(
                               (folder) =>
                                 folder.parent_folder_id === activeFolderId &&
@@ -1068,8 +1073,8 @@ function SiteDocumentLibrary({
                     ) : null}
                     <div className="flex items-center justify-between gap-3 border-t border-[var(--vms-line)] pt-3 text-sm">
                       <span className="text-[var(--vms-ink-muted)]">
-                        {documents.data.total} documents · page {page} of{" "}
-                        {Math.max(1, documents.data.total_pages)}
+                        {documentPage.total} documents · page {page} of{" "}
+                        {Math.max(1, documentPage.total_pages)}
                       </span>
                       <div className="flex gap-2">
                         <Button
@@ -1083,7 +1088,7 @@ function SiteDocumentLibrary({
                         <Button
                           size="sm"
                           variant="outline"
-                          disabled={page >= documents.data.total_pages}
+                          disabled={page >= documentPage.total_pages}
                           onClick={() => setPage((value) => value + 1)}
                         >
                           Next
@@ -1093,11 +1098,6 @@ function SiteDocumentLibrary({
                   </div>
                 </div>
               </>
-            ) : (
-              <StateCard
-                title="No documents yet"
-                detail="Upload an agreement, policy or other record to start this Site's shared library."
-              />
             )}
           </section>
         </>
