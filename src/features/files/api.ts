@@ -75,6 +75,18 @@ export const fileApi = {
         return response.data;
     },
 
+    linkSiteImage: async (
+        entityType: AttachmentEntityType,
+        entityId: string,
+        fileId: string,
+        options: { category: AttachmentCategory; makePrimary?: boolean },
+    ) => (
+        await apiClient.post<ApiResponse<Attachment>>(
+            `/attachments/${entityType}/${entityId}/link`,
+            { file_id: fileId, category: options.category, make_primary: Boolean(options.makePrimary) },
+        )
+    ).data,
+
     reorder: async (
         entityType: AttachmentEntityType,
         entityId: string,
