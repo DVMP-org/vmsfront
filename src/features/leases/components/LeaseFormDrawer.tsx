@@ -10,6 +10,9 @@ import { FormSection } from "@/components/ui/form/FormSection";
 import { LabelledSwitch } from "@/components/ui/LabelledSwitch";
 import { FileUploader } from "@/features/files/components/FileUploader";
 import { attachmentUrl } from "@/features/files/api";
+import type { Attachment } from "@/features/files/types";
+import { DocumentAssignmentPicker } from "@/features/documents/DocumentAssignmentPicker";
+import { SiteMediaPicker } from "@/features/documents/SiteMediaPicker";
 import {
   useCreateDocument,
   useUploadDocument,
@@ -181,6 +184,7 @@ export function LeaseFormDrawer({
   lease,
   places,
   canAttachDocuments,
+  canViewDocuments,
   siteTimezone,
   timezoneLoading,
   timezoneError,
@@ -192,6 +196,7 @@ export function LeaseFormDrawer({
   lease?: Lease | null;
   places: PlaceOption[];
   canAttachDocuments: boolean;
+  canViewDocuments: boolean;
   siteTimezone?: string | null;
   timezoneLoading: boolean;
   timezoneError: string | null;
@@ -338,6 +343,45 @@ export function LeaseFormDrawer({
     ? parseApiError(mutation.error).message
     : null;
   const visible = (key: string) => (showErrors ? errors[key] : undefined);
+
+  async function attachExistingFile(file: Attachment) {
+    if (!siteId || !draft.place_id) return;
+    setPendingUploads((count) => count + 1);
+    try {
+      const document = await createDocument.mutateAsync({
+        file_id: file.file_id,
+        title: file.original_name.replace(/\.[^.]+$/, ""),
+        category: "agreement",
+        place_id: file.entity_type === "place" ? draft.place_id : null,
+        is_template: false,
+        requires_acknowledgement: false,
+      });
+      setDraft((current) => ({
+        ...current,
+        documents: current.documents.some((item) => item.id === document.id)
+          ? current.documents
+          : [
+              ...current.documents,
+              {
+                id: document.id,
+                title: document.title,
+                category: document.category,
+                original_name: document.original_name,
+                mime_type: document.mime_type,
+                size_bytes: document.size_bytes,
+                url: document.url,
+                created_at: document.created_at,
+                requires_acknowledgement: document.requires_acknowledgement,
+                acknowledged_at: document.acknowledged_at,
+                is_directly_assigned: true,
+              },
+            ],
+        documentIds: [...new Set([...current.documentIds, document.id])],
+      }));
+    } finally {
+      setPendingUploads((count) => Math.max(0, count - 1));
+    }
+  }
 
   return (
     <FormDrawer
@@ -768,8 +812,17 @@ export function LeaseFormDrawer({
 
       <FormSection
         title="Agreement documents"
-        description="Files are saved in the Site Documents library and linked to this lease. Changing the space clears these attachments."
+        description="Reuse library documents or folders across leases, or upload a new agreement. Acknowledgement requirements are set on this lease’s document link."
       >
+        {siteId && canViewDocuments ? (
+          <DocumentAssignmentPicker
+            siteId={siteId}
+            documentIds={draft.documentIds}
+            folderIds={draft.folderIds}
+            onDocumentIdsChange={(ids) => update$("documentIds", ids)}
+            onFolderIdsChange={(ids) => update$("folderIds", ids)}
+          />
+        ) : null}
         {!canAttachDocuments ? (
           <p className="text-sm text-[var(--vms-ink-muted)]">
             Your Site role cannot add documents to the library.

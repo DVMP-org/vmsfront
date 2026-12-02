@@ -495,6 +495,19 @@ function SiteDocumentLibrary({
                       ))}
                     </select>
                   </Field>
+                          <Field label="Folder">
+                            <select
+                              className={controlClass}
+                              value={isTemplate ? "" : folderId}
+                              disabled={isTemplate || folders.isPending}
+                              onChange={(event) => setFolderId(event.target.value)}
+                            >
+                              <option value="">No folder</option>
+                              {(folders.data ?? []).map((folder) => (
+                                <option key={folder.id} value={folder.id}>{folder.name}</option>
+                              ))}
+                            </select>
+                          </Field>
                   <Field label="Expiry date">
                     <input
                       type="date"

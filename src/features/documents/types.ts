@@ -36,6 +36,15 @@ export interface LibraryDocumentFolder {
   updated_at: string;
 }
 
+export interface LibraryDocumentFolder {
+  id: string;
+  site_id: string;
+  name: string;
+  document_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface DocumentPage {
   items: LibraryDocument[];
   total: number;

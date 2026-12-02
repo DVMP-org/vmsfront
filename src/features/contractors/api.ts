@@ -49,7 +49,6 @@ export interface ContractorInput {
   phone?: string | null;
   purpose?: string | null;
   requires_permit: boolean;
-  permit_reference?: string | null;
   permit_expires_at?: string | null;
   access_from: string;
   access_to: string;
@@ -96,6 +95,14 @@ export const contractorsApi = {
     (await apiClient.post<ApiResponse<Contractor>>(base, body)).data,
   update: async (id: string, body: ContractorUpdateInput) =>
     (await apiClient.patch<ApiResponse<Contractor>>(`${base}/${id}`, body))
+      .data,
+  resendLink: async (id: string) =>
+    (
+      await apiClient.post<ApiResponse<{ sent: boolean }>>(
+        `${base}/${id}/resend-link`,
+        {},
+      )
+    )
       .data,
   revoke: async (id: string) =>
     (await apiClient.post<ApiResponse<Contractor>>(`${base}/${id}/revoke`, {}))

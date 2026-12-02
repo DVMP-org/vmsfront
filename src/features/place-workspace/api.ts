@@ -80,6 +80,7 @@ export interface LeaseAgreement {
   accepted_at: string | null;
   charge_lines: LeaseChargeSummary[];
   documents?: LeaseDocument[];
+  document_folders?: Array<{ id: string; name: string }>;
 }
 
 export interface PlaceCharge {

@@ -14,6 +14,7 @@ import {
   fromZonedDateTimeInputValue,
 } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
+import { DocumentAssignmentPicker } from "@/features/documents/DocumentAssignmentPicker";
 
 import { useCreateContractor } from "../queries";
 import { contractorDefaultAccessWindow } from "../lib";
@@ -27,7 +28,6 @@ interface Draft {
   access_from: string;
   access_to: string;
   requires_permit: boolean;
-  permit_reference: string;
   permit_expires_at: string;
   notes: string;
   documentIds: string[];
@@ -43,7 +43,6 @@ function defaultDraft(timeZone?: string | null): Draft {
     purpose: "",
     ...contractorDefaultAccessWindow(timeZone),
     requires_permit: false,
-    permit_reference: "",
     permit_expires_at: "",
     notes: "",
     documentIds: [],
@@ -138,9 +137,6 @@ export function CreateContractorDrawer({
       }
     }
     if (draft.requires_permit) {
-      if (!draft.permit_reference.trim()) {
-        next.permit_reference = "Record the permit reference.";
-      }
       if (!fromDateInputValue(draft.permit_expires_at)) {
         next.permit_expires_at = "Record when the permit expires.";
       }
@@ -158,9 +154,6 @@ export function CreateContractorDrawer({
         phone: draft.phone.trim() || null,
         purpose: draft.purpose.trim() || null,
         requires_permit: draft.requires_permit,
-        permit_reference: draft.requires_permit
-          ? draft.permit_reference.trim()
-          : null,
         permit_expires_at:
           draft.requires_permit && draft.permit_expires_at
             ? (fromDateInputValue(draft.permit_expires_at)?.toISOString() ??
@@ -185,7 +178,7 @@ export function CreateContractorDrawer({
       isOpen={isOpen}
       onClose={onClose}
       title="Register contractor"
-      description="The contractor is registered for this Site and emailed their access window."
+      description="The contractor receives an email with their access window, secure document link and, when required, a generated permit reference."
       onSubmit={submit}
       submitLabel="Register contractor"
       isSubmitting={mutation.isPending || pendingUploads > 0}
@@ -335,28 +328,10 @@ export function CreateContractorDrawer({
           checked={draft.requires_permit}
           onChange={(next) => update("requires_permit", next)}
           label="Permit required"
-          description="The invitation states the permit reference and expiry."
+          description="A permit reference is generated automatically and included in the invitation."
         />
         {draft.requires_permit ? (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field
-              id="contractor-permit-reference"
-              label="Permit reference"
-              required
-              error={errors.permit_reference}
-            >
-              {(control) => (
-                <input
-                  {...control}
-                  className={fieldControlClassName}
-                  value={draft.permit_reference}
-                  onChange={(event) =>
-                    update("permit_reference", event.target.value)
-                  }
-                  placeholder="e.g. PRM-2043"
-                />
-              )}
-            </Field>
+          <div className="grid gap-4">
             <Field
               id="contractor-permit-expiry"
               label="Permit expires"
