@@ -33,6 +33,7 @@ import { formatCalendarDate, formatDate } from "@/lib/datetime";
 import { titleCase } from "@/lib/strings";
 import { formatFileSize } from "@/features/files/lib";
 import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
+import { apiClient } from "@/lib/api-client";
 import { toast } from "sonner";
 import { validateFile } from "@/features/files/lib";
 
@@ -152,7 +153,7 @@ function SiteDocumentLibrary({
   const folders = useSiteDocumentFolders(siteId, canRead);
   const templates = useDocumentTemplates(
     siteId,
-    canRead && canCreate && Boolean(uploaded) && !isTemplate,
+    canRead && canCreate && addDocumentOpen && !isTemplate,
   );
   const places = useDocumentPlaceOptions(canRead ? siteId : undefined);
   const upload = useUploadDocument(siteId ?? "");
@@ -211,6 +212,20 @@ function SiteDocumentLibrary({
     }
   }
 
+  function resetDocumentDraft() {
+    setAddDocumentOpen(false);
+    setUploaded(null);
+    setTitle("");
+    setDescription("");
+    setCategory("other");
+    setPlaceId("");
+    setFolderId("");
+    setExpiresOn("");
+    setRequiresAcknowledgement(false);
+    setIsTemplate(false);
+    setTemplateId("");
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!siteId || !uploaded || !title.trim()) return;
@@ -230,22 +245,12 @@ function SiteDocumentLibrary({
       requires_acknowledgement: isTemplate ? false : requiresAcknowledgement,
       expires_on: isTemplate ? null : expiresOn || null,
     });
-    setUploaded(null);
-    setTitle("");
-    setDescription("");
-    setCategory("other");
-    setPlaceId("");
-    setFolderId("");
-    setExpiresOn("");
-    setRequiresAcknowledgement(false);
-    setIsTemplate(false);
-    setTemplateId("");
     setPage(1);
-    setAddDocumentOpen(false);
+    resetDocumentDraft();
   }
 
   return (
-    <main className="space-y-5 pb-10 text-[var(--vms-ink)]">
+    <main className="flex min-h-[70dvh] flex-col gap-4 pb-4 text-[var(--vms-ink)] lg:h-[calc(100dvh-11rem)] lg:min-h-0">
       <PageHeader
         eyebrow={siteName ?? "Site"}
         title="Documents"
@@ -366,30 +371,69 @@ function SiteDocumentLibrary({
           {canCreate && addDocumentOpen ? (
             <Modal
               isOpen={addDocumentOpen}
-              onClose={() => {
-                setAddDocumentOpen(false);
-                setUploaded(null);
-              }}
-              title="Add a document"
-              description="Upload a file and save it to the Site document library."
-              size="xl"
+              onClose={resetDocumentDraft}
+              title={uploaded ? "Document details" : "Add a document"}
+              description={
+                uploaded
+                  ? "Choose how this file is named, filed and tracked."
+                  : "Add a private file to this Site’s document library."
+              }
+              size="lg"
+              bodyClassName="min-h-0 p-4 sm:p-5"
+              footer={
+                <div className="flex items-center justify-between gap-3">
+                  <p className="hidden text-xs text-[var(--vms-ink-muted)] sm:block">
+                    {uploaded
+                      ? "Changes are saved to the document library."
+                      : "Files remain private to this Site."}
+                  </p>
+                  <div className="ml-auto flex gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={create.isPending}
+                      onClick={resetDocumentDraft}
+                    >
+                      Cancel
+                    </Button>
+                    {uploaded ? (
+                      <Button
+                        type="submit"
+                        form="site-document-create-form"
+                        isLoading={create.isPending}
+                        disabled={!title.trim()}
+                      >
+                        Add to library
+                      </Button>
+                    ) : null}
+                  </div>
+                </div>
+              }
             >
               {!uploaded ? (
-                <div className="space-y-4">
-                  <div className="rounded-xl border border-dashed border-[var(--vms-line)] p-4">
+                <div className="space-y-3">
+                  <div className="rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] p-3 sm:p-4">
                     <FileUploader
                       kind="document"
                       multiple={false}
-                      label="Or upload a new private document"
-                      helper="PDF, Word, Excel, PowerPoint, CSV or text. The document is stored privately."
-                      buttonLabel="Upload file"
+                      label="Drop a document here or browse"
+                      helper="PDF, Word, Excel, PowerPoint, CSV or text. Files are stored privately."
+                      buttonLabel="Browse documents"
                       onUpload={uploadFile}
                     />
                   </div>
+                  <p className="text-center text-xs text-[var(--vms-ink-muted)]">
+                    After upload, set the document title, category and library
+                    location.
+                  </p>
                 </div>
               ) : (
-                <form onSubmit={submit} className="grid gap-4 lg:grid-cols-2">
-                  <div className="lg:col-span-2 flex items-center justify-between gap-3 rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] p-3">
+                <form
+                  id="site-document-create-form"
+                  onSubmit={submit}
+                  className="grid gap-3 lg:grid-cols-2"
+                >
+                  <div className="lg:col-span-2 flex items-center justify-between gap-3 rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] p-2.5">
                     <div className="flex min-w-0 items-center gap-3">
                       <FileText
                         aria-hidden
@@ -414,8 +458,15 @@ function SiteDocumentLibrary({
                       <X aria-hidden className="size-4" />
                     </Button>
                   </div>
+                  <div className="lg:col-span-2 border-b border-[var(--vms-line)] pb-1 pt-1">
+                    <h3 className="text-sm font-semibold">Document details</h3>
+                    <p className="text-xs text-[var(--vms-ink-muted)]">
+                      Set a recognizable title and classification.
+                    </p>
+                  </div>
                   <Field label="Title">
                     <input
+                      autoFocus
                       className={controlClass}
                       value={title}
                       onChange={(event) => setTitle(event.target.value)}
@@ -483,6 +534,12 @@ function SiteDocumentLibrary({
                       </Button>
                     </div>
                   ) : null}
+                  <div className="lg:col-span-2 border-b border-[var(--vms-line)] pb-1 pt-1">
+                    <h3 className="text-sm font-semibold">Library location</h3>
+                    <p className="text-xs text-[var(--vms-ink-muted)]">
+                      Place this file at the Site root or inside a folder.
+                    </p>
+                  </div>
                   <Field label="Place">
                     <select
                       className={controlClass}
@@ -501,18 +558,34 @@ function SiteDocumentLibrary({
                   <Field label="Folder">
                     <select
                       className={controlClass}
-                      value={isTemplate ? "" : folderId || activeFolderId || ""}
+                      value={
+                        isTemplate
+                          ? "root"
+                          : folderId || activeFolderId || "root"
+                      }
                       disabled={isTemplate || folders.isPending}
                       onChange={(event) => setFolderId(event.target.value)}
                     >
                       <option value="root">Root (no folder)</option>
                       {(folders.data ?? []).map((folder) => (
                         <option key={folder.id} value={folder.id}>
+                          {folder.parent_folder_id
+                            ? `${folders.data?.find((parent) => parent.id === folder.parent_folder_id)?.name ?? ""} / `
+                            : ""}
                           {folder.name}
                         </option>
                       ))}
                     </select>
                   </Field>
+                  <div className="lg:col-span-2 border-b border-[var(--vms-line)] pb-1 pt-1">
+                    <h3 className="text-sm font-semibold">
+                      Tracking and notes
+                    </h3>
+                    <p className="text-xs text-[var(--vms-ink-muted)]">
+                      Add optional expiry, description and acknowledgement
+                      settings.
+                    </p>
+                  </div>
                   <Field label="Expiry date">
                     <input
                       type="date"
@@ -555,21 +628,15 @@ function SiteDocumentLibrary({
                       Require Place members to acknowledge
                     </label>
                   </div>
-                  <div className="lg:col-span-2 flex justify-end">
-                    <Button
-                      type="submit"
-                      isLoading={create.isPending}
-                      disabled={!title.trim()}
-                    >
-                      Add to library
-                    </Button>
-                  </div>
                 </form>
               )}
             </Modal>
           ) : null}
 
-          <section aria-label="Document library" className="space-y-3">
+          <section
+            aria-label="Document library"
+            className="flex min-h-0 flex-1 flex-col"
+          >
             {documents.isPending ? (
               <StateCard
                 title="Loading documents"
@@ -590,9 +657,9 @@ function SiteDocumentLibrary({
               />
             ) : (
               <>
-                <div className="grid gap-4 lg:grid-cols-[230px_minmax(0,1fr)]">
+                <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[200px_minmax(0,1fr)]">
                   <aside
-                    className="h-fit rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-3"
+                    className="max-h-44 overflow-y-auto rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-2 lg:max-h-full"
                     aria-label="Folder navigation"
                   >
                     <p className="px-3 pb-2 pt-1 text-xs font-semibold uppercase tracking-wide text-[var(--vms-ink-muted)]">
@@ -775,8 +842,8 @@ function SiteDocumentLibrary({
                       ) : null}
                     </nav>
                   </aside>
-                  <div className="min-w-0 space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-3">
+                  <div className="flex min-h-0 min-w-0 flex-col gap-2">
+                    <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] px-3 py-2">
                       <div className="flex min-w-0 items-center gap-1 text-sm">
                         <Button
                           size="sm"
@@ -844,12 +911,12 @@ function SiteDocumentLibrary({
                     <DocumentDropTarget
                       folderId={activeFolderId}
                       onFiles={uploadDroppedFiles}
-                      className="rounded-xl border border-dashed border-[var(--vms-line)] bg-[var(--vms-surface)] p-3 sm:p-4"
+                      className="flex min-h-[55dvh] flex-1 flex-col rounded-xl border border-dashed border-[var(--vms-line)] bg-[var(--vms-surface)] p-2 sm:p-3 lg:min-h-0"
                       disabled={
                         !canCreate || upload.isPending || create.isPending
                       }
                     >
-                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
+                      <div className="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-2 px-1">
                         <div>
                           <h2 className="font-semibold">
                             {activeFolder?.name ?? "All documents"}
@@ -873,9 +940,9 @@ function SiteDocumentLibrary({
                           </Button>
                         ) : null}
                       </div>
-                      <div className="max-h-[min(68vh,58rem)] min-h-72 overflow-y-auto overscroll-contain rounded-lg bg-[var(--vms-surface)] p-2 sm:p-3">
+                      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-lg bg-[var(--vms-surface)] p-1.5 sm:p-2 lg:min-h-[20rem]">
                         {visibleFolders.length || documentPage.items.length ? (
-                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 min-[1680px]:grid-cols-6">
                             {visibleFolders.map((folder) => (
                               <DocumentDropTarget
                                 key={folder.id}
@@ -886,7 +953,7 @@ function SiteDocumentLibrary({
                                   upload.isPending ||
                                   create.isPending
                                 }
-                                className="group relative rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-3 transition hover:border-[var(--vms-focus)] hover:shadow-sm"
+                                className="group relative rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface)] p-2 transition-colors hover:border-[var(--vms-focus)] hover:bg-[var(--vms-surface-subtle)]"
                               >
                                 <button
                                   type="button"
@@ -894,24 +961,21 @@ function SiteDocumentLibrary({
                                     setActiveFolderId(folder.id);
                                     setPage(1);
                                   }}
-                                  className="flex min-h-24 w-full items-center gap-3 pr-8 text-left"
+                                  className="flex min-h-[4.5rem] w-full items-center gap-2 pr-7 text-left"
                                   aria-label={`Open folder ${folder.name}`}
                                 >
-                                  <span className="grid size-12 shrink-0 place-items-center rounded-lg bg-[var(--vms-surface-subtle)] text-[var(--vms-active-accent)]">
-                                    <Folder aria-hidden className="size-6" />
+                                  <span className="grid size-9 shrink-0 place-items-center rounded-md bg-[var(--vms-surface-subtle)] text-[var(--vms-active-accent)]">
+                                    <Folder aria-hidden className="size-5" />
                                   </span>
                                   <span className="min-w-0 flex-1">
                                     <span className="block truncate font-semibold">
                                       {folder.name}
                                     </span>
-                                    <span className="mt-1 block text-xs text-[var(--vms-ink-muted)]">
+                                    <span className="mt-0.5 block text-[11px] text-[var(--vms-ink-muted)]">
                                       {folder.document_count}{" "}
                                       {folder.document_count === 1
                                         ? "document"
                                         : "documents"}
-                                    </span>
-                                    <span className="mt-2 block text-[11px] text-[var(--vms-ink-muted)]">
-                                      Folder · Open to view
                                     </span>
                                   </span>
                                 </button>
@@ -989,61 +1053,43 @@ function SiteDocumentLibrary({
                               return (
                                 <article
                                   key={document.id}
-                                  className="group relative min-w-0 rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] transition hover:border-[var(--vms-focus)] hover:shadow-sm"
+                                  className="group relative min-w-0 rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface)] transition-colors hover:border-[var(--vms-focus)] hover:bg-[var(--vms-surface-subtle)]"
                                 >
                                   <button
                                     type="button"
                                     onClick={() => setPreviewDocument(document)}
-                                    className="block w-full p-3 text-left"
+                                    className="flex min-h-[6rem] w-full items-start gap-2 p-2.5 pr-9 text-left"
                                     aria-label={`Preview ${document.title}`}
                                   >
-                                    <span className="grid h-28 place-items-center rounded-lg bg-[var(--vms-surface-subtle)]">
+                                    <span className="grid size-9 shrink-0 place-items-center rounded-md bg-[var(--vms-surface-subtle)]">
                                       <DocumentTypeIcon
                                         mimeType={document.mime_type}
-                                        className="size-10 text-[var(--vms-active-accent)]"
+                                        className="size-5 text-[var(--vms-active-accent)]"
                                       />
                                     </span>
-                                    <span className="mt-3 block truncate font-semibold">
-                                      {document.title}
-                                    </span>
-                                    <span className="mt-1 flex items-center justify-between gap-2 text-xs text-[var(--vms-ink-muted)]">
-                                      <span className="truncate">
-                                        {document.original_name}
+                                    <span className="min-w-0 flex-1">
+                                      <span className="block truncate text-[13px] font-semibold leading-5">
+                                        {document.title}
                                       </span>
-                                      <span className="shrink-0 rounded bg-[var(--vms-surface-subtle)] px-1.5 py-0.5 font-medium">
-                                        {extension}
-                                      </span>
-                                    </span>
-                                    <span className="mt-2 flex items-center justify-between gap-2 text-[11px] text-[var(--vms-ink-muted)]">
-                                      <span>
+                                      <span className="mt-0.5 block truncate text-[11px] text-[var(--vms-ink-muted)]">
+                                        {extension} ·{" "}
                                         {formatFileSize(document.size_bytes)}
                                       </span>
-                                      <span>
+                                      <span className="mt-2 block truncate text-[11px] text-[var(--vms-ink-muted)]">
+                                        {placeName ?? "Site-wide"}
+                                        {document.linked_record_count > 0
+                                          ? ` · ${document.linked_record_count} linked`
+                                          : ""}
+                                      </span>
+                                      <span className="mt-1 block truncate text-[10px] text-[var(--vms-ink-muted)]">
+                                        {titleCase(document.category)} ·{" "}
                                         {formatDate(document.updated_at)}
                                       </span>
-                                    </span>
-                                    <span className="mt-2 flex flex-wrap gap-1">
-                                      <span className="rounded-full bg-[var(--vms-surface-subtle)] px-2 py-0.5 text-[10px]">
-                                        {titleCase(document.category)}
-                                      </span>
-                                      <span className="rounded-full bg-[var(--vms-surface-subtle)] px-2 py-0.5 text-[10px]">
-                                        {placeName ?? "Site-wide"}
-                                      </span>
-                                      {document.linked_record_count > 0 ? (
-                                        <span className="rounded-full bg-[var(--vms-surface-subtle)] px-2 py-0.5 text-[10px]">
-                                          {document.linked_record_count} linked
-                                        </span>
-                                      ) : null}
-                                      {document.requires_acknowledgement ? (
-                                        <span className="rounded-full bg-[var(--vms-surface-subtle)] px-2 py-0.5 text-[10px]">
-                                          Acknowledgement
-                                        </span>
-                                      ) : null}
                                     </span>
                                   </button>
                                   <details className="absolute right-2 top-2">
                                     <summary
-                                      className="grid size-8 cursor-pointer list-none place-items-center rounded-md border border-transparent bg-[var(--vms-surface)]/90 text-[var(--vms-ink-muted)] hover:border-[var(--vms-line)] hover:bg-[var(--vms-surface)]"
+                                      className="grid size-7 cursor-pointer list-none place-items-center rounded-md border border-transparent text-[var(--vms-ink-muted)] hover:border-[var(--vms-line)] hover:bg-[var(--vms-surface)]"
                                       aria-label={`Actions for ${document.title}`}
                                     >
                                       <MoreHorizontal
@@ -1238,7 +1284,10 @@ function SiteDocumentLibrary({
                       bodyClassName="flex min-h-[50vh] flex-col"
                     >
                       {previewDocument ? (
-                        <DocumentPreview document={previewDocument} />
+                        <DocumentPreview
+                          key={previewDocument.id}
+                          document={previewDocument}
+                        />
                       ) : null}
                     </Modal>
                     <div className="flex items-center justify-between gap-3 border-t border-[var(--vms-line)] pt-3 text-sm">
@@ -1308,6 +1357,40 @@ function DocumentPreview({ document }: { document: LibraryDocument }) {
   const isPdf = document.mime_type === "application/pdf";
   const isText =
     document.mime_type === "text/plain" || document.mime_type === "text/csv";
+  const canPreview = isImage || isPdf || isText;
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewError, setPreviewError] = useState(false);
+  const [previewLoading, setPreviewLoading] = useState(canPreview);
+
+  useEffect(() => {
+    let cancelled = false;
+    let objectUrl: string | null = null;
+    if (!canPreview) {
+      setPreviewLoading(false);
+      return;
+    }
+    setPreviewLoading(true);
+    setPreviewError(false);
+    void apiClient
+      .get<Blob>(document.url, { responseType: "blob" })
+      .then((response) => {
+        objectUrl = URL.createObjectURL(
+          new Blob([response], { type: document.mime_type }),
+        );
+        if (cancelled) URL.revokeObjectURL(objectUrl);
+        else setPreviewUrl(objectUrl);
+      })
+      .catch(() => {
+        if (!cancelled) setPreviewError(true);
+      })
+      .finally(() => {
+        if (!cancelled) setPreviewLoading(false);
+      });
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [canPreview, document.id, document.mime_type, document.url]);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
@@ -1326,22 +1409,29 @@ function DocumentPreview({ document }: { document: LibraryDocument }) {
           </a>
         ) : null}
       </div>
-      {url && (isPdf || isImage || isText) ? (
+      {previewLoading ? (
+        <div
+          className="grid min-h-[45vh] place-items-center rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] text-sm text-[var(--vms-ink-muted)]"
+          role="status"
+        >
+          Loading preview…
+        </div>
+      ) : previewUrl && !previewError ? (
         isImage ? (
           <div className="grid min-h-0 flex-1 place-items-center overflow-auto rounded-lg bg-[var(--vms-surface-subtle)] p-4">
             {/* Private files are served through the authenticated attachment URL. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={url}
+              src={previewUrl}
               alt={document.title}
               className="max-h-[65vh] max-w-full object-contain"
             />
           </div>
         ) : (
           <iframe
-            src={url}
+            src={previewUrl}
             title={`Preview of ${document.title}`}
-            sandbox=""
+            sandbox={isPdf ? undefined : ""}
             className="min-h-[55vh] flex-1 rounded-lg border border-[var(--vms-line)] bg-white"
           />
         )
