@@ -6,6 +6,24 @@ export interface OneSignalSubscriptionState {
   optedIn: boolean | undefined;
 }
 
+export interface OneSignalForegroundNotificationEvent {
+  notification: {
+    title?: string;
+    body?: string;
+    additionalData?: Record<string, unknown> | null;
+    display(): void;
+  };
+  preventDefault(): void;
+}
+
+export interface OneSignalNotificationClickEvent {
+  notification: {
+    title?: string;
+    body?: string;
+    additionalData?: Record<string, unknown> | null;
+  };
+}
+
 export interface OneSignalWebSdk {
   init(options: {
     appId: string;
@@ -19,24 +37,20 @@ export interface OneSignalWebSdk {
     isPushSupported(): boolean;
     permissionNative: NotificationPermission;
     addEventListener(
-      event: "foregroundWillDisplay" | "click",
-      listener: (event: {
-        notification?: {
-          title?: string;
-          body?: string;
-          additionalData?: Record<string, unknown> | null;
-        };
-      }) => void,
+      event: "foregroundWillDisplay",
+      listener: (event: OneSignalForegroundNotificationEvent) => void,
+    ): void;
+    addEventListener(
+      event: "click",
+      listener: (event: OneSignalNotificationClickEvent) => void,
     ): void;
     removeEventListener(
-      event: "foregroundWillDisplay" | "click",
-      listener: (event: {
-        notification?: {
-          title?: string;
-          body?: string;
-          additionalData?: Record<string, unknown> | null;
-        };
-      }) => void,
+      event: "foregroundWillDisplay",
+      listener: (event: OneSignalForegroundNotificationEvent) => void,
+    ): void;
+    removeEventListener(
+      event: "click",
+      listener: (event: OneSignalNotificationClickEvent) => void,
     ): void;
   };
   Slidedown: {

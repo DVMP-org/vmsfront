@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { useAppStore } from "@/store/app-store";
 import { useAuthStore } from "@/store/auth-store";
 import {
@@ -20,6 +21,7 @@ import {
 } from "./api";
 import {
   initializeOneSignal,
+  type OneSignalForegroundNotificationEvent,
   type OneSignalSubscriptionState,
 } from "./onesignal-web";
 
@@ -175,16 +177,34 @@ export function OneSignalWebPush({ children }: { children: ReactNode }) {
           setPushState("unsupported");
           return;
         }
-        const onForegroundPush = (event: {
-          notification?: { title?: string; body?: string };
-        }) => {
+        const onForegroundPush = (event: OneSignalForegroundNotificationEvent) => {
+          const title = event.notification?.title?.trim() || "New notification";
+          const body = event.notification?.body?.trim();
+          const isVisible = document.visibilityState === "visible";
           if (process.env.NODE_ENV !== "production") {
             console.info(
               "OneSignal push reached the foreground page",
               {
-              title: event.notification?.title,
+                title: event.notification?.title,
+                hasBody: Boolean(body),
+                permission: sdk.Notifications.permissionNative,
+                visibility: document.visibilityState,
               },
             );
+          }
+          if (isVisible) {
+            // Replace the native foreground banner with an in-app alert so the
+            // message is visible while the user is already working in VMS.
+            // Background pushes continue through OneSignal's service worker.
+            event.preventDefault();
+            toast.message(title, {
+              description: body || "Open notifications to view the latest update.",
+              duration: 8000,
+              action: {
+                label: "View",
+                onClick: () => window.location.assign("/notifications"),
+              },
+            });
           }
           void queryClient.invalidateQueries({ queryKey: ["notifications"] });
         };
