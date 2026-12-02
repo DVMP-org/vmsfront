@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Mail, ShieldCheck } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormDrawer, FormHint } from "@/components/ui/form/FormDrawer";
 import { AttachmentManager } from "@/features/files/components/AttachmentManager";
-import { attachmentUrl } from "@/features/files/api";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { Switch } from "@/components/ui/Switch";
@@ -95,6 +94,7 @@ export function EditContractorDrawer({
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [pendingUploads, setPendingUploads] = useState(0);
+  const previousTimezone = useRef(siteTimezone);
   const mutation = useUpdateContractor(siteId);
   const resendLink = useResendContractorDocumentLink(siteId);
 
@@ -390,65 +390,6 @@ export function EditContractorDrawer({
             </Field>
           </div>
         ) : null}
-      </FormSection>
-
-      {canResendMagicLink ? (
-        <FormSection
-          title="Contractor magic link"
-          description={`Send a fresh private document-review link to ${contractor.email}. Any earlier link will stop working.`}
-          icon={Mail}
-        >
-          <Button
-            type="button"
-            variant="outline"
-            disabled={
-              terminal ||
-              contractor.status === "expired" ||
-              !Number.isFinite(Date.parse(contractor.access_to)) ||
-              new Date(contractor.access_to).getTime() <= Date.now() ||
-              resendLink.isPending
-            }
-            isLoading={resendLink.isPending}
-            onClick={() => resendLink.mutate(contractor.id)}
-          >
-            <Mail className="mr-1.5 size-4" aria-hidden="true" />
-            Resend magic link
-          </Button>
-        </FormSection>
-      ) : null}
-
-      <FormSection
-        title="Shared documents"
-        description="Assign Site library documents or folders. Acknowledgements are tracked on this contractor’s document links."
-      >
-        {canAssignDocuments && siteId ? (
-          <>
-            <DocumentAssignmentPicker
-              siteId={siteId}
-              documentIds={draft.documentIds}
-              folderIds={draft.folderIds}
-              disabled={terminal}
-              onDocumentIdsChange={(ids) => update("documentIds", ids)}
-              onFolderIdsChange={(ids) => update("folderIds", ids)}
-            />
-            {contractor.documents?.length ? (
-              <ul className="mt-3 divide-y divide-[var(--vms-line)] rounded-lg border border-[var(--vms-line)]">
-                {contractor.documents.map((document) => (
-                  <li key={document.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-                    <a href={attachmentUrl(document.url) ?? undefined} target="_blank" rel="noreferrer" className="text-sm font-medium underline-offset-2 hover:underline">{document.title}</a>
-                    {document.requires_acknowledgement ? (
-                      <span className={`text-xs ${document.acknowledged_at ? "text-[var(--vms-success)]" : "text-[var(--vms-warning)]"}`}>
-                        {document.acknowledged_at ? "Acknowledged" : "Awaiting acknowledgement"}
-                      </span>
-                    ) : <span className="text-xs text-[var(--vms-ink-muted)]">No acknowledgement required</span>}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </>
-        ) : (
-          <p className="text-sm text-[var(--vms-ink-muted)]">Your Site role cannot view the document library.</p>
-        )}
       </FormSection>
 
       <FormSection

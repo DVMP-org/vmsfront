@@ -399,15 +399,17 @@ export function ContractorDirectory() {
         canCreateDocuments={canCreateDocuments}
         canAssignDocuments={canAssignDocuments}
       />
-      <EditContractorDrawer
-        contractor={managed}
-        siteId={selectedSite?.id}
-        siteTimezone={access.siteTimezone}
-        canAssignDocuments={canAssignDocuments}
-        canCreateDocuments={canCreateDocuments}
-        canResendDocumentLink={canResendDocumentLink}
-        onClose={() => setManaged(null)}
-      />
+      {managed ? (
+        <EditContractorDrawer
+          contractor={managed}
+          siteId={selectedSite?.id}
+          siteTimezone={access.siteTimezone}
+          canAssignDocuments={canAssignDocuments}
+          canCreateDocuments={canCreateDocuments}
+          canResendDocumentLink={canResendDocumentLink}
+          onClose={() => setManaged(null)}
+        />
+      ) : null}
       {confirmationDialog}
     </main>
   );
