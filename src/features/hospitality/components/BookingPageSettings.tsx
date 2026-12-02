@@ -473,6 +473,7 @@ function BookingPageSettingsForm({
                         variant="single"
                         isPublic
                         allowCrop
+                        allowSiteMediaPicker
                         aspect="wide"
                         title="Logo"
                         description="Shown in the page header."
@@ -484,6 +485,7 @@ function BookingPageSettingsForm({
                         variant="single"
                         isPublic
                         allowCrop
+                        allowSiteMediaPicker
                         aspect="wide"
                         title="Cover image"
                         description="The banner behind the property name."
@@ -494,6 +496,7 @@ function BookingPageSettingsForm({
                         category="gallery"
                         variant="gallery"
                         isPublic
+                        allowSiteMediaPicker
                         title="Property gallery"
                         description="Photos shown in the gallery section."
                     />

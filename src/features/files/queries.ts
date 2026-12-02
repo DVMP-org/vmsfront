@@ -85,6 +85,22 @@ export function useUploadAttachment(
     });
 }
 
+export function useLinkSiteImage(
+    entityType: AttachmentEntityType,
+    entityId: string,
+) {
+    const invalidate = useInvalidate(entityType, entityId);
+    return useMutation({
+        mutationFn: ({ fileId, category, makePrimary }: {
+            fileId: string;
+            category: AttachmentCategory;
+            makePrimary?: boolean;
+        }) => fileApi.linkSiteImage(entityType, entityId, fileId, { category, makePrimary }),
+        onSuccess: invalidate,
+        onError: (error) => toast.error(parseApiError(error).message),
+    });
+}
+
 export function useReorderAttachments(
     entityType: AttachmentEntityType,
     entityId: string,

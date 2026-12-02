@@ -16,15 +16,22 @@ import { Modal } from "@/components/ui/Modal";
 import { formatDate } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
 import { cn } from "@/lib/utils";
+import { SiteMediaPicker } from "@/features/media/SiteMediaPicker";
 
 import { attachmentUrl } from "../api";
-import { fileExtension, formatFileSize, reorderIds, validateFile } from "../lib";
+import {
+  fileExtension,
+  formatFileSize,
+  reorderIds,
+  validateFile,
+} from "../lib";
 import {
   useAttachments,
   useRemoveAttachment,
   useReorderAttachments,
   useSetPrimaryAttachment,
   useUploadAttachment,
+  useLinkSiteImage,
 } from "../queries";
 import type {
   Attachment,
@@ -58,6 +65,7 @@ export function AttachmentManager({
   allowCrop = false,
   aspect = "square",
   emptyLabel,
+  allowSiteMediaPicker = false,
 }: {
   entityType: AttachmentEntityType;
   entityId: string | null | undefined;
@@ -69,6 +77,7 @@ export function AttachmentManager({
   allowCrop?: boolean;
   aspect?: "square" | "wide";
   emptyLabel?: string;
+  allowSiteMediaPicker?: boolean;
 }) {
   if (!entityId) {
     return (
@@ -89,6 +98,7 @@ export function AttachmentManager({
       allowCrop={allowCrop}
       aspect={aspect}
       emptyLabel={emptyLabel}
+      allowSiteMediaPicker={allowSiteMediaPicker}
     />
   );
 }
@@ -104,6 +114,7 @@ function AttachmentBody({
   allowCrop,
   aspect,
   emptyLabel,
+  allowSiteMediaPicker,
 }: {
   entityType: AttachmentEntityType;
   entityId: string;
@@ -115,9 +126,11 @@ function AttachmentBody({
   allowCrop: boolean;
   aspect: "square" | "wide";
   emptyLabel?: string;
+  allowSiteMediaPicker: boolean;
 }) {
   const query = useAttachments(entityType, entityId, category);
   const upload = useUploadAttachment(entityType, entityId);
+  const linkImage = useLinkSiteImage(entityType, entityId);
   const reorder = useReorderAttachments(entityType, entityId);
   const primary = useSetPrimaryAttachment(entityType, entityId);
   const remove = useRemoveAttachment(entityType, entityId);
@@ -128,6 +141,12 @@ function AttachmentBody({
     progress: number;
     error?: string;
   } | null>(null);
+  const [siteMediaOpen, setSiteMediaOpen] = useState(false);
+  const [mediaCropFile, setMediaCropFile] = useState<File | null>(null);
+  const mediaCropResolver = useRef<{
+    resolve: (file: File) => void;
+    reject: (error: Error) => void;
+  } | null>(null);
 
   const attachments = query.data ?? [];
   const isDocuments = variant === "documents";
@@ -135,10 +154,37 @@ function AttachmentBody({
   const single = !isGallery && !isDocuments;
   const current = attachments.find((row) => row.is_primary) ?? attachments[0];
 
-  async function uploadFile(
-    file: File,
-    onProgress: (percent: number) => void,
-  ) {
+  async function selectSiteImage(item: { file_id: string }, selected: boolean) {
+    if (!selected || !allowSiteMediaPicker) return;
+    const created = await linkImage.mutateAsync({
+      fileId: item.file_id,
+      category,
+      makePrimary: single,
+    });
+    if (single) {
+      for (const old of attachments) {
+        if (old.id !== created.id) await remove.mutateAsync(old.id);
+      }
+    }
+  }
+
+  async function uploadFromSitePicker(files: File[]) {
+    for (const file of files) {
+      const validation = validateFile(file, "image");
+      if (!validation.valid)
+        throw new Error(validation.message ?? "Choose a supported image.");
+      let uploadFileValue = file;
+      if (allowCrop) {
+        uploadFileValue = await new Promise<File>((resolve, reject) => {
+          mediaCropResolver.current = { resolve, reject };
+          setMediaCropFile(file);
+        });
+      }
+      await uploadFile(uploadFileValue, () => undefined);
+    }
+  }
+
+  async function uploadFile(file: File, onProgress: (percent: number) => void) {
     try {
       const created = await upload.mutateAsync({
         file,
@@ -202,6 +248,37 @@ function AttachmentBody({
             </p>
           ) : null}
         </header>
+      ) : null}
+
+      {allowSiteMediaPicker ? (
+        <div className="flex justify-end">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setSiteMediaOpen(true)}
+          >
+            Choose from Site images
+          </Button>
+          <SiteMediaPicker
+            isOpen={siteMediaOpen}
+            onClose={() => setSiteMediaOpen(false)}
+            siteId={entityType === "site" ? entityId : undefined}
+            kind="images"
+            selectedIds={attachments.map((attachment) => attachment.file_id)}
+            isItemSelected={(item) =>
+              attachments.some(
+                (attachment) => attachment.file_id === item.file_id,
+              )
+            }
+            onToggleItem={(item, selected) =>
+              void selectSiteImage(item, selected).catch(() => undefined)
+            }
+            onUploadFiles={uploadFromSitePicker}
+            canUpload={allowSiteMediaPicker}
+            disabled={linkImage.isPending || remove.isPending}
+          />
+        </div>
       ) : null}
 
       {query.isError ? (
@@ -306,6 +383,38 @@ function AttachmentBody({
           />
         ) : null}
       </Modal>
+      <Modal
+        isOpen={Boolean(mediaCropFile)}
+        onClose={() => {
+          mediaCropResolver.current?.reject(
+            new Error("Image upload canceled."),
+          );
+          mediaCropResolver.current = null;
+          setMediaCropFile(null);
+        }}
+        title="Crop image before adding"
+        description="Adjust the image before it is added to the Site gallery."
+        size="sm"
+      >
+        {mediaCropFile ? (
+          <ImageCropper
+            file={mediaCropFile}
+            aspect={aspect}
+            onCancel={() => {
+              mediaCropResolver.current?.reject(
+                new Error("Image upload canceled."),
+              );
+              mediaCropResolver.current = null;
+              setMediaCropFile(null);
+            }}
+            onCropped={(file) => {
+              mediaCropResolver.current?.resolve(file);
+              mediaCropResolver.current = null;
+              setMediaCropFile(null);
+            }}
+          />
+        ) : null}
+      </Modal>
     </section>
   );
 }
@@ -315,7 +424,10 @@ function ImagePreviewFallback({ className }: { className: string }) {
     <span
       role="img"
       aria-label="Image preview unavailable"
-      className={cn("grid place-items-center text-[var(--vms-ink-muted)]", className)}
+      className={cn(
+        "grid place-items-center text-[var(--vms-ink-muted)]",
+        className,
+      )}
     >
       <ImageIcon aria-hidden="true" className="size-6" />
     </span>
@@ -327,7 +439,7 @@ function GalleryThumbnail({ attachment }: { attachment: Attachment }) {
   const originalSrc = attachmentUrl(attachment.url);
   const [useOriginal, setUseOriginal] = useState(false);
   const [failed, setFailed] = useState(false);
-  const src = useOriginal ? originalSrc : thumbnailSrc ?? originalSrc;
+  const src = useOriginal ? originalSrc : (thumbnailSrc ?? originalSrc);
 
   if (!src || failed) {
     return <ImagePreviewFallback className="size-full" />;
@@ -487,7 +599,7 @@ function SingleImage({
   }, []);
   const thumbnailSrc = attachmentUrl(attachment?.thumbnail_url);
   const originalSrc = attachmentUrl(attachment?.url);
-  const src = useOriginal ? originalSrc : thumbnailSrc ?? originalSrc;
+  const src = useOriginal ? originalSrc : (thumbnailSrc ?? originalSrc);
   const isRound = variant === "avatar";
   return (
     <div className="flex flex-wrap items-center gap-4">
@@ -517,7 +629,10 @@ function SingleImage({
           <ImagePreviewFallback className="size-full" />
         )}
         {progress !== null ? (
-          <span className="absolute inset-x-0 bottom-0 h-1 bg-[var(--vms-active-accent)] transition-[width]" style={{ width: `${progress}%` }} />
+          <span
+            className="absolute inset-x-0 bottom-0 h-1 bg-[var(--vms-active-accent)] transition-[width]"
+            style={{ width: `${progress}%` }}
+          />
         ) : null}
       </div>
 
