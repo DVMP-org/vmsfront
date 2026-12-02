@@ -352,7 +352,7 @@ export function LeaseFormDrawer({
         file_id: file.file_id,
         title: file.original_name.replace(/\.[^.]+$/, ""),
         category: "agreement",
-        place_id: file.entity_type === "place" ? draft.place_id : null,
+        place_id: draft.place_id,
         is_template: false,
         requires_acknowledgement: false,
       });
@@ -853,7 +853,7 @@ export function LeaseFormDrawer({
                     file_id: uploaded.file_id,
                     title: file.name,
                     category: "agreement",
-                    place_id: null,
+                    place_id: draft.place_id,
                     is_template: false,
                     requires_acknowledgement: false,
                   });

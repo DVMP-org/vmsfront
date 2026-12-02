@@ -8,12 +8,14 @@ import { FormDrawer, FormHint } from "@/components/ui/form/FormDrawer";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { Switch } from "@/components/ui/Switch";
+import { FileUploader } from "@/features/files/components/FileUploader";
 import {
   fromDateInputValue,
   fromZonedDateTimeInputValue,
 } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
 import { DocumentAssignmentPicker } from "@/features/documents/DocumentAssignmentPicker";
+import { useCreateDocument, useUploadDocument } from "@/features/documents/queries";
 
 import { useCreateContractor } from "../queries";
 import { contractorDefaultAccessWindow } from "../lib";
@@ -62,21 +64,27 @@ export function CreateContractorDrawer({
   siteId,
   siteTimezone,
   canAssignDocuments,
+  canCreateDocuments,
 }: {
   isOpen: boolean;
   onClose: () => void;
   siteId?: string | null;
   siteTimezone?: string | null;
   canAssignDocuments: boolean;
+  canCreateDocuments: boolean;
 }) {
   const [draft, setDraft] = useState<Draft>(defaultDraft);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [pendingUploads, setPendingUploads] = useState(0);
   const mutation = useCreateContractor(siteId);
+  const uploadDocument = useUploadDocument(siteId ?? "");
+  const createDocument = useCreateDocument(siteId ?? "");
 
   useEffect(() => {
     if (!isOpen) return;
     setDraft(defaultDraft(siteTimezone));
     setErrors({});
+    setPendingUploads(0);
     mutation.reset();
     // Reset on open or Site-zone change, never while the draft is being edited.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -183,8 +191,8 @@ export function CreateContractorDrawer({
       description="The contractor is registered for this Site and emailed their access window."
       onSubmit={submit}
       submitLabel="Register contractor"
-      isSubmitting={mutation.isPending}
-      canSubmit={Boolean(siteId && siteTimezone)}
+      isSubmitting={mutation.isPending || pendingUploads > 0}
+      canSubmit={Boolean(siteId && siteTimezone) && pendingUploads === 0}
       error={serverError}
       footerNote="Contractors never appear in the tenant or employee directories."
       size="lg"
@@ -378,17 +386,49 @@ export function CreateContractorDrawer({
         title="Documents"
         description="Assign shared Site documents or folders. Required acknowledgements are sent to the contractor by secure email link."
       >
-        {canAssignDocuments && siteId ? (
-          <DocumentAssignmentPicker
-            siteId={siteId}
-            documentIds={draft.documentIds}
-            folderIds={draft.folderIds}
-            onDocumentIdsChange={(ids) => update("documentIds", ids)}
-            onFolderIdsChange={(ids) => update("folderIds", ids)}
-          />
-        ) : (
+        <div className="space-y-4">
+          {canAssignDocuments && siteId ? (
+            <DocumentAssignmentPicker
+              siteId={siteId}
+              documentIds={draft.documentIds}
+              folderIds={draft.folderIds}
+              onDocumentIdsChange={(ids) => update("documentIds", ids)}
+              onFolderIdsChange={(ids) => update("folderIds", ids)}
+            />
+          ) : null}
+          {canCreateDocuments && siteId ? (
+              <FileUploader
+                kind="document"
+                multiple
+                disabled={pendingUploads > 0}
+                label="Add new documents"
+                helper="New files are saved to the Site document library and assigned to this contractor when you register them."
+                onUpload={async (file, onProgress) => {
+                  setPendingUploads((count) => count + 1);
+                  try {
+                    const uploaded = await uploadDocument.mutateAsync({ file, onProgress });
+                    const document = await createDocument.mutateAsync({
+                      file_id: uploaded.file_id,
+                      title: file.name.replace(/\.[^.]+$/, ""),
+                      category: "other",
+                      place_id: null,
+                      is_template: false,
+                      requires_acknowledgement: false,
+                    });
+                    setDraft((current) => ({
+                      ...current,
+                      documentIds: [...new Set([...current.documentIds, document.id])],
+                    }));
+                  } finally {
+                    setPendingUploads((count) => Math.max(0, count - 1));
+                  }
+                }}
+              />
+          ) : null}
+          {!canAssignDocuments && !canCreateDocuments ? (
           <p className="text-sm text-[var(--vms-ink-muted)]">Your Site role cannot view the document library.</p>
-        )}
+          ) : null}
+        </div>
       </FormSection>
 
       <FormSection
