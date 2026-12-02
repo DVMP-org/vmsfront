@@ -1,9 +1,25 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { CheckCircle2, Clock3, Download, FileText, Plus, X, Folder, FolderOpen, ChevronRight, Search, Pencil, Trash2 } from "lucide-react";
+import {
+  CheckCircle2,
+  Clock3,
+  Download,
+  FileText,
+  Plus,
+  X,
+  Folder,
+  FolderOpen,
+  ChevronRight,
+  Search,
+  Pencil,
+  Trash2,
+  FolderPlus,
+  HardDrive,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
+import { Modal } from "@/components/ui/Modal";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useSiteAccess } from "@/features/context/use-site-access";
 import { FileUploader } from "@/features/files/components/FileUploader";
@@ -60,16 +76,30 @@ const PAGE_QUERY_CONFIG = {
 
 export function DocumentsLibrary() {
   const selectedSite = useAppStore((state) => state.selectedSite);
-  return <SiteDocumentLibrary key={selectedSite?.id} siteId={selectedSite?.id} siteName={selectedSite?.name} />;
+  return (
+    <SiteDocumentLibrary
+      key={selectedSite?.id}
+      siteId={selectedSite?.id}
+      siteName={selectedSite?.name}
+    />
+  );
 }
 
-function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?: string }) {
+function SiteDocumentLibrary({
+  siteId,
+  siteName,
+}: {
+  siteId?: string;
+  siteName?: string;
+}) {
   const access = useSiteAccess();
   const { initializeFromUrl, syncToUrl } = useUrlQuerySync({
     config: PAGE_QUERY_CONFIG,
     skipInitialSync: true,
   });
   const [page, setPage] = useState(() => initializeFromUrl("documents_page"));
+  const [addDocumentOpen, setAddDocumentOpen] = useState(false);
+  const [newFolderOpen, setNewFolderOpen] = useState(false);
   const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
   const [librarySearch, setLibrarySearch] = useState("");
   const [uploaded, setUploaded] = useState<Attachment | null>(null);
@@ -83,19 +113,35 @@ function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?:
   const [requiresAcknowledgement, setRequiresAcknowledgement] = useState(false);
   const [isTemplate, setIsTemplate] = useState(false);
   const [templateId, setTemplateId] = useState("");
-  const [acknowledgementDocument, setAcknowledgementDocument] = useState<string | null>(null);
+  const [acknowledgementDocument, setAcknowledgementDocument] = useState<
+    string | null
+  >(null);
 
   useEffect(() => {
-    const documentId = new URLSearchParams(window.location.search).get("document_id");
+    const documentId = new URLSearchParams(window.location.search).get(
+      "document_id",
+    );
     if (documentId) setAcknowledgementDocument(documentId);
   }, []);
 
-  const canRead = !access.workspace.isPending && access.allowed("documents.list");
+  const canRead =
+    !access.workspace.isPending && access.allowed("documents.list");
   const canCreate = access.allowed("documents.create");
   const canManage = access.allowed("documents.update");
-  const documents = useSiteDocuments(siteId, page, canRead, false, activeFolderId, !activeFolderId, librarySearch.trim());
+  const documents = useSiteDocuments(
+    siteId,
+    page,
+    canRead,
+    false,
+    activeFolderId,
+    !activeFolderId,
+    librarySearch.trim(),
+  );
   const folders = useSiteDocumentFolders(siteId, canRead);
-  const templates = useDocumentTemplates(siteId, canRead && canCreate && Boolean(uploaded) && !isTemplate);
+  const templates = useDocumentTemplates(
+    siteId,
+    canRead && canCreate && Boolean(uploaded) && !isTemplate,
+  );
   const places = useDocumentPlaceOptions(canRead ? siteId : undefined);
   const upload = useUploadDocument(siteId ?? "");
   const create = useCreateDocument(siteId ?? "");
@@ -104,7 +150,8 @@ function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?:
   const deleteDocument = useDeleteDocument(siteId ?? "");
   const updateFolder = useUpdateDocumentFolder(siteId ?? "");
   const deleteFolder = useDeleteDocumentFolder(siteId ?? "");
-  const activeFolder = folders.data?.find((folder) => folder.id === activeFolderId) ?? null;
+  const activeFolder =
+    folders.data?.find((folder) => folder.id === activeFolderId) ?? null;
 
   useEffect(() => {
     syncToUrl({ documents_page: page });
@@ -143,6 +190,7 @@ function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?:
     setIsTemplate(false);
     setTemplateId("");
     setPage(1);
+    setAddDocumentOpen(false);
   }
 
   return (
@@ -150,35 +198,125 @@ function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?:
       <PageHeader
         eyebrow={siteName ?? "Site"}
         title="Documents"
-        description="Keep agreements, policies, receipts and operating records in one library across your property domains."
+        description="A shared workspace for Site records, agreements and operational files."
+        secondaryActions={
+          siteId && canCreate ? (
+            <Button variant="outline" onClick={() => setNewFolderOpen(true)}>
+              <FolderPlus aria-hidden className="size-4" />
+              New folder
+            </Button>
+          ) : null
+        }
+        primaryAction={
+          siteId && canCreate ? (
+            <Button onClick={() => setAddDocumentOpen((open) => !open)}>
+              <Plus aria-hidden className="size-4" />
+              {addDocumentOpen ? "Close upload" : "Add document"}
+            </Button>
+          ) : null
+        }
       />
 
       {!siteId ? (
-        <StateCard title="Select a Site" detail="Choose a Site to view its document library." />
+        <StateCard
+          title="Select a Site"
+          detail="Choose a Site to view its document library."
+        />
       ) : access.workspace.isPending ? (
-        <StateCard title="Checking Site access" detail="Loading your Site permissions." />
+        <StateCard
+          title="Checking Site access"
+          detail="Loading your Site permissions."
+        />
       ) : !canRead ? (
-        <StateCard title="Access unavailable" detail="Your Site role does not include document library access." />
+        <StateCard
+          title="Access unavailable"
+          detail="Your Site role does not include document library access."
+        />
       ) : (
         <>
-          {canCreate ? (
-            <section className="rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4 sm:p-5">
-              <div className="mb-4 flex items-center gap-2">
-                <Plus aria-hidden className="size-4" />
-                <h2 className="text-base font-semibold">Add a document</h2>
-              </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <MetricCard
+              label="Documents in view"
+              value={documents.data?.total ?? "—"}
+              detail={activeFolder?.name ?? "Root and loose files"}
+            />
+            <MetricCard
+              label="Folders"
+              value={folders.data?.length ?? "—"}
+              detail="Root plus one nested level"
+            />
+            <MetricCard
+              label="Needs acknowledgement"
+              value={
+                (documents.data?.items ?? []).filter(
+                  (item) => item.requires_acknowledgement,
+                ).length
+              }
+              detail="In this page of results"
+            />
+          </div>
+          {newFolderOpen && canCreate ? (
+            <Modal
+              isOpen={newFolderOpen}
+              onClose={() => setNewFolderOpen(false)}
+              title="Create folder"
+              description={
+                activeFolder
+                  ? `Create a subfolder in ${activeFolder.name}.`
+                  : "Create a folder at the Site root."
+              }
+              size="sm"
+              footer={
+                <div className="flex justify-end gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => setNewFolderOpen(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    form="new-document-folder"
+                    isLoading={createFolder.isPending}
+                    disabled={
+                      !folderName.trim() ||
+                      Boolean(activeFolder?.parent_folder_id)
+                    }
+                  >
+                    Create folder
+                  </Button>
+                </div>
+              }
+            >
               <form
-                className="mb-4 flex flex-wrap items-end gap-3 rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] p-3"
+                id="new-document-folder"
+                className="space-y-4"
                 onSubmit={(event) => {
                   event.preventDefault();
                   if (!folderName.trim()) return;
-                  createFolder.mutate({ name: folderName.trim(), parent_folder_id: activeFolderId }, {
-                    onSuccess: () => setFolderName(""),
-                  });
+                  createFolder.mutate(
+                    {
+                      name: folderName.trim(),
+                      parent_folder_id: activeFolderId,
+                    },
+                    {
+                      onSuccess: () => {
+                        setFolderName("");
+                        setNewFolderOpen(false);
+                      },
+                    },
+                  );
                 }}
               >
-                <Field label={activeFolder ? `Create a folder in ${activeFolder.name}` : "Create a library folder"}>
+                <div className="rounded-lg bg-[var(--vms-surface-subtle)] px-3 py-2 text-sm text-[var(--vms-ink-muted)]">
+                  Location:{" "}
+                  {activeFolder
+                    ? `${activeFolder.parent_folder_id ? `${folders.data?.find((folder) => folder.id === activeFolder.parent_folder_id)?.name} / ` : ""}${activeFolder.name}`
+                    : "Site root"}
+                </div>
+                <Field label="Folder name">
                   <input
+                    autoFocus
                     className={controlClass}
                     value={folderName}
                     onChange={(event) => setFolderName(event.target.value)}
@@ -186,11 +324,36 @@ function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?:
                     placeholder="e.g. Lease agreements"
                   />
                 </Field>
-                <Button type="submit" variant="secondary" isLoading={createFolder.isPending} disabled={!folderName.trim() || Boolean(activeFolder?.parent_folder_id)}>
-                  <Plus aria-hidden className="mr-1.5 size-4" />
-                  Create folder
-                </Button>
+                {activeFolder?.parent_folder_id ? (
+                  <p className="text-xs text-[var(--vms-danger)]">
+                    Folders can be nested one level. Create new folders at the
+                    root.
+                  </p>
+                ) : null}
               </form>
+            </Modal>
+          ) : null}
+          {canCreate && addDocumentOpen ? (
+            <section className="rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4 sm:p-5">
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-[var(--vms-ink-muted)]">
+                    New library item
+                  </p>
+                  <h2 className="mt-1 text-lg font-semibold">Add a document</h2>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setAddDocumentOpen(false);
+                    setUploaded(null);
+                  }}
+                  aria-label="Close add document"
+                >
+                  <X aria-hidden className="size-4" />
+                </Button>
+              </div>
               {!uploaded ? (
                 <div className="space-y-4">
                   <SiteMediaPicker
@@ -198,7 +361,9 @@ function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?:
                     onSelect={(file) => {
                       setUploaded(file);
                       setTitle(file.original_name.replace(/\.[^.]+$/, ""));
-                      setPlaceId(file.entity_type === "place" ? file.entity_id : "");
+                      setPlaceId(
+                        file.entity_type === "place" ? file.entity_id : "",
+                      );
                       setIsTemplate(false);
                       setTemplateId("");
                     }}
@@ -218,10 +383,17 @@ function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?:
                 <form onSubmit={submit} className="grid gap-4 lg:grid-cols-2">
                   <div className="lg:col-span-2 flex items-center justify-between gap-3 rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] p-3">
                     <div className="flex min-w-0 items-center gap-3">
-                      <FileText aria-hidden className="size-5 shrink-0 text-[var(--vms-ink-muted)]" />
+                      <FileText
+                        aria-hidden
+                        className="size-5 shrink-0 text-[var(--vms-ink-muted)]"
+                      />
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium">{uploaded.original_name}</p>
-                        <p className="text-xs text-[var(--vms-ink-muted)]">{formatFileSize(uploaded.size_bytes)}</p>
+                        <p className="truncate text-sm font-medium">
+                          {uploaded.original_name}
+                        </p>
+                        <p className="text-xs text-[var(--vms-ink-muted)]">
+                          {formatFileSize(uploaded.size_bytes)}
+                        </p>
                       </div>
                     </div>
                     <Button
@@ -247,9 +419,15 @@ function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?:
                     <select
                       className={controlClass}
                       value={category}
-                      onChange={(event) => setCategory(event.target.value as DocumentCategory)}
+                      onChange={(event) =>
+                        setCategory(event.target.value as DocumentCategory)
+                      }
                     >
-                      {categories.map((item) => <option key={item} value={item}>{titleCase(item)}</option>)}
+                      {categories.map((item) => (
+                        <option key={item} value={item}>
+                          {titleCase(item)}
+                        </option>
+                      ))}
                     </select>
                   </Field>
                   {!isTemplate ? (
@@ -257,22 +435,44 @@ function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?:
                       <select
                         className={controlClass}
                         value={templateId}
-                        disabled={templates.isPending || templates.isError || !templates.data?.length}
+                        disabled={
+                          templates.isPending ||
+                          templates.isError ||
+                          !templates.data?.length
+                        }
                         onChange={(event) => setTemplateId(event.target.value)}
                       >
                         <option value="">
-                          {templates.isPending ? "Loading templates…" : templates.isError ? "Templates unavailable" : "No template"}
+                          {templates.isPending
+                            ? "Loading templates…"
+                            : templates.isError
+                              ? "Templates unavailable"
+                              : "No template"}
                         </option>
                         {templates.data?.map((template) => (
-                          <option key={template.id} value={template.id}>{template.title}</option>
+                          <option key={template.id} value={template.id}>
+                            {template.title}
+                          </option>
                         ))}
                       </select>
                     </Field>
                   ) : null}
                   {!isTemplate && templates.isError ? (
                     <div className="flex items-center gap-2">
-                      <span role="alert" className="text-sm text-[var(--vms-danger)]">Could not load templates.</span>
-                      <Button type="button" size="sm" variant="outline" onClick={() => void templates.refetch()}>Retry templates</Button>
+                      <span
+                        role="alert"
+                        className="text-sm text-[var(--vms-danger)]"
+                      >
+                        Could not load templates.
+                      </span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void templates.refetch()}
+                      >
+                        Retry templates
+                      </Button>
                     </div>
                   ) : null}
                   <Field label="Place">
@@ -284,7 +484,9 @@ function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?:
                     >
                       <option value="">Site-wide document</option>
                       {(places.data ?? []).map((place) => (
-                        <option key={place.id} value={place.id}>{place.name}</option>
+                        <option key={place.id} value={place.id}>
+                          {place.name}
+                        </option>
                       ))}
                     </select>
                   </Field>
@@ -297,7 +499,9 @@ function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?:
                     >
                       <option value="">Root (no folder)</option>
                       {(folders.data ?? []).map((folder) => (
-                        <option key={folder.id} value={folder.id}>{folder.name}</option>
+                        <option key={folder.id} value={folder.id}>
+                          {folder.name}
+                        </option>
                       ))}
                     </select>
                   </Field>
@@ -325,7 +529,8 @@ function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?:
                         checked={isTemplate}
                         onChange={(event) => {
                           setIsTemplate(event.target.checked);
-                          if (event.target.checked) setRequiresAcknowledgement(false);
+                          if (event.target.checked)
+                            setRequiresAcknowledgement(false);
                         }}
                       />
                       Save as a reusable template
@@ -335,13 +540,19 @@ function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?:
                         type="checkbox"
                         checked={requiresAcknowledgement}
                         disabled={isTemplate}
-                        onChange={(event) => setRequiresAcknowledgement(event.target.checked)}
+                        onChange={(event) =>
+                          setRequiresAcknowledgement(event.target.checked)
+                        }
                       />
                       Require Place members to acknowledge
                     </label>
                   </div>
                   <div className="lg:col-span-2 flex justify-end">
-                    <Button type="submit" isLoading={create.isPending} disabled={!title.trim()}>
+                    <Button
+                      type="submit"
+                      isLoading={create.isPending}
+                      disabled={!title.trim()}
+                    >
                       Add to library
                     </Button>
                   </div>
@@ -352,58 +563,501 @@ function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?:
 
           <section aria-label="Document library" className="space-y-3">
             {documents.isPending ? (
-              <StateCard title="Loading documents" detail="Fetching the Site library." />
+              <StateCard
+                title="Loading documents"
+                detail="Fetching the Site library."
+              />
             ) : documents.isError ? (
               <StateCard
                 title="Could not load documents"
                 detail="Try loading the library again."
-                action={<Button variant="outline" onClick={() => void documents.refetch()}>Retry</Button>}
+                action={
+                  <Button
+                    variant="outline"
+                    onClick={() => void documents.refetch()}
+                  >
+                    Retry
+                  </Button>
+                }
               />
             ) : documents.data ? (
               <>
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-3">
-                  <div className="flex min-w-0 items-center gap-1 text-sm">
-                    <Button size="sm" variant="ghost" onClick={() => { setActiveFolderId(null); setPage(1); }}>Documents</Button>
-                    {activeFolder?.parent_folder_id ? <><ChevronRight aria-hidden className="size-4 text-[var(--vms-ink-muted)]" /><Button size="sm" variant="ghost" onClick={() => setActiveFolderId(activeFolder.parent_folder_id)}>{folders.data?.find((folder) => folder.id === activeFolder.parent_folder_id)?.name ?? "Parent"}</Button></> : null}
-                    {activeFolder ? <><ChevronRight aria-hidden className="size-4 text-[var(--vms-ink-muted)]" /><span className="truncate font-semibold">{activeFolder.name}</span></> : <span className="ml-2 text-[var(--vms-ink-muted)]">Root</span>}
-                  </div>
-                  <label className="relative block w-full sm:max-w-xs">
-                    <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--vms-ink-muted)]" />
-                    <span className="sr-only">Search documents</span>
-                    <input className="min-h-10 w-full rounded-md border border-[var(--vms-line)] bg-[var(--vms-surface)] pl-9 pr-3 text-sm" value={librarySearch} onChange={(event) => { setLibrarySearch(event.target.value); setPage(1); }} placeholder="Search this view" />
-                  </label>
-                </div>
-                <div className="overflow-x-auto rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)]">
-                  <table className="w-full min-w-[760px] border-collapse text-left text-sm">
-                    <thead className="bg-[var(--vms-surface-subtle)] text-xs uppercase tracking-wide text-[var(--vms-ink-muted)]"><tr><th className="px-4 py-3 font-semibold">Name</th><th className="px-4 py-3 font-semibold">Category</th><th className="px-4 py-3 font-semibold">Location</th><th className="px-4 py-3 font-semibold">Updated</th><th className="px-4 py-3 font-semibold">Actions</th></tr></thead>
-                    <tbody className="divide-y divide-[var(--vms-line)]">
-                      {(folders.data ?? []).filter((folder) => folder.parent_folder_id === activeFolderId && (!librarySearch || folder.name.toLowerCase().includes(librarySearch.toLowerCase()))).map((folder) => <tr key={`folder-${folder.id}`} className="hover:bg-[var(--vms-surface-subtle)]"><td className="px-4 py-3"><button type="button" onClick={() => { setActiveFolderId(folder.id); setPage(1); }} className="inline-flex min-h-10 items-center gap-2 font-medium hover:underline"><Folder aria-hidden className="size-4 text-[var(--vms-active-accent)]" />{folder.name}<FolderOpen aria-hidden className="size-3.5 text-[var(--vms-ink-muted)]" /></button></td><td className="px-4 py-3 text-[var(--vms-ink-muted)]">Folder</td><td className="px-4 py-3 text-[var(--vms-ink-muted)]">{folder.document_count} documents</td><td className="px-4 py-3 text-[var(--vms-ink-muted)]">{formatDate(folder.updated_at)}</td><td className="px-4 py-3">{canManage ? <div className="flex gap-1"><Button size="sm" variant="ghost" aria-label={`Rename ${folder.name}`} onClick={() => { const name = window.prompt("Folder name", folder.name)?.trim(); if (name && name !== folder.name) updateFolder.mutate({ id: folder.id, name }); }}><Pencil aria-hidden className="size-4" /></Button><Button size="sm" variant="ghost" aria-label={`Delete ${folder.name}`} onClick={() => { if (window.confirm(`Remove ${folder.name}? Its contents will move up one level.`)) deleteFolder.mutate(folder.id); }}><Trash2 aria-hidden className="size-4" /></Button></div> : null}</td></tr>)}
-                      {documents.data.items.map((document) => {
-                        const placeName = places.data?.find((place) => place.id === document.place_id)?.name;
-                        return <tr key={document.id} className="hover:bg-[var(--vms-surface-subtle)]"><td className="px-4 py-3"><div className="flex min-w-0 items-center gap-2"><FileText aria-hidden className="size-4 shrink-0 text-[var(--vms-ink-muted)]" /><div className="min-w-0"><p className="truncate font-medium">{document.title}</p><p className="truncate text-xs text-[var(--vms-ink-muted)]">{document.original_name} · {formatFileSize(document.size_bytes)}</p></div></div></td><td className="px-4 py-3">{titleCase(document.category)}{document.is_template ? <span className="ml-2 rounded-full bg-[var(--vms-surface-subtle)] px-2 py-0.5 text-xs">Template</span> : null}{document.requires_acknowledgement ? <button type="button" className="ml-2 text-xs text-[var(--vms-active-accent)] underline" onClick={() => setAcknowledgementDocument(document.id)}><CheckCircle2 aria-hidden className="mr-1 inline size-3.5" />{document.acknowledgement_count ?? 0}</button> : null}</td><td className="px-4 py-3 text-[var(--vms-ink-muted)]">{placeName ?? "Site-wide"}</td><td className="px-4 py-3 text-[var(--vms-ink-muted)]">{formatDate(document.updated_at)}{document.expires_on ? <span className="block text-xs">Expires {formatCalendarDate(document.expires_on)}</span> : null}</td><td className="px-4 py-3"><div className="flex items-center gap-1"><a href={attachmentUrl(document.url) ?? undefined} target="_blank" rel="noreferrer" className="inline-flex size-9 items-center justify-center rounded-md hover:bg-[var(--vms-surface-subtle)]" aria-label={`Open ${document.title}`}><Download aria-hidden className="size-4" /></a>{canManage ? <><select className="h-9 max-w-36 rounded-md border border-[var(--vms-line)] bg-[var(--vms-surface)] px-2 text-xs" aria-label={`Move ${document.title}`} value={document.folder_id ?? ""} onChange={(event) => updateDocument.mutate({ id: document.id, body: { folder_id: event.target.value || null } })}><option value="">Move to root</option>{(folders.data ?? []).map((folder) => <option key={folder.id} value={folder.id}>{folder.parent_folder_id ? `${folders.data?.find((parent) => parent.id === folder.parent_folder_id)?.name} / ` : ""}{folder.name}</option>)}</select><Button size="sm" variant="ghost" aria-label={`Rename ${document.title}`} onClick={() => { const title = window.prompt("Document title", document.title)?.trim(); if (title && title !== document.title) updateDocument.mutate({ id: document.id, body: { title } }); }}><Pencil aria-hidden className="size-4" /></Button><Button size="sm" variant="ghost" aria-label={`Delete ${document.title}`} onClick={() => { if (window.confirm(`Delete ${document.title}?`)) deleteDocument.mutate(document.id); }}><Trash2 aria-hidden className="size-4" /></Button></> : null}</div></td></tr>;
-                      })}
-                      {!documents.data.items.length && !(folders.data ?? []).some((folder) => folder.parent_folder_id === activeFolderId && (!librarySearch || folder.name.toLowerCase().includes(librarySearch.toLowerCase()))) ? <tr><td colSpan={5} className="px-4 py-12 text-center text-[var(--vms-ink-muted)]">{librarySearch ? "No matching items." : activeFolder ? "This folder is empty. Add a document above or create a subfolder." : "No loose documents or folders yet. Add a document or create a folder above."}</td></tr> : null}
-                    </tbody>
-                  </table>
-                </div>
-                {acknowledgementDocument ? (
-                  <AcknowledgementsPanel
-                    key={acknowledgementDocument}
-                    siteId={siteId}
-                    documentId={acknowledgementDocument}
-                    onClose={() => setAcknowledgementDocument(null)}
-                  />
-                ) : null}
-                <div className="flex items-center justify-between gap-3 border-t border-[var(--vms-line)] pt-3 text-sm">
-                  <span className="text-[var(--vms-ink-muted)]">{documents.data.total} documents · page {page} of {Math.max(1, documents.data.total_pages)}</span>
-                  <div className="flex gap-2">
-                    <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>Previous</Button>
-                    <Button size="sm" variant="outline" disabled={page >= documents.data.total_pages} onClick={() => setPage((value) => value + 1)}>Next</Button>
+                <div className="grid gap-4 lg:grid-cols-[230px_minmax(0,1fr)]">
+                  <aside
+                    className="h-fit rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-3"
+                    aria-label="Folder navigation"
+                  >
+                    <p className="px-3 pb-2 pt-1 text-xs font-semibold uppercase tracking-wide text-[var(--vms-ink-muted)]">
+                      Workspace
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveFolderId(null);
+                        setPage(1);
+                      }}
+                      className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm font-medium ${!activeFolderId ? "bg-[var(--vms-surface-subtle)] text-[var(--vms-ink)]" : "text-[var(--vms-ink-muted)] hover:bg-[var(--vms-surface-subtle)]"}`}
+                    >
+                      <HardDrive aria-hidden className="size-4" />
+                      All documents
+                    </button>
+                    <p className="px-3 pb-1 pt-5 text-xs font-semibold uppercase tracking-wide text-[var(--vms-ink-muted)]">
+                      Folders
+                    </p>
+                    <nav className="space-y-0.5">
+                      {(folders.data ?? [])
+                        .filter((folder) => !folder.parent_folder_id)
+                        .map((folder) => (
+                          <div key={folder.id}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setActiveFolderId(folder.id);
+                                setPage(1);
+                              }}
+                              className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm ${activeFolderId === folder.id ? "bg-[var(--vms-surface-subtle)] font-semibold" : "text-[var(--vms-ink-muted)] hover:bg-[var(--vms-surface-subtle)]"}`}
+                            >
+                              <Folder
+                                aria-hidden
+                                className="size-4 shrink-0 text-[var(--vms-active-accent)]"
+                              />
+                              <span className="min-w-0 flex-1 truncate">
+                                {folder.name}
+                              </span>
+                              <span className="text-xs">
+                                {folder.document_count}
+                              </span>
+                            </button>
+                            {(folders.data ?? [])
+                              .filter(
+                                (child) => child.parent_folder_id === folder.id,
+                              )
+                              .map((child) => (
+                                <button
+                                  key={child.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setActiveFolderId(child.id);
+                                    setPage(1);
+                                  }}
+                                  className={`ml-5 flex min-h-9 w-[calc(100%-1.25rem)] items-center gap-2 rounded-lg px-3 text-left text-xs ${activeFolderId === child.id ? "bg-[var(--vms-surface-subtle)] font-semibold text-[var(--vms-ink)]" : "text-[var(--vms-ink-muted)] hover:bg-[var(--vms-surface-subtle)]"}`}
+                                >
+                                  <Folder
+                                    aria-hidden
+                                    className="size-3.5 shrink-0"
+                                  />
+                                  <span className="min-w-0 flex-1 truncate">
+                                    {child.name}
+                                  </span>
+                                  <span>{child.document_count}</span>
+                                </button>
+                              ))}
+                          </div>
+                        ))}
+                      {!folders.data?.length ? (
+                        <p className="px-3 py-2 text-xs text-[var(--vms-ink-muted)]">
+                          No folders yet
+                        </p>
+                      ) : null}
+                    </nav>
+                  </aside>
+                  <div className="min-w-0 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-3">
+                      <div className="flex min-w-0 items-center gap-1 text-sm">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => {
+                            setActiveFolderId(null);
+                            setPage(1);
+                          }}
+                        >
+                          Documents
+                        </Button>
+                        {activeFolder?.parent_folder_id ? (
+                          <>
+                            <ChevronRight
+                              aria-hidden
+                              className="size-4 text-[var(--vms-ink-muted)]"
+                            />
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() =>
+                                setActiveFolderId(activeFolder.parent_folder_id)
+                              }
+                            >
+                              {folders.data?.find(
+                                (folder) =>
+                                  folder.id === activeFolder.parent_folder_id,
+                              )?.name ?? "Parent"}
+                            </Button>
+                          </>
+                        ) : null}
+                        {activeFolder ? (
+                          <>
+                            <ChevronRight
+                              aria-hidden
+                              className="size-4 text-[var(--vms-ink-muted)]"
+                            />
+                            <span className="truncate font-semibold">
+                              {activeFolder.name}
+                            </span>
+                          </>
+                        ) : (
+                          <span className="ml-2 text-[var(--vms-ink-muted)]">
+                            Root
+                          </span>
+                        )}
+                      </div>
+                      <label className="relative block w-full sm:max-w-xs">
+                        <Search
+                          aria-hidden
+                          className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--vms-ink-muted)]"
+                        />
+                        <span className="sr-only">Search documents</span>
+                        <input
+                          className="min-h-10 w-full rounded-md border border-[var(--vms-line)] bg-[var(--vms-surface)] pl-9 pr-3 text-sm"
+                          value={librarySearch}
+                          onChange={(event) => {
+                            setLibrarySearch(event.target.value);
+                            setPage(1);
+                          }}
+                          placeholder="Search this view"
+                        />
+                      </label>
+                    </div>
+                    <div className="overflow-x-auto rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)]">
+                      <table className="w-full min-w-[760px] border-collapse text-left text-sm">
+                        <thead className="bg-[var(--vms-surface-subtle)] text-xs uppercase tracking-wide text-[var(--vms-ink-muted)]">
+                          <tr>
+                            <th className="px-4 py-3 font-semibold">Name</th>
+                            <th className="px-4 py-3 font-semibold">
+                              Category
+                            </th>
+                            <th className="px-4 py-3 font-semibold">
+                              Location
+                            </th>
+                            <th className="px-4 py-3 font-semibold">Updated</th>
+                            <th className="px-4 py-3 font-semibold">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[var(--vms-line)]">
+                          {(folders.data ?? [])
+                            .filter(
+                              (folder) =>
+                                folder.parent_folder_id === activeFolderId &&
+                                (!librarySearch ||
+                                  folder.name
+                                    .toLowerCase()
+                                    .includes(librarySearch.toLowerCase())),
+                            )
+                            .map((folder) => (
+                              <tr
+                                key={`folder-${folder.id}`}
+                                className="hover:bg-[var(--vms-surface-subtle)]"
+                              >
+                                <td className="px-4 py-3">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setActiveFolderId(folder.id);
+                                      setPage(1);
+                                    }}
+                                    className="inline-flex min-h-10 items-center gap-2 font-medium hover:underline"
+                                  >
+                                    <Folder
+                                      aria-hidden
+                                      className="size-4 text-[var(--vms-active-accent)]"
+                                    />
+                                    {folder.name}
+                                    <FolderOpen
+                                      aria-hidden
+                                      className="size-3.5 text-[var(--vms-ink-muted)]"
+                                    />
+                                  </button>
+                                </td>
+                                <td className="px-4 py-3 text-[var(--vms-ink-muted)]">
+                                  Folder
+                                </td>
+                                <td className="px-4 py-3 text-[var(--vms-ink-muted)]">
+                                  {folder.document_count} documents
+                                </td>
+                                <td className="px-4 py-3 text-[var(--vms-ink-muted)]">
+                                  {formatDate(folder.updated_at)}
+                                </td>
+                                <td className="px-4 py-3">
+                                  {canManage ? (
+                                    <div className="flex gap-1">
+                                      <Button
+                                        size="sm"
+                                        variant="ghost"
+                                        aria-label={`Rename ${folder.name}`}
+                                        onClick={() => {
+                                          const name = window
+                                            .prompt("Folder name", folder.name)
+                                            ?.trim();
+                                          if (name && name !== folder.name)
+                                            updateFolder.mutate({
+                                              id: folder.id,
+                                              name,
+                                            });
+                                        }}
+                                      >
+                                        <Pencil
+                                          aria-hidden
+                                          className="size-4"
+                                        />
+                                      </Button>
+                                      <Button
+                                        size="sm"
+                                        variant="ghost"
+                                        aria-label={`Delete ${folder.name}`}
+                                        onClick={() => {
+                                          if (
+                                            window.confirm(
+                                              `Remove ${folder.name}? Its contents will move up one level.`,
+                                            )
+                                          )
+                                            deleteFolder.mutate(folder.id);
+                                        }}
+                                      >
+                                        <Trash2
+                                          aria-hidden
+                                          className="size-4"
+                                        />
+                                      </Button>
+                                    </div>
+                                  ) : null}
+                                </td>
+                              </tr>
+                            ))}
+                          {documents.data.items.map((document) => {
+                            const placeName = places.data?.find(
+                              (place) => place.id === document.place_id,
+                            )?.name;
+                            return (
+                              <tr
+                                key={document.id}
+                                className="hover:bg-[var(--vms-surface-subtle)]"
+                              >
+                                <td className="px-4 py-3">
+                                  <div className="flex min-w-0 items-center gap-2">
+                                    <FileText
+                                      aria-hidden
+                                      className="size-4 shrink-0 text-[var(--vms-ink-muted)]"
+                                    />
+                                    <div className="min-w-0">
+                                      <p className="truncate font-medium">
+                                        {document.title}
+                                      </p>
+                                      <p className="truncate text-xs text-[var(--vms-ink-muted)]">
+                                        {document.original_name} ·{" "}
+                                        {formatFileSize(document.size_bytes)}
+                                      </p>
+                                    </div>
+                                  </div>
+                                </td>
+                                <td className="px-4 py-3">
+                                  {titleCase(document.category)}
+                                  {document.is_template ? (
+                                    <span className="ml-2 rounded-full bg-[var(--vms-surface-subtle)] px-2 py-0.5 text-xs">
+                                      Template
+                                    </span>
+                                  ) : null}
+                                  {document.requires_acknowledgement ? (
+                                    <button
+                                      type="button"
+                                      className="ml-2 text-xs text-[var(--vms-active-accent)] underline"
+                                      onClick={() =>
+                                        setAcknowledgementDocument(document.id)
+                                      }
+                                    >
+                                      <CheckCircle2
+                                        aria-hidden
+                                        className="mr-1 inline size-3.5"
+                                      />
+                                      {document.acknowledgement_count ?? 0}
+                                    </button>
+                                  ) : null}
+                                </td>
+                                <td className="px-4 py-3 text-[var(--vms-ink-muted)]">
+                                  {placeName ?? "Site-wide"}
+                                </td>
+                                <td className="px-4 py-3 text-[var(--vms-ink-muted)]">
+                                  {formatDate(document.updated_at)}
+                                  {document.expires_on ? (
+                                    <span className="block text-xs">
+                                      Expires{" "}
+                                      {formatCalendarDate(document.expires_on)}
+                                    </span>
+                                  ) : null}
+                                </td>
+                                <td className="px-4 py-3">
+                                  <div className="flex items-center gap-1">
+                                    <a
+                                      href={
+                                        attachmentUrl(document.url) ?? undefined
+                                      }
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="inline-flex size-9 items-center justify-center rounded-md hover:bg-[var(--vms-surface-subtle)]"
+                                      aria-label={`Open ${document.title}`}
+                                    >
+                                      <Download
+                                        aria-hidden
+                                        className="size-4"
+                                      />
+                                    </a>
+                                    {canManage ? (
+                                      <>
+                                        <select
+                                          className="h-9 max-w-36 rounded-md border border-[var(--vms-line)] bg-[var(--vms-surface)] px-2 text-xs"
+                                          aria-label={`Move ${document.title}`}
+                                          value={document.folder_id ?? ""}
+                                          onChange={(event) =>
+                                            updateDocument.mutate({
+                                              id: document.id,
+                                              body: {
+                                                folder_id:
+                                                  event.target.value || null,
+                                              },
+                                            })
+                                          }
+                                        >
+                                          <option value="">Move to root</option>
+                                          {(folders.data ?? []).map(
+                                            (folder) => (
+                                              <option
+                                                key={folder.id}
+                                                value={folder.id}
+                                              >
+                                                {folder.parent_folder_id
+                                                  ? `${folders.data?.find((parent) => parent.id === folder.parent_folder_id)?.name} / `
+                                                  : ""}
+                                                {folder.name}
+                                              </option>
+                                            ),
+                                          )}
+                                        </select>
+                                        <Button
+                                          size="sm"
+                                          variant="ghost"
+                                          aria-label={`Rename ${document.title}`}
+                                          onClick={() => {
+                                            const title = window
+                                              .prompt(
+                                                "Document title",
+                                                document.title,
+                                              )
+                                              ?.trim();
+                                            if (
+                                              title &&
+                                              title !== document.title
+                                            )
+                                              updateDocument.mutate({
+                                                id: document.id,
+                                                body: { title },
+                                              });
+                                          }}
+                                        >
+                                          <Pencil
+                                            aria-hidden
+                                            className="size-4"
+                                          />
+                                        </Button>
+                                        <Button
+                                          size="sm"
+                                          variant="ghost"
+                                          aria-label={`Delete ${document.title}`}
+                                          onClick={() => {
+                                            if (
+                                              window.confirm(
+                                                `Delete ${document.title}?`,
+                                              )
+                                            )
+                                              deleteDocument.mutate(
+                                                document.id,
+                                              );
+                                          }}
+                                        >
+                                          <Trash2
+                                            aria-hidden
+                                            className="size-4"
+                                          />
+                                        </Button>
+                                      </>
+                                    ) : null}
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                          {!documents.data.items.length &&
+                          !(folders.data ?? []).some(
+                            (folder) =>
+                              folder.parent_folder_id === activeFolderId &&
+                              (!librarySearch ||
+                                folder.name
+                                  .toLowerCase()
+                                  .includes(librarySearch.toLowerCase())),
+                          ) ? (
+                            <tr>
+                              <td
+                                colSpan={5}
+                                className="px-4 py-12 text-center text-[var(--vms-ink-muted)]"
+                              >
+                                {librarySearch
+                                  ? "No matching items."
+                                  : activeFolder
+                                    ? "This folder is empty. Add a document above or create a subfolder."
+                                    : "No loose documents or folders yet. Add a document or create a folder above."}
+                              </td>
+                            </tr>
+                          ) : null}
+                        </tbody>
+                      </table>
+                    </div>
+                    {acknowledgementDocument ? (
+                      <AcknowledgementsPanel
+                        key={acknowledgementDocument}
+                        siteId={siteId}
+                        documentId={acknowledgementDocument}
+                        onClose={() => setAcknowledgementDocument(null)}
+                      />
+                    ) : null}
+                    <div className="flex items-center justify-between gap-3 border-t border-[var(--vms-line)] pt-3 text-sm">
+                      <span className="text-[var(--vms-ink-muted)]">
+                        {documents.data.total} documents · page {page} of{" "}
+                        {Math.max(1, documents.data.total_pages)}
+                      </span>
+                      <div className="flex gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={page <= 1}
+                          onClick={() => setPage((value) => value - 1)}
+                        >
+                          Previous
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={page >= documents.data.total_pages}
+                          onClick={() => setPage((value) => value + 1)}
+                        >
+                          Next
+                        </Button>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </>
             ) : (
-              <StateCard title="No documents yet" detail="Upload an agreement, policy or other record to start this Site's shared library." />
+              <StateCard
+                title="No documents yet"
+                detail="Upload an agreement, policy or other record to start this Site's shared library."
+              />
             )}
           </section>
         </>
@@ -425,53 +1079,108 @@ function AcknowledgementsPanel({
     config: PAGE_QUERY_CONFIG,
     skipInitialSync: true,
   });
-  const [page, setPage] = useState(
-    () => initializeFromUrl("document_acknowledgements_page"),
+  const [page, setPage] = useState(() =>
+    initializeFromUrl("document_acknowledgements_page"),
   );
   useEffect(() => {
     syncToUrl({ document_acknowledgements_page: page });
   }, [page, syncToUrl]);
-  const acknowledgements = useDocumentAcknowledgements(siteId, documentId, page);
+  const acknowledgements = useDocumentAcknowledgements(
+    siteId,
+    documentId,
+    page,
+  );
   const result = acknowledgements.data;
 
   return (
-    <section className="rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4" aria-label="Document acknowledgements">
+    <section
+      className="rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4"
+      aria-label="Document acknowledgements"
+    >
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-semibold">Acknowledgements</h2>
-        <Button variant="ghost" size="sm" onClick={onClose}>Close</Button>
+        <Button variant="ghost" size="sm" onClick={onClose}>
+          Close
+        </Button>
       </div>
       {acknowledgements.isPending ? (
-        <p role="status" className="mt-3 text-sm text-[var(--vms-ink-muted)]">Loading acknowledgements…</p>
+        <p role="status" className="mt-3 text-sm text-[var(--vms-ink-muted)]">
+          Loading acknowledgements…
+        </p>
       ) : acknowledgements.isError ? (
         <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-          <p role="alert" className="text-[var(--vms-danger)]">Could not load acknowledgements.</p>
-          {page > 1 ? <Button variant="outline" size="sm" onClick={() => setPage(page - 1)}>Previous</Button> : null}
-          <Button variant="outline" size="sm" onClick={() => void acknowledgements.refetch()}>Retry</Button>
+          <p role="alert" className="text-[var(--vms-danger)]">
+            Could not load acknowledgements.
+          </p>
+          {page > 1 ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPage(page - 1)}
+            >
+              Previous
+            </Button>
+          ) : null}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void acknowledgements.refetch()}
+          >
+            Retry
+          </Button>
         </div>
       ) : result ? (
         <>
           {result.items.length ? (
             <ul className="mt-3 divide-y divide-[var(--vms-line)]">
               {result.items.map((item) => (
-                <li key={item.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm">
+                <li
+                  key={item.id}
+                  className="flex flex-wrap justify-between gap-2 py-3 text-sm"
+                >
                   <span>{item.party_name}</span>
-                  <time dateTime={item.acknowledged_at} className="text-[var(--vms-ink-muted)]">{formatDate(item.acknowledged_at)}</time>
+                  <time
+                    dateTime={item.acknowledged_at}
+                    className="text-[var(--vms-ink-muted)]"
+                  >
+                    {formatDate(item.acknowledged_at)}
+                  </time>
                 </li>
               ))}
             </ul>
           ) : (
             <p className="mt-3 text-sm text-[var(--vms-ink-muted)]">
-              {result.total ? "No acknowledgements on this page." : "No acknowledgements yet."}
+              {result.total
+                ? "No acknowledgements on this page."
+                : "No acknowledgements yet."}
             </p>
           )}
           {page > 1 || result.total_pages > 1 ? (
-            <nav aria-label="Acknowledgement pages" className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--vms-line)] pt-3 text-sm">
+            <nav
+              aria-label="Acknowledgement pages"
+              className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--vms-line)] pt-3 text-sm"
+            >
               <span className="text-[var(--vms-ink-muted)]">
-                {result.total} acknowledgements · page {page} of {Math.max(page, result.total_pages)}
+                {result.total} acknowledgements · page {page} of{" "}
+                {Math.max(page, result.total_pages)}
               </span>
               <div className="flex gap-2">
-                <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button>
-                <Button size="sm" variant="outline" disabled={page >= result.total_pages} onClick={() => setPage(page + 1)}>Next</Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={page <= 1}
+                  onClick={() => setPage(page - 1)}
+                >
+                  Previous
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={page >= result.total_pages}
+                  onClick={() => setPage(page + 1)}
+                >
+                  Next
+                </Button>
               </div>
             </nav>
           ) : null}
@@ -481,9 +1190,36 @@ function AcknowledgementsPanel({
   );
 }
 
-const controlClass = "min-h-11 w-full rounded-md border border-[var(--vms-line)] bg-[var(--vms-surface)] px-3 py-2 text-sm text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]";
+const controlClass =
+  "min-h-11 w-full rounded-md border border-[var(--vms-line)] bg-[var(--vms-surface)] px-3 py-2 text-sm text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]";
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function MetricCard({
+  label,
+  value,
+  detail,
+}: {
+  label: string;
+  value: string | number;
+  detail: string;
+}) {
+  return (
+    <div className="rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] px-4 py-3">
+      <p className="text-xs font-medium text-[var(--vms-ink-muted)]">{label}</p>
+      <div className="mt-1 flex items-baseline justify-between gap-2">
+        <p className="text-2xl font-semibold tracking-tight">{value}</p>
+        <p className="truncate text-xs text-[var(--vms-ink-muted)]">{detail}</p>
+      </div>
+    </div>
+  );
+}
+
+function Field({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
   return (
     <label className="block space-y-1.5 text-sm font-medium">
       <span>{label}</span>
@@ -503,9 +1239,14 @@ function StateCard({
 }) {
   return (
     <div className="rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] px-5 py-8 text-center">
-      <FileText aria-hidden className="mx-auto size-6 text-[var(--vms-ink-muted)]" />
+      <FileText
+        aria-hidden
+        className="mx-auto size-6 text-[var(--vms-ink-muted)]"
+      />
       <h2 className="mt-3 font-semibold">{title}</h2>
-      <p className="mx-auto mt-1 max-w-xl text-sm text-[var(--vms-ink-muted)]">{detail}</p>
+      <p className="mx-auto mt-1 max-w-xl text-sm text-[var(--vms-ink-muted)]">
+        {detail}
+      </p>
       {action ? <div className="mt-4">{action}</div> : null}
     </div>
   );
