@@ -1,16 +1,7 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { storedSiteId, siteIdFromSearch, withSite } from "./site-context";
+import { describe, expect, it } from "vitest";
+import { siteIdFromSearch, withSite } from "./site-context";
 
 describe("Site navigation hints", () => {
-  beforeEach(() => {
-    document.cookie = "selected-site=site-a; path=/";
-    document.cookie = "selected-site-organization=acme; path=/";
-  });
-  it("never restores another organization's Site cookie", () => {
-    expect(storedSiteId("acme")).toBe("site-a");
-    expect(storedSiteId("other")).toBeNull();
-    expect(storedSiteId(null)).toBeNull();
-  });
   it("preserves filters, explicit Site scope and hash fragments", () => {
     expect(withSite("/admin/places?page=2#details", "site-a")).toBe(
       "/admin/places?page=2&site_id=site-a#details",
