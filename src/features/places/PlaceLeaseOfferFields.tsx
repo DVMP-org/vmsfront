@@ -1,10 +1,19 @@
 "use client";
 
+import { useState } from "react";
+import { FileText } from "lucide-react";
+
+import { Button } from "@/components/ui/Button";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
+import { SiteMediaPicker } from "@/features/media/SiteMediaPicker";
+import type { SiteMedia } from "@/features/media/types";
 
 const supportedDomains = new Set(["residential", "commercial", "mixed_use"]);
 
 export function PlaceLeaseOfferFields({
+  siteId,
+  documentIds,
+  folderIds,
   useCase,
   leaseable,
   rentAmount,
@@ -20,7 +29,12 @@ export function PlaceLeaseOfferFields({
   onDepositAmountChange,
   onNoticeDaysChange,
   onTermMonthsChange,
+  onDocumentIdsChange,
+  onFolderIdsChange,
 }: {
+  siteId?: string | null;
+  documentIds: string[];
+  folderIds: string[];
   useCase?: string | null;
   leaseable: boolean;
   rentAmount: string;
@@ -36,7 +50,10 @@ export function PlaceLeaseOfferFields({
   onDepositAmountChange: (value: string) => void;
   onNoticeDaysChange: (value: string) => void;
   onTermMonthsChange: (value: string) => void;
+  onDocumentIdsChange: (value: string[]) => void;
+  onFolderIdsChange: (value: string[]) => void;
 }) {
+  const [documentPickerOpen, setDocumentPickerOpen] = useState(false);
   if (!useCase || !supportedDomains.has(useCase)) return null;
 
   return (
@@ -151,7 +168,56 @@ export function PlaceLeaseOfferFields({
               />
             )}
           </Field>
+          <div className="sm:col-span-2">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] p-3">
+              <div className="flex min-w-0 items-start gap-3">
+                <FileText
+                  aria-hidden
+                  className="mt-0.5 size-4 shrink-0 text-[var(--vms-ink-muted)]"
+                />
+                <div>
+                  <p className="text-sm font-medium">Offer documents</p>
+                  <p className="mt-0.5 text-xs text-[var(--vms-ink-muted)]">
+                    {documentIds.length || folderIds.length
+                      ? `${documentIds.length} file${documentIds.length === 1 ? "" : "s"} and ${folderIds.length} folder${folderIds.length === 1 ? "" : "s"} will be included with each offer.`
+                      : "Choose agreements or reference documents to include with each offer."}
+                  </p>
+                </div>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={!siteId}
+                onClick={() => setDocumentPickerOpen(true)}
+              >
+                Choose documents
+              </Button>
+            </div>
+          </div>
         </div>
+      ) : null}
+      {siteId ? (
+        <SiteMediaPicker
+          isOpen={documentPickerOpen}
+          onClose={() => setDocumentPickerOpen(false)}
+          siteId={siteId}
+          kind="documents"
+          selectedIds={documentIds}
+          selectedFolderIds={folderIds}
+          onFolderSelectionChange={onFolderIdsChange}
+          isItemSelected={(item: SiteMedia) =>
+            item.document_id !== null && documentIds.includes(item.document_id)
+          }
+          onToggleItem={(item, selected) => {
+            if (!item.document_id) return;
+            onDocumentIdsChange(
+              selected
+                ? [...new Set([...documentIds, item.document_id])]
+                : documentIds.filter((id) => id !== item.document_id),
+            );
+          }}
+        />
       ) : null}
     </section>
   );

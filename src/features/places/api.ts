@@ -28,6 +28,8 @@ export interface Place {
   lease_deposit_amount: string | null;
   lease_notice_days: number;
   lease_term_months: number | null;
+  lease_document_ids: string[];
+  lease_folder_ids: string[];
   is_active: boolean;
   updated_at: string;
   slug?: string;
@@ -54,6 +56,8 @@ export type PlaceInput = {
   lease_deposit_amount?: string | null;
   lease_notice_days?: number;
   lease_term_months?: number | null;
+  lease_document_ids?: string[];
+  lease_folder_ids?: string[];
 };
 const base = "/admin/places";
 export const placesApi = {

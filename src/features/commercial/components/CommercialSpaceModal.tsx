@@ -60,6 +60,12 @@ export function CommercialSpaceModal({
   const [leaseTermMonths, setLeaseTermMonths] = useState(
     space?.lease_term_months ? String(space.lease_term_months) : "",
   );
+  const [leaseDocumentIds, setLeaseDocumentIds] = useState<string[]>(
+    space?.lease_document_ids ?? [],
+  );
+  const [leaseFolderIds, setLeaseFolderIds] = useState<string[]>(
+    space?.lease_folder_ids ?? [],
+  );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const leaseTerms = {
     leaseable,
@@ -71,6 +77,8 @@ export function CommercialSpaceModal({
     lease_notice_days: leaseable ? Number(leaseNoticeDays || 0) : 30,
     lease_term_months:
       leaseable && leaseTermMonths ? Number(leaseTermMonths) : null,
+    lease_document_ids: leaseable ? leaseDocumentIds : [],
+    lease_folder_ids: leaseable ? leaseFolderIds : [],
   };
   const save = useMutation({
     mutationFn: async () => {
@@ -250,6 +258,9 @@ export function CommercialSpaceModal({
             </p>
           </div>
           <PlaceLeaseOfferFields
+            siteId={selectedSite?.id}
+            documentIds={leaseDocumentIds}
+            folderIds={leaseFolderIds}
             useCase="commercial"
             leaseable={leaseable}
             rentAmount={leaseRentAmount}
@@ -267,6 +278,8 @@ export function CommercialSpaceModal({
             onDepositAmountChange={setLeaseDepositAmount}
             onNoticeDaysChange={setLeaseNoticeDays}
             onTermMonthsChange={setLeaseTermMonths}
+            onDocumentIdsChange={setLeaseDocumentIds}
+            onFolderIdsChange={setLeaseFolderIds}
           />
         </section>
         <div className="flex flex-col-reverse gap-2 border-t border-[var(--vms-line)] pt-4 sm:flex-row sm:justify-end">

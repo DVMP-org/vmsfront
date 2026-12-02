@@ -1,6 +1,15 @@
 export type DocumentCategory =
   "agreement" | "policy" | "receipt" | "identity" | "permit" | "other";
 
+export const DOCUMENT_CATEGORIES: DocumentCategory[] = [
+  "agreement",
+  "policy",
+  "receipt",
+  "identity",
+  "permit",
+  "other",
+];
+
 export interface LibraryDocument {
   id: string;
   site_id: string | null;
@@ -73,10 +82,29 @@ export interface DocumentUpdateInput {
   title?: string;
   description?: string | null;
   category?: DocumentCategory;
+  place_id?: string | null;
   template_document_id?: string | null;
   requires_acknowledgement?: boolean;
   expires_on?: string | null;
   folder_id?: string | null;
+}
+
+export interface DocumentBulkUpdateInput {
+  document_ids: string[];
+  changes: Pick<
+    DocumentUpdateInput,
+    | "description"
+    | "category"
+    | "place_id"
+    | "folder_id"
+    | "requires_acknowledgement"
+    | "expires_on"
+  >;
+}
+
+export interface DocumentBulkMutationResult {
+  affected_count: number;
+  affected_ids: string[];
 }
 
 export interface DocumentAcknowledgement {

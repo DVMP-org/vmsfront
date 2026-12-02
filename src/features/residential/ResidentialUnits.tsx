@@ -586,6 +586,12 @@ function UnitFormModal({
   const [leaseTermMonths, setLeaseTermMonths] = useState(
     unit?.lease_term_months ? String(unit.lease_term_months) : "",
   );
+  const [leaseDocumentIds, setLeaseDocumentIds] = useState<string[]>(
+    unit?.lease_document_ids ?? [],
+  );
+  const [leaseFolderIds, setLeaseFolderIds] = useState<string[]>(
+    unit?.lease_folder_ids ?? [],
+  );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const defaultParentId = parents[0]?.id || "";
   useEffect(() => {
@@ -604,6 +610,8 @@ function UnitFormModal({
     setLeaseTermMonths(
       unit?.lease_term_months ? String(unit.lease_term_months) : "",
     );
+    setLeaseDocumentIds(unit?.lease_document_ids ?? []);
+    setLeaseFolderIds(unit?.lease_folder_ids ?? []);
     setErrors({});
   }, [open, unit, defaultParentId]);
   const leaseTerms = {
@@ -618,6 +626,8 @@ function UnitFormModal({
     lease_notice_days: leaseable ? Number(leaseNoticeDays || 0) : 30,
     lease_term_months:
       leaseable && leaseTermMonths ? Number(leaseTermMonths) : null,
+    lease_document_ids: leaseable ? leaseDocumentIds : [],
+    lease_folder_ids: leaseable ? leaseFolderIds : [],
   };
   const save = useMutation({
     mutationFn: async () => {
@@ -800,6 +810,9 @@ function UnitFormModal({
             className="md:grid-cols-1 md:gap-4"
           >
             <PlaceLeaseOfferFields
+              siteId={selectedSite?.id}
+              documentIds={leaseDocumentIds}
+              folderIds={leaseFolderIds}
               useCase="residential"
               leaseable={leaseable}
               rentAmount={leaseRentAmount}
@@ -815,6 +828,8 @@ function UnitFormModal({
               onDepositAmountChange={setLeaseDepositAmount}
               onNoticeDaysChange={setLeaseNoticeDays}
               onTermMonthsChange={setLeaseTermMonths}
+              onDocumentIdsChange={setLeaseDocumentIds}
+              onFolderIdsChange={setLeaseFolderIds}
             />
           </FormSection>
           <FormSection

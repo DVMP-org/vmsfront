@@ -499,6 +499,8 @@ function CreatePlaceModal({
   const [leaseDepositAmount, setLeaseDepositAmount] = useState("");
   const [leaseNoticeDays, setLeaseNoticeDays] = useState("30");
   const [leaseTermMonths, setLeaseTermMonths] = useState("");
+  const [leaseDocumentIds, setLeaseDocumentIds] = useState<string[]>([]);
+  const [leaseFolderIds, setLeaseFolderIds] = useState<string[]>([]);
   const catalog = useQuery({
     queryKey: ["context-catalog", contextKey],
     queryFn: contextApi.catalog,
@@ -522,6 +524,8 @@ function CreatePlaceModal({
         lease_notice_days: Number(leaseNoticeDays),
         lease_term_months:
           leaseable && leaseTermMonths ? Number(leaseTermMonths) : null,
+        lease_document_ids: leaseable ? leaseDocumentIds : [],
+        lease_folder_ids: leaseable ? leaseFolderIds : [],
       }),
     onSuccess: onSaved,
   });
@@ -679,6 +683,9 @@ function CreatePlaceModal({
           )}
         </Field>
         <PlaceLeaseOfferFields
+          siteId={siteId}
+          documentIds={leaseDocumentIds}
+          folderIds={leaseFolderIds}
           useCase={useCase}
           leaseable={leaseable}
           rentAmount={leaseRentAmount}
@@ -696,6 +703,8 @@ function CreatePlaceModal({
           onDepositAmountChange={setLeaseDepositAmount}
           onNoticeDaysChange={setLeaseNoticeDays}
           onTermMonthsChange={setLeaseTermMonths}
+          onDocumentIdsChange={setLeaseDocumentIds}
+          onFolderIdsChange={setLeaseFolderIds}
         />
         {create.isError ? (
           <InlineAlert tone="danger" title="Place could not be created">

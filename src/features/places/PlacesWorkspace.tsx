@@ -1117,6 +1117,8 @@ function AddPlaceModal({
   const [leaseDepositAmount, setLeaseDepositAmount] = useState("");
   const [leaseNoticeDays, setLeaseNoticeDays] = useState("30");
   const [leaseTermMonths, setLeaseTermMonths] = useState("");
+  const [leaseDocumentIds, setLeaseDocumentIds] = useState<string[]>([]);
+  const [leaseFolderIds, setLeaseFolderIds] = useState<string[]>([]);
   const mutation = useMutation({
     mutationFn: () =>
       sitesApi.createPlace(site.id, {
@@ -1134,6 +1136,8 @@ function AddPlaceModal({
         lease_notice_days: Number(leaseNoticeDays),
         lease_term_months:
           leaseable && leaseTermMonths ? Number(leaseTermMonths) : null,
+        lease_document_ids: leaseable ? leaseDocumentIds : [],
+        lease_folder_ids: leaseable ? leaseFolderIds : [],
       }),
     onSuccess: onSaved,
   });
@@ -1221,6 +1225,9 @@ function AddPlaceModal({
           )}
         </Field>
         <PlaceLeaseOfferFields
+          siteId={site.id}
+          documentIds={leaseDocumentIds}
+          folderIds={leaseFolderIds}
           useCase={site.use_case}
           leaseable={leaseable}
           rentAmount={leaseRentAmount}
@@ -1238,6 +1245,8 @@ function AddPlaceModal({
           onDepositAmountChange={setLeaseDepositAmount}
           onNoticeDaysChange={setLeaseNoticeDays}
           onTermMonthsChange={setLeaseTermMonths}
+          onDocumentIdsChange={setLeaseDocumentIds}
+          onFolderIdsChange={setLeaseFolderIds}
         />
         {mutation.isError ? (
           <InlineAlert tone="danger" title="Place could not be created">

@@ -7,7 +7,11 @@ import { placesApi, type PlaceTreeNode } from "@/features/places/api";
 import { parseApiError } from "@/lib/error-utils";
 
 import { documentsApi, SITE_DOCUMENT_PAGE_SIZE } from "./api";
-import type { DocumentCreateInput, DocumentUpdateInput } from "./types";
+import type {
+  DocumentBulkUpdateInput,
+  DocumentCreateInput,
+  DocumentUpdateInput,
+} from "./types";
 
 export const documentKeys = {
   all: ["documents"] as const,
@@ -219,8 +223,21 @@ export function useUpdateDocument(siteId: string) {
     mutationFn: ({ id, body }: { id: string; body: DocumentUpdateInput }) =>
       documentsApi.update(siteId, id, body),
     onSuccess: async () => {
-      await client.invalidateQueries({ queryKey: documentKeys.site(siteId) });
+      await client.invalidateQueries({ queryKey: documentKeys.all });
       toast.success("Document updated");
+    },
+    onError: (error) => toast.error(parseApiError(error).message),
+  });
+}
+
+export function useUpdateDocuments(siteId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: DocumentBulkUpdateInput) =>
+      documentsApi.updateMany(siteId, body),
+    onSuccess: async ({ affected_count }) => {
+      await client.invalidateQueries({ queryKey: documentKeys.all });
+      toast.success(`${affected_count} documents updated`);
     },
     onError: (error) => toast.error(parseApiError(error).message),
   });
@@ -233,6 +250,19 @@ export function useDeleteDocument(siteId: string) {
     onSuccess: async () => {
       await client.invalidateQueries({ queryKey: documentKeys.site(siteId) });
       toast.success("Document deleted");
+    },
+    onError: (error) => toast.error(parseApiError(error).message),
+  });
+}
+
+export function useDeleteDocuments(siteId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (documentIds: string[]) =>
+      documentsApi.deleteMany(siteId, documentIds),
+    onSuccess: async ({ affected_count }) => {
+      await client.invalidateQueries({ queryKey: documentKeys.all });
+      toast.success(`${affected_count} documents deleted`);
     },
     onError: (error) => toast.error(parseApiError(error).message),
   });
