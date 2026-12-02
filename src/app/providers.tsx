@@ -27,7 +27,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     ) {
       const register = async () => {
         try {
-          await navigator.serviceWorker.register("/service-worker.js");
+          await navigator.serviceWorker.register("/OneSignalSDKWorker.js");
         } catch (error) {
           console.error("Service worker registration failed", error);
         }
