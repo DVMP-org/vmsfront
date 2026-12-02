@@ -15,6 +15,7 @@ import { formatDateTime } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
 import { formatMoneyWithCode } from "@/lib/currency";
 import { humanize } from "@/lib/strings";
+import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 
 const statuses = ["all", "requested", "quoted", "accepted", "fulfilled", "declined"] as const;
 type StatusFilter = (typeof statuses)[number];

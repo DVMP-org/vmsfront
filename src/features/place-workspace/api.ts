@@ -5,6 +5,7 @@ import type {
   WorkspacePlace,
   WorkspaceRelationship,
 } from "@/types";
+import type { LeaseDocument } from "@/features/leases/api";
 export interface PlaceContext {
   place: WorkspacePlace;
   party: WorkspaceParty;
@@ -77,6 +78,7 @@ export interface LeaseAgreement {
   signed_at: string | null;
   accepted_at: string | null;
   charge_lines: LeaseChargeSummary[];
+  documents?: LeaseDocument[];
 }
 
 export interface PlaceCharge {

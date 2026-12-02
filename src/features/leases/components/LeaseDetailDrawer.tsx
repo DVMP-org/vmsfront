@@ -1,7 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { BadgeCheck, FileSignature, Receipt, ShieldAlert } from "lucide-react";
+import {
+  BadgeCheck,
+  FileSignature,
+  FileText,
+  Receipt,
+  ShieldAlert,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { SlideOver } from "@/components/ui/SlideOver";
@@ -9,6 +15,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatMoney } from "@/lib/currency";
 import { formatDate } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
+import { attachmentUrl } from "@/features/files/api";
 
 import type { Lease } from "../api";
 import {
@@ -217,6 +224,36 @@ export function LeaseDetailDrawer({
           />
         </section>
 
+        <section>
+          <h3 className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-[var(--vms-ink)]">
+            <FileText className="h-4 w-4" aria-hidden="true" />
+            Agreement documents
+          </h3>
+          {lease.documents?.length ? (
+            <ul className="divide-y divide-[var(--vms-line)] rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)]">
+              {lease.documents.map((document) => (
+                <li key={document.id} className="px-3 py-2.5">
+                  <a
+                    href={attachmentUrl(document.url) ?? undefined}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-sm font-medium text-[var(--vms-action)] underline-offset-2 hover:underline"
+                  >
+                    {document.title}
+                  </a>
+                  <p className="mt-0.5 truncate text-xs text-[var(--vms-ink-muted)]">
+                    {document.original_name}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-[var(--vms-ink-muted)]">
+              No documents are attached to this agreement.
+            </p>
+          )}
+        </section>
+
         {reviewing ? (
           <section
             aria-live="polite"
@@ -235,7 +272,8 @@ export function LeaseDetailDrawer({
                 className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-[var(--vms-radius-control)] border border-[var(--vms-danger)] bg-[var(--vms-danger-subtle)] p-3 text-sm text-[var(--vms-danger)]"
               >
                 <p className="min-w-0 flex-1">
-                  Could not load the charge plan: {parseApiError(plan.error).message}
+                  Could not load the charge plan:{" "}
+                  {parseApiError(plan.error).message}
                 </p>
                 <Button
                   type="button"

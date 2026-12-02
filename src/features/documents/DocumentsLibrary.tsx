@@ -13,6 +13,7 @@ import { useAppStore } from "@/store/app-store";
 import { formatCalendarDate, formatDate } from "@/lib/datetime";
 import { titleCase } from "@/lib/strings";
 import { formatFileSize } from "@/features/files/lib";
+import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 
 import {
   useCreateDocument,
@@ -33,6 +34,23 @@ const categories: DocumentCategory[] = [
   "other",
 ];
 
+const PAGE_QUERY_CONFIG = {
+  documents_page: {
+    defaultValue: 1,
+    deserialize: (value: string | null) => {
+      const page = Number(value);
+      return Number.isSafeInteger(page) && page > 0 ? page : 1;
+    },
+  },
+  document_acknowledgements_page: {
+    defaultValue: 1,
+    deserialize: (value: string | null) => {
+      const page = Number(value);
+      return Number.isSafeInteger(page) && page > 0 ? page : 1;
+    },
+  },
+};
+
 export function DocumentsLibrary() {
   const selectedSite = useAppStore((state) => state.selectedSite);
   return <SiteDocumentLibrary key={selectedSite?.id} siteId={selectedSite?.id} siteName={selectedSite?.name} />;
@@ -40,7 +58,11 @@ export function DocumentsLibrary() {
 
 function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?: string }) {
   const access = useSiteAccess();
-  const [page, setPage] = useState(1);
+  const { initializeFromUrl, syncToUrl } = useUrlQuerySync({
+    config: PAGE_QUERY_CONFIG,
+    skipInitialSync: true,
+  });
+  const [page, setPage] = useState(() => initializeFromUrl("documents_page"));
   const [uploaded, setUploaded] = useState<Attachment | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -64,6 +86,10 @@ function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?:
   const places = useDocumentPlaceOptions(canRead ? siteId : undefined);
   const upload = useUploadDocument(siteId ?? "");
   const create = useCreateDocument(siteId ?? "");
+
+  useEffect(() => {
+    syncToUrl({ documents_page: page });
+  }, [page, syncToUrl]);
 
   async function uploadFile(file: File, onProgress: (percent: number) => void) {
     if (!siteId) return;
@@ -345,7 +371,16 @@ function AcknowledgementsPanel({
   documentId: string;
   onClose: () => void;
 }) {
-  const [page, setPage] = useState(1);
+  const { initializeFromUrl, syncToUrl } = useUrlQuerySync({
+    config: PAGE_QUERY_CONFIG,
+    skipInitialSync: true,
+  });
+  const [page, setPage] = useState(
+    () => initializeFromUrl("document_acknowledgements_page"),
+  );
+  useEffect(() => {
+    syncToUrl({ document_acknowledgements_page: page });
+  }, [page, syncToUrl]);
   const acknowledgements = useDocumentAcknowledgements(siteId, documentId, page);
   const result = acknowledgements.data;
 

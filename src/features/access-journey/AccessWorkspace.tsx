@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { toast } from "sonner";
+import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 import { parseApiError } from "@/lib/error-utils";
 import {
   formatDate,
@@ -340,12 +341,56 @@ export function AccessWorkspace({
   const [selectedInvitationId, setSelectedInvitationId] = useState<
     string | null
   >(null);
-  const [tab, setTab] = useState<InvitationTab>("upcoming");
-  const [search, setSearch] = useState("");
-  const [visitDate, setVisitDate] = useState<VisitDateFilter>("all");
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const queryConfig = useMemo(
+    () => ({
+      tab: {
+        defaultValue: "upcoming",
+        deserialize: (value: string | null) =>
+          value && ["upcoming", "on_site", "past"].includes(value)
+            ? value
+            : "upcoming",
+      },
+      search: { defaultValue: "" },
+      visitDate: {
+        defaultValue: "all",
+        deserialize: (value: string | null) =>
+          value && ["all", "today", "week", "month"].includes(value)
+            ? value
+            : "all",
+      },
+      status: {
+        defaultValue: "all",
+        deserialize: (value: string | null) =>
+          value &&
+          (value === "all" || Object.prototype.hasOwnProperty.call(statusMeta, value))
+            ? value
+            : "all",
+      },
+      page: { defaultValue: 1 },
+    }),
+    [],
+  );
+  const { initializeFromUrl, syncToUrl } = useUrlQuerySync({
+    config: queryConfig,
+    skipInitialSync: true,
+  });
+  const [tab, setTab] = useState<InvitationTab>(
+    () => initializeFromUrl("tab") || "upcoming",
+  );
+  const [search, setSearch] = useState(
+    () => initializeFromUrl("search") || "",
+  );
+  const [visitDate, setVisitDate] = useState<VisitDateFilter>(
+    () => initializeFromUrl("visitDate") || "all",
+  );
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>(
+    () => initializeFromUrl("status") || "all",
+  );
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(() => initializeFromUrl("page"));
+  useEffect(() => {
+    syncToUrl({ tab, search, visitDate, status: statusFilter, page });
+  }, [page, search, statusFilter, syncToUrl, tab, visitDate]);
   const siteTimezoneQuery = useInvitationSiteTimezone(
     siteId ?? relationship.site_id,
   );

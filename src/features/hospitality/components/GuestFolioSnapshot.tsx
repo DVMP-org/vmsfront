@@ -4,11 +4,13 @@ import Link from "next/link";
 import { ArrowUpRight, CreditCard, ReceiptText, WalletCards } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
+import { DataTable, type Column } from "@/components/ui/DataTable";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { formatDateTime } from "@/lib/datetime";
 import { formatMoneyWithCode } from "@/lib/currency";
 import { humanize } from "@/lib/strings";
 import { useHospitalityFolio } from "../queries";
+import type { GuestFolioLine } from "../contracts";
 
 export function GuestFolioSnapshot({
   contextKey,
@@ -26,6 +28,41 @@ export function GuestFolioSnapshot({
   description?: string;
 }) {
   const folio = useHospitalityFolio(contextKey, stayId, canView);
+  const activity = [...(folio.data?.lines ?? [])].sort(
+    (left, right) => Date.parse(right.created_at) - Date.parse(left.created_at),
+  );
+  const activityColumns: Column<GuestFolioLine>[] = [
+    {
+      key: "description",
+      header: "Activity",
+      sortable: true,
+      accessor: (line) => <span className="font-semibold">{line.description}</span>,
+    },
+    {
+      key: "category",
+      header: "Type",
+      sortable: true,
+      accessor: (line) => humanize(line.category),
+    },
+    {
+      key: "created_at",
+      header: "Recorded",
+      sortable: true,
+      accessor: (line) => formatDateTime(line.created_at, siteTimezone),
+    },
+    {
+      key: "amount",
+      header: "Amount",
+      sortable: true,
+      className: "text-right",
+      accessor: (line) => (
+        <span className="font-semibold tabular-nums">
+          {line.category === "payment" ? "−" : ""}
+          {formatMoneyWithCode(line.amount, line.currency)}
+        </span>
+      ),
+    },
+  ];
 
   return (
     <section
@@ -71,20 +108,25 @@ export function GuestFolioSnapshot({
           </dl>
           <div className="mt-3">
             <h5 className="text-xs font-semibold uppercase tracking-wide text-[var(--vms-ink-muted)]">Recent activity</h5>
-            {folio.data.lines.length ? (
-              <ul className="mt-2 divide-y divide-[var(--vms-line)]">
-                {[...folio.data.lines].reverse().slice(0, 5).map((line) => (
-                  <li key={line.id} className="flex items-start justify-between gap-3 py-2 text-xs">
-                    <span className="min-w-0">
-                      <span className="block break-words font-medium text-[var(--vms-ink)]">{line.description}</span>
-                      <span className="mt-0.5 block text-[var(--vms-ink-muted)]">{humanize(line.category)} · {formatDateTime(line.created_at, siteTimezone)}</span>
-                    </span>
-                    <span className="shrink-0 font-semibold tabular-nums text-[var(--vms-ink)]">
-                      {line.category === "payment" ? "−" : ""}{formatMoneyWithCode(line.amount, line.currency)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+            {activity.length ? (
+              <div className="mt-2">
+                <DataTable
+                  data={activity}
+                  columns={activityColumns}
+                  tableLabel="Guest folio activity"
+                  searchPlaceholder="Search charges, payments or types"
+                  availableFilters={[
+                    {
+                      field: "category",
+                      label: "Activity type",
+                      type: "select",
+                      options: [...new Set(activity.map((line) => line.category))].map((value) => ({ value, label: humanize(value) })),
+                    },
+                  ]}
+                  pageSize={10}
+                  enableCardView={false}
+                />
+              </div>
             ) : (
               <p className="mt-2 text-xs text-[var(--vms-ink-muted)]">No charges or payments have been posted yet.</p>
             )}

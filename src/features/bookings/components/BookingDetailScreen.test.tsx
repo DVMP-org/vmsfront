@@ -88,6 +88,19 @@ vi.mock("../queries", () => ({
   }),
 }));
 
+vi.mock("@/features/hospitality/use-hospitality-access", () => ({
+  useHospitalityAccess: () => ({
+    organization: { id: "org-1" },
+    selectedSite: { id: "site-1" },
+    user: { id: "user-1" },
+    contextKey: "org-1:site-1:user-1",
+    siteTimezone: "Africa/Lagos",
+    isLoading: false,
+    profile: { isError: false, isFetchedAfterMount: true, refetch: vi.fn() },
+    allowed: () => true,
+  }),
+}));
+
 const baseBooking: BookingDetailDto = {
   id: "booking-1",
   site_id: "site-1",

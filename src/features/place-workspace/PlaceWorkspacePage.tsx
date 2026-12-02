@@ -41,6 +41,7 @@ import { WalletSection } from "@/features/wallet/WalletSection";
 import { qualifiedPlaceName, roleLabel } from "@/features/workspaces/catalog";
 import { partyPluginSection } from "@/plugins/registry";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 import { parseApiError } from "@/lib/error-utils";
 import { formatMoney } from "@/lib/currency";
 import {
@@ -1272,9 +1273,33 @@ function Overview() {
 }
 function Announcements() {
   const { place, party, site_timezone } = usePlaceWorkspace();
-  const [tab, setTab] = useState<"all" | "important" | "notice" | "fyi">("all");
-  const [search, setSearch] = useState("");
+  const queryConfig = useMemo(
+    () => ({
+      announcements_tab: {
+        defaultValue: "all",
+        deserialize: (value: string | null) =>
+          value && ["all", "important", "notice", "fyi"].includes(value)
+            ? value
+            : "all",
+      },
+      announcements_search: { defaultValue: "" },
+    }),
+    [],
+  );
+  const { initializeFromUrl, syncToUrl } = useUrlQuerySync({
+    config: queryConfig,
+    skipInitialSync: true,
+  });
+  const [tab, setTab] = useState<"all" | "important" | "notice" | "fyi">(
+    () => initializeFromUrl("announcements_tab") || "all",
+  );
+  const [search, setSearch] = useState(
+    () => initializeFromUrl("announcements_search") || "",
+  );
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  useEffect(() => {
+    syncToUrl({ announcements_tab: tab, announcements_search: search });
+  }, [search, syncToUrl, tab]);
   const query = useQuery({
     queryKey: ["place-announcements", place.id, party.id],
     queryFn: () => placeWorkspaceApi.announcements(place.id),
@@ -1461,13 +1486,50 @@ function Movements() {
 }
 function Charges() {
   const { place, party } = usePlaceWorkspace();
-  const [definitionId, setDefinitionId] = useState<string | null>(null);
-  const [page, setPage] = useState(1);
-  const [tab, setTab] = useState<"outstanding" | "paid" | "all">("outstanding");
-  const [period, setPeriod] = useState("all");
-  const [type, setType] = useState("all");
+  const queryConfig = useMemo(
+    () => ({
+      charges_definition: { defaultValue: "" },
+      charges_page: { defaultValue: 1 },
+      charges_tab: {
+        defaultValue: "outstanding",
+        deserialize: (value: string | null) =>
+          value && ["outstanding", "paid", "all"].includes(value)
+            ? value
+            : "outstanding",
+      },
+      charges_period: { defaultValue: "all" },
+      charges_type: { defaultValue: "all" },
+    }),
+    [],
+  );
+  const { initializeFromUrl, syncToUrl } = useUrlQuerySync({
+    config: queryConfig,
+    skipInitialSync: true,
+  });
+  const [definitionId, setDefinitionId] = useState<string | null>(
+    () => initializeFromUrl("charges_definition") || null,
+  );
+  const [page, setPage] = useState(() => initializeFromUrl("charges_page"));
+  const [tab, setTab] = useState<"outstanding" | "paid" | "all">(
+    () => initializeFromUrl("charges_tab") || "outstanding",
+  );
+  const [period, setPeriod] = useState(
+    () => initializeFromUrl("charges_period") || "all",
+  );
+  const [type, setType] = useState(
+    () => initializeFromUrl("charges_type") || "all",
+  );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [acknowledging, setAcknowledging] = useState<PlaceCharge | null>(null);
+  useEffect(() => {
+    syncToUrl({
+      charges_definition: definitionId ?? "",
+      charges_page: page,
+      charges_tab: tab,
+      charges_period: period,
+      charges_type: type,
+    });
+  }, [definitionId, page, period, syncToUrl, tab, type]);
   const definitions = useQuery({
     queryKey: ["place-charge-definitions", place.id, party.id],
     queryFn: () => placeWorkspaceApi.chargeDefinitions(place.id),
@@ -2187,15 +2249,49 @@ function Maintenance() {
   const context = usePlaceWorkspace();
   const { place } = context;
   const client = useQueryClient();
-  const [page, setPage] = useState(1);
+  const queryConfig = useMemo(
+    () => ({
+      maintenance_page: { defaultValue: 1 },
+      maintenance_tab: {
+        defaultValue: "open",
+        deserialize: (value: string | null) =>
+          value &&
+          ["open", "in_progress", "resolved", "all"].includes(value)
+            ? value
+            : "open",
+      },
+      maintenance_search: { defaultValue: "" },
+      maintenance_category: { defaultValue: "all" },
+    }),
+    [],
+  );
+  const { initializeFromUrl, syncToUrl } = useUrlQuerySync({
+    config: queryConfig,
+    skipInitialSync: true,
+  });
+  const [page, setPage] = useState(
+    () => initializeFromUrl("maintenance_page"),
+  );
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<"open" | "in_progress" | "resolved" | "all">(
-    "open",
+    () => initializeFromUrl("maintenance_tab") || "open",
   );
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("all");
+  const [search, setSearch] = useState(
+    () => initializeFromUrl("maintenance_search") || "",
+  );
+  const [category, setCategory] = useState(
+    () => initializeFromUrl("maintenance_category") || "all",
+  );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  useEffect(() => {
+    syncToUrl({
+      maintenance_page: page,
+      maintenance_tab: tab,
+      maintenance_search: search,
+      maintenance_category: category,
+    });
+  }, [category, page, search, syncToUrl, tab]);
   // The details sidebar is only visible from xl up, so the drawer must not
   // mount on those screens or the same request appears twice.
   const hasSidebar = useMediaQuery("(min-width: 1280px)");

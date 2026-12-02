@@ -91,12 +91,21 @@ export function GuestStaysTab({
     siteTimezone?: string | null;
     canView: boolean;
 }) {
-    const columns: Column<Stay>[] = [
+    const rows = stays.map((stay) => ({
+        ...stay,
+        room_names: stay.room_assignments.map((assignment) => assignment.room.name).join(", ") || "Not assigned",
+        stay_guests: stay.guests.map((person) => person.party.display_name).join(", ") || "Guest details unavailable",
+    }));
+    const columns: Column<(typeof rows)[number]>[] = [
         {
-            key: "dates",
-            header: "Stay dates",
+            key: "planned_check_in",
+            header: "Stay",
             minWidth: 210,
-            accessor: (stay) => <span className="whitespace-nowrap">{formatDate(stay.planned_check_in, siteTimezone)} → {formatDate(stay.planned_check_out, siteTimezone)}</span>,
+            accessor: (stay) => canView ? (
+                <Link href={`/admin/hospitality/billing/${stay.id}`} className="whitespace-nowrap font-semibold text-[var(--vms-action)] underline-offset-2 hover:underline">
+                    {formatDate(stay.planned_check_in, siteTimezone)} → {formatDate(stay.planned_check_out, siteTimezone)}
+                </Link>
+            ) : <span className="whitespace-nowrap">{formatDate(stay.planned_check_in, siteTimezone)} → {formatDate(stay.planned_check_out, siteTimezone)}</span>,
         },
         {
             key: "status",
@@ -105,7 +114,7 @@ export function GuestStaysTab({
             accessor: (stay) => <GuestStatusBadge status={stay.status} />,
         },
         {
-            key: "room",
+            key: "room_names",
             header: "Rooms assigned",
             minWidth: 160,
             accessor: (stay) => stay.room_assignments.length ? (
@@ -122,7 +131,7 @@ export function GuestStaysTab({
             ) : <span className="text-[var(--vms-ink-muted)]">Not assigned</span>,
         },
         {
-            key: "actual",
+            key: "actual_check_in",
             header: "Check-in / check-out",
             minWidth: 210,
             accessor: (stay) => (
@@ -133,10 +142,10 @@ export function GuestStaysTab({
             ),
         },
         {
-            key: "guests",
+            key: "stay_guests",
             header: "On the stay",
             minWidth: 180,
-            accessor: (stay) => stay.guests.map((person) => person.party.display_name).join(", ") || "Guest details unavailable",
+            accessor: (stay) => stay.stay_guests,
         },
         {
             key: "notes",
@@ -165,10 +174,20 @@ export function GuestStaysTab({
                 <p className="text-sm text-[var(--vms-ink-muted)]">Current, upcoming and completed stays for this guest at the selected Site.</p>
             </div>
             <DataTable
-                data={stays}
+                data={rows}
                 columns={columns}
                 getRowId={(stay) => stay.id}
                 tableLabel="Guest stay history"
+                searchPlaceholder="Search rooms, guests or stay status"
+                availableFilters={[
+                    {
+                        field: "status",
+                        label: "Stay status",
+                        type: "select",
+                        options: [...new Set(stays.map((stay) => stay.status))].map((value) => ({ value, label: humanize(value) })),
+                    },
+                ]}
+                pageSize={10}
                 emptyMessage="No stays recorded at this Site yet."
                 initialDensity="compact"
                 enableCardView={false}

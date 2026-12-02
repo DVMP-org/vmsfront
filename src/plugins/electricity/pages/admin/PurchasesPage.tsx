@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { DataTable, Column } from "@/components/ui/DataTable";
@@ -18,12 +18,27 @@ import { ElectricityPurchase } from "@/plugins/electricity/types";
 import { SiteRequired } from "./SiteRequired";
 import { useQuery } from "@tanstack/react-query";
 import { useAppStore } from "@/store/app-store";
+import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
+
+const PURCHASES_QUERY_CONFIG = {
+  page: { defaultValue: 1 },
+  search: { defaultValue: "" },
+};
 
 export default function AdminPurchasesPage() {
   const selectedSite = useAppStore((state) => state.selectedSite);
-  const [page, setPage] = useState(1);
+  const { initializeFromUrl, syncToUrl } = useUrlQuerySync({
+    config: PURCHASES_QUERY_CONFIG,
+    skipInitialSync: true,
+  });
+  const [page, setPage] = useState(() => initializeFromUrl("page"));
   const pageSize = 10;
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(
+    () => initializeFromUrl("search") || "",
+  );
+  useEffect(() => {
+    syncToUrl({ page, search: searchQuery });
+  }, [page, searchQuery, syncToUrl]);
 
   // Fetch purchases
   const {

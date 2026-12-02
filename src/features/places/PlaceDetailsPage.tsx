@@ -51,20 +51,35 @@ export function PlaceDetailsPage({ placeId }: { placeId: string }) {
     enabled: !!currentPlace && allowed("place_relationships.list"),
     retry: false,
   });
-  const columns: Column<WorkspaceRelationship>[] = [
+  const relationshipRows = (relationships.data?.items ?? []).map((row) => ({
+    ...row,
+    person_name: row.party.display_name,
+    person_detail_href:
+      useCase === "hospitality"
+        ? `/admin/hospitality/guests/${encodeURIComponent(row.party.id)}`
+        : useCase === "residential"
+          ? `/admin/residential/occupancies/${encodeURIComponent(row.id)}`
+          : "/admin/people",
+  }));
+  type PlaceRelationshipRow = (typeof relationshipRows)[number];
+  const columns: Column<PlaceRelationshipRow>[] = [
     {
-      key: "party.display_name",
+      key: "person_name",
       header: "Person",
       minWidth: 230,
       accessor: (row) => (
-        <span className="flex items-center gap-3">
+        <Link
+          href={row.person_detail_href}
+          className="flex items-center gap-3 hover:underline"
+          aria-label={`Open ${row.person_name} details`}
+        >
           <Avatar
             name={row.party.display_name}
             src={row.party.avatar_url}
             size="sm"
           />
-          <span>{row.party.display_name}</span>
-        </span>
+          <span>{row.person_name}</span>
+        </Link>
       ),
     },
     {
@@ -234,9 +249,19 @@ export function PlaceDetailsPage({ placeId }: { placeId: string }) {
         <CardContent>
           {allowed("place_relationships.list") ? (
             <DataTable
-              data={relationships.data?.items ?? []}
+              data={relationshipRows}
               columns={columns}
               tableLabel="Place relationships"
+              searchPlaceholder="Search people or relationship status"
+              availableFilters={[
+                {
+                  field: "status",
+                  label: "Status",
+                  type: "select",
+                  options: [...new Set(relationshipRows.map((row) => row.status))].map((value) => ({ value, label: humanize(value) })),
+                },
+              ]}
+              pageSize={10}
               isLoading={relationships.isPending}
               errorMessage={
                 relationships.isError
@@ -250,7 +275,11 @@ export function PlaceDetailsPage({ placeId }: { placeId: string }) {
                   : `No people are assigned to ${currentPlace.name} yet. Ask a Site administrator to add a relationship.`
               }
               mobileSummary={(row) => (
-                <div className="flex min-w-0 items-center justify-between gap-3">
+                <Link
+                  href={row.person_detail_href}
+                  className="flex min-w-0 items-center justify-between gap-3 hover:underline"
+                  aria-label={`Open ${row.person_name} details`}
+                >
                   <div className="flex min-w-0 items-center gap-3">
                     <Avatar
                       name={row.party.display_name}
@@ -269,7 +298,7 @@ export function PlaceDetailsPage({ placeId }: { placeId: string }) {
                   <StatusBadge tone={row.status === "active" ? "success" : "neutral"}>
                     {humanize(row.status)}
                   </StatusBadge>
-                </div>
+                </Link>
               )}
             />
           ) : (
