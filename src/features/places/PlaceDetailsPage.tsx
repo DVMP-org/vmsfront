@@ -27,11 +27,21 @@ import { AttachmentManager } from "@/features/files/components/AttachmentManager
 import { placeKinds, placesApi, placeRelationshipsApi } from "./api";
 import { PlaceAssignmentModal } from "./PlaceAssignmentModal";
 import { placeAssignmentCopyFor } from "./roles";
+import {
+  PlaceLeaseDetails,
+  placeLeaseSectionTitle,
+} from "@/features/leases/components/PlaceLeaseDetails";
 
 export function PlaceDetailsPage({ placeId }: { placeId: string }) {
-  const { allowed, contextKey, workspace } = useSiteAccess();
+  const { allowed, contextKey, workspace, siteTimezone } = useSiteAccess();
   const site = useAppStore((state) => state.selectedSite);
   const useCase = workspace.data?.effective_use_case ?? null;
+  const leaseUseCase =
+    useCase === "residential" ||
+    useCase === "commercial" ||
+    useCase === "mixed_use"
+      ? useCase
+      : null;
   const assignmentCopy = placeAssignmentCopyFor(useCase);
   const queryClient = useQueryClient();
   const [assignOpen, setAssignOpen] = useState(false);
@@ -221,6 +231,25 @@ export function PlaceDetailsPage({ placeId }: { placeId: string }) {
           </dl>
         </CardContent>
       </Card>
+      {leaseUseCase ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{placeLeaseSectionTitle(leaseUseCase)}</CardTitle>
+            <CardDescription>
+              Configured terms and agreement offers for {currentPlace.name}.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <PlaceLeaseDetails
+              siteId={site.id}
+              place={currentPlace}
+              useCase={leaseUseCase}
+              canListLeases={allowed("leases.list")}
+              siteTimezone={siteTimezone}
+            />
+          </CardContent>
+        </Card>
+      ) : null}
       <Card>
         <CardHeader>
           <CardTitle>Photos</CardTitle>

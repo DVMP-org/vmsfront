@@ -49,13 +49,22 @@ function useInvalidateLeases(siteId?: string | null) {
 export function useLeases(
   siteId: string | null | undefined,
   filters: LeaseFilters = {},
+  enabled = true,
 ) {
   return useQuery({
     queryKey: leaseKeys.list(siteId, filters),
     queryFn: () => leasesApi.list(filters),
-    enabled: Boolean(siteId),
+    enabled: Boolean(siteId && enabled),
     staleTime: 30_000,
   });
+}
+
+export function usePlaceLeases(
+  siteId: string | null | undefined,
+  placeId: string,
+  enabled: boolean,
+) {
+  return useLeases(siteId, { place_id: placeId }, enabled);
 }
 
 export type PlaceOption = {

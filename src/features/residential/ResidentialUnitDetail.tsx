@@ -9,6 +9,7 @@ import {
   Building2,
   CalendarDays,
   Clock3,
+  FileSignature,
   MapPin,
   Pencil,
   ReceiptText,
@@ -28,6 +29,10 @@ import { useSiteAccess } from "@/features/context/use-site-access";
 import type { WorkspaceRelationship } from "@/types";
 import { residentialApi } from "./api";
 import { titleCase } from "./contracts";
+import {
+  PlaceLeaseDetails,
+  placeLeaseSectionTitle,
+} from "@/features/leases/components/PlaceLeaseDetails";
 
 export type ResidentialUnitRow = Place & {
   building_id: string;
@@ -96,6 +101,7 @@ export function ResidentialUnitDetail({
   const current = unit || retained.current;
   const { allowed, siteTimezone } = useSiteAccess();
   const canReadCharges = allowed("charges.list");
+  const canReadLeases = allowed("leases.list");
   const charges = useQuery({
     queryKey: ["residential", contextKey, "charge-assignments", siteId],
     queryFn: residentialApi.chargeAssignments,
@@ -267,6 +273,19 @@ export function ResidentialUnitDetail({
               </p>
             </div>
           )}
+        </DetailSection>
+        <DetailSection
+          title={placeLeaseSectionTitle("residential")}
+          icon={FileSignature}
+        >
+          <PlaceLeaseDetails
+            siteId={siteId}
+            place={current}
+            useCase="residential"
+            canListLeases={canReadLeases}
+            siteTimezone={siteTimezone}
+            queryEnabled={activeTab === "Overview"}
+          />
         </DetailSection>
         <DetailSection title="Recorded activity" icon={Clock3}>
           {activity.length ? (
