@@ -19,8 +19,8 @@ export const documentKeys = {
     [...documentKeys.site(siteId), "folders"] as const,
   sitePage: (siteId: string | null | undefined, page: number, siteWideOnly = false, folderId?: string | null, rootOnly = false, search = "") =>
     [...documentKeys.site(siteId), page, siteWideOnly, folderId ?? "all-folders", rootOnly, search] as const,
-  siteMedia: (siteId: string | null | undefined, page: number, search: string) =>
-    [...documentKeys.site(siteId), "media", page, search] as const,
+  siteLinkedDocuments: (siteId: string | null | undefined, page: number, search: string) =>
+    [...documentKeys.site(siteId), "linked", page, search] as const,
   templates: (siteId?: string | null) =>
     [...documentKeys.site(siteId), "templates"] as const,
   place: (placeId?: string | null) => ["documents", "place", placeId ?? "none"] as const,
@@ -90,9 +90,9 @@ export function useSiteMediaFiles(
   enabled = true,
 ) {
   return useQuery({
-    queryKey: [...documentKeys.siteMedia(siteId, page, search), placeId ?? "all-places"],
+    queryKey: [...documentKeys.siteLinkedDocuments(siteId, page, search), placeId ?? "all-places"],
     queryFn: ({ signal }) =>
-      documentsApi.listSiteMedia(
+      documentsApi.listSiteLinkedDocuments(
         siteId!,
         { page, page_size: 20, search: search || undefined, place_id: placeId ?? undefined },
         signal,

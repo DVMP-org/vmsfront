@@ -17,14 +17,14 @@ import type {
 export const SITE_DOCUMENT_PAGE_SIZE = 50;
 
 export const documentsApi = {
-  listSiteMedia: async (
+  listSiteLinkedDocuments: async (
     siteId: string,
     params: { page: number; page_size: number; search?: string; place_id?: string },
     signal?: AbortSignal,
   ): Promise<PaginatedResponse<Attachment>> =>
     (
       await apiClient.get<ApiResponse<PaginatedResponse<Attachment>>>(
-        `/admin/sites/${siteId}/documents/media`,
+        `/admin/sites/${siteId}/documents/linked`,
         { params, signal },
       )
     ).data,
