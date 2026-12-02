@@ -37,6 +37,7 @@ import {
 } from "@/features/checkpoints/api";
 import { formatDateTime, formatTime } from "@/lib/datetime";
 import { humanize } from "@/lib/strings";
+import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 import { useMovementQueries } from "./queries";
 import "./passages.css";
 
@@ -449,14 +450,76 @@ function DetailRow({
 export function PassagesDirectory() {
   const selectedSite = useAppStore((state) => state.selectedSite);
   const { siteTimezone } = useSiteAccess();
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
-  const [searchInput, setSearchInput] = useState("");
-  const [search, setSearch] = useState("");
-  const [dateValue, setDateValue] = useState("");
-  const [filters, setFilters] = useState<AccessEventFilters>({});
+  const queryConfig = useMemo(
+    () => ({
+      movement_page: { defaultValue: 1 },
+      movement_page_size: { defaultValue: 20 },
+      movement_search: { defaultValue: "" },
+      movement_date: { defaultValue: "" },
+      movement_filters: {
+        defaultValue: {},
+        serialize: (value: AccessEventFilters) =>
+          Object.keys(value).length ? JSON.stringify(value) : undefined,
+        deserialize: (value: string | null) => {
+          if (!value) return {};
+          try {
+            const parsed = JSON.parse(value) as AccessEventFilters;
+            const allowed = [
+              "place_id",
+              "gate_id",
+              "party_id",
+              "subject_type",
+              "credential_type",
+              "direction",
+              "outcome",
+              "occurred_from",
+              "occurred_to",
+            ];
+            return Object.fromEntries(
+              Object.entries(parsed).filter(
+                ([key, item]) =>
+                  allowed.includes(key) && typeof item === "string",
+              ),
+            );
+          } catch {
+            return {};
+          }
+        },
+      },
+    }),
+    [],
+  );
+  const { initializeFromUrl, syncToUrl } = useUrlQuerySync({
+    config: queryConfig,
+    skipInitialSync: true,
+  });
+  const [page, setPage] = useState(() => initializeFromUrl("movement_page"));
+  const [pageSize, setPageSize] = useState(
+    () => initializeFromUrl("movement_page_size"),
+  );
+  const [searchInput, setSearchInput] = useState(
+    () => initializeFromUrl("movement_search") || "",
+  );
+  const [search, setSearch] = useState(
+    () => initializeFromUrl("movement_search") || "",
+  );
+  const [dateValue, setDateValue] = useState(
+    () => initializeFromUrl("movement_date") || "",
+  );
+  const [filters, setFilters] = useState<AccessEventFilters>(
+    () => initializeFromUrl("movement_filters") || {},
+  );
   const [expandedEventId, setExpandedEventId] = useState<string | null>(null);
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
+  useEffect(() => {
+    syncToUrl({
+      movement_page: page,
+      movement_page_size: pageSize,
+      movement_search: search,
+      movement_date: dateValue,
+      movement_filters: filters,
+    });
+  }, [dateValue, filters, page, pageSize, search, syncToUrl]);
   const dayStart = useMemo(() => {
     const start = new Date();
     start.setHours(0, 0, 0, 0);

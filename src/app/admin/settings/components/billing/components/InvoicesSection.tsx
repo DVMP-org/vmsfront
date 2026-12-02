@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useInvoices, useDownloadInvoice } from "@/hooks/use-subscription";
 import {
   Card,
@@ -36,6 +36,17 @@ import { Invoice, InvoiceStatus } from "@/types/subscription";
 import { formatMoneyWithCode } from "@/lib/currency";
 import { formatDate } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
+import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
+
+const PAGE_QUERY_CONFIG = {
+  invoice_page: {
+    defaultValue: 1,
+    deserialize: (value: string | null) => {
+      const page = Number(value);
+      return Number.isSafeInteger(page) && page > 0 ? page : 1;
+    },
+  },
+};
 
 function InvoiceStatusBadge({ status }: { status: InvoiceStatus }) {
   const config = {
@@ -185,8 +196,16 @@ function InvoiceCard({ invoice }: { invoice: Invoice }) {
 }
 
 export function InvoicesSection() {
-  const [page, setPage] = useState(1);
+  const { initializeFromUrl, syncToUrl } = useUrlQuerySync({
+    config: PAGE_QUERY_CONFIG,
+    skipInitialSync: true,
+  });
+  const [page, setPage] = useState(() => initializeFromUrl("invoice_page"));
   const perPage = 10;
+
+  useEffect(() => {
+    syncToUrl({ invoice_page: page });
+  }, [page, syncToUrl]);
 
   const {
     data: invoicesData,

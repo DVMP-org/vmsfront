@@ -8,6 +8,14 @@ import { PassagesDirectory } from "./PassagesDirectory";
 
 const mocks = vi.hoisted(() => ({
   gates: vi.fn(),
+  replace: vi.fn(),
+  searchParams: new URLSearchParams(),
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: mocks.replace }),
+  usePathname: () => "/admin/access/passages",
+  useSearchParams: () => mocks.searchParams,
 }));
 
 vi.mock("@/store/app-store", () => ({

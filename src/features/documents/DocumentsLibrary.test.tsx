@@ -8,6 +8,12 @@ import { DocumentsLibrary } from "./DocumentsLibrary";
 import { PlaceDocumentsSection } from "./PlaceDocumentsSection";
 import type { LibraryDocument } from "./types";
 
+const navigationMocks = vi.hoisted(() => ({ replace: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: navigationMocks.replace }),
+  usePathname: () => "/admin/sites/site-1/documents",
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
 vi.mock("@/lib/api-client", () => ({ apiClient: { get: vi.fn(), post: vi.fn() } }));
 vi.mock("@/features/context/use-site-access", () => ({
   useSiteAccess: () => ({ workspace: { isPending: false }, allowed: () => true }),

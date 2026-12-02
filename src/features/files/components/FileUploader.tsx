@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertCircle, CheckCircle2, RotateCw, Upload, X } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
@@ -46,8 +46,9 @@ export function FileUploader({
   onUpload: (file: File, onProgress: (percent: number) => void) => Promise<void>;
   onUploaded?: () => void;
 }) {
-  const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
+  const pickerTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const pickerOpenRef = useRef(false);
   const [dragging, setDragging] = useState(false);
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [message, setMessage] = useState<string | null>(null);
@@ -80,6 +81,27 @@ export function FileUploader({
     },
     [onUpload, onUploaded, update],
   );
+
+  useEffect(() => {
+    // Native file dialogs return focus to the hidden input. Keeping that input
+    // fixed at the viewport origin and restoring the visible trigger without
+    // scrolling prevents drawers from jumping to the input's DOM position.
+    const restorePickerFocus = () => {
+      if (!pickerOpenRef.current) return;
+      pickerOpenRef.current = false;
+      window.requestAnimationFrame(() =>
+        pickerTriggerRef.current?.focus({ preventScroll: true }),
+      );
+    };
+    window.addEventListener("focus", restorePickerFocus);
+    return () => window.removeEventListener("focus", restorePickerFocus);
+  }, []);
+
+  const openPicker = (event: React.MouseEvent<HTMLButtonElement>) => {
+    pickerTriggerRef.current = event.currentTarget;
+    pickerOpenRef.current = true;
+    inputRef.current?.click();
+  };
 
   const acceptFiles = useCallback(
     (files: FileList | File[]) => {
@@ -134,9 +156,10 @@ export function FileUploader({
       >
         <input
           ref={inputRef}
-          id={inputId}
           type="file"
-          className="absolute left-1/2 top-1/2 size-px -translate-x-1/2 -translate-y-1/2 opacity-0"
+          aria-hidden="true"
+          tabIndex={-1}
+          className="fixed left-0 top-0 size-px opacity-0"
           accept={
             accept ??
             (kind === "image"
@@ -148,8 +171,10 @@ export function FileUploader({
           multiple={multiple}
           disabled={disabled}
           onChange={(event) => {
+            pickerOpenRef.current = false;
             if (event.target.files?.length) acceptFiles(event.target.files);
             event.target.value = "";
+            pickerTriggerRef.current?.focus({ preventScroll: true });
           }}
         />
         <div className="flex flex-col items-center gap-2">
@@ -157,12 +182,14 @@ export function FileUploader({
             <Upload aria-hidden="true" className="size-5" />
           </span>
           <div>
-            <label
-              htmlFor={inputId}
-              className="cursor-pointer text-sm font-medium text-[var(--vms-ink)] underline-offset-4 hover:underline"
+            <button
+              type="button"
+              onClick={openPicker}
+              disabled={disabled}
+              className="min-h-11 cursor-pointer text-sm font-medium text-[var(--vms-ink)] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
             >
               {label ?? "Drag files here or browse"}
-            </label>
+            </button>
             <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
               {helper ??
                 (kind === "image"
@@ -175,7 +202,7 @@ export function FileUploader({
             variant="secondary"
             size="sm"
             disabled={disabled}
-            onClick={() => inputRef.current?.click()}
+            onClick={openPicker}
             className="min-h-11"
           >
             {buttonLabel}

@@ -28,6 +28,7 @@ import {
 } from "@/features/hospitality/HospitalityAdminPage";
 import type { GuestFolioLine } from "@/features/hospitality/contracts";
 import { useHospitalityAccess } from "@/features/hospitality/use-hospitality-access";
+import { hospitalityFolioKeys } from "@/features/hospitality/queries";
 
 export function BillingWorkspace({ stayId }: { stayId: string }) {
   const access = useHospitalityAccess();
@@ -40,7 +41,7 @@ export function BillingWorkspace({ stayId }: { stayId: string }) {
     enabled: !!stayId && access.allowed("show"),
   });
   const folio = useQuery({
-    queryKey: ["hospitality-folio", access.contextKey, stayId],
+    queryKey: hospitalityFolioKeys.detail(access.contextKey, stayId),
     queryFn: () => hospitalityApi.folios.get(stayId),
     enabled: !!stayId && access.allowed("show"),
   });
@@ -67,7 +68,7 @@ export function BillingWorkspace({ stayId }: { stayId: string }) {
     onSuccess: (next) => {
       setNotice(mode === "payment" ? "Payment recorded." : "Charge added.");
       client.setQueryData(
-        ["hospitality-folio", access.contextKey, stayId],
+        hospitalityFolioKeys.detail(access.contextKey, stayId),
         next,
       );
     },

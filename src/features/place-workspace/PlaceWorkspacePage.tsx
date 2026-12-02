@@ -41,6 +41,7 @@ import { WalletSection } from "@/features/wallet/WalletSection";
 import { qualifiedPlaceName, roleLabel } from "@/features/workspaces/catalog";
 import { partyPluginSection } from "@/plugins/registry";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 import { parseApiError } from "@/lib/error-utils";
 import { formatMoney } from "@/lib/currency";
 import {
@@ -709,6 +710,7 @@ function Overview() {
           } ${item.outcome}`,
           meta: `${item.gate_name} · ${titleCase(item.reason_code)}`,
           when: item.occurred_at,
+          href: `/workspace/${place.id}/movements/${encodeURIComponent(item.subject_key ?? item.id)}`,
           tone: (item.outcome === "allowed" ? "success" : "danger") as
             "success" | "danger",
         })),
@@ -722,6 +724,7 @@ function Overview() {
             Number(item.balance) > 0 ? "outstanding" : "settled"
           }`,
           when: item.due_date,
+          href: `/workspace/${place.id}/charges?charges_definition=${encodeURIComponent(item.definition_id ?? "")}&charge=${encodeURIComponent(item.id)}`,
           tone: (Number(item.balance) > 0 ? "warning" : "success") as
             "warning" | "success",
         })),
@@ -735,6 +738,7 @@ function Overview() {
           }`,
           meta: `Invitation · ${titleCase(item.status)}`,
           when: item.requested_at,
+          href: `/workspace/${place.id}/invitations?invitation=${encodeURIComponent(item.id)}`,
           tone: "info" as const,
         })),
     ];
@@ -1093,8 +1097,11 @@ function Overview() {
                               tone="ink"
                               decorative
                             />
-                            <div className="min-w-0 flex-1">
-                              <p className="truncate text-sm font-semibold text-[var(--vms-ink)]">
+                            <Link
+                              href={`/workspace/${place.id}/invitations?invitation=${encodeURIComponent(invitation.id)}`}
+                              className="min-w-0 flex-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+                            >
+                              <p className="truncate text-sm font-semibold text-[var(--vms-ink)] hover:underline">
                                 {guest?.display_name_snapshot || "Visitor"}
                                 {extra > 0 ? (
                                   <span className="font-normal text-[var(--vms-ink-muted)]">
@@ -1109,7 +1116,7 @@ function Overview() {
                                 · {formatDate(invitation.valid_from, context.site_timezone)} ·{" "}
                                 {formatTime(invitation.valid_from, context.site_timezone)}
                               </p>
-                            </div>
+                            </Link>
                             <StatusPill status={invitation.status} />
                           </li>
                         );
@@ -1156,15 +1163,18 @@ function Overview() {
                                 : "coral"
                             }
                           />
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-semibold text-[var(--vms-ink)]">
+                          <Link
+                            href={`/workspace/${place.id}/maintenance?maintenance_id=${encodeURIComponent(item.id)}`}
+                            className="min-w-0 flex-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+                          >
+                            <p className="truncate text-sm font-semibold text-[var(--vms-ink)] hover:underline">
                               {item.title}
                             </p>
                             <p className="mt-0.5 text-xs text-[var(--vms-ink-muted)]">
                               Raised {formatDate(item.created_at, context.site_timezone)} ·{" "}
                               {titleCase(item.category)}
                             </p>
-                          </div>
+                          </Link>
                           <StatusPill status={item.status} />
                         </li>
                       ))}
@@ -1234,9 +1244,12 @@ function Overview() {
                           tone={entry.tone}
                         />
                         <div className="min-w-0 flex-1">
-                          <p className="break-words text-[13px] font-semibold leading-5 text-[var(--vms-ink)]">
+                          <Link
+                            href={entry.href}
+                            className="block break-words text-[13px] font-semibold leading-5 text-[var(--vms-action)] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+                          >
                             {entry.title}
-                          </p>
+                          </Link>
                           <p className="mt-0.5 truncate text-[11px] text-[var(--vms-ink-muted)]">
                             {entry.meta}
                           </p>
@@ -1272,9 +1285,33 @@ function Overview() {
 }
 function Announcements() {
   const { place, party, site_timezone } = usePlaceWorkspace();
-  const [tab, setTab] = useState<"all" | "important" | "notice" | "fyi">("all");
-  const [search, setSearch] = useState("");
+  const queryConfig = useMemo(
+    () => ({
+      announcements_tab: {
+        defaultValue: "all",
+        deserialize: (value: string | null) =>
+          value && ["all", "important", "notice", "fyi"].includes(value)
+            ? value
+            : "all",
+      },
+      announcements_search: { defaultValue: "" },
+    }),
+    [],
+  );
+  const { initializeFromUrl, syncToUrl } = useUrlQuerySync({
+    config: queryConfig,
+    skipInitialSync: true,
+  });
+  const [tab, setTab] = useState<"all" | "important" | "notice" | "fyi">(
+    () => initializeFromUrl("announcements_tab") || "all",
+  );
+  const [search, setSearch] = useState(
+    () => initializeFromUrl("announcements_search") || "",
+  );
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  useEffect(() => {
+    syncToUrl({ announcements_tab: tab, announcements_search: search });
+  }, [search, syncToUrl, tab]);
   const query = useQuery({
     queryKey: ["place-announcements", place.id, party.id],
     queryFn: () => placeWorkspaceApi.announcements(place.id),
@@ -1461,13 +1498,62 @@ function Movements() {
 }
 function Charges() {
   const { place, party } = usePlaceWorkspace();
-  const [definitionId, setDefinitionId] = useState<string | null>(null);
-  const [page, setPage] = useState(1);
-  const [tab, setTab] = useState<"outstanding" | "paid" | "all">("outstanding");
-  const [period, setPeriod] = useState("all");
-  const [type, setType] = useState("all");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const queryConfig = useMemo(
+    () => ({
+      charges_definition: { defaultValue: "" },
+      charge: { defaultValue: "" },
+      charges_page: { defaultValue: 1 },
+      charges_tab: {
+        defaultValue: "outstanding",
+        deserialize: (value: string | null) =>
+          value && ["outstanding", "paid", "all"].includes(value)
+            ? value
+            : "outstanding",
+      },
+      charges_period: { defaultValue: "all" },
+      charges_type: { defaultValue: "all" },
+    }),
+    [],
+  );
+  const { initializeFromUrl, syncToUrl } = useUrlQuerySync({
+    config: queryConfig,
+    skipInitialSync: true,
+  });
+  const [definitionId, setDefinitionId] = useState<string | null>(
+    () => initializeFromUrl("charges_definition") || null,
+  );
+  const [page, setPage] = useState(() => initializeFromUrl("charges_page"));
+  const [tab, setTab] = useState<"outstanding" | "paid" | "all">(
+    () => initializeFromUrl("charges_tab") || "outstanding",
+  );
+  const [period, setPeriod] = useState(
+    () => initializeFromUrl("charges_period") || "all",
+  );
+  const [type, setType] = useState(
+    () => initializeFromUrl("charges_type") || "all",
+  );
+  const [selectedId, setSelectedId] = useState<string | null>(
+    () => initializeFromUrl("charge") || null,
+  );
   const [acknowledging, setAcknowledging] = useState<PlaceCharge | null>(null);
+  useEffect(() => {
+    syncToUrl({
+      charges_definition: definitionId ?? "",
+      charges_page: page,
+      charges_tab: tab,
+      charges_period: period,
+      charges_type: type,
+    });
+  }, [definitionId, page, period, syncToUrl, tab, type]);
+  useEffect(() => {
+    const linkedChargeId = initializeFromUrl("charge");
+    if (!linkedChargeId) return;
+    setTab("all");
+    setSelectedId(linkedChargeId);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("charge");
+    window.history.replaceState({}, "", url);
+  }, [initializeFromUrl]);
   const definitions = useQuery({
     queryKey: ["place-charge-definitions", place.id, party.id],
     queryFn: () => placeWorkspaceApi.chargeDefinitions(place.id),
@@ -2187,15 +2273,49 @@ function Maintenance() {
   const context = usePlaceWorkspace();
   const { place } = context;
   const client = useQueryClient();
-  const [page, setPage] = useState(1);
+  const queryConfig = useMemo(
+    () => ({
+      maintenance_page: { defaultValue: 1 },
+      maintenance_tab: {
+        defaultValue: "open",
+        deserialize: (value: string | null) =>
+          value &&
+          ["open", "in_progress", "resolved", "all"].includes(value)
+            ? value
+            : "open",
+      },
+      maintenance_search: { defaultValue: "" },
+      maintenance_category: { defaultValue: "all" },
+    }),
+    [],
+  );
+  const { initializeFromUrl, syncToUrl, searchParams } = useUrlQuerySync({
+    config: queryConfig,
+    skipInitialSync: true,
+  });
+  const [page, setPage] = useState(
+    () => initializeFromUrl("maintenance_page"),
+  );
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<"open" | "in_progress" | "resolved" | "all">(
-    "open",
+    () => initializeFromUrl("maintenance_tab") || "open",
   );
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("all");
+  const [search, setSearch] = useState(
+    () => initializeFromUrl("maintenance_search") || "",
+  );
+  const [category, setCategory] = useState(
+    () => initializeFromUrl("maintenance_category") || "all",
+  );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  useEffect(() => {
+    syncToUrl({
+      maintenance_page: page,
+      maintenance_tab: tab,
+      maintenance_search: search,
+      maintenance_category: category,
+    });
+  }, [category, page, search, syncToUrl, tab]);
   // The details sidebar is only visible from xl up, so the drawer must not
   // mount on those screens or the same request appears twice.
   const hasSidebar = useMediaQuery("(min-width: 1280px)");
@@ -2222,6 +2342,21 @@ function Maintenance() {
     },
   });
   const rows = useMemo(() => query.data?.items ?? [], [query.data]);
+  useEffect(() => {
+    const requestedId = searchParams.get("maintenance_id");
+    if (!requestedId) return;
+    const request = rows.find((item) => item.id === requestedId);
+    if (!request) return;
+    setTab("all");
+    setCategory("all");
+    setSearch(request.title);
+    setPage(1);
+    setSelectedId(request.id);
+    if (!hasSidebar) setDetailsOpen(true);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("maintenance_id");
+    window.history.replaceState({}, "", url);
+  }, [hasSidebar, rows, searchParams]);
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
     return rows.filter(

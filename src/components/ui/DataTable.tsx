@@ -28,6 +28,7 @@ import { DataTableToolbar, type DataTableFilterChip } from "./DataTableToolbar";
 import { DataTableResults } from "./DataTableResults";
 import { DataTableBulkActions } from "./DataTableBulkActions";
 import { DataTablePagination } from "./DataTablePagination";
+import { useDataTableUrlState } from "./useDataTableUrlState";
 
 /**
  * A React key must be a primitive. Tables whose rows carry no `id` used to fall
@@ -160,6 +161,8 @@ interface DataTableProps<T> {
   enableCardView?: boolean;
   /** Accessible name for the desktop comparison region. */
   tableLabel?: string;
+  /** Stable URL namespace for this register. Set false when the page already owns URL state. */
+  urlStateKey?: string | false;
   scrollHint?: string;
   /** Existing data can remain visible while a failed refresh is retried. */
   isStale?: boolean;
@@ -172,6 +175,8 @@ interface DataTableProps<T> {
   enableRowStriping?: boolean;
   /** Show the shared columns and density controls. */
   enableViewControls?: boolean;
+  /** Set the initial density for registers that need a tighter default. */
+  initialDensity?: "compact" | "comfortable";
   /**
    * @deprecated Registers use the full page content column. Kept for caller
    * compatibility while older feature wrappers are migrated.
@@ -196,13 +201,17 @@ type SortState = {
   direction: SortDirection;
 };
 
+const EMPTY_FILTER_DEFINITIONS: FilterDefinition[] = [];
+const EMPTY_FILTER_CONFIG: FilterConfig[] = [];
+const DEFAULT_PAGE_SIZE_OPTIONS = [10, 20, 30, 50, 100];
+
 export function DataTable<T extends Record<string, any>>({
   data,
   columns,
   searchable = true,
   searchPlaceholder = "Search...",
   pageSize = 10,
-  pageSizeOptions = [10, 20, 30, 50, 100],
+  pageSizeOptions = DEFAULT_PAGE_SIZE_OPTIONS,
   onPageSizeChange,
   showPagination = true,
   emptyMessage = "No records yet.",
@@ -218,8 +227,8 @@ export function DataTable<T extends Record<string, any>>({
   onPageChange,
   initialSearch: propInitialSearch = "",
   onSearchChange,
-  availableFilters = [],
-  initialFilters: propInitialFilters = [],
+  availableFilters = EMPTY_FILTER_DEFINITIONS,
+  initialFilters: propInitialFilters = EMPTY_FILTER_CONFIG,
   onFiltersChange,
   initialSort: propInitialSort = null,
   onSortChange,
@@ -240,6 +249,8 @@ export function DataTable<T extends Record<string, any>>({
   rowClassName,
   enableRowStriping = false,
   enableViewControls = true,
+  initialDensity = "comfortable",
+  urlStateKey,
   hierarchy,
 }: DataTableProps<T>) {
   const useCompactPagination = useMediaQuery("(max-width: 479px)");
@@ -296,7 +307,7 @@ export function DataTable<T extends Record<string, any>>({
     () => new Set(initialVisibleColumnKeys),
   );
   const [density, setDensity] = useState<"compact" | "comfortable">(
-    "comfortable",
+    initialDensity,
   );
   // Table is the canonical register view; cards are an optional alternate view.
   // A hierarchy keeps the table because card order would lose parent context.
@@ -346,18 +357,54 @@ export function DataTable<T extends Record<string, any>>({
   });
 
   const [internalPage, setInternalPage] = useState(1);
+  // Use external page when the caller owns server-side pagination.
+  const currentPage = externalPage !== undefined ? externalPage : internalPage;
+  const setCurrentPage = onPageChange || setInternalPage;
+
+  const { queryStateActive, queryStateReady } = useDataTableUrlState({
+    tableKey: urlStateKey,
+    tableLabel,
+    columns: safeColumns,
+    availableFilters,
+    initialFilters: effectiveInitialFilters,
+    initialSearch: effectiveInitialSearch,
+    initialSort: propInitialSort,
+    search: localSearchTerm,
+    setSearch: (value) => {
+      setLocalSearchTerm(value);
+      lastLocalValueRef.current = value;
+    },
+    filters: filterValues,
+    setFilters: setFilterValues,
+    sort: sortState,
+    setSort: setSortState,
+    page: currentPage,
+    setPage: setCurrentPage,
+    externalPage,
+    pageSize,
+    pageSizeOptions,
+    initialPageSize: pageSize,
+    onPageSizeChange,
+    onSearchChange,
+    onSortChange,
+    canShowCards: cardViewEnabled,
+    viewMode,
+    setViewMode,
+  });
 
   // Sync local search with external initialSearch
   useEffect(() => {
     if (
       effectiveInitialSearch !== undefined &&
       effectiveInitialSearch !== lastLocalValueRef.current &&
-      !isUserTypingRef.current
+      !isUserTypingRef.current &&
+      queryStateReady &&
+      !queryStateActive
     ) {
       setLocalSearchTerm(effectiveInitialSearch);
       lastLocalValueRef.current = effectiveInitialSearch;
     }
-  }, [effectiveInitialSearch]);
+  }, [effectiveInitialSearch, queryStateActive, queryStateReady]);
 
   useEffect(() => {
     setVisibleColumnKeys((current) => {
@@ -391,7 +438,9 @@ export function DataTable<T extends Record<string, any>>({
 
   // Sync filter values with external initialFilters
   // Use ref to avoid circular dependency that causes infinite loops
-  const prevInitialFiltersStringRef = useRef<string>("");
+  const prevInitialFiltersStringRef = useRef<string>(
+    JSON.stringify(effectiveInitialFilters),
+  );
 
   useEffect(() => {
     // Serialize to check for actual changes
@@ -427,8 +476,11 @@ export function DataTable<T extends Record<string, any>>({
     setFilterValues(newFilterValues);
   }, [effectiveInitialFilters, availableFilters]);
 
-  // Sync sort state with external initialSort
+  // Sync sort state only when the external default changes after mount.
+  const previousInitialSortRef = useRef(propInitialSort);
   useEffect(() => {
+    if (previousInitialSortRef.current === propInitialSort) return;
+    previousInitialSortRef.current = propInitialSort;
     if (propInitialSort) {
       const [column, direction] = propInitialSort.split(":");
       setSortState({
@@ -516,10 +568,6 @@ export function DataTable<T extends Record<string, any>>({
       prevFiltersRef.current = currentFilters;
     }
   }, [currentFilters]);
-
-  // Use external page if provided (server-side), otherwise use internal
-  const currentPage = externalPage !== undefined ? externalPage : internalPage;
-  const setCurrentPage = onPageChange || setInternalPage;
 
   // Internal selection state if not controlled
   const [internalSelected, setInternalSelected] = useState<Set<string>>(

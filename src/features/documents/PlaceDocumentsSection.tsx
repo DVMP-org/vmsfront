@@ -1,17 +1,37 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CheckCircle2, Download, FileText, ShieldCheck } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { attachmentUrl } from "@/features/files/api";
 import { formatCalendarDate } from "@/lib/datetime";
 import { titleCase } from "@/lib/strings";
+import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 
 import { useAcknowledgeDocument, usePlaceDocuments } from "./queries";
 
+const PAGE_QUERY_CONFIG = {
+  place_documents_page: {
+    defaultValue: 1,
+    deserialize: (value: string | null) => {
+      const page = Number(value);
+      return Number.isSafeInteger(page) && page > 0 ? page : 1;
+    },
+  },
+};
+
 export function PlaceDocumentsSection({ placeId }: { placeId: string }) {
-  const [page, setPage] = useState(1);
+  const { initializeFromUrl, syncToUrl } = useUrlQuerySync({
+    config: PAGE_QUERY_CONFIG,
+    skipInitialSync: true,
+  });
+  const [page, setPage] = useState(
+    () => initializeFromUrl("place_documents_page"),
+  );
+  useEffect(() => {
+    syncToUrl({ place_documents_page: page });
+  }, [page, syncToUrl]);
   const query = usePlaceDocuments(placeId, page);
   const acknowledge = useAcknowledgeDocument(placeId);
 

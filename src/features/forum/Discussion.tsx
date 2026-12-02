@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Flag, Lock, Pin } from "lucide-react";
@@ -13,8 +13,20 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { cn } from "@/lib/utils";
 import { ForumStatus } from "./ForumStatus";
 import { field, surface, age, ErrorText, Pagination } from "./ForumPrimitives";
+import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 import type { Post } from "./api";
 import type { Shared } from "./types";
+
+const DISCUSSION_QUERY_CONFIG = {
+  page: {
+    defaultValue: 1,
+    deserialize: (value: string | null) => {
+      const page = Number(value);
+      return Number.isSafeInteger(page) && page > 0 ? page : 1;
+    },
+  },
+};
+
 export function Discussion({
   api,
   context,
@@ -24,11 +36,11 @@ export function Discussion({
   refresh,
 }: Shared & { topicId: string }) {
   const router = useRouter();
-  const search = useSearchParams();
-  const [page, setPage] = useState(() => {
-    const value = Number(search.get("page"));
-    return Number.isSafeInteger(value) && value > 0 ? value : 1;
+  const { initializeFromUrl, syncToUrl } = useUrlQuerySync({
+    config: DISCUSSION_QUERY_CONFIG,
+    skipInitialSync: true,
   });
+  const [page, setPage] = useState(() => initializeFromUrl("page"));
   const [reply, setReply] = useState("");
   const [action, setAction] = useState<
     | { type: "edit" | "report" | "remove"; post: Post }
@@ -43,6 +55,9 @@ export function Discussion({
     queryFn: () => api.thread(topicId, page),
     retry: false,
   });
+  useEffect(() => {
+    syncToUrl({ page });
+  }, [page, syncToUrl]);
   const lastPost = query.data?.items.at(-1)?.id;
   const [readError, setReadError] = useState(false);
   useEffect(() => {

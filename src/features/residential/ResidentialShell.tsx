@@ -28,6 +28,8 @@ export function useResidentialAccess() {
     canManagePeople: can("place_relationships.create"),
     canUpdateRelationships: can("place_relationships.update"),
     canManageFinance: can("charges.create") || can("charges.update"),
+    canListFinance: can("charges.list"),
+    canListLeases: can("leases.list"),
     canManageMaintenance:
       can("maintenance.manage") || can("places.update") || can("places.create"),
     canManageAnnouncements:

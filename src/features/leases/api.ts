@@ -36,6 +36,17 @@ export interface LeaseChargeLine {
   created_at: string;
 }
 
+export interface LeaseDocument {
+  id: string;
+  title: string;
+  category: string;
+  original_name: string;
+  mime_type: string;
+  size_bytes: number;
+  url: string;
+  created_at: string;
+}
+
 export interface Lease {
   id: string;
   organization_id: string;
@@ -63,6 +74,7 @@ export interface Lease {
   place_name: string | null;
   party_name: string | null;
   charge_lines: LeaseChargeLine[];
+  documents?: LeaseDocument[];
 }
 
 export interface LeaseChargeLineInput {
@@ -88,6 +100,7 @@ export interface LeaseInput {
   notice_days: number;
   notes?: string | null;
   charge_lines: LeaseChargeLineInput[];
+  document_ids?: string[];
 }
 
 export type LeaseUpdateInput = Partial<

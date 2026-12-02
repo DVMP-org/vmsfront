@@ -5,6 +5,8 @@ import type { ApiResponse, PaginatedResponse } from "@/types";
 
 import type {
   DocumentAcknowledgement,
+  GuestDocumentAcknowledgement,
+  PartyDocumentAcknowledgement,
   DocumentCreateInput,
   DocumentPage,
   DocumentUpdateInput,
@@ -93,6 +95,31 @@ export const documentsApi = {
         `/admin/sites/${siteId}/documents/${documentId}/acknowledgements`,
         { params },
       )
+    ).data,
+
+  guestAcknowledgements: async (
+    siteId: string,
+    partyId: string,
+    params: { page: number; page_size: number },
+  ) =>
+    (
+      await apiClient.get<ApiResponse<PaginatedResponse<GuestDocumentAcknowledgement>>>(
+        `/admin/sites/${siteId}/documents/guest-acknowledgements`,
+        { params: { ...params, party_id: partyId } },
+      )
+    ).data,
+
+  partyAcknowledgements: async (
+    siteId: string,
+    partyId: string,
+    params: { page: number; page_size: number },
+  ) =>
+    (
+      await apiClient.get<
+        ApiResponse<PaginatedResponse<PartyDocumentAcknowledgement>>
+      >(`/admin/sites/${siteId}/documents/party-acknowledgements`, {
+        params: { ...params, party_id: partyId },
+      })
     ).data,
 
   listPlace: async (
