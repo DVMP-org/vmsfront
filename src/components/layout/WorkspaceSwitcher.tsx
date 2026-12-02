@@ -3,7 +3,7 @@ import { withSite } from "@/lib/site-context";
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Building2,
   ChevronDown,
@@ -43,6 +43,8 @@ export function WorkspaceSwitcher({
   const containerRef = useRef<HTMLDivElement>(null);
   const selectedSite = useAppStore((state) => state.selectedSite);
   const setSelectedSite = useAppStore((state) => state.setSelectedSite);
+  const searchParams = useSearchParams();
+  const urlSiteId = searchParams?.get("site_id") || searchParams?.get("site");
   const admin = useAdminProfile();
   const currentUser = useVerifyToken();
   const workspaceContext = useWorkspaceContext();
@@ -54,7 +56,17 @@ export function WorkspaceSwitcher({
   // The picker lives in the Site-scoped admin shell: only offer the current
   // Site's management workspace and its place-backed workspaces. Other Sites
   // are reached from the lobby ("View all workspaces").
-  const activeSiteId = selectedSite?.id ?? managementPlace?.id ?? null;
+  const activeSiteId =
+    urlSiteId ??
+    workspaceContext.data?.management?.selected_site?.id ??
+    selectedSite?.id ??
+    managementPlace?.id ??
+    null;
+  const activeSiteName =
+    workspaceContext.data?.management?.selected_site?.name ??
+    (selectedSite?.id === activeSiteId ? selectedSite?.name : null) ??
+    managementPlace?.name ??
+    null;
   const siteRelationships = activeSiteId
     ? (currentUser.data?.workspaces || []).filter(
       (relationship) => relationship.site_id === activeSiteId,
@@ -99,7 +111,7 @@ export function WorkspaceSwitcher({
     // is only a member of the Place, never of the Site as a principal.
     const relationshipSiteName =
       relationship?.place.site_name ??
-      (relationshipSiteId === selectedSite?.id ? selectedSite?.name : null);
+      (relationshipSiteId === activeSiteId ? activeSiteName : null);
 
     if (managementSite) {
       setSelectedSite({ id: managementSite.id, name: managementSite.name });
@@ -161,7 +173,7 @@ export function WorkspaceSwitcher({
           <span className="min-w-0 flex-1">
 
             <span className="mt-0.5 block line-clamp-2 break-words text-sm font-semibold leading-5 text-[#1F2933]">
-              {selectedSite?.name || "Choose a property"}
+              {activeSiteName || "Choose a property"}
             </span>
           </span>
           <ChevronDown

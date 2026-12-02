@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, memo } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Menu,
   LogOut,
@@ -91,6 +91,11 @@ export const Header = memo(function Header({
 
   const { organization, selectedSite } = useAppStore();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const activeSiteId =
+    searchParams?.get("site_id") ||
+    searchParams?.get("site") ||
+    selectedSite?.id;
   const workspaceContext = useWorkspaceContext();
   const router = useRouter();
 
@@ -204,7 +209,7 @@ export const Header = memo(function Header({
                 }
                 contextKey={`${organization?.id}:${currentUser?.id}:${pathname}`}
                 navigate={(href) =>
-                  router.push(withSite(href, selectedSite?.id))
+                  router.push(withSite(href, activeSiteId))
                 }
               />
             </div>

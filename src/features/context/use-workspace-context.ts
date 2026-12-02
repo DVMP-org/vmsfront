@@ -3,7 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useAppStore } from "@/store/app-store";
 import { useAuthStore } from "@/store/auth-store";
-import { storedSiteId } from "@/lib/site-context";
 import { getSubdomain } from "@/lib/subdomain-utils";
 import { useSearchParams } from "next/navigation";
 import { contextApi } from "./api";
@@ -16,8 +15,7 @@ export function useWorkspaceContext() {
 
   const searchParams = useSearchParams();
   const urlSiteId = searchParams?.get("site_id") || searchParams?.get("site");
-  const effectiveSiteId =
-    urlSiteId || site?.id || storedSiteId(organization?.slug || null);
+  const effectiveSiteId = urlSiteId || site?.id;
   const tenantSlug = getSubdomain();
 
   const query = useQuery({

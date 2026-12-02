@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useAdminProfile } from "@/hooks/use-admin";
 import { contextualAdminLinks, isModuleEnabled } from "@/config/admin-routes";
 import { useWorkspaceContext } from "@/features/context/use-workspace-context";
@@ -11,6 +11,9 @@ import { Button } from "../ui/Button";
 import Link from "next/link";
 import { PageSkeleton } from "../ui/Skeleton";
 import { useEffect, useMemo, useState } from "react";
+import { useAppStore } from "@/store/app-store";
+import { getApiErrorStatus } from "@/lib/error-utils";
+import { withSite } from "@/lib/site-context";
 
 interface AdminPermissionGuardProps {
   children: React.ReactNode;
@@ -19,6 +22,8 @@ interface AdminPermissionGuardProps {
 export function AdminPermissionGuard({ children }: AdminPermissionGuardProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const selectedSite = useAppStore((state) => state.selectedSite);
   const workspace = useWorkspaceContext();
   const { data: adminProfile, isLoading } = useAdminProfile();
   const [redirecting, setRedirecting] = useState(false);
@@ -76,6 +81,27 @@ export function AdminPermissionGuard({ children }: AdminPermissionGuardProps) {
 
   const normalizedPathname = pathname?.replace(/\/+$/, "") || "";
   const requiresManagementContext = normalizedPathname.startsWith("/admin");
+  const search = searchParams?.toString() ?? "";
+
+  // Keep Site scope in each admin URL. Persisting context in sessionStorage
+  // makes the fallback tab-local; the URL remains authoritative for reloads,
+  // copied links and browser history.
+  useEffect(() => {
+    if (!requiresManagementContext || !pathname) return;
+    const params = new URLSearchParams(search);
+    const legacySiteId = params.get("site");
+    if (!params.has("site_id") && legacySiteId) {
+      params.set("site_id", legacySiteId);
+    }
+    params.delete("site");
+    if (!params.has("site_id") && selectedSite?.id) {
+      params.set("site_id", selectedSite.id);
+    }
+    const nextSearch = params.toString();
+    if (nextSearch === search) return;
+    const hash = typeof window === "undefined" ? "" : window.location.hash;
+    router.replace(`${pathname}${nextSearch ? `?${nextSearch}` : ""}${hash}`);
+  }, [pathname, requiresManagementContext, router, search, selectedSite?.id]);
 
   const hasAccess = useMemo(() => {
     if (!requiredPermission) return true;
@@ -111,6 +137,34 @@ export function AdminPermissionGuard({ children }: AdminPermissionGuardProps) {
     router,
     workspace.isError,
     workspace.isPending,
+  ]);
+
+  const invalidSiteContext =
+    workspace.isError &&
+    [403, 404].includes(getApiErrorStatus(workspace.error) ?? 0);
+  useEffect(() => {
+    if (!invalidSiteContext || normalizedPathname === "/admin") return;
+    setRedirecting(true);
+    router.replace(withSite("/admin", selectedSite?.id));
+  }, [invalidSiteContext, normalizedPathname, router, selectedSite?.id]);
+
+  useEffect(() => {
+    if (
+      !requiresManagementContext ||
+      normalizedPathname === "/admin" ||
+      searchParams?.has("site_id") ||
+      searchParams?.has("site") ||
+      selectedSite?.id
+    ) {
+      return;
+    }
+    router.replace("/admin");
+  }, [
+    normalizedPathname,
+    requiresManagementContext,
+    router,
+    searchParams,
+    selectedSite?.id,
   ]);
 
   if (isLoading || (requiresManagementContext && workspace.isPending)) {

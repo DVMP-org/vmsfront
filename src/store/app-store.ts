@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { createJSONStorage, persist } from "zustand/middleware";
 import { Residency, BrandingConfig, Organization } from "@/types";
 import { deleteCookie, setCookie } from "@/lib/cookies";
 
@@ -17,19 +17,9 @@ interface AppState {
 
 export const useAppStore = create<AppState>()(
   persist(
-    (set, get) => ({
+    (set) => ({
       selectedSite: null,
-      setSelectedSite: (selectedSite) => {
-        if (selectedSite?.id) {
-          setCookie("selected-site", selectedSite.id, 30);
-          const slug = get().organization?.slug;
-          if (slug) setCookie("selected-site-organization", slug, 30);
-        } else {
-          deleteCookie("selected-site");
-          deleteCookie("selected-site-organization");
-        }
-        set({ selectedSite });
-      },
+      setSelectedSite: (selectedSite) => set({ selectedSite }),
       organization: null,
       selectedResidency: null,
       branding: null,
@@ -44,10 +34,6 @@ export const useAppStore = create<AppState>()(
         } else {
           deleteCookie("selected-organization");
         }
-        if (isDifferentOrg) {
-          deleteCookie("selected-site");
-          deleteCookie("selected-site-organization");
-        }
         set((state) => ({
           organization,
           selectedSite: isDifferentOrg ? null : state.selectedSite,
@@ -56,10 +42,11 @@ export const useAppStore = create<AppState>()(
       setBranding: (branding) => set({ branding }),
       resetTenantContext: () => {
         deleteCookie("selected-organization");
-        deleteCookie("selected-site");
-        deleteCookie("selected-site-organization");
         if (typeof window !== "undefined") {
-          localStorage.removeItem("app-storage");
+          window.sessionStorage.removeItem("app-storage");
+          // Remove the old browser-wide context store once, so it cannot
+          // repopulate a Site in a fresh tab after an upgrade.
+          window.localStorage.removeItem("app-storage");
         }
         set({
           selectedSite: null,
@@ -71,6 +58,7 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: "app-storage",
+      storage: createJSONStorage(() => sessionStorage),
     },
   ),
 );

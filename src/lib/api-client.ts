@@ -1,4 +1,4 @@
-import { siteIdFromSearch, storedSiteId } from "@/lib/site-context";
+import { siteIdFromSearch } from "@/lib/site-context";
 import {
   createApiClient,
   createCookieUtilities,
@@ -39,8 +39,7 @@ export const apiClient = createApiClient({
     if (typeof window === "undefined") return selectedSiteId;
     return (
       siteIdFromSearch(window.location.search) ||
-      selectedSiteId ||
-      storedSiteId(subdomains.getSubdomain())
+      selectedSiteId
     );
   },
   onUnauthorized: () => useAuthStore.getState().clearAuth(),
