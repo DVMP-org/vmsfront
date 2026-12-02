@@ -384,6 +384,7 @@ export function ContractorDirectory() {
         siteId={selectedSite?.id}
         siteTimezone={access.siteTimezone}
         canAssignDocuments={canAssignDocuments}
+        canCreateDocuments={canCreateDocuments}
         canResendDocumentLink={canResendDocumentLink}
         onClose={() => setManaged(null)}
       />

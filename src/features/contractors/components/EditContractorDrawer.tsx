@@ -19,6 +19,8 @@ import {
 } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
 import { DocumentAssignmentPicker } from "@/features/documents/DocumentAssignmentPicker";
+import { FileUploader } from "@/features/files/components/FileUploader";
+import { useCreateDocument, useUploadDocument } from "@/features/documents/queries";
 
 import type { Contractor, ContractorStatus } from "../api";
 import {
@@ -86,6 +88,7 @@ export function EditContractorDrawer({
   siteId,
   siteTimezone,
   canAssignDocuments,
+  canCreateDocuments,
   canResendDocumentLink,
   onClose,
 }: {
@@ -93,13 +96,17 @@ export function EditContractorDrawer({
   siteId?: string | null;
   siteTimezone?: string | null;
   canAssignDocuments: boolean;
+  canCreateDocuments: boolean;
   canResendDocumentLink: boolean;
   onClose: () => void;
 }) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [pendingUploads, setPendingUploads] = useState(0);
   const mutation = useUpdateContractor(siteId);
   const resendLink = useResendContractorDocumentLink(siteId);
+  const uploadDocument = useUploadDocument(siteId ?? "");
+  const createDocument = useCreateDocument(siteId ?? "");
 
   useEffect(() => {
     if (!contractor) {
@@ -108,6 +115,7 @@ export function EditContractorDrawer({
     }
     setDraft(draftFrom(contractor, siteTimezone));
     setErrors({});
+    setPendingUploads(0);
     mutation.reset();
     // Reset when the record or Site zone changes; typing must not reset it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -210,8 +218,8 @@ export function EditContractorDrawer({
       description={`${contractor.company_name || contractor.email} · registered for this Site`}
       onSubmit={submit}
       submitLabel="Save contractor"
-      isSubmitting={mutation.isPending}
-      canSubmit={!terminal && Boolean(siteTimezone)}
+      isSubmitting={mutation.isPending || pendingUploads > 0}
+      canSubmit={!terminal && Boolean(siteTimezone) && pendingUploads === 0}
       error={serverError}
       size="lg"
       footerNote={
@@ -416,8 +424,9 @@ export function EditContractorDrawer({
         title="Shared documents"
         description="Assign Site library documents or folders. Acknowledgements are tracked on this contractor’s document links."
       >
-        {canAssignDocuments && siteId ? (
-          <>
+        <div className="space-y-4">
+          {canAssignDocuments && siteId ? (
+            <>
             <DocumentAssignmentPicker
               siteId={siteId}
               documentIds={draft.documentIds}
@@ -440,15 +449,50 @@ export function EditContractorDrawer({
                 ))}
               </ul>
             ) : null}
-          </>
-        ) : (
-          <p className="text-sm text-[var(--vms-ink-muted)]">Your Site role cannot view the document library.</p>
-        )}
+            </>
+          ) : null}
+          {canCreateDocuments && siteId ? (
+            <FileUploader
+              kind="document"
+              multiple
+              disabled={terminal || pendingUploads > 0}
+              label="Upload new shared documents"
+              helper="New files are saved to the Site document library and linked to this contractor when you save."
+              onUpload={async (file, onProgress) => {
+                setPendingUploads((count) => count + 1);
+                try {
+                  const uploaded = await uploadDocument.mutateAsync({ file, onProgress });
+                  const document = await createDocument.mutateAsync({
+                    file_id: uploaded.file_id,
+                    title: file.name.replace(/\.[^.]+$/, ""),
+                    category: "other",
+                    place_id: null,
+                    is_template: false,
+                    requires_acknowledgement: false,
+                  });
+                  setDraft((current) =>
+                    current
+                      ? {
+                          ...current,
+                          documentIds: [...new Set([...current.documentIds, document.id])],
+                        }
+                      : current,
+                  );
+                } finally {
+                  setPendingUploads((count) => Math.max(0, count - 1));
+                }
+              }}
+            />
+          ) : null}
+          {!canAssignDocuments && !canCreateDocuments ? (
+            <p className="text-sm text-[var(--vms-ink-muted)]">Your Site role cannot view the document library.</p>
+          ) : null}
+        </div>
       </FormSection>
 
       <FormSection
-        title="Documents"
-        description="Permits, insurance and other files. They stay private to this Site."
+        title="Private contractor files"
+        description="Internal record attachments. Use Shared documents to create library entries and share them through the contractor review link."
       >
         <AttachmentManager
           entityType="contractor"
