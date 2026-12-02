@@ -16,6 +16,7 @@ export { DataTable } from "./DataTable";
 export { EmptyState } from "./EmptyState";
 export { FilterBar } from "./FilterBar";
 export { InlineAlert } from "./InlineAlert";
+export { RequestErrorState } from "./RequestErrorState";
 export { Input } from "./Input";
 export { Modal } from "./Modal";
 export { PageHeader } from "./PageHeader";

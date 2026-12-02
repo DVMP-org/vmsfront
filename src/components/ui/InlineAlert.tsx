@@ -6,13 +6,20 @@ import { cn } from "@/lib/utils";
 export type InlineAlertTone = "info" | "success" | "warning" | "danger";
 
 const toneClasses: Record<InlineAlertTone, string> = {
-  info: "border-[color-mix(in_srgb,var(--vms-info)_25%,transparent)] bg-[color-mix(in_srgb,var(--vms-info)_8%,white)] text-[var(--vms-info)]",
+  info: "border-[color-mix(in_srgb,var(--vms-info)_24%,var(--vms-line))] bg-[var(--vms-surface)]",
   success:
-    "border-[color-mix(in_srgb,var(--vms-success)_25%,transparent)] bg-[var(--vms-success-subtle)] text-[var(--vms-success)]",
+    "border-[color-mix(in_srgb,var(--vms-success)_24%,var(--vms-line))] bg-[var(--vms-surface)]",
   warning:
-    "border-[color-mix(in_srgb,var(--vms-warning)_30%,transparent)] bg-[var(--vms-warning-subtle)] text-[var(--vms-warning)]",
+    "border-[color-mix(in_srgb,var(--vms-warning)_30%,var(--vms-line))] bg-[var(--vms-surface)]",
   danger:
-    "border-[color-mix(in_srgb,var(--vms-danger)_25%,transparent)] bg-[var(--vms-danger-subtle)] text-[var(--vms-danger)]",
+    "border-[color-mix(in_srgb,var(--vms-danger)_24%,var(--vms-line))] bg-[var(--vms-surface)]",
+};
+
+const iconToneClasses: Record<InlineAlertTone, string> = {
+  info: "text-[var(--vms-info)]",
+  success: "text-[var(--vms-success)]",
+  warning: "text-[var(--vms-warning)]",
+  danger: "text-[var(--vms-danger)]",
 };
 
 const icons = {
@@ -40,19 +47,19 @@ export function InlineAlert({
     <div
       role={tone === "danger" ? "alert" : "status"}
       className={cn(
-        "flex gap-3 rounded-[var(--vms-radius-control)] border px-3 py-2.5 text-sm",
+        "flex items-start gap-3 rounded-[var(--vms-radius-surface)] border px-4 py-3 text-sm",
         toneClasses[tone],
         className,
       )}
     >
-      <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+      <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", iconToneClasses[tone])} aria-hidden="true" />
       <div className="min-w-0 flex-1">
-        {title ? <p className="font-semibold">{title}</p> : null}
+        {title ? <p className="font-semibold text-[var(--vms-ink)]">{title}</p> : null}
         {children ? (
-          <div className={cn("leading-5", title && "mt-0.5")}>{children}</div>
+          <div className={cn("leading-5 text-[var(--vms-ink-muted)]", title && "mt-0.5")}>{children}</div>
         ) : null}
       </div>
-      {action ? <div className="shrink-0">{action}</div> : null}
+      {action ? <div className="shrink-0 max-sm:w-full max-sm:pl-7 [&_button]:max-sm:w-full">{action}</div> : null}
     </div>
   );
 }

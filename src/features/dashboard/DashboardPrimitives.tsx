@@ -2,9 +2,9 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowUpRight, RefreshCcw } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 
-import { Button } from "@/components/ui/Button";
+import { RequestErrorState } from "@/components/ui/RequestErrorState";
 import { cn } from "@/lib/utils";
 
 export function ReportPanel({
@@ -86,31 +86,31 @@ export function PanelState({
   compact?: boolean;
   retryLabel?: string;
 }) {
+  if (kind === "error") {
+    return (
+      <RequestErrorState
+        title={title}
+        description={description}
+        onRetry={onRetry}
+        isRetrying={isRetrying}
+        retryLabel={retryLabel}
+        className={cn(compact ? "my-3" : "my-4")}
+      />
+    );
+  }
+
   return (
     <div
-      role={kind === "error" ? "alert" : "status"}
+      role="status"
       className={cn(
         "flex flex-col items-start justify-center gap-2 px-5",
         compact ? "min-h-32 py-5" : "min-h-64 py-8",
-        kind === "error" && "text-[var(--vms-danger)]",
       )}
     >
       <p className="text-sm font-semibold text-[var(--vms-ink)]">{title}</p>
       <p className="max-w-xl text-xs leading-5 text-[var(--vms-ink-muted)]">
         {description}
       </p>
-      {onRetry ? (
-        <Button
-          variant="outline"
-          size="sm"
-          className="mt-2"
-          onClick={onRetry}
-          isLoading={isRetrying}
-        >
-          {!isRetrying ? <RefreshCcw className="h-3.5 w-3.5" /> : null}
-          {retryLabel}
-        </Button>
-      ) : null}
     </div>
   );
 }
@@ -125,20 +125,13 @@ export function StaleDataBanner({
   isRetrying: boolean;
 }) {
   return (
-    <div
-      role="alert"
-      className="flex flex-col gap-3 rounded-[var(--vms-radius-control)] border border-[color-mix(in_srgb,var(--vms-warning)_35%,white)] bg-[var(--vms-warning-subtle)] px-4 py-3 text-sm text-[var(--vms-ink)] sm:flex-row sm:items-center sm:justify-between"
-    >
-      <span>{message}</span>
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={onRetry}
-        isLoading={isRetrying}
-      >
-        Retry
-      </Button>
-    </div>
+    <RequestErrorState
+      tone="warning"
+      title="Data may be out of date"
+      description={message}
+      onRetry={onRetry}
+      isRetrying={isRetrying}
+    />
   );
 }
 

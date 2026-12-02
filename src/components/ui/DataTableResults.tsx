@@ -9,11 +9,10 @@ import {
   Inbox,
   SearchX,
   Square,
-  TriangleAlert,
-  RefreshCw,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
+import { RequestErrorState } from "@/components/ui/RequestErrorState";
 import { cn } from "@/lib/utils";
 import {
   Table,
@@ -140,6 +139,7 @@ export function DataTableResults<T extends Record<string, any>>({
   data,
   visibleColumns,
   isLoading,
+  isRetrying,
   errorMessage,
   isStale,
   staleMessage,
@@ -169,6 +169,7 @@ export function DataTableResults<T extends Record<string, any>>({
   data: T[];
   visibleColumns: Column<T>[];
   isLoading?: boolean | null;
+  isRetrying?: boolean;
   errorMessage?: string | null;
   isStale: boolean;
   staleMessage: string;
@@ -226,39 +227,25 @@ export function DataTableResults<T extends Record<string, any>>({
         </div>
       ) : (
         <div className="relative">
-          {errorMessage ? (
-            <div
-              className="mb-3 flex flex-col gap-2 rounded-md border border-[var(--vms-danger)] bg-[var(--vms-danger-subtle)] px-3 py-2 text-sm text-[var(--vms-ink)] sm:flex-row sm:items-center sm:justify-between"
-              role="alert"
-            >
-              <span className="flex items-center gap-2">
-                <TriangleAlert className="h-4 w-4 flex-none" aria-hidden="true" />
-                {errorMessage}
-              </span>
-              {onRetry ? (
-                <Button variant="outline" size="sm" onClick={onRetry}>
-                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                  Retry
-                </Button>
-              ) : null}
-            </div>
-          ) : null}
-          {isStale ? (
-            <div
-              className="mb-3 flex flex-col gap-2 rounded-md border border-[var(--vms-warning)] bg-[var(--vms-warning-subtle)] px-3 py-2 text-sm text-[var(--vms-ink)] sm:flex-row sm:items-center sm:justify-between"
-              role="status"
-            >
-              <span className="flex items-center gap-2">
-                <TriangleAlert className="h-4 w-4 flex-none" aria-hidden="true" />
-                {staleMessage}
-              </span>
-              {onRetry ? (
-                <Button variant="outline" size="sm" onClick={onRetry}>
-                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                  Retry
-                </Button>
-              ) : null}
-            </div>
+          {errorMessage || isStale ? (
+            <RequestErrorState
+              className="mb-3"
+              title={
+                errorMessage
+                  ? isStale
+                    ? "Refresh failed; showing last loaded results"
+                    : "Results could not be loaded"
+                  : "Showing last loaded results"
+              }
+              description={
+                errorMessage && isStale
+                  ? `${errorMessage} ${staleMessage}`
+                  : errorMessage || staleMessage
+              }
+              tone={isStale || !errorMessage ? "warning" : "danger"}
+              onRetry={onRetry}
+              isRetrying={isRetrying}
+            />
           ) : null}
 
           <div className={viewMode === "cards" ? "hidden" : "hidden md:block"}>
