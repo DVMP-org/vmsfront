@@ -38,18 +38,27 @@ export const documentsApi = {
 
   createFolder: async (
     siteId: string,
-    name: string,
+    body: { name: string; parent_folder_id?: string | null },
   ): Promise<LibraryDocumentFolder> =>
     (
       await apiClient.post<ApiResponse<LibraryDocumentFolder>>(
         `/admin/sites/${siteId}/documents/folders`,
-        { name },
+        body,
       )
     ).data,
 
+  updateFolder: async (siteId: string, folderId: string, name: string): Promise<LibraryDocumentFolder> =>
+    (await apiClient.patch<ApiResponse<LibraryDocumentFolder>>(
+      `/admin/sites/${siteId}/documents/folders/${folderId}`, { name },
+    )).data,
+
+  deleteFolder: async (siteId: string, folderId: string): Promise<void> => {
+    await apiClient.delete(`/admin/sites/${siteId}/documents/folders/${folderId}`);
+  },
+
   listSite: async (
     siteId: string,
-    params: { page: number; page_size: number; site_wide_only?: boolean },
+    params: { page: number; page_size: number; site_wide_only?: boolean; folder_id?: string; root_only?: boolean; search?: string },
     signal?: AbortSignal,
   ): Promise<DocumentPage> =>
     (
@@ -115,6 +124,10 @@ export const documentsApi = {
         body,
       )
     ).data,
+
+  delete: async (siteId: string, documentId: string): Promise<void> => {
+    await apiClient.delete(`/admin/sites/${siteId}/documents/${documentId}`);
+  },
 
   acknowledgements: async (
     siteId: string,

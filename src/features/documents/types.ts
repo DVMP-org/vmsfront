@@ -33,6 +33,7 @@ export interface LibraryDocument {
 export interface LibraryDocumentFolder {
   id: string;
   site_id: string;
+  parent_folder_id: string | null;
   name: string;
   document_count: number;
   created_at: string;
@@ -70,6 +71,7 @@ export interface DocumentUpdateInput {
   template_document_id?: string | null;
   requires_acknowledgement?: boolean;
   expires_on?: string | null;
+  folder_id?: string | null;
 }
 
 export interface DocumentAcknowledgement {

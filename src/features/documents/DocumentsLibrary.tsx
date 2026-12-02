@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { CheckCircle2, Clock3, Download, FileText, Plus, X } from "lucide-react";
+import { CheckCircle2, Clock3, Download, FileText, Plus, X, Folder, FolderOpen, ChevronRight, Search, Pencil, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -24,6 +24,10 @@ import {
   useSiteDocuments,
   useSiteDocumentFolders,
   useUploadDocument,
+  useUpdateDocument,
+  useDeleteDocument,
+  useUpdateDocumentFolder,
+  useDeleteDocumentFolder,
 } from "./queries";
 import type { DocumentCategory } from "./types";
 import { SiteMediaPicker } from "./SiteMediaPicker";
@@ -66,6 +70,8 @@ function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?:
     skipInitialSync: true,
   });
   const [page, setPage] = useState(() => initializeFromUrl("documents_page"));
+  const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
+  const [librarySearch, setLibrarySearch] = useState("");
   const [uploaded, setUploaded] = useState<Attachment | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -86,13 +92,19 @@ function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?:
 
   const canRead = !access.workspace.isPending && access.allowed("documents.list");
   const canCreate = access.allowed("documents.create");
-  const documents = useSiteDocuments(siteId, page, canRead);
+  const canManage = access.allowed("documents.update");
+  const documents = useSiteDocuments(siteId, page, canRead, false, activeFolderId, !activeFolderId, librarySearch.trim());
   const folders = useSiteDocumentFolders(siteId, canRead);
   const templates = useDocumentTemplates(siteId, canRead && canCreate && Boolean(uploaded) && !isTemplate);
   const places = useDocumentPlaceOptions(canRead ? siteId : undefined);
   const upload = useUploadDocument(siteId ?? "");
   const create = useCreateDocument(siteId ?? "");
   const createFolder = useCreateDocumentFolder(siteId ?? "");
+  const updateDocument = useUpdateDocument(siteId ?? "");
+  const deleteDocument = useDeleteDocument(siteId ?? "");
+  const updateFolder = useUpdateDocumentFolder(siteId ?? "");
+  const deleteFolder = useDeleteDocumentFolder(siteId ?? "");
+  const activeFolder = folders.data?.find((folder) => folder.id === activeFolderId) ?? null;
 
   useEffect(() => {
     syncToUrl({ documents_page: page });
@@ -114,7 +126,7 @@ function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?:
       description: description.trim() || null,
       category,
       place_id: isTemplate ? null : placeId || null,
-      folder_id: isTemplate ? null : folderId || null,
+      folder_id: isTemplate ? null : folderId || activeFolderId || null,
       template_document_id: isTemplate ? null : templateId || null,
       is_template: isTemplate,
       requires_acknowledgement: isTemplate ? false : requiresAcknowledgement,
@@ -160,12 +172,12 @@ function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?:
                 onSubmit={(event) => {
                   event.preventDefault();
                   if (!folderName.trim()) return;
-                  createFolder.mutate(folderName.trim(), {
+                  createFolder.mutate({ name: folderName.trim(), parent_folder_id: activeFolderId }, {
                     onSuccess: () => setFolderName(""),
                   });
                 }}
               >
-                <Field label="Create a library folder">
+                <Field label={activeFolder ? `Create a folder in ${activeFolder.name}` : "Create a library folder"}>
                   <input
                     className={controlClass}
                     value={folderName}
@@ -174,7 +186,7 @@ function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?:
                     placeholder="e.g. Lease agreements"
                   />
                 </Field>
-                <Button type="submit" variant="secondary" isLoading={createFolder.isPending} disabled={!folderName.trim()}>
+                <Button type="submit" variant="secondary" isLoading={createFolder.isPending} disabled={!folderName.trim() || Boolean(activeFolder?.parent_folder_id)}>
                   <Plus aria-hidden className="mr-1.5 size-4" />
                   Create folder
                 </Button>
@@ -279,11 +291,11 @@ function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?:
                   <Field label="Folder">
                     <select
                       className={controlClass}
-                      value={isTemplate ? "" : folderId}
+                      value={isTemplate ? "" : folderId || activeFolderId || ""}
                       disabled={isTemplate || folders.isPending}
                       onChange={(event) => setFolderId(event.target.value)}
                     >
-                      <option value="">No folder</option>
+                      <option value="">Root (no folder)</option>
                       {(folders.data ?? []).map((folder) => (
                         <option key={folder.id} value={folder.id}>{folder.name}</option>
                       ))}
@@ -347,59 +359,32 @@ function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?:
                 detail="Try loading the library again."
                 action={<Button variant="outline" onClick={() => void documents.refetch()}>Retry</Button>}
               />
-            ) : documents.data?.items.length ? (
+            ) : documents.data ? (
               <>
-                <div className="grid gap-3 xl:grid-cols-2">
-                  {documents.data.items.map((document) => {
-                    const placeName = places.data?.find((place) => place.id === document.place_id)?.name;
-                    return (
-                      <article key={document.id} className="rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4 sm:p-5">
-                        <div className="flex items-start justify-between gap-4">
-                          <div className="flex min-w-0 items-start gap-3">
-                            <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-[var(--vms-surface-subtle)]">
-                              <FileText aria-hidden className="size-5" />
-                            </span>
-                            <div className="min-w-0">
-                              <h3 className="break-words font-semibold">{document.title}</h3>
-                              <p className="mt-1 break-all text-xs text-[var(--vms-ink-muted)]">{document.original_name} · {formatFileSize(document.size_bytes)}</p>
-                            </div>
-                          </div>
-                          <a
-                            href={attachmentUrl(document.url) ?? undefined}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--vms-ink)] hover:bg-[var(--vms-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
-                            aria-label={`Open ${document.title}`}
-                          >
-                            <Download aria-hidden className="size-4" />
-                          </a>
-                        </div>
-                        {document.description ? <p className="mt-3 text-sm text-[var(--vms-ink-muted)]">{document.description}</p> : null}
-                        <div className="mt-4 flex flex-wrap gap-2 text-xs">
-                          <span className="rounded-full border border-[var(--vms-line)] px-2.5 py-1">{titleCase(document.category)}</span>
-                          <span className="rounded-full border border-[var(--vms-line)] px-2.5 py-1">{document.is_template ? "Template" : placeName ?? "Site-wide"}</span>
-                          {document.folder_id ? (
-                            <span className="rounded-full border border-[var(--vms-line)] px-2.5 py-1">
-                              {folders.data?.find((folder) => folder.id === document.folder_id)?.name ?? "Folder"}
-                            </span>
-                          ) : null}
-                          {document.expires_on ? (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--vms-line)] px-2.5 py-1"><Clock3 aria-hidden className="size-3.5" /> Expires {formatCalendarDate(document.expires_on)}</span>
-                          ) : null}
-                          {document.requires_acknowledgement ? (
-                            <button
-                              type="button"
-                              className="inline-flex min-h-9 items-center gap-1 rounded-full border border-[var(--vms-line)] px-2.5 py-1 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
-                              onClick={() => setAcknowledgementDocument(document.id)}
-                            >
-                              <CheckCircle2 aria-hidden className="size-3.5" />
-                              {document.acknowledgement_count ?? 0} acknowledged
-                            </button>
-                          ) : null}
-                        </div>
-                      </article>
-                    );
-                  })}
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-3">
+                  <div className="flex min-w-0 items-center gap-1 text-sm">
+                    <Button size="sm" variant="ghost" onClick={() => { setActiveFolderId(null); setPage(1); }}>Documents</Button>
+                    {activeFolder?.parent_folder_id ? <><ChevronRight aria-hidden className="size-4 text-[var(--vms-ink-muted)]" /><Button size="sm" variant="ghost" onClick={() => setActiveFolderId(activeFolder.parent_folder_id)}>{folders.data?.find((folder) => folder.id === activeFolder.parent_folder_id)?.name ?? "Parent"}</Button></> : null}
+                    {activeFolder ? <><ChevronRight aria-hidden className="size-4 text-[var(--vms-ink-muted)]" /><span className="truncate font-semibold">{activeFolder.name}</span></> : <span className="ml-2 text-[var(--vms-ink-muted)]">Root</span>}
+                  </div>
+                  <label className="relative block w-full sm:max-w-xs">
+                    <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--vms-ink-muted)]" />
+                    <span className="sr-only">Search documents</span>
+                    <input className="min-h-10 w-full rounded-md border border-[var(--vms-line)] bg-[var(--vms-surface)] pl-9 pr-3 text-sm" value={librarySearch} onChange={(event) => { setLibrarySearch(event.target.value); setPage(1); }} placeholder="Search this view" />
+                  </label>
+                </div>
+                <div className="overflow-x-auto rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)]">
+                  <table className="w-full min-w-[760px] border-collapse text-left text-sm">
+                    <thead className="bg-[var(--vms-surface-subtle)] text-xs uppercase tracking-wide text-[var(--vms-ink-muted)]"><tr><th className="px-4 py-3 font-semibold">Name</th><th className="px-4 py-3 font-semibold">Category</th><th className="px-4 py-3 font-semibold">Location</th><th className="px-4 py-3 font-semibold">Updated</th><th className="px-4 py-3 font-semibold">Actions</th></tr></thead>
+                    <tbody className="divide-y divide-[var(--vms-line)]">
+                      {(folders.data ?? []).filter((folder) => folder.parent_folder_id === activeFolderId && (!librarySearch || folder.name.toLowerCase().includes(librarySearch.toLowerCase()))).map((folder) => <tr key={`folder-${folder.id}`} className="hover:bg-[var(--vms-surface-subtle)]"><td className="px-4 py-3"><button type="button" onClick={() => { setActiveFolderId(folder.id); setPage(1); }} className="inline-flex min-h-10 items-center gap-2 font-medium hover:underline"><Folder aria-hidden className="size-4 text-[var(--vms-active-accent)]" />{folder.name}<FolderOpen aria-hidden className="size-3.5 text-[var(--vms-ink-muted)]" /></button></td><td className="px-4 py-3 text-[var(--vms-ink-muted)]">Folder</td><td className="px-4 py-3 text-[var(--vms-ink-muted)]">{folder.document_count} documents</td><td className="px-4 py-3 text-[var(--vms-ink-muted)]">{formatDate(folder.updated_at)}</td><td className="px-4 py-3">{canManage ? <div className="flex gap-1"><Button size="sm" variant="ghost" aria-label={`Rename ${folder.name}`} onClick={() => { const name = window.prompt("Folder name", folder.name)?.trim(); if (name && name !== folder.name) updateFolder.mutate({ id: folder.id, name }); }}><Pencil aria-hidden className="size-4" /></Button><Button size="sm" variant="ghost" aria-label={`Delete ${folder.name}`} onClick={() => { if (window.confirm(`Remove ${folder.name}? Its contents will move up one level.`)) deleteFolder.mutate(folder.id); }}><Trash2 aria-hidden className="size-4" /></Button></div> : null}</td></tr>)}
+                      {documents.data.items.map((document) => {
+                        const placeName = places.data?.find((place) => place.id === document.place_id)?.name;
+                        return <tr key={document.id} className="hover:bg-[var(--vms-surface-subtle)]"><td className="px-4 py-3"><div className="flex min-w-0 items-center gap-2"><FileText aria-hidden className="size-4 shrink-0 text-[var(--vms-ink-muted)]" /><div className="min-w-0"><p className="truncate font-medium">{document.title}</p><p className="truncate text-xs text-[var(--vms-ink-muted)]">{document.original_name} · {formatFileSize(document.size_bytes)}</p></div></div></td><td className="px-4 py-3">{titleCase(document.category)}{document.is_template ? <span className="ml-2 rounded-full bg-[var(--vms-surface-subtle)] px-2 py-0.5 text-xs">Template</span> : null}{document.requires_acknowledgement ? <button type="button" className="ml-2 text-xs text-[var(--vms-active-accent)] underline" onClick={() => setAcknowledgementDocument(document.id)}><CheckCircle2 aria-hidden className="mr-1 inline size-3.5" />{document.acknowledgement_count ?? 0}</button> : null}</td><td className="px-4 py-3 text-[var(--vms-ink-muted)]">{placeName ?? "Site-wide"}</td><td className="px-4 py-3 text-[var(--vms-ink-muted)]">{formatDate(document.updated_at)}{document.expires_on ? <span className="block text-xs">Expires {formatCalendarDate(document.expires_on)}</span> : null}</td><td className="px-4 py-3"><div className="flex items-center gap-1"><a href={attachmentUrl(document.url) ?? undefined} target="_blank" rel="noreferrer" className="inline-flex size-9 items-center justify-center rounded-md hover:bg-[var(--vms-surface-subtle)]" aria-label={`Open ${document.title}`}><Download aria-hidden className="size-4" /></a>{canManage ? <><select className="h-9 max-w-36 rounded-md border border-[var(--vms-line)] bg-[var(--vms-surface)] px-2 text-xs" aria-label={`Move ${document.title}`} value={document.folder_id ?? ""} onChange={(event) => updateDocument.mutate({ id: document.id, body: { folder_id: event.target.value || null } })}><option value="">Move to root</option>{(folders.data ?? []).map((folder) => <option key={folder.id} value={folder.id}>{folder.parent_folder_id ? `${folders.data?.find((parent) => parent.id === folder.parent_folder_id)?.name} / ` : ""}{folder.name}</option>)}</select><Button size="sm" variant="ghost" aria-label={`Rename ${document.title}`} onClick={() => { const title = window.prompt("Document title", document.title)?.trim(); if (title && title !== document.title) updateDocument.mutate({ id: document.id, body: { title } }); }}><Pencil aria-hidden className="size-4" /></Button><Button size="sm" variant="ghost" aria-label={`Delete ${document.title}`} onClick={() => { if (window.confirm(`Delete ${document.title}?`)) deleteDocument.mutate(document.id); }}><Trash2 aria-hidden className="size-4" /></Button></> : null}</div></td></tr>;
+                      })}
+                      {!documents.data.items.length && !(folders.data ?? []).some((folder) => folder.parent_folder_id === activeFolderId && (!librarySearch || folder.name.toLowerCase().includes(librarySearch.toLowerCase()))) ? <tr><td colSpan={5} className="px-4 py-12 text-center text-[var(--vms-ink-muted)]">{librarySearch ? "No matching items." : activeFolder ? "This folder is empty. Add a document above or create a subfolder." : "No loose documents or folders yet. Add a document or create a folder above."}</td></tr> : null}
+                    </tbody>
+                  </table>
                 </div>
                 {acknowledgementDocument ? (
                   <AcknowledgementsPanel
@@ -410,7 +395,7 @@ function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?:
                   />
                 ) : null}
                 <div className="flex items-center justify-between gap-3 border-t border-[var(--vms-line)] pt-3 text-sm">
-                  <span className="text-[var(--vms-ink-muted)]">{documents.data.total} documents · page {page} of {documents.data.total_pages}</span>
+                  <span className="text-[var(--vms-ink-muted)]">{documents.data.total} documents · page {page} of {Math.max(1, documents.data.total_pages)}</span>
                   <div className="flex gap-2">
                     <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>Previous</Button>
                     <Button size="sm" variant="outline" disabled={page >= documents.data.total_pages} onClick={() => setPage((value) => value + 1)}>Next</Button>

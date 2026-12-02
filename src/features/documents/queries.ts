@@ -17,8 +17,8 @@ export const documentKeys = {
   site: (siteId?: string | null) => ["documents", "site", siteId ?? "none"] as const,
   folders: (siteId?: string | null) =>
     [...documentKeys.site(siteId), "folders"] as const,
-  sitePage: (siteId: string | null | undefined, page: number, siteWideOnly = false) =>
-    [...documentKeys.site(siteId), page, siteWideOnly] as const,
+  sitePage: (siteId: string | null | undefined, page: number, siteWideOnly = false, folderId?: string | null, rootOnly = false, search = "") =>
+    [...documentKeys.site(siteId), page, siteWideOnly, folderId ?? "all-folders", rootOnly, search] as const,
   siteMedia: (siteId: string | null | undefined, page: number, search: string) =>
     [...documentKeys.site(siteId), "media", page, search] as const,
   templates: (siteId?: string | null) =>
@@ -45,7 +45,7 @@ export function useSiteDocumentFolders(
 export function useCreateDocumentFolder(siteId: string) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (name: string) => documentsApi.createFolder(siteId, name),
+    mutationFn: (body: { name: string; parent_folder_id?: string | null }) => documentsApi.createFolder(siteId, body),
     onSuccess: async () => {
       await client.invalidateQueries({ queryKey: documentKeys.folders(siteId) });
       toast.success("Folder created");
@@ -54,11 +54,29 @@ export function useCreateDocumentFolder(siteId: string) {
   });
 }
 
-export function useSiteDocuments(siteId?: string | null, page = 1, enabled = true, siteWideOnly = false) {
+export function useUpdateDocumentFolder(siteId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, name }: { id: string; name: string }) => documentsApi.updateFolder(siteId, id, name),
+    onSuccess: async () => { await client.invalidateQueries({ queryKey: documentKeys.site(siteId) }); toast.success("Folder renamed"); },
+    onError: (error) => toast.error(parseApiError(error).message),
+  });
+}
+
+export function useDeleteDocumentFolder(siteId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => documentsApi.deleteFolder(siteId, id),
+    onSuccess: async () => { await client.invalidateQueries({ queryKey: documentKeys.site(siteId) }); toast.success("Folder removed; contents moved up"); },
+    onError: (error) => toast.error(parseApiError(error).message),
+  });
+}
+
+export function useSiteDocuments(siteId?: string | null, page = 1, enabled = true, siteWideOnly = false, folderId?: string | null, rootOnly = false, search = "") {
   return useQuery({
-    queryKey: documentKeys.sitePage(siteId, page, siteWideOnly),
+    queryKey: documentKeys.sitePage(siteId, page, siteWideOnly, folderId, rootOnly, search),
     queryFn: ({ signal }) =>
-      documentsApi.listSite(siteId!, { page, page_size: SITE_DOCUMENT_PAGE_SIZE, site_wide_only: siteWideOnly }, signal),
+      documentsApi.listSite(siteId!, { page, page_size: SITE_DOCUMENT_PAGE_SIZE, site_wide_only: siteWideOnly, folder_id: folderId ?? undefined, root_only: rootOnly, search: search || undefined }, signal),
     enabled: Boolean(siteId && enabled),
     retry: false,
   });
@@ -172,6 +190,15 @@ export function useUpdateDocument(siteId: string) {
       await client.invalidateQueries({ queryKey: documentKeys.site(siteId) });
       toast.success("Document updated");
     },
+    onError: (error) => toast.error(parseApiError(error).message),
+  });
+}
+
+export function useDeleteDocument(siteId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => documentsApi.delete(siteId, id),
+    onSuccess: async () => { await client.invalidateQueries({ queryKey: documentKeys.site(siteId) }); toast.success("Document deleted"); },
     onError: (error) => toast.error(parseApiError(error).message),
   });
 }
