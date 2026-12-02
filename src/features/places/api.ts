@@ -84,6 +84,12 @@ export const placesApi = {
         `${base}/${id}/${active ? "activate" : "archive"}`,
       )
     ).data,
+  delete: async (id: string) =>
+    (
+      await apiClient.delete<ApiResponse<Place>>(
+        `${base}/${encodeURIComponent(id)}`,
+      )
+    ).data,
 };
 
 export const placeRelationshipsApi = {

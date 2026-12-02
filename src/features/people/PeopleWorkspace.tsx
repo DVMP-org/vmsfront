@@ -9,6 +9,7 @@ import {
   Mail,
   Plus,
   ShieldCheck,
+  Trash2,
 } from "lucide-react";
 
 import { PlacePicker } from "@/components/sites/PlacePicker";
@@ -24,6 +25,7 @@ import { useSiteAccess } from "@/features/context/use-site-access";
 import { parseApiError } from "@/lib/error-utils";
 import { useAppStore } from "@/store/app-store";
 import { AccessCredentialDialog } from "@/features/access-credentials/AccessCredentialDialog";
+import { partiesApi } from "@/features/parties/api";
 import { type AddPlacePersonInput, peopleApi, type PlacePerson } from "./api";
 import "./people-directory.css";
 
@@ -46,6 +48,9 @@ export default function PeopleWorkspace() {
   const [credentialPerson, setCredentialPerson] = useState<PlacePerson | null>(
     null,
   );
+  const [relationshipToEnd, setRelationshipToEnd] =
+    useState<PlacePerson | null>(null);
+  const [partyToDelete, setPartyToDelete] = useState<PlacePerson | null>(null);
   const [notice, setNotice] = useState("");
   const contextKey = access.contextKey;
   const siteId = selectedSite?.id || null;
@@ -58,6 +63,30 @@ export default function PeopleWorkspace() {
   const canManage =
     access.allowed("parties.create") &&
     access.allowed("place_relationships.create");
+  const canEndRelationship = access.allowed("place_relationships.update");
+  const canDeleteParty = access.allowed("parties.update");
+  const endRelationship = useMutation({
+    mutationFn: (person: PlacePerson) =>
+      peopleApi.remove(siteId!, "occupancy", person.assignment_id),
+    onSuccess: async () => {
+      setRelationshipToEnd(null);
+      setNotice("Place relationship ended.");
+      await queryClient.invalidateQueries({
+        queryKey: ["site-people", contextKey, siteId],
+      });
+    },
+  });
+  const deleteParty = useMutation({
+    mutationFn: (person: PlacePerson) => partiesApi.delete(person.party.id),
+    onSuccess: async () => {
+      setPartyToDelete(null);
+      setNotice("Party deleted.");
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["site-people"] }),
+        queryClient.invalidateQueries({ queryKey: ["parties"] }),
+      ]);
+    },
+  });
   const roles =
     OCCUPANCY_ROLES[
       (people.data?.effective_use_case ||
@@ -133,7 +162,7 @@ export default function PeopleWorkspace() {
       key: "actions",
       header: "Actions",
       mobileHide: true,
-      minWidth: 205,
+      minWidth: 360,
       accessor: (person) => (
         <span className="flex gap-2">
           <Button
@@ -145,23 +174,32 @@ export default function PeopleWorkspace() {
             <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
             Credential
           </Button>
-          {canManage ? (
+          {canEndRelationship && person.status === "active" ? (
             <Button
               type="button"
               variant="ghost"
               size="sm"
               onClick={() => {
-                void peopleApi
-                  .remove(siteId!, "occupancy", person.assignment_id)
-                  .then(async () => {
-                    setNotice("Party relationship ended.");
-                    await queryClient.invalidateQueries({
-                      queryKey: ["site-people", contextKey, siteId],
-                    });
-                  });
+                endRelationship.reset();
+                setRelationshipToEnd(person);
               }}
             >
-              Remove
+              End relationship
+            </Button>
+          ) : null}
+          {canDeleteParty ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              aria-label={`Delete ${person.party.display_name}`}
+              onClick={() => {
+                deleteParty.reset();
+                setPartyToDelete(person);
+              }}
+            >
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              Delete party
             </Button>
           ) : null}
         </span>
@@ -225,19 +263,56 @@ export default function PeopleWorkspace() {
                 : "No people are attached to Places in this Site yet. Ask a Site manager to add a party."
             }
             mobileSummary={(person) => (
-              <span className="flex items-center gap-3">
-                <Avatar
-                  name={person.party.display_name}
-                  src={person.party.avatar_url}
-                  size="sm"
-                />
-                <span>
-                  <strong className="block">{person.party.display_name}</strong>
-                  <span className="text-xs text-[var(--vms-ink-muted)]">
-                    {person.role} at {person.place.name}
+              <div className="space-y-3">
+                <div className="flex items-center gap-3">
+                  <Avatar
+                    name={person.party.display_name}
+                    src={person.party.avatar_url}
+                    size="sm"
+                  />
+                  <span>
+                    <strong className="block">{person.party.display_name}</strong>
+                    <span className="text-xs text-[var(--vms-ink-muted)]">
+                      {person.role} at {person.place.name}
+                    </span>
                   </span>
-                </span>
-              </span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setCredentialPerson(person)}
+                  >
+                    <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+                    Credential
+                  </Button>
+                  {canEndRelationship && person.status === "active" ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        endRelationship.reset();
+                        setRelationshipToEnd(person);
+                      }}
+                    >
+                      End relationship
+                    </Button>
+                  ) : null}
+                  {canDeleteParty ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        deleteParty.reset();
+                        setPartyToDelete(person);
+                      }}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      Delete party
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
             )}
           />
         </section>
@@ -259,6 +334,78 @@ export default function PeopleWorkspace() {
         person={credentialPerson}
         onClose={() => setCredentialPerson(null)}
       />
+      <Modal
+        isOpen={!!relationshipToEnd}
+        onClose={() => setRelationshipToEnd(null)}
+        title="End this Place relationship?"
+        description="The Party will no longer be assigned to this Place."
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setRelationshipToEnd(null)}
+              disabled={endRelationship.isPending}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() =>
+                relationshipToEnd && endRelationship.mutate(relationshipToEnd)
+              }
+              isLoading={endRelationship.isPending}
+            >
+              End relationship
+            </Button>
+          </div>
+        }
+      >
+        <p className="text-sm text-[var(--vms-ink-muted)]">
+          {relationshipToEnd
+            ? `${relationshipToEnd.party.display_name} · ${relationshipToEnd.place.name}`
+            : ""}
+        </p>
+        {endRelationship.isError ? (
+          <InlineAlert tone="danger" title="Relationship could not be ended">
+            {parseApiError(endRelationship.error).message}
+          </InlineAlert>
+        ) : null}
+      </Modal>
+      <Modal
+        isOpen={!!partyToDelete}
+        onClose={() => setPartyToDelete(null)}
+        title="Delete this Party?"
+        description="Deletion is audited and only allowed when no records still reference this Party."
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setPartyToDelete(null)}
+              disabled={deleteParty.isPending}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() =>
+                partyToDelete && deleteParty.mutate(partyToDelete)
+              }
+              isLoading={deleteParty.isPending}
+            >
+              Delete Party
+            </Button>
+          </div>
+        }
+      >
+        <p className="text-sm text-[var(--vms-ink-muted)]">
+          {partyToDelete?.party.display_name} will be soft-deleted and hidden from active registers.
+        </p>
+        {deleteParty.isError ? (
+          <InlineAlert tone="danger" title="Party could not be deleted">
+            {parseApiError(deleteParty.error).message}
+          </InlineAlert>
+        ) : null}
+      </Modal>
     </main>
   );
 }

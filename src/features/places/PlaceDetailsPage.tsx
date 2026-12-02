@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { UserPlus } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Trash2, UserPlus } from "lucide-react";
+import { useConfirmAction } from "@/components/ui/useConfirmAction";
 import { Button } from "@/components/ui/Button";
 import {
   Card,
@@ -34,9 +36,20 @@ export function PlaceDetailsPage({ placeId }: { placeId: string }) {
   const useCase = workspace.data?.effective_use_case ?? null;
   const assignmentCopy = placeAssignmentCopyFor(useCase);
   const queryClient = useQueryClient();
+  const router = useRouter();
+  const { confirmAction, confirmationDialog } = useConfirmAction();
   const [assignOpen, setAssignOpen] = useState(false);
   const canView = allowed(["places.show", "places.list"]);
   const canAssign = allowed(["place_relationships.create", "parties.create"]);
+  const canDelete = allowed("places.update");
+  const deletePlace = useMutation({
+    mutationFn: () => placesApi.delete(placeId),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["places"] });
+      await queryClient.invalidateQueries({ queryKey: ["place"] });
+      router.push("/admin/places");
+    },
+  });
   const place = useQuery({
     queryKey: ["place", contextKey, placeId],
     queryFn: () => placesApi.get(placeId),
@@ -160,11 +173,33 @@ export function PlaceDetailsPage({ placeId }: { placeId: string }) {
           />
         }
         primaryAction={
-          canAssign ? (
-            <Button onClick={() => setAssignOpen(true)}>
-              <UserPlus className="h-4 w-4" aria-hidden />
-              {assignmentCopy.action}
-            </Button>
+          canAssign || canDelete ? (
+            <div className="flex flex-wrap gap-2">
+              {canAssign ? (
+                <Button onClick={() => setAssignOpen(true)}>
+                  <UserPlus className="h-4 w-4" aria-hidden />
+                  {assignmentCopy.action}
+                </Button>
+              ) : null}
+              {canDelete ? (
+                <Button
+                  variant="destructive-outlined"
+                  disabled={deletePlace.isPending}
+                  onClick={() =>
+                    confirmAction({
+                      title: `Delete ${currentPlace.name}?`,
+                      description:
+                        "The Place is soft-deleted for audit. It can only be deleted when no people, charges, documents, access hardware or other records reference it. Use archive for Places with operational history.",
+                      confirmLabel: "Delete Place",
+                      onConfirm: () => deletePlace.mutateAsync(),
+                    })
+                  }
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden />
+                  Delete Place
+                </Button>
+              ) : null}
+            </div>
           ) : undefined
         }
         metadata={
@@ -354,6 +389,7 @@ export function PlaceDetailsPage({ placeId }: { placeId: string }) {
           });
         }}
       />
+      {confirmationDialog}
     </main>
   );
 }
