@@ -60,6 +60,8 @@ type Draft = {
   notes: string;
   extras: ExtraLine[];
   documents: LeaseDocument[];
+  documentIds: string[];
+  folderIds: string[];
 };
 
 const cadenceOptions: { value: ChargeRecurrence; label: string }[] = [
@@ -117,6 +119,8 @@ function emptyDraft(siteTimezone?: string | null): Draft {
     notes: "",
     extras: [],
     documents: [],
+    documentIds: [],
+    folderIds: [],
   };
 }
 
@@ -155,6 +159,10 @@ function draftFrom(lease: Lease, siteTimezone?: string | null): Draft {
         create_definition: line.create_definition,
       })),
     documents: lease.documents ?? [],
+    documentIds: (lease.documents ?? [])
+      .filter((document) => document.is_directly_assigned)
+      .map((document) => document.id),
+    folderIds: (lease.document_folders ?? []).map((folder) => folder.id),
   };
 }
 
@@ -315,7 +323,8 @@ export function LeaseFormDrawer({
       notice_days: Number(draft.notice_days) || 0,
       notes: draft.notes || null,
       charge_lines: chargeLines,
-      document_ids: draft.documents.map((document) => document.id),
+      document_ids: draft.documentIds,
+      folder_ids: draft.folderIds,
     };
 
     if (lease) {
@@ -376,6 +385,14 @@ export function LeaseFormDrawer({
                   documents:
                     current.place_id === event.target.value
                       ? current.documents
+                      : [],
+                  documentIds:
+                    current.place_id === event.target.value
+                      ? current.documentIds
+                      : [],
+                  folderIds:
+                    current.place_id === event.target.value
+                      ? current.folderIds
                       : [],
                 }));
               }}
@@ -759,52 +776,60 @@ export function LeaseFormDrawer({
           </p>
         ) : null}
         {canAttachDocuments ? (
-          <FileUploader
-            kind="document"
-            multiple
-            disabled={!siteId || !draft.place_id || uploadingDocuments}
-            label={
-              draft.place_id ? undefined : "Choose a space before adding files"
-            }
-            helper="PDF, Word, Excel, PowerPoint, CSV or text. Files stay private to authorized users."
-            onUpload={async (file, onProgress) => {
-              setPendingUploads((count) => count + 1);
-              try {
-                if (!siteId || !draft.place_id)
-                  throw new Error("Choose a space first.");
-                const uploaded = await uploadDocument.mutateAsync({
-                  file,
-                  onProgress,
-                });
-                const document = await createDocument.mutateAsync({
-                  file_id: uploaded.file_id,
-                  title: file.name,
-                  category: "agreement",
-                  place_id: draft.place_id,
-                  is_template: false,
-                  requires_acknowledgement: false,
-                });
-                setDraft((current) => ({
-                  ...current,
-                  documents: [
-                    ...current.documents,
-                    {
-                      id: document.id,
-                      title: document.title,
-                      category: document.category,
-                      original_name: document.original_name,
-                      mime_type: document.mime_type,
-                      size_bytes: document.size_bytes,
-                      url: document.url,
-                      created_at: document.created_at,
-                    },
-                  ],
-                }));
-              } finally {
-                setPendingUploads((count) => Math.max(0, count - 1));
+          <div className="space-y-4">
+            <FileUploader
+              kind="document"
+              multiple
+              disabled={!siteId || !draft.place_id || uploadingDocuments}
+              label={
+                draft.place_id ? undefined : "Choose a space before adding files"
               }
-            }}
-          />
+              helper="PDF, Word, Excel, PowerPoint, CSV or text. Files stay private to authorized users."
+              onUpload={async (file, onProgress) => {
+                setPendingUploads((count) => count + 1);
+                try {
+                  if (!siteId || !draft.place_id)
+                    throw new Error("Choose a space first.");
+                  const uploaded = await uploadDocument.mutateAsync({
+                    file,
+                    onProgress,
+                  });
+                  const document = await createDocument.mutateAsync({
+                    file_id: uploaded.file_id,
+                    title: file.name,
+                    category: "agreement",
+                    place_id: draft.place_id,
+                    is_template: false,
+                    requires_acknowledgement: false,
+                  });
+                  setDraft((current) => ({
+                    ...current,
+                    documents: [
+                      ...current.documents,
+                      {
+                        id: document.id,
+                        title: document.title,
+                        category: document.category,
+                        original_name: document.original_name,
+                        mime_type: document.mime_type,
+                        size_bytes: document.size_bytes,
+                        url: document.url,
+                        created_at: document.created_at,
+                        requires_acknowledgement: false,
+                        acknowledged_at: null,
+                        is_directly_assigned: true,
+                      },
+                    ],
+                    documentIds: [
+                      ...new Set([...current.documentIds, document.id]),
+                    ],
+                  }));
+                } finally {
+                  setPendingUploads((count) => Math.max(0, count - 1));
+                }
+              }}
+            />
+          </div>
         ) : null}
         {draft.documents.length ? (
           <ul className="divide-y divide-[var(--vms-line)] rounded-[var(--vms-radius-control)] border border-[var(--vms-line)]">
@@ -835,10 +860,13 @@ export function LeaseFormDrawer({
                   aria-label={`Remove ${document.title} from this lease`}
                   disabled={uploadingDocuments}
                   onClick={() =>
-                    update$(
-                      "documents",
-                      draft.documents.filter((item) => item.id !== document.id),
-                    )
+                    setDraft((current) => ({
+                      ...current,
+                      documents: current.documents.filter(
+                        (item) => item.id !== document.id,
+                      ),
+                      documentIds: current.documentIds.filter((id) => id !== document.id),
+                    }))
                   }
                 >
                   <X className="size-4" aria-hidden="true" />

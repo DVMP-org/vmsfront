@@ -25,6 +25,21 @@ export interface Contractor {
   revoked_at: string | null;
   created_at: string;
   updated_at: string;
+  documents?: ContractorDocument[];
+  document_folders?: Array<{ id: string; name: string }>;
+}
+
+export interface ContractorDocument {
+  id: string;
+  title: string;
+  category: string;
+  original_name: string;
+  mime_type: string;
+  size_bytes: number;
+  url: string;
+  requires_acknowledgement: boolean;
+  is_directly_assigned: boolean;
+  acknowledged_at: string | null;
 }
 
 export interface ContractorInput {
@@ -39,6 +54,15 @@ export interface ContractorInput {
   access_from: string;
   access_to: string;
   notes?: string | null;
+  document_ids?: string[];
+  folder_ids?: string[];
+}
+
+export interface PublicContractorDocuments {
+  contractor_name: string;
+  company_name: string | null;
+  site_name: string;
+  documents: ContractorDocument[];
 }
 
 export type ContractorUpdateInput = Partial<
@@ -52,6 +76,16 @@ export type ContractorUpdateInput = Partial<
 const base = "/admin/contractors";
 
 export const contractorsApi = {
+  publicDocuments: async (token: string) =>
+    (await apiClient.get<ApiResponse<PublicContractorDocuments>>(
+      "/public/contractor-documents",
+      { params: { token } },
+    )).data,
+  acknowledgeDocument: async (token: string, documentId: string) =>
+    (await apiClient.post<ApiResponse<{ document_id: string; acknowledged_at: string }>>(
+      `/public/contractor-documents/${documentId}/acknowledge`,
+      { token },
+    )).data,
   list: async (params: { page?: number; page_size?: number; status?: string; search?: string } = {}) =>
     (
       await apiClient.get<ApiResponse<PaginatedResponse<Contractor>>>(base, {
@@ -66,4 +100,11 @@ export const contractorsApi = {
   revoke: async (id: string) =>
     (await apiClient.post<ApiResponse<Contractor>>(`${base}/${id}/revoke`, {}))
       .data,
+  resendDocumentLink: async (id: string) =>
+    (
+      await apiClient.post<ApiResponse<{ sent: boolean }>>(
+        `${base}/${id}/resend-link`,
+        {},
+      )
+    ).data,
 };

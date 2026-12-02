@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api-client";
+import type { LeaseDocument } from "@/features/leases/api";
 import type {
   ApiResponse,
   WorkspaceParty,
@@ -248,6 +249,17 @@ export const placeWorkspaceApi = {
     (
       await apiClient.post<ApiResponse<LeaseAgreement>>(
         `${path(id)}/leases/${encodeURIComponent(leaseId)}/accept`,
+        {},
+      )
+    ).data,
+  acknowledgeLeaseDocument: async (
+    id: string,
+    leaseId: string,
+    documentId: string,
+  ) =>
+    (
+      await apiClient.post<ApiResponse<{ document_id: string; acknowledged_at: string }>>(
+        `${path(id)}/leases/${encodeURIComponent(leaseId)}/documents/${encodeURIComponent(documentId)}/acknowledge`,
         {},
       )
     ).data,

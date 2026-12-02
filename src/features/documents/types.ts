@@ -1,15 +1,11 @@
 export type DocumentCategory =
-  | "agreement"
-  | "policy"
-  | "receipt"
-  | "identity"
-  | "permit"
-  | "other";
+  "agreement" | "policy" | "receipt" | "identity" | "permit" | "other";
 
 export interface LibraryDocument {
   id: string;
   site_id: string | null;
   place_id: string | null;
+  folder_id: string | null;
   file_id: string;
   template_document_id: string | null;
   title: string;
@@ -27,6 +23,17 @@ export interface LibraryDocument {
   acknowledged: boolean | null;
   acknowledged_at: string | null;
   acknowledgement_count: number | null;
+  linked_record_count: number;
+}
+
+export interface LibraryDocumentFolder {
+  id: string;
+  site_id: string;
+  parent_folder_id: string | null;
+  name: string;
+  document_count: number;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface DocumentPage {
@@ -45,6 +52,7 @@ export interface DocumentCreateInput {
   description?: string | null;
   category: DocumentCategory;
   place_id?: string | null;
+  folder_id?: string | null;
   template_document_id?: string | null;
   is_template?: boolean;
   requires_acknowledgement?: boolean;
@@ -59,6 +67,7 @@ export interface DocumentUpdateInput {
   template_document_id?: string | null;
   requires_acknowledgement?: boolean;
   expires_on?: string | null;
+  folder_id?: string | null;
 }
 
 export interface DocumentAcknowledgement {

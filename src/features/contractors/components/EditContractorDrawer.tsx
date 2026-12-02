@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ShieldCheck } from "lucide-react";
+import { Mail, ShieldCheck } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormDrawer, FormHint } from "@/components/ui/form/FormDrawer";
 import { AttachmentManager } from "@/features/files/components/AttachmentManager";
+import { attachmentUrl } from "@/features/files/api";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { Switch } from "@/components/ui/Switch";
@@ -17,13 +18,14 @@ import {
   toZonedDateTimeInputValue,
 } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
+import { DocumentAssignmentPicker } from "@/features/documents/DocumentAssignmentPicker";
 
 import type { Contractor, ContractorStatus } from "../api";
+import { contractorExtendedAccessEnd, contractorStatusLabel } from "../lib";
 import {
-  contractorExtendedAccessEnd,
-  contractorStatusLabel,
-} from "../lib";
-import { useUpdateContractor } from "../queries";
+  useResendContractorDocumentLink,
+  useUpdateContractor,
+} from "../queries";
 
 const MANAGEABLE_STATUSES: ContractorStatus[] = [
   "invited",
@@ -42,12 +44,11 @@ interface Draft {
   permit_expires_at: string;
   purpose: string;
   notes: string;
+  documentIds: string[];
+  folderIds: string[];
 }
 
-function draftFrom(
-  contractor: Contractor,
-  timeZone?: string | null,
-): Draft {
+function draftFrom(contractor: Contractor, timeZone?: string | null): Draft {
   return {
     access_from: timeZone
       ? toZonedDateTimeInputValue(contractor.access_from, timeZone)
@@ -63,6 +64,10 @@ function draftFrom(
       : "",
     purpose: contractor.purpose ?? "",
     notes: contractor.notes ?? "",
+    documentIds: (contractor.documents ?? [])
+      .filter((document) => document.is_directly_assigned)
+      .map((document) => document.id),
+    folderIds: (contractor.document_folders ?? []).map((folder) => folder.id),
   };
 }
 
@@ -74,16 +79,24 @@ export function EditContractorDrawer({
   contractor,
   siteId,
   siteTimezone,
+  canAssignDocuments,
+  canCreateDocuments,
+  canResendDocumentLink,
   onClose,
 }: {
   contractor: Contractor | null;
   siteId?: string | null;
   siteTimezone?: string | null;
+  canAssignDocuments: boolean;
+  canCreateDocuments: boolean;
+  canResendDocumentLink: boolean;
   onClose: () => void;
 }) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [pendingUploads, setPendingUploads] = useState(0);
   const mutation = useUpdateContractor(siteId);
+  const resendLink = useResendContractorDocumentLink(siteId);
 
   useEffect(() => {
     if (!contractor) {
@@ -92,6 +105,7 @@ export function EditContractorDrawer({
     }
     setDraft(draftFrom(contractor, siteTimezone));
     setErrors({});
+    setPendingUploads(0);
     mutation.reset();
     // Reset when the record or Site zone changes; typing must not reset it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -170,10 +184,13 @@ export function EditContractorDrawer({
           : null,
         permit_expires_at:
           draft.requires_permit && draft.permit_expires_at
-            ? fromDateInputValue(draft.permit_expires_at)?.toISOString() ?? null
+            ? (fromDateInputValue(draft.permit_expires_at)?.toISOString() ??
+              null)
             : null,
         purpose: draft.purpose.trim() || null,
         notes: draft.notes.trim() || null,
+        document_ids: draft.documentIds,
+        folder_ids: draft.folderIds,
       },
       { onSuccess: onClose },
     );
@@ -192,19 +209,54 @@ export function EditContractorDrawer({
       description={`${contractor.company_name || contractor.email} · registered for this Site`}
       onSubmit={submit}
       submitLabel="Save contractor"
-      isSubmitting={mutation.isPending}
-      canSubmit={!terminal && Boolean(siteTimezone)}
+      isSubmitting={mutation.isPending || pendingUploads > 0}
+      canSubmit={!terminal && Boolean(siteTimezone) && pendingUploads === 0}
       error={serverError}
       size="lg"
       footerNote={
         !siteTimezone
           ? "Loading the Site time zone before access can be changed."
           : terminal
-          ? "Revoked contractors are read-only records kept for audit."
-          : "Changes apply to the next gate scan; the contractor is not re-invited."
+            ? "Revoked contractors are read-only records kept for audit."
+            : "Changes apply to the next gate scan; the contractor is not re-invited."
       }
     >
       <FormErrorSummary errors={errors} />
+
+      <FormSection
+        title="Contractor review link"
+        description="Send a fresh secure link for reviewing assigned documents. Previously sent links are invalidated."
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface)] p-3">
+          <div className="min-w-0">
+            <p className="text-sm font-medium">{contractor.email}</p>
+            <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
+              The link expires with the access window or after 30 days.
+            </p>
+          </div>
+          {canResendDocumentLink ? (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={
+                resendLink.isPending ||
+                contractor.status === "revoked" ||
+                contractor.status === "expired" ||
+                new Date(contractor.access_to).getTime() <= Date.now()
+              }
+              isLoading={resendLink.isPending}
+              onClick={() => resendLink.mutate(contractor.id)}
+            >
+              <Mail aria-hidden className="size-4" />
+              Resend magic link
+            </Button>
+          ) : (
+            <span className="text-xs text-[var(--vms-ink-muted)]">
+              Your Site role cannot send contractor links.
+            </span>
+          )}
+        </div>
+      </FormSection>
 
       <FormSection
         title="Access window"
@@ -361,14 +413,36 @@ export function EditContractorDrawer({
 
       <FormSection
         title="Documents"
-        description="Permits, insurance and other files. They stay private to this Site."
+        description="Manage documents linked to this contractor or add files to the Site library."
       >
-        <AttachmentManager
-          entityType="contractor"
-          entityId={contractor.id}
-          category="document"
-          variant="documents"
-          title="Contractor documents"
+        <DocumentAssignmentPicker
+          siteId={siteId}
+          documentIds={draft.documentIds}
+          folderIds={draft.folderIds}
+          selectedDocuments={(contractor.documents ?? []).map((document) => ({
+            id: document.id,
+            title: document.title,
+            category: document.category as
+              | "agreement"
+              | "policy"
+              | "receipt"
+              | "identity"
+              | "permit"
+              | "other",
+            original_name: document.original_name,
+            mime_type: document.mime_type,
+            size_bytes: document.size_bytes,
+            url: document.url,
+            requires_acknowledgement: document.requires_acknowledgement,
+          }))}
+          canSelect={canAssignDocuments}
+          canUpload={canCreateDocuments}
+          disabled={terminal || pendingUploads > 0}
+          onUploadStateChange={(uploading) =>
+            setPendingUploads(uploading ? 1 : 0)
+          }
+          onDocumentIdsChange={(ids) => update("documentIds", ids)}
+          onFolderIdsChange={(ids) => update("folderIds", ids)}
         />
       </FormSection>
 

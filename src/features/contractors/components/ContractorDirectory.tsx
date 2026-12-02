@@ -24,7 +24,11 @@ import {
   contractorStatusTone,
   contractorWindow,
 } from "../lib";
-import { useContractors, useContractorSummary, useRevokeContractor } from "../queries";
+import {
+  useContractors,
+  useContractorSummary,
+  useRevokeContractor,
+} from "../queries";
 import { CreateContractorDrawer } from "./CreateContractorDrawer";
 import { EditContractorDrawer } from "./EditContractorDrawer";
 
@@ -41,6 +45,12 @@ export function ContractorDirectory() {
   const canManage =
     access.isAdministrator ||
     access.allowed(["contractors.create", "contractors.update"]);
+  const canAssignDocuments =
+    access.isAdministrator || access.allowed("documents.list");
+  const canCreateDocuments =
+    access.isAdministrator || access.allowed("documents.create");
+  const canResendDocumentLink =
+    access.isAdministrator || access.allowed("contractors.update");
   const [createOpen, setCreateOpen] = useState(false);
   const [managed, setManaged] = useState<Contractor | null>(null);
   const [statusFilter, setStatusFilter] = useState<
@@ -60,12 +70,18 @@ export function ContractorDirectory() {
 
   const rows = query.data?.items ?? [];
   const attentionOnPage = rows.filter(contractorNeedsAttention).length;
-  const summaryState = summary.isError && !summary.data
-    ? "error" as const
-    : summary.isPending && !summary.data ? "loading" as const : "ready" as const;
-  const listState = query.isError && !query.data
-    ? "error" as const
-    : query.isPending && !query.data ? "loading" as const : "ready" as const;
+  const summaryState =
+    summary.isError && !summary.data
+      ? ("error" as const)
+      : summary.isPending && !summary.data
+        ? ("loading" as const)
+        : ("ready" as const);
+  const listState =
+    query.isError && !query.data
+      ? ("error" as const)
+      : query.isPending && !query.data
+        ? ("loading" as const)
+        : ("ready" as const);
 
   useEffect(() => {
     if (!query.data) return;
@@ -97,7 +113,9 @@ export function ContractorDirectory() {
       minWidth: 280,
       accessor: (row) => (
         <div>
-          <p className="text-sm">{contractorWindow(row, access.siteTimezone)}</p>
+          <p className="text-sm">
+            {contractorWindow(row, access.siteTimezone)}
+          </p>
           {contractorNeedsAttention(row) ? (
             <span className="text-xs font-medium text-[var(--vms-warning)]">
               Ending soon
@@ -231,32 +249,38 @@ export function ContractorDirectory() {
               {
                 label: "Registered",
                 value: summary.data?.registered ?? "—",
-                detail: summary.isError && summary.data
-                  ? "Last loaded; refresh failed"
-                  : "All records at this Site",
+                detail:
+                  summary.isError && summary.data
+                    ? "Last loaded; refresh failed"
+                    : "All records at this Site",
                 state: summaryState,
               },
               {
                 label: "Active status",
                 value: summary.data?.active ?? "—",
-                detail: summary.isError && summary.data
-                  ? "Last loaded; refresh failed"
-                  : "Current record state",
+                detail:
+                  summary.isError && summary.data
+                    ? "Last loaded; refresh failed"
+                    : "Current record state",
                 state: summaryState,
               },
               {
                 label: "Needs attention on page",
                 value: attentionOnPage,
-                detail: query.isError && query.data
-                  ? "Last loaded; refresh failed"
-                  : "Window or permit issue",
+                detail:
+                  query.isError && query.data
+                    ? "Last loaded; refresh failed"
+                    : "Window or permit issue",
                 attention: attentionOnPage > 0,
                 state: listState,
               },
             ]}
           />
           {summary.isError ? (
-            <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-[var(--vms-warning)]">
+            <div
+              role="alert"
+              className="flex flex-wrap items-center gap-2 text-sm text-[var(--vms-warning)]"
+            >
               Contractor totals could not be refreshed.
               <Button
                 type="button"
@@ -372,11 +396,16 @@ export function ContractorDirectory() {
         onClose={() => setCreateOpen(false)}
         siteId={selectedSite?.id}
         siteTimezone={access.siteTimezone}
+        canCreateDocuments={canCreateDocuments}
+        canAssignDocuments={canAssignDocuments}
       />
       <EditContractorDrawer
         contractor={managed}
         siteId={selectedSite?.id}
         siteTimezone={access.siteTimezone}
+        canAssignDocuments={canAssignDocuments}
+        canCreateDocuments={canCreateDocuments}
+        canResendDocumentLink={canResendDocumentLink}
         onClose={() => setManaged(null)}
       />
       {confirmationDialog}
