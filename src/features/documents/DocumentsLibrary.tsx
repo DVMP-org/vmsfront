@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { CheckCircle2, Clock3, Download, FileText, Plus, X } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
@@ -51,6 +51,11 @@ function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?:
   const [isTemplate, setIsTemplate] = useState(false);
   const [templateId, setTemplateId] = useState("");
   const [acknowledgementDocument, setAcknowledgementDocument] = useState<string | null>(null);
+
+  useEffect(() => {
+    const documentId = new URLSearchParams(window.location.search).get("document_id");
+    if (documentId) setAcknowledgementDocument(documentId);
+  }, []);
 
   const canRead = !access.workspace.isPending && access.allowed("documents.list");
   const canCreate = access.allowed("documents.create");

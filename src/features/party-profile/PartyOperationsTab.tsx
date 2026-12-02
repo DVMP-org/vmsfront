@@ -1,9 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import {
-  ArrowUpRight,
   ClipboardList,
   FileCheck2,
   KeyRound,
@@ -74,6 +72,18 @@ async function allInvitations(siteId: string, partyId: string) {
     );
 }
 
+async function allPages<T>(
+  load: (page: number) => Promise<{ items: T[]; total_pages: number }>,
+) {
+  const first = await load(1);
+  const remaining = await Promise.all(
+    Array.from({ length: Math.max(0, first.total_pages - 1) }, (_, index) =>
+      load(index + 2),
+    ),
+  );
+  return [first, ...remaining].flatMap((page) => page.items);
+}
+
 export function PartyOperationsTab({
   section,
   partyId,
@@ -112,13 +122,17 @@ export function PartyOperationsTab({
   });
   const movements = useQuery({
     queryKey: ["party-profile", contextKey, partyId, "movements"],
-    queryFn: () =>
-      checkpointsApi.accessEvents({
-        party_id: partyId,
-        page: 1,
-        page_size: 50,
-        sort: "occurred_at:desc",
-      }),
+    queryFn: async () => {
+      const items = await allPages((page) =>
+        checkpointsApi.accessEvents({
+          party_id: partyId,
+          page,
+          page_size: 100,
+          sort: "occurred_at:desc",
+        }),
+      );
+      return { items };
+    },
     enabled: enabled && canMove && section === "movements",
     retry: false,
   });
@@ -128,13 +142,15 @@ export function PartyOperationsTab({
       if (domain === "hospitality") {
         return hospitalityApi.serviceRequests.list("all");
       }
-      const result = await maintenanceApi.list({
-        domain: "residential",
-        page: 1,
-        page_size: 100,
-        place_id: placeIds[0],
-      });
-      return result.items.filter((item) => item.reported_by?.id === partyId);
+      const items = await allPages((page) =>
+        maintenanceApi.list({
+          domain: "residential",
+          page,
+          page_size: 100,
+          place_id: placeIds[0],
+        }),
+      );
+      return items.filter((item) => item.reported_by?.id === partyId);
     },
     enabled: enabled && canRequests && section === "service-requests",
     select: (items) =>
@@ -150,18 +166,18 @@ export function PartyOperationsTab({
     queryFn: async () => {
       const results = await Promise.all(
         placeIds.map((placeId) =>
-          maintenanceApi.list({
-            domain,
-            page: 1,
-            page_size: 100,
-            place_id: placeId,
-          }),
+          allPages((page) =>
+            maintenanceApi.list({
+              domain,
+              page,
+              page_size: 100,
+              place_id: placeId,
+            }),
+          ),
         ),
       );
       const byId = new Map<string, MaintenanceRequest>();
-      results
-        .flatMap((result) => result.items)
-        .forEach((item) => byId.set(item.id, item));
+      results.flat().forEach((item) => byId.set(item.id, item));
       return [...byId.values()]
         .filter(
           (item) =>
@@ -182,30 +198,19 @@ export function PartyOperationsTab({
   });
   const documents = useQuery({
     queryKey: ["party-profile", contextKey, siteId, partyId, "documents"],
-    queryFn: () =>
-      documentsApi.partyAcknowledgements(siteId!, partyId, {
-        page: 1,
-        page_size: 100,
-      }),
+    queryFn: async () => ({
+      items: await allPages((page) =>
+        documentsApi.partyAcknowledgements(siteId!, partyId, {
+          page,
+          page_size: 100,
+        }),
+      ),
+    }),
     enabled: enabled && canDocuments && section === "documents",
     retry: false,
   });
 
   const heading = titles[section];
-  const href =
-    section === "invitations"
-      ? "/admin/invitations"
-      : section === "movements"
-        ? "/admin/passages"
-        : section === "service-requests"
-          ? domain === "hospitality"
-            ? "/admin/hospitality/service-requests"
-            : "/admin/residential/maintenance"
-          : section === "maintenance"
-            ? domain === "hospitality"
-              ? "/admin/hospitality/maintenance"
-              : "/admin/residential/maintenance"
-            : "/admin/documents";
   const icon =
     section === "invitations" ? (
       <KeyRound className="size-5" aria-hidden />
@@ -241,25 +246,7 @@ export function PartyOperationsTab({
 
   return (
     <section className="overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]">
-      <header className="flex flex-wrap items-center gap-3 border-b border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] px-4 py-4 sm:px-5">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] text-[var(--vms-action)]">
-          {icon}
-        </span>
-        <div className="min-w-0 flex-1">
-          <h2 className="text-base font-semibold text-[var(--vms-ink)]">
-            {heading}
-          </h2>
-          <p className="mt-0.5 text-xs text-[var(--vms-ink-muted)]">
-            Records for {partyName} at the selected Site.
-          </p>
-        </div>
-        <Link
-          href={href}
-          className="inline-flex min-h-10 items-center gap-1 rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface)] px-3 text-xs font-semibold text-[var(--vms-ink)] hover:bg-[var(--vms-surface-subtle)]"
-        >
-          Open register <ArrowUpRight className="size-3.5" aria-hidden />
-        </Link>
-      </header>
+
       <div className="p-4 sm:p-5">
         {!permission ? (
           <InlineAlert tone="warning" title={`${heading} permission required`}>

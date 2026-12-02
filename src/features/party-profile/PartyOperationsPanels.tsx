@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { FileCheck2, KeyRound } from "lucide-react";
 
-import { StatusBadge } from "@/components/ui/StatusBadge";
+import { DataTable, type Column } from "@/components/ui/DataTable";
 import type { Passage } from "@/features/checkpoints/api";
 import type { PartyDocumentAcknowledgement } from "@/features/documents/types";
 import type { GuestServiceRequest } from "@/features/hospitality/contracts";
@@ -18,6 +17,43 @@ export function EmptyActivity({ message }: { message: string }) {
   );
 }
 
+function ActivityTable<T extends Record<string, any>>({
+  items,
+  columns,
+  label,
+  search,
+  filters,
+}: {
+  items: T[];
+  columns: Column<T>[];
+  label: string;
+  search: string;
+  filters?: Array<{
+    field: string;
+    label: string;
+    type: "select";
+    options: Array<{ value: string; label: string }>;
+  }>;
+}) {
+  if (!items.length)
+    return (
+      <EmptyActivity
+        message={`No ${label.toLowerCase()} are recorded for this party.`}
+      />
+    );
+  return (
+    <DataTable
+      data={items}
+      columns={columns}
+      tableLabel={label}
+      searchPlaceholder={search}
+      availableFilters={filters}
+      pageSize={10}
+      enableCardView={false}
+    />
+  );
+}
+
 export function InvitationRows({
   items,
   siteTimezone,
@@ -25,48 +61,69 @@ export function InvitationRows({
   items: VisitAuthorization[];
   siteTimezone?: string | null;
 }) {
-  if (!items.length)
-    return (
-      <EmptyActivity message="No invitations hosted by this party are recorded at the selected Site." />
-    );
-  return (
-    <ul className="divide-y divide-[var(--vms-line)]">
-      {items.map((item) => (
-        <li
-          key={item.id}
-          className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0"
+  const rows = items.map((item) => ({
+    ...item,
+    guest_names:
+      item.guests.map((guest) => guest.display_name_snapshot).join(", ") ||
+      item.code,
+  }));
+  const columns: Column<(typeof rows)[number]>[] = [
+    {
+      key: "guest_names",
+      header: "Guest / invitation",
+      sortable: true,
+      accessor: (item) => (
+        <Link
+          className="font-semibold text-[var(--vms-action)] hover:underline"
+          href={`/admin/invitations/${item.id}`}
         >
-          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[var(--vms-surface-subtle)]">
-            <KeyRound
-              className="size-4 text-[var(--vms-ink-muted)]"
-              aria-hidden
-            />
-          </span>
-          <span className="min-w-0 flex-1">
-            <Link
-              href={`/admin/invitations/${item.id}`}
-              className="block truncate text-sm font-semibold hover:underline"
-            >
-              {item.guests
-                .map((guest) => guest.display_name_snapshot)
-                .join(", ") || item.code}
-            </Link>
-            <span className="mt-0.5 block text-xs text-[var(--vms-ink-muted)]">
-              {item.destination_place.name} ·{" "}
-              {item.purpose || "No purpose recorded"}
-            </span>
-            <span className="mt-0.5 block text-xs text-[var(--vms-ink-muted)]">
-              Valid through {formatDate(item.valid_to, siteTimezone)}
-            </span>
-          </span>
-          <StatusBadge
-            tone={item.display_status === "active" ? "success" : "neutral"}
-          >
-            {humanize(item.display_status || item.status)}
-          </StatusBadge>
-        </li>
-      ))}
-    </ul>
+          {item.guests.map((guest) => guest.display_name_snapshot).join(", ") ||
+            item.code}
+        </Link>
+      ),
+    },
+    {
+      key: "place",
+      header: "Destination",
+      sortable: true,
+      accessor: (item) => item.destination_place.name,
+    },
+    {
+      key: "purpose",
+      header: "Purpose",
+      sortable: true,
+      accessor: (item) => item.purpose || "Not recorded",
+    },
+    {
+      key: "status",
+      header: "Status",
+      sortable: true,
+      accessor: (item) => humanize(item.display_status || item.status),
+    },
+    {
+      key: "valid_to",
+      header: "Valid through",
+      sortable: true,
+      accessor: (item) => formatDate(item.valid_to, siteTimezone),
+    },
+  ];
+  return (
+    <ActivityTable
+      items={rows}
+      columns={columns}
+      label="Guest invitations"
+      search="Search guest, destination, purpose or status"
+      filters={[
+        {
+          field: "status",
+          label: "Status",
+          type: "select",
+          options: [...new Set(items.map((item) => item.status))].map(
+            (value) => ({ value, label: humanize(value) }),
+          ),
+        },
+      ]}
+    />
   );
 }
 
@@ -77,31 +134,62 @@ export function MovementRows({
   items: Passage[];
   siteTimezone?: string | null;
 }) {
-  if (!items.length)
-    return (
-      <EmptyActivity message="No checkpoint movements are recorded for this party." />
-    );
-  return (
-    <ul className="divide-y divide-[var(--vms-line)]">
-      {items.map((item) => (
-        <li
-          key={item.id}
-          className="flex flex-wrap items-start gap-3 py-3 first:pt-0 last:pb-0"
+  const columns: Column<Passage>[] = [
+    {
+      key: "direction",
+      header: "Movement",
+      sortable: true,
+      accessor: (item) => (
+        <Link
+          className="font-semibold text-[var(--vms-action)] hover:underline"
+          href={`/admin/passages/${item.id}`}
         >
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold">
-              {humanize(item.direction)} · {item.gate_name || "Checkpoint"}
-            </span>
-            <span className="mt-0.5 block text-xs text-[var(--vms-ink-muted)]">
-              {item.place_name || "Site"} · {humanize(item.outcome)}
-            </span>
-          </span>
-          <time className="shrink-0 text-xs text-[var(--vms-ink-muted)]">
-            {formatDateTime(item.occurred_at, siteTimezone)}
-          </time>
-        </li>
-      ))}
-    </ul>
+          {humanize(item.direction)} · {item.gate_name || "Checkpoint"}
+        </Link>
+      ),
+    },
+    {
+      key: "gate_name",
+      header: "Checkpoint",
+      sortable: true,
+      accessor: (item) => item.gate_name || "Checkpoint",
+    },
+    {
+      key: "place",
+      header: "Place",
+      sortable: true,
+      accessor: (item) => item.place_name || "Site",
+    },
+    {
+      key: "outcome",
+      header: "Outcome",
+      sortable: true,
+      accessor: (item) => humanize(item.outcome),
+    },
+    {
+      key: "occurred_at",
+      header: "Recorded",
+      sortable: true,
+      accessor: (item) => formatDateTime(item.occurred_at, siteTimezone),
+    },
+  ];
+  return (
+    <ActivityTable
+      items={items}
+      columns={columns}
+      label="Access movements"
+      search="Search gate, place, direction or outcome"
+      filters={[
+        {
+          field: "outcome",
+          label: "Outcome",
+          type: "select",
+          options: [...new Set(items.map((item) => item.outcome))].map(
+            (value) => ({ value, label: humanize(value) }),
+          ),
+        },
+      ]}
+    />
   );
 }
 
@@ -114,40 +202,70 @@ export function ServiceRequestRows({
   domain: "residential" | "hospitality";
   siteTimezone?: string | null;
 }) {
-  if (!items.length)
-    return (
-      <EmptyActivity
-        message={
-          domain === "hospitality"
-            ? "No service requests are recorded for this guest."
-            : "No service requests reported by this resident. Place maintenance history is available in the Maintenance tab."
-        }
-      />
-    );
+  const columns: Column<GuestServiceRequest | MaintenanceRequest>[] = [
+    {
+      key: domain === "hospitality" ? "request_text" : "title",
+      header: "Request",
+      sortable: true,
+      accessor: (item) => {
+        const title = "request_text" in item ? item.request_text : item.title;
+        const href =
+          "request_text" in item
+            ? `/admin/hospitality/service-requests?request=${encodeURIComponent(item.id)}`
+            : `/admin/residential/maintenance?issue=${encodeURIComponent(item.id)}`;
+        return (
+          <Link
+            className="font-semibold text-[var(--vms-action)] hover:underline"
+            href={href}
+          >
+            {title}
+          </Link>
+        );
+      },
+    },
+    {
+      key: "place",
+      header: "Place",
+      sortable: true,
+      accessor: (item) =>
+        "request_text" in item
+          ? item.place_name || "Guest stay"
+          : item.place.name,
+    },
+    {
+      key: "status",
+      header: "Status",
+      sortable: true,
+      accessor: (item) => humanize(item.status),
+    },
+    {
+      key: "created_at",
+      header: "Reported",
+      sortable: true,
+      accessor: (item) => formatDateTime(item.created_at, siteTimezone),
+    },
+  ];
   return (
-    <ul className="divide-y divide-[var(--vms-line)]">
-      {items.map((item) => (
-        <li
-          key={item.id}
-          className="flex flex-wrap items-start gap-3 py-3 first:pt-0 last:pb-0"
-        >
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold">
-              {"request_text" in item ? item.request_text : item.title}
-            </span>
-            <span className="mt-0.5 block text-xs text-[var(--vms-ink-muted)]">
-              {"request_text" in item
-                ? item.place_name || "Guest stay"
-                : item.place.name}{" "}
-              · {humanize(item.status)}
-            </span>
-          </span>
-          <time className="shrink-0 text-xs text-[var(--vms-ink-muted)]">
-            {formatDateTime(item.created_at, siteTimezone)}
-          </time>
-        </li>
-      ))}
-    </ul>
+    <ActivityTable
+      items={items}
+      columns={columns}
+      label={
+        domain === "hospitality"
+          ? "Guest service requests"
+          : "Resident service requests"
+      }
+      search="Search request, place or status"
+      filters={[
+        {
+          field: "status",
+          label: "Status",
+          type: "select",
+          options: [...new Set(items.map((item) => item.status))].map(
+            (value) => ({ value, label: humanize(value) }),
+          ),
+        },
+      ]}
+    />
   );
 }
 
@@ -158,40 +276,62 @@ export function MaintenanceRows({
   items: MaintenanceRequest[];
   siteTimezone?: string | null;
 }) {
-  if (!items.length)
-    return (
-      <EmptyActivity message="No maintenance history is linked to this party’s place or reports." />
-    );
-  return (
-    <ul className="divide-y divide-[var(--vms-line)]">
-      {items.map((item) => (
-        <li
-          key={item.id}
-          className="flex flex-wrap items-start gap-3 py-3 first:pt-0 last:pb-0"
+  const columns: Column<MaintenanceRequest>[] = [
+    {
+      key: "title",
+      header: "Maintenance request",
+      sortable: true,
+      accessor: (item) => (
+        <Link
+          className="font-semibold text-[var(--vms-action)] hover:underline"
+          href={`/admin/residential/maintenance?issue=${encodeURIComponent(item.id)}`}
         >
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold">{item.title}</span>
-            <span className="mt-0.5 block text-xs text-[var(--vms-ink-muted)]">
-              {item.place.name} · {humanize(item.priority)} priority
-            </span>
-          </span>
-          <span className="flex shrink-0 flex-col items-end gap-1">
-            <StatusBadge
-              tone={
-                item.status === "resolved" || item.status === "closed"
-                  ? "success"
-                  : "warning"
-              }
-            >
-              {humanize(item.status)}
-            </StatusBadge>
-            <time className="text-[11px] text-[var(--vms-ink-muted)]">
-              {formatDate(item.created_at, siteTimezone)}
-            </time>
-          </span>
-        </li>
-      ))}
-    </ul>
+          {item.title}
+        </Link>
+      ),
+    },
+    {
+      key: "place",
+      header: "Place",
+      sortable: true,
+      accessor: (item) => item.place.name,
+    },
+    {
+      key: "priority",
+      header: "Priority",
+      sortable: true,
+      accessor: (item) => humanize(item.priority),
+    },
+    {
+      key: "status",
+      header: "Status",
+      sortable: true,
+      accessor: (item) => humanize(item.status),
+    },
+    {
+      key: "created_at",
+      header: "Reported",
+      sortable: true,
+      accessor: (item) => formatDate(item.created_at, siteTimezone),
+    },
+  ];
+  return (
+    <ActivityTable
+      items={items}
+      columns={columns}
+      label="Maintenance requests"
+      search="Search title, place, priority or status"
+      filters={[
+        {
+          field: "status",
+          label: "Status",
+          type: "select",
+          options: [...new Set(items.map((item) => item.status))].map(
+            (value) => ({ value, label: humanize(value) }),
+          ),
+        },
+      ]}
+    />
   );
 }
 
@@ -202,33 +342,40 @@ export function DocumentRows({
   items: PartyDocumentAcknowledgement[];
   siteTimezone?: string | null;
 }) {
-  if (!items.length)
-    return (
-      <EmptyActivity message="No document acknowledgements are recorded for this party." />
-    );
-  return (
-    <ul className="divide-y divide-[var(--vms-line)]">
-      {items.map((item) => (
-        <li
-          key={item.id}
-          className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0"
+  const columns: Column<PartyDocumentAcknowledgement>[] = [
+    {
+      key: "document_title",
+      header: "Document",
+      sortable: true,
+      accessor: (item) => (
+        <Link
+          className="font-semibold text-[var(--vms-action)] hover:underline"
+          href={`/admin/documents?document_id=${encodeURIComponent(item.document_id)}`}
         >
-          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[var(--vms-success-subtle)] text-[var(--vms-success)]">
-            <FileCheck2 className="size-4" aria-hidden />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-semibold">
-              {item.document_title}
-            </span>
-            <span className="mt-0.5 block text-xs text-[var(--vms-ink-muted)]">
-              {humanize(item.category)} · Acknowledged
-            </span>
-          </span>
-          <time className="shrink-0 text-xs text-[var(--vms-ink-muted)]">
-            {formatDateTime(item.acknowledged_at, siteTimezone)}
-          </time>
-        </li>
-      ))}
-    </ul>
+          {item.document_title}
+        </Link>
+      ),
+    },
+    {
+      key: "category",
+      header: "Category",
+      sortable: true,
+      accessor: (item) => humanize(item.category),
+    },
+    { key: "status", header: "Status", accessor: () => "Acknowledged" },
+    {
+      key: "acknowledged_at",
+      header: "Acknowledged",
+      sortable: true,
+      accessor: (item) => formatDateTime(item.acknowledged_at, siteTimezone),
+    },
+  ];
+  return (
+    <ActivityTable
+      items={items}
+      columns={columns}
+      label="Acknowledged documents"
+      search="Search document or category"
+    />
   );
 }

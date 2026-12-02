@@ -3,11 +3,13 @@ import { FileText, WalletCards } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
+import { DataTable, type Column } from "@/components/ui/DataTable";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import type { Lease } from "@/features/leases/api";
 import { formatDate } from "@/lib/datetime";
 import { formatMoneyWithCode } from "@/lib/currency";
 import { humanize } from "@/lib/strings";
+import { attachmentUrl } from "@/features/files/api";
 
 import { EmptyPanel, InfoCard } from "./ResidentProfilePanels";
 
@@ -58,50 +60,67 @@ export function ResidentCharges({
           }
         />
       ) : items.length ? (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[540px] text-left text-sm">
-            <thead className="border-b border-[var(--vms-line)] text-xs text-[var(--vms-ink-muted)]">
-              <tr>
-                <th className="py-2 pr-4 font-semibold">Charge</th>
-                <th className="py-2 pr-4 font-semibold">Open schedules</th>
-                <th className="py-2 pr-4 font-semibold">Next due</th>
-                <th className="py-2 text-right font-semibold">Outstanding</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--vms-line)]">
-              {items.map((item) => (
-                <tr key={item.id}>
-                  <td className="py-3 pr-4 font-medium">
-                    {item.charge_definition.name}
-                  </td>
-                  <td className="py-3 pr-4 tabular-nums">
-                    {item.open_schedule_count ?? "—"}
-                  </td>
-                  <td className="py-3 pr-4">
-                    {item.next_due_date ? formatDate(item.next_due_date) : "—"}
-                  </td>
-                  <td className="py-3 text-right font-semibold tabular-nums">
+        <DataTable
+          data={items}
+          tableLabel="Resident charge responsibilities"
+          searchPlaceholder="Search charges and balances"
+          pageSize={10}
+          enableCardView={false}
+          availableFilters={[
+            {
+              field: "open_schedule_count",
+              label: "Open schedules",
+              type: "select",
+              options: [
+                ...new Set(
+                  items.map((item) => String(item.open_schedule_count ?? 0)),
+                ),
+              ].map((value) => ({ value, label: value })),
+            },
+          ]}
+          columns={
+            [
+              {
+                key: "charge",
+                header: "Charge",
+                sortable: true,
+                accessor: (item) => item.charge_definition.name,
+              },
+              {
+                key: "open_schedule_count",
+                header: "Open schedules",
+                sortable: true,
+                accessor: (item) => item.open_schedule_count ?? "—",
+              },
+              {
+                key: "next_due_date",
+                header: "Next due",
+                sortable: true,
+                accessor: (item) =>
+                  item.next_due_date ? formatDate(item.next_due_date) : "—",
+              },
+              {
+                key: "outstanding_amount",
+                header: "Outstanding",
+                sortable: true,
+                className: "text-right",
+                accessor: (item) => (
+                  <span className="font-semibold tabular-nums">
                     {formatMoneyWithCode(
                       item.outstanding_amount,
                       item.charge_definition.currency,
                     )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  </span>
+                ),
+              },
+            ] satisfies Column<(typeof items)[number]>[]
+          }
+        />
       ) : (
         <EmptyPanel>
           No current charge assignments list this resident as responsible.
         </EmptyPanel>
       )}
-      <Link
-        href="/admin/residential/finance"
-        className="mt-4 inline-flex min-h-10 items-center text-sm font-semibold text-[var(--vms-action)] hover:underline"
-      >
-        Open residential charges
-      </Link>
     </InfoCard>
   );
 }
@@ -148,59 +167,115 @@ export function ResidentLeases({
           }
         />
       ) : items.length ? (
-        <div className="space-y-3">
-          {items.map((lease) => (
-            <article
-              key={lease.id}
-              className="rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] p-4"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-semibold">
-                  {humanize(lease.kind)}
-                  {lease.reference ? ` · ${lease.reference}` : ""}
-                </h3>
-                <StatusBadge
-                  tone={
-                    lease.status === "active"
-                      ? "success"
-                      : lease.status === "expired" ||
-                          lease.status === "terminated"
-                        ? "neutral"
-                        : "warning"
-                  }
-                >
-                  {humanize(lease.status)}
-                </StatusBadge>
-              </div>
-              <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
-                {lease.place_name || "Assigned place"} ·{" "}
-                {formatDate(lease.starts_at, timezone)} –{" "}
-                {lease.ends_at
-                  ? formatDate(lease.ends_at, timezone)
-                  : "Open-ended"}
-              </p>
-              <p className="mt-2 text-xs text-[var(--vms-ink-muted)]">
-                {lease.signed_at
-                  ? `Signed ${formatDate(lease.signed_at, timezone)}`
-                  : "No signed date recorded"}
-                {lease.rent_amount
-                  ? ` · ${formatMoneyWithCode(lease.rent_amount, lease.currency)}${lease.rent_cadence ? ` / ${humanize(lease.rent_cadence)}` : ""}`
-                  : ""}
-              </p>
-            </article>
-          ))}
-        </div>
+        <DataTable
+          data={items}
+          tableLabel="Resident leases and agreements"
+          searchPlaceholder="Search type, reference, place or status"
+          pageSize={10}
+          enableCardView={false}
+          availableFilters={[
+            {
+              field: "status",
+              label: "Status",
+              type: "select",
+              options: [...new Set(items.map((lease) => lease.status))].map(
+                (value) => ({ value, label: humanize(value) }),
+              ),
+            },
+          ]}
+          columns={
+            [
+              {
+                key: "kind",
+                header: "Agreement",
+                sortable: true,
+                accessor: (lease) => (
+                  <Link
+                    className="font-semibold text-[var(--vms-action)] hover:underline"
+                    href={`/admin/residential/leases?lease=${encodeURIComponent(lease.id)}`}
+                  >
+                    {humanize(lease.kind)}
+                    {lease.reference ? ` · ${lease.reference}` : ""}
+                  </Link>
+                ),
+              },
+              {
+                key: "place_name",
+                header: "Place",
+                sortable: true,
+                accessor: (lease) => lease.place_name || "Assigned place",
+              },
+              {
+                key: "status",
+                header: "Status",
+                sortable: true,
+                accessor: (lease) => (
+                  <StatusBadge
+                    tone={
+                      lease.status === "active"
+                        ? "success"
+                        : lease.status === "expired" ||
+                            lease.status === "terminated"
+                          ? "neutral"
+                          : "warning"
+                    }
+                  >
+                    {humanize(lease.status)}
+                  </StatusBadge>
+                ),
+              },
+              {
+                key: "starts_at",
+                header: "Term",
+                sortable: true,
+                accessor: (lease) => (
+                  <>
+                    {formatDate(lease.starts_at, timezone)} –{" "}
+                    {lease.ends_at
+                      ? formatDate(lease.ends_at, timezone)
+                      : "Open-ended"}
+                  </>
+                ),
+              },
+              {
+                key: "rent_amount",
+                header: "Rent",
+                sortable: true,
+                accessor: (lease) =>
+                  lease.rent_amount
+                    ? `${formatMoneyWithCode(lease.rent_amount, lease.currency)}${lease.rent_cadence ? ` / ${humanize(lease.rent_cadence)}` : ""}`
+                    : "Not recorded",
+              },
+              {
+                key: "documents",
+                header: "Documents",
+                accessor: (lease) =>
+                  lease.documents?.length ? (
+                    <div className="space-y-1">
+                      {lease.documents.map((document) => (
+                        <a
+                          key={document.id}
+                          href={attachmentUrl(document.url) ?? undefined}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="block max-w-48 truncate text-sm font-medium text-[var(--vms-action)] underline-offset-2 hover:underline"
+                        >
+                          {document.title}
+                        </a>
+                      ))}
+                    </div>
+                  ) : (
+                    <span className="text-[var(--vms-ink-muted)]">—</span>
+                  ),
+              },
+            ] satisfies Column<Lease>[]
+          }
+        />
       ) : (
         <EmptyPanel>
           No lease record is linked to this resident and place.
         </EmptyPanel>
       )}
-      <Link
-        href="/admin/residential/leases"
-        className="mt-4 inline-flex min-h-10 items-center text-sm font-semibold text-[var(--vms-action)] hover:underline"
-      >
-        Open leases register
-      </Link>
     </InfoCard>
   );
 }

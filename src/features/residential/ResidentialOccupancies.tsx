@@ -132,18 +132,37 @@ export default function ResidentialOccupancies() {
 
   const selectedDetail = rows.find((row) => row.id === detailId);
   const detailCharges = useQuery({
-    queryKey: ["residential", contextKey, "resident-drawer-charges", selectedDetail?.relationship.party.id, selectedDetail?.unit_id],
+    queryKey: [
+      "residential",
+      contextKey,
+      "resident-drawer-charges",
+      selectedDetail?.relationship.party.id,
+      selectedDetail?.unit_id,
+    ],
     queryFn: residentialApi.chargeAssignments,
     enabled: Boolean(selectedDetail && canListFinance),
     retry: false,
-    select: (items) => items.filter((item) =>
-      item.target_place.id === selectedDetail?.unit_id &&
-      item.current_responsibility?.responsible_party.id === selectedDetail?.relationship.party.id,
-    ),
+    select: (items) =>
+      items.filter(
+        (item) =>
+          item.target_place.id === selectedDetail?.unit_id &&
+          item.current_responsibility?.responsible_party.id ===
+            selectedDetail?.relationship.party.id,
+      ),
   });
   const detailLeases = useQuery({
-    queryKey: ["residential", contextKey, "resident-drawer-leases", selectedDetail?.relationship.party.id, selectedDetail?.unit_id],
-    queryFn: () => leasesApi.list({ party_id: selectedDetail!.relationship.party.id, place_id: selectedDetail!.unit_id }),
+    queryKey: [
+      "residential",
+      contextKey,
+      "resident-drawer-leases",
+      selectedDetail?.relationship.party.id,
+      selectedDetail?.unit_id,
+    ],
+    queryFn: () =>
+      leasesApi.list({
+        party_id: selectedDetail!.relationship.party.id,
+        place_id: selectedDetail!.unit_id,
+      }),
     enabled: Boolean(selectedDetail && canListLeases),
     retry: false,
     select: (result) => result.items,
@@ -245,11 +264,9 @@ export default function ResidentialOccupancies() {
       sortable: true,
       minWidth: 175,
       accessor: (row) => (
-        <button
-          type="button"
-          className="flex items-center gap-3 text-left"
-          aria-haspopup="dialog"
-          onClick={() => setDetailId(row.id)}
+        <Link
+          href={`/admin/residential/occupancies/${encodeURIComponent(row.id)}`}
+          className="flex items-center gap-3 text-left hover:underline"
         >
           <Avatar
             name={row.person_name}
@@ -265,7 +282,7 @@ export default function ResidentialOccupancies() {
               {row.email || "No email"}
             </span>
           </span>
-        </button>
+        </Link>
       ),
     },
     {
@@ -321,15 +338,12 @@ export default function ResidentialOccupancies() {
       minWidth: 100,
       mobileHide: true,
       accessor: (row) => (
-        <Button
-          variant="ghost"
-          size="sm"
-          aria-label={`View ${row.person_name} details`}
-          aria-haspopup="dialog"
-          onClick={() => setDetailId(row.id)}
+        <Link
+          href={`/admin/residential/occupancies/${encodeURIComponent(row.id)}`}
+          className="inline-flex min-h-9 items-center px-2 text-sm font-semibold text-[var(--vms-action)] hover:underline"
         >
-          View details
-        </Button>
+          View profile
+        </Link>
       ),
     },
   ];
@@ -459,7 +473,7 @@ export default function ResidentialOccupancies() {
     <ResidentialShell
       title="Residents & households"
       description="Manage occupancy relationships and household members."
-      
+
       primaryAction={
         canManagePeople && units.length > 0 ? (
           <Button onClick={() => setCreateOpen(true)}>
@@ -647,12 +661,10 @@ export default function ResidentialOccupancies() {
                     row.id === detailId ? "bg-[var(--vms-coral-soft)]" : ""
                   }
                   mobileSummary={(row) => (
-                    <button
-                      type="button"
-                      aria-label={`Open ${row.person_name} details`}
-                      aria-haspopup="dialog"
-                      className="w-full space-y-2 text-left"
-                      onClick={() => setDetailId(row.id)}
+                    <Link
+                      href={`/admin/residential/occupancies/${encodeURIComponent(row.id)}`}
+                      aria-label={`Open ${row.person_name} resident profile`}
+                      className="block w-full space-y-2 text-left"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div>
@@ -675,7 +687,7 @@ export default function ResidentialOccupancies() {
                           ? ` · Until ${formatDate(row.effective_to, profile.data?.site_timezone)}`
                           : " · Open-ended"}
                       </p>
-                    </button>
+                    </Link>
                   )}
                 />
               )}
@@ -706,7 +718,8 @@ export default function ResidentialOccupancies() {
                         {detail.person_name}
                       </h3>
                       <p className="text-sm text-[var(--vms-ink-muted)]">
-                        {selectedSite?.name || "Selected Site"} · {detail.unit_name} · {titleCase(detail.role)}
+                        {selectedSite?.name || "Selected Site"} ·{" "}
+                        {detail.unit_name} · {titleCase(detail.role)}
                       </p>
                       <div className="mt-2">
                         <StatusBadge tone={relationshipTone(detail.status)}>
@@ -718,18 +731,33 @@ export default function ResidentialOccupancies() {
                   <div className="border-b border-[var(--vms-line)] py-4">
                     <h3 className="font-semibold">Contact information</h3>
                     <p className="mt-2 break-all text-sm">
-                      {detail.email ? <a className="underline underline-offset-2" href={`mailto:${detail.email}`}>{detail.email}</a> : "No email available"}
+                      {detail.email ? (
+                        <a
+                          className="underline underline-offset-2"
+                          href={`mailto:${detail.email}`}
+                        >
+                          {detail.email}
+                        </a>
+                      ) : (
+                        "No email available"
+                      )}
                     </p>
                   </div>
                   <div className="border-b border-[var(--vms-line)] py-4">
                     <h3 className="font-semibold">Occupancy</h3>
                     <p className="mt-2 text-sm">
                       {detail.effective_from
-                        ? formatDate(detail.effective_from, profile.data?.site_timezone)
+                        ? formatDate(
+                            detail.effective_from,
+                            profile.data?.site_timezone,
+                          )
                         : "Start date unavailable"}{" "}
                       –{" "}
                       {detail.effective_to
-                        ? formatDate(detail.effective_to, profile.data?.site_timezone)
+                        ? formatDate(
+                            detail.effective_to,
+                            profile.data?.site_timezone,
+                          )
                         : "Present"}
                     </p>
                     <p className="mt-2 text-sm">
@@ -740,15 +768,58 @@ export default function ResidentialOccupancies() {
                     <h3 className="font-semibold">Resident snapshot</h3>
                     <div className="mt-3 grid grid-cols-2 gap-3">
                       <div className="rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] p-3">
-                        <p className="text-xs text-[var(--vms-ink-muted)]">Charge responsibilities</p>
-                        <p className="mt-1 text-sm font-semibold">{!canListFinance ? "Restricted" : detailCharges.isPending ? "Loading…" : detailCharges.data?.length ? `${detailCharges.data.length} current` : "None recorded"}</p>
+                        <p className="text-xs text-[var(--vms-ink-muted)]">
+                          Charge responsibilities
+                        </p>
+                        <p className="mt-1 text-sm font-semibold">
+                          {!canListFinance
+                            ? "Restricted"
+                            : detailCharges.isPending
+                              ? "Loading…"
+                              : detailCharges.data?.length
+                                ? `${detailCharges.data.length} current`
+                                : "None recorded"}
+                        </p>
                       </div>
                       <div className="rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] p-3">
-                        <p className="text-xs text-[var(--vms-ink-muted)]">Lease records</p>
-                        <p className="mt-1 text-sm font-semibold">{!canListLeases ? "Restricted" : detailLeases.isPending ? "Loading…" : detailLeases.data?.filter((lease) => ["active", "expiring"].includes(lease.status)).length ? `${detailLeases.data.filter((lease) => ["active", "expiring"].includes(lease.status)).length} current` : "No current lease"}</p>
+                        <p className="text-xs text-[var(--vms-ink-muted)]">
+                          Lease records
+                        </p>
+                        <p className="mt-1 text-sm font-semibold">
+                          {!canListLeases
+                            ? "Restricted"
+                            : detailLeases.isPending
+                              ? "Loading…"
+                              : detailLeases.data?.filter((lease) =>
+                                    ["active", "expiring"].includes(
+                                      lease.status,
+                                    ),
+                                  ).length
+                                ? `${detailLeases.data.filter((lease) => ["active", "expiring"].includes(lease.status)).length} current`
+                                : "No current lease"}
+                        </p>
                       </div>
                     </div>
-                    {canListFinance && detailCharges.data?.length ? <ul className="mt-3 space-y-1 text-xs text-[var(--vms-ink-muted)]">{detailCharges.data.slice(0, 3).map((item) => <li key={item.id} className="flex justify-between gap-3"><span className="truncate">{item.charge_definition.name}</span><span className="shrink-0 tabular-nums">{formatMoneyWithCode(item.outstanding_amount, item.charge_definition.currency)}</span></li>)}</ul> : null}
+                    {canListFinance && detailCharges.data?.length ? (
+                      <ul className="mt-3 space-y-1 text-xs text-[var(--vms-ink-muted)]">
+                        {detailCharges.data.slice(0, 3).map((item) => (
+                          <li
+                            key={item.id}
+                            className="flex justify-between gap-3"
+                          >
+                            <span className="truncate">
+                              {item.charge_definition.name}
+                            </span>
+                            <span className="shrink-0 tabular-nums">
+                              {formatMoneyWithCode(
+                                item.outstanding_amount,
+                                item.charge_definition.currency,
+                              )}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
                   </div>
                   <div className="py-4">
                     <h3 className="font-semibold">Household members</h3>
@@ -779,8 +850,18 @@ export default function ResidentialOccupancies() {
                     Open resident profile
                   </Link>
                   <div className="mt-3 grid grid-cols-2 gap-2">
-                    <Link href={`/admin/residential/occupancies/${encodeURIComponent(detail.id)}?tab=charges`} className="flex min-h-10 items-center justify-center rounded-md border border-[var(--vms-line)] px-3 text-xs font-semibold">Charges</Link>
-                    <Link href={`/admin/residential/occupancies/${encodeURIComponent(detail.id)}?tab=lease`} className="flex min-h-10 items-center justify-center rounded-md border border-[var(--vms-line)] px-3 text-xs font-semibold">Lease</Link>
+                    <Link
+                      href={`/admin/residential/occupancies/${encodeURIComponent(detail.id)}?tab=charges`}
+                      className="flex min-h-10 items-center justify-center rounded-md border border-[var(--vms-line)] px-3 text-xs font-semibold"
+                    >
+                      Charges
+                    </Link>
+                    <Link
+                      href={`/admin/residential/occupancies/${encodeURIComponent(detail.id)}?tab=lease`}
+                      className="flex min-h-10 items-center justify-center rounded-md border border-[var(--vms-line)] px-3 text-xs font-semibold"
+                    >
+                      Lease
+                    </Link>
                   </div>
                   {canUpdateRelationships && detail.status === "pending" && (
                     <Button

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, Check, CircleAlert, Clock3, Search } from "lucide-react";
 
@@ -22,9 +22,31 @@ type StatusFilter = (typeof statuses)[number];
 export default function HospitalityServiceRequestsPage() {
   const access = useHospitalityAccess();
   const client = useQueryClient();
-  const [filter, setFilter] = useState<StatusFilter>("all");
-  const [search, setSearch] = useState("");
+  const queryConfig = useMemo(
+    () => ({
+      filter: { defaultValue: "all" },
+      search: { defaultValue: "" },
+    }),
+    [],
+  );
+  const { initializeFromUrl, syncToUrl } = useUrlQuerySync({
+    config: queryConfig,
+    skipInitialSync: true,
+  });
+  const [filter, setFilter] = useState<StatusFilter>(
+    () => initializeFromUrl("filter") || "all",
+  );
+  const [search, setSearch] = useState(
+    () => initializeFromUrl("search") || "",
+  );
+  const [focusedRequestId, setFocusedRequestId] = useState("");
   const [mutationError, setMutationError] = useState("");
+  useEffect(() => {
+    setFocusedRequestId(new URLSearchParams(window.location.search).get("request") ?? "");
+  }, []);
+  useEffect(() => {
+    syncToUrl({ filter, search });
+  }, [filter, search, syncToUrl]);
   const requests = useQuery({
     queryKey: ["hospitality-service-requests", access.contextKey],
     queryFn: () => hospitalityApi.serviceRequests.list("all"),
@@ -54,12 +76,13 @@ export default function HospitalityServiceRequestsPage() {
   const visible = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
     return (requests.data ?? []).filter((request) => {
+      if (focusedRequestId && request.id !== focusedRequestId) return false;
       const matchesStatus = filter === "all" || request.status === filter;
       const matchesSearch = !query || [request.guest_name, request.place_name, request.request_text]
         .some((value) => value?.toLocaleLowerCase().includes(query));
       return matchesStatus && matchesSearch;
     });
-  }, [filter, requests.data, search]);
+  }, [filter, focusedRequestId, requests.data, search]);
 
   return (
     <HospitalityAdminPage access={access} title="Guest service requests" description="Coordinate guest requests from quote through approval and fulfilment. Accepted services can be posted to the stay folio.">

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Building2, CalendarDays, Mail, UsersRound } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
+import { DataTable, type Column } from "@/components/ui/DataTable";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { formatDate } from "@/lib/datetime";
 import { humanize } from "@/lib/strings";
@@ -79,12 +80,12 @@ export function ResidentOverview({
           selected Site. Access, invitations, requests, maintenance and
           acknowledgements are loaded from their party record.
         </p>
-        <Link
-          href={`/admin/residential/occupancies?place=${encodeURIComponent(resident.place.id)}`}
-          className="mt-3 inline-flex min-h-10 items-center text-sm font-semibold text-[var(--vms-action)] hover:underline"
-        >
-          View residents at {resident.place.name}
-        </Link>
+        <InfoRow
+          label="Guest / resident account"
+          value={
+            resident.party.is_active ? "Provisioned and active" : "Not active"
+          }
+        />
       </InfoCard>
     </div>
   );
@@ -107,6 +108,10 @@ export function ResidentSiteContext({
   isError: boolean;
   onRetry: () => void;
 }) {
+  const householdRows = household.map((member) => ({
+    ...member,
+    resident_name: member.party.display_name,
+  }));
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(280px,0.75fr)]">
       <InfoCard
@@ -153,23 +158,61 @@ export function ResidentSiteContext({
             }
           />
         ) : household.length ? (
-          <ul className="divide-y divide-[var(--vms-line)]">
-            {household.map((member) => (
-              <li key={member.id}>
-                <Link
-                  href={`/admin/residential/occupancies/${encodeURIComponent(member.id)}`}
-                  className="flex min-h-12 items-center justify-between gap-3 py-2 text-sm hover:underline"
-                >
-                  <span className="font-medium">
-                    {member.party.display_name}
-                  </span>
-                  <span className="text-xs text-[var(--vms-ink-muted)]">
-                    {humanize(member.role)}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <DataTable
+            data={householdRows}
+            tableLabel="Current household members"
+            searchPlaceholder="Search household members"
+            pageSize={10}
+            enableCardView={false}
+            availableFilters={[
+              {
+                field: "role",
+                label: "Relationship",
+                type: "select",
+                options: [
+                  ...new Set(household.map((member) => member.role)),
+                ].map((value) => ({ value, label: humanize(value) })),
+              },
+            ]}
+            columns={
+              [
+                {
+                  key: "resident_name",
+                  header: "Resident",
+                  sortable: true,
+                  accessor: (member) => (
+                    <Link
+                      className="font-semibold text-[var(--vms-action)] hover:underline"
+                      href={`/admin/residential/occupancies/${encodeURIComponent(member.id)}`}
+                    >
+                      {member.party.display_name}
+                    </Link>
+                  ),
+                },
+                {
+                  key: "role",
+                  header: "Relationship",
+                  sortable: true,
+                  accessor: (member) => humanize(member.role),
+                },
+                {
+                  key: "status",
+                  header: "Status",
+                  sortable: true,
+                  accessor: (member) => humanize(member.status),
+                },
+                {
+                  key: "effective_from",
+                  header: "Since",
+                  sortable: true,
+                  accessor: (member) =>
+                    member.effective_from
+                      ? formatDate(member.effective_from, timezone)
+                      : "Not recorded",
+                },
+              ] satisfies Column<(typeof householdRows)[number]>[]
+            }
+          />
         ) : (
           <p className="text-sm text-[var(--vms-ink-muted)]">
             No active household relationships are recorded for this place.
