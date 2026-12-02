@@ -17,18 +17,6 @@ import type {
 export const SITE_DOCUMENT_PAGE_SIZE = 50;
 
 export const documentsApi = {
-  listSiteLinkedDocuments: async (
-    siteId: string,
-    params: { page: number; page_size: number; search?: string; place_id?: string },
-    signal?: AbortSignal,
-  ): Promise<PaginatedResponse<Attachment>> =>
-    (
-      await apiClient.get<ApiResponse<PaginatedResponse<Attachment>>>(
-        `/admin/sites/${siteId}/documents/linked`,
-        { params, signal },
-      )
-    ).data,
-
   listFolders: async (siteId: string): Promise<LibraryDocumentFolder[]> =>
     (
       await apiClient.get<ApiResponse<LibraryDocumentFolder[]>>(
@@ -47,18 +35,34 @@ export const documentsApi = {
       )
     ).data,
 
-  updateFolder: async (siteId: string, folderId: string, name: string): Promise<LibraryDocumentFolder> =>
-    (await apiClient.patch<ApiResponse<LibraryDocumentFolder>>(
-      `/admin/sites/${siteId}/documents/folders/${folderId}`, { name },
-    )).data,
+  updateFolder: async (
+    siteId: string,
+    folderId: string,
+    name: string,
+  ): Promise<LibraryDocumentFolder> =>
+    (
+      await apiClient.patch<ApiResponse<LibraryDocumentFolder>>(
+        `/admin/sites/${siteId}/documents/folders/${folderId}`,
+        { name },
+      )
+    ).data,
 
   deleteFolder: async (siteId: string, folderId: string): Promise<void> => {
-    await apiClient.delete(`/admin/sites/${siteId}/documents/folders/${folderId}`);
+    await apiClient.delete(
+      `/admin/sites/${siteId}/documents/folders/${folderId}`,
+    );
   },
 
   listSite: async (
     siteId: string,
-    params: { page: number; page_size: number; site_wide_only?: boolean; folder_id?: string; root_only?: boolean; search?: string },
+    params: {
+      page: number;
+      page_size: number;
+      site_wide_only?: boolean;
+      folder_id?: string;
+      root_only?: boolean;
+      search?: string;
+    },
     signal?: AbortSignal,
   ): Promise<DocumentPage> =>
     (
@@ -135,10 +139,11 @@ export const documentsApi = {
     params: { page: number; page_size: number },
   ) =>
     (
-      await apiClient.get<ApiResponse<PaginatedResponse<DocumentAcknowledgement>>>(
-        `/admin/sites/${siteId}/documents/${documentId}/acknowledgements`,
-        { params },
-      )
+      await apiClient.get<
+        ApiResponse<PaginatedResponse<DocumentAcknowledgement>>
+      >(`/admin/sites/${siteId}/documents/${documentId}/acknowledgements`, {
+        params,
+      })
     ).data,
 
   guestAcknowledgements: async (
@@ -147,10 +152,11 @@ export const documentsApi = {
     params: { page: number; page_size: number },
   ) =>
     (
-      await apiClient.get<ApiResponse<PaginatedResponse<GuestDocumentAcknowledgement>>>(
-        `/admin/sites/${siteId}/documents/guest-acknowledgements`,
-        { params: { ...params, party_id: partyId } },
-      )
+      await apiClient.get<
+        ApiResponse<PaginatedResponse<GuestDocumentAcknowledgement>>
+      >(`/admin/sites/${siteId}/documents/guest-acknowledgements`, {
+        params: { ...params, party_id: partyId },
+      })
     ).data,
 
   partyAcknowledgements: async (
@@ -184,8 +190,6 @@ export const documentsApi = {
     (
       await apiClient.post<
         ApiResponse<{ document_id: string; acknowledged_at: string }>
-      >(
-        `/workspace/places/${placeId}/documents/${documentId}/acknowledge`,
-      )
+      >(`/workspace/places/${placeId}/documents/${documentId}/acknowledge`)
     ).data,
 };

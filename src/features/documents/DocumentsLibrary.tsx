@@ -242,9 +242,9 @@ function SiteDocumentLibrary({
         }
         primaryAction={
           siteId && canCreate ? (
-            <Button onClick={() => setAddDocumentOpen((open) => !open)}>
+            <Button onClick={() => setAddDocumentOpen(true)}>
               <Plus aria-hidden className="size-4" />
-              {addDocumentOpen ? "Close upload" : "Add or upload"}
+              Add or upload
             </Button>
           ) : null
         }
@@ -346,26 +346,16 @@ function SiteDocumentLibrary({
             </Modal>
           ) : null}
           {canCreate && addDocumentOpen ? (
-            <section className="rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4 sm:p-5">
-              <div className="mb-4 flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-[var(--vms-ink-muted)]">
-                    New library item
-                  </p>
-                  <h2 className="mt-1 text-lg font-semibold">Add a document</h2>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setAddDocumentOpen(false);
-                    setUploaded(null);
-                  }}
-                  aria-label="Close add document"
-                >
-                  <X aria-hidden className="size-4" />
-                </Button>
-              </div>
+            <Modal
+              isOpen={addDocumentOpen}
+              onClose={() => {
+                setAddDocumentOpen(false);
+                setUploaded(null);
+              }}
+              title="Add a document"
+              description="Upload a file and save it to the Site document library."
+              size="xl"
+            >
               {!uploaded ? (
                 <div className="space-y-4">
                   <div className="rounded-xl border border-dashed border-[var(--vms-line)] p-4">
@@ -558,7 +548,7 @@ function SiteDocumentLibrary({
                   </div>
                 </form>
               )}
-            </section>
+            </Modal>
           ) : null}
 
           <section aria-label="Document library" className="space-y-3">
@@ -837,231 +827,250 @@ function SiteDocumentLibrary({
                       folderId={activeFolderId}
                       onFiles={uploadDroppedFiles}
                       uploadLabel={canCreate ? "Upload documents" : undefined}
+                      className={
+                        documentPage.items.length
+                          ? "space-y-3"
+                          : "flex min-h-72 flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-[var(--vms-line)] bg-[var(--vms-surface)] p-8 text-center"
+                      }
                       disabled={
                         !canCreate || upload.isPending || create.isPending
                       }
                     >
-                      <div className="overflow-x-auto rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)]">
-                        <table className="w-full min-w-[760px] border-collapse text-left text-sm">
-                          <thead className="bg-[var(--vms-surface-subtle)] text-xs uppercase tracking-wide text-[var(--vms-ink-muted)]">
-                            <tr>
-                              <th className="px-4 py-3 font-semibold">Name</th>
-                              <th className="px-4 py-3 font-semibold">
-                                Category
-                              </th>
-                              <th className="px-4 py-3 font-semibold">
-                                Scope & links
-                              </th>
-                              <th className="px-4 py-3 font-semibold">
-                                Updated
-                              </th>
-                              <th className="px-4 py-3 font-semibold">
-                                Actions
-                              </th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-[var(--vms-line)]">
-                            {documentPage.items.map((document) => {
-                              const placeName = places.data?.find(
-                                (place) => place.id === document.place_id,
-                              )?.name;
-                              return (
-                                <tr
-                                  key={document.id}
-                                  className="hover:bg-[var(--vms-surface-subtle)]"
-                                >
-                                  <td className="px-4 py-3">
-                                    <div className="flex min-w-0 items-center gap-2">
-                                      <FileText
-                                        aria-hidden
-                                        className="size-4 shrink-0 text-[var(--vms-ink-muted)]"
-                                      />
-                                      <div className="min-w-0">
-                                        <p className="truncate font-medium">
-                                          {document.title}
-                                        </p>
-                                        <p className="truncate text-xs text-[var(--vms-ink-muted)]">
-                                          {document.original_name} ·{" "}
-                                          {formatFileSize(document.size_bytes)}
-                                        </p>
-                                      </div>
-                                    </div>
-                                  </td>
-                                  <td className="px-4 py-3">
-                                    {titleCase(document.category)}
-                                    {document.is_template ? (
-                                      <span className="ml-2 rounded-full bg-[var(--vms-surface-subtle)] px-2 py-0.5 text-xs">
-                                        Template
-                                      </span>
-                                    ) : null}
-                                    {document.requires_acknowledgement ? (
-                                      <button
-                                        type="button"
-                                        className="ml-2 text-xs text-[var(--vms-active-accent)] underline"
-                                        onClick={() =>
-                                          setAcknowledgementDocument(
-                                            document.id,
-                                          )
-                                        }
-                                      >
-                                        <CheckCircle2
+                      {documentPage.items.length ? (
+                        <div className="overflow-x-auto rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)]">
+                          <table className="w-full min-w-[760px] border-collapse text-left text-sm">
+                            <thead className="bg-[var(--vms-surface-subtle)] text-xs uppercase tracking-wide text-[var(--vms-ink-muted)]">
+                              <tr>
+                                <th className="px-4 py-3 font-semibold">
+                                  Name
+                                </th>
+                                <th className="px-4 py-3 font-semibold">
+                                  Category
+                                </th>
+                                <th className="px-4 py-3 font-semibold">
+                                  Scope & links
+                                </th>
+                                <th className="px-4 py-3 font-semibold">
+                                  Updated
+                                </th>
+                                <th className="px-4 py-3 font-semibold">
+                                  Actions
+                                </th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-[var(--vms-line)]">
+                              {documentPage.items.map((document) => {
+                                const placeName = places.data?.find(
+                                  (place) => place.id === document.place_id,
+                                )?.name;
+                                return (
+                                  <tr
+                                    key={document.id}
+                                    className="hover:bg-[var(--vms-surface-subtle)]"
+                                  >
+                                    <td className="px-4 py-3">
+                                      <div className="flex min-w-0 items-center gap-2">
+                                        <FileText
                                           aria-hidden
-                                          className="mr-1 inline size-3.5"
+                                          className="size-4 shrink-0 text-[var(--vms-ink-muted)]"
                                         />
-                                        {document.acknowledgement_count ?? 0}
-                                      </button>
-                                    ) : null}
-                                  </td>
-                                  <td className="px-4 py-3 text-[var(--vms-ink-muted)]">
-                                    <span className="block text-[var(--vms-ink)]">
-                                      {placeName ?? "Site-wide"}
-                                    </span>
-                                    <span className="text-xs">
-                                      {document.linked_record_count} linked{" "}
-                                      {document.linked_record_count === 1
-                                        ? "record"
-                                        : "records"}
-                                    </span>
-                                  </td>
-                                  <td className="px-4 py-3 text-[var(--vms-ink-muted)]">
-                                    {formatDate(document.updated_at)}
-                                    {document.expires_on ? (
-                                      <span className="block text-xs">
-                                        Expires{" "}
-                                        {formatCalendarDate(
-                                          document.expires_on,
-                                        )}
-                                      </span>
-                                    ) : null}
-                                  </td>
-                                  <td className="px-4 py-3">
-                                    <div className="flex items-center gap-1">
-                                      <a
-                                        href={
-                                          attachmentUrl(document.url) ??
-                                          undefined
-                                        }
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        className="inline-flex size-9 items-center justify-center rounded-md hover:bg-[var(--vms-surface-subtle)]"
-                                        aria-label={`Open ${document.title}`}
-                                      >
-                                        <Download
-                                          aria-hidden
-                                          className="size-4"
-                                        />
-                                      </a>
-                                      {canManage ? (
-                                        <>
-                                          <select
-                                            className="h-9 max-w-36 rounded-md border border-[var(--vms-line)] bg-[var(--vms-surface)] px-2 text-xs"
-                                            aria-label={`Move ${document.title}`}
-                                            value={document.folder_id ?? ""}
-                                            onChange={(event) =>
-                                              updateDocument.mutate({
-                                                id: document.id,
-                                                body: {
-                                                  folder_id:
-                                                    event.target.value || null,
-                                                },
-                                              })
-                                            }
-                                          >
-                                            <option value="">
-                                              Move to root
-                                            </option>
-                                            {(folders.data ?? []).map(
-                                              (folder) => (
-                                                <option
-                                                  key={folder.id}
-                                                  value={folder.id}
-                                                >
-                                                  {folder.parent_folder_id
-                                                    ? `${folders.data?.find((parent) => parent.id === folder.parent_folder_id)?.name} / `
-                                                    : ""}
-                                                  {folder.name}
-                                                </option>
-                                              ),
+                                        <div className="min-w-0">
+                                          <p className="truncate font-medium">
+                                            {document.title}
+                                          </p>
+                                          <p className="truncate text-xs text-[var(--vms-ink-muted)]">
+                                            {document.original_name} ·{" "}
+                                            {formatFileSize(
+                                              document.size_bytes,
                                             )}
-                                          </select>
-                                          <Button
-                                            size="sm"
-                                            variant="ghost"
-                                            aria-label={`Rename ${document.title}`}
-                                            onClick={() => {
-                                              const title = window
-                                                .prompt(
-                                                  "Document title",
-                                                  document.title,
-                                                )
-                                                ?.trim();
-                                              if (
-                                                title &&
-                                                title !== document.title
-                                              )
+                                          </p>
+                                        </div>
+                                      </div>
+                                    </td>
+                                    <td className="px-4 py-3">
+                                      {titleCase(document.category)}
+                                      {document.is_template ? (
+                                        <span className="ml-2 rounded-full bg-[var(--vms-surface-subtle)] px-2 py-0.5 text-xs">
+                                          Template
+                                        </span>
+                                      ) : null}
+                                      {document.requires_acknowledgement ? (
+                                        <button
+                                          type="button"
+                                          className="ml-2 text-xs text-[var(--vms-active-accent)] underline"
+                                          onClick={() =>
+                                            setAcknowledgementDocument(
+                                              document.id,
+                                            )
+                                          }
+                                        >
+                                          <CheckCircle2
+                                            aria-hidden
+                                            className="mr-1 inline size-3.5"
+                                          />
+                                          {document.acknowledgement_count ?? 0}
+                                        </button>
+                                      ) : null}
+                                    </td>
+                                    <td className="px-4 py-3 text-[var(--vms-ink-muted)]">
+                                      <span className="block text-[var(--vms-ink)]">
+                                        {placeName ?? "Site-wide"}
+                                      </span>
+                                      <span className="text-xs">
+                                        {document.linked_record_count} linked{" "}
+                                        {document.linked_record_count === 1
+                                          ? "record"
+                                          : "records"}
+                                      </span>
+                                    </td>
+                                    <td className="px-4 py-3 text-[var(--vms-ink-muted)]">
+                                      {formatDate(document.updated_at)}
+                                      {document.expires_on ? (
+                                        <span className="block text-xs">
+                                          Expires{" "}
+                                          {formatCalendarDate(
+                                            document.expires_on,
+                                          )}
+                                        </span>
+                                      ) : null}
+                                    </td>
+                                    <td className="px-4 py-3">
+                                      <div className="flex items-center gap-1">
+                                        <a
+                                          href={
+                                            attachmentUrl(document.url) ??
+                                            undefined
+                                          }
+                                          target="_blank"
+                                          rel="noreferrer"
+                                          className="inline-flex size-9 items-center justify-center rounded-md hover:bg-[var(--vms-surface-subtle)]"
+                                          aria-label={`Open ${document.title}`}
+                                        >
+                                          <Download
+                                            aria-hidden
+                                            className="size-4"
+                                          />
+                                        </a>
+                                        {canManage ? (
+                                          <>
+                                            <select
+                                              className="h-9 max-w-36 rounded-md border border-[var(--vms-line)] bg-[var(--vms-surface)] px-2 text-xs"
+                                              aria-label={`Move ${document.title}`}
+                                              value={document.folder_id ?? ""}
+                                              onChange={(event) =>
                                                 updateDocument.mutate({
                                                   id: document.id,
-                                                  body: { title },
-                                                });
-                                            }}
-                                          >
-                                            <Pencil
-                                              aria-hidden
-                                              className="size-4"
-                                            />
-                                          </Button>
-                                          <Button
-                                            size="sm"
-                                            variant="ghost"
-                                            aria-label={`Delete ${document.title}`}
-                                            onClick={() => {
-                                              if (
-                                                window.confirm(
-                                                  `Delete ${document.title}?`,
+                                                  body: {
+                                                    folder_id:
+                                                      event.target.value ||
+                                                      null,
+                                                  },
+                                                })
+                                              }
+                                            >
+                                              <option value="">
+                                                Move to root
+                                              </option>
+                                              {(folders.data ?? []).map(
+                                                (folder) => (
+                                                  <option
+                                                    key={folder.id}
+                                                    value={folder.id}
+                                                  >
+                                                    {folder.parent_folder_id
+                                                      ? `${folders.data?.find((parent) => parent.id === folder.parent_folder_id)?.name} / `
+                                                      : ""}
+                                                    {folder.name}
+                                                  </option>
+                                                ),
+                                              )}
+                                            </select>
+                                            <Button
+                                              size="sm"
+                                              variant="ghost"
+                                              aria-label={`Rename ${document.title}`}
+                                              onClick={() => {
+                                                const title = window
+                                                  .prompt(
+                                                    "Document title",
+                                                    document.title,
+                                                  )
+                                                  ?.trim();
+                                                if (
+                                                  title &&
+                                                  title !== document.title
                                                 )
-                                              )
-                                                deleteDocument.mutate(
-                                                  document.id,
-                                                );
-                                            }}
-                                          >
-                                            <Trash2
-                                              aria-hidden
-                                              className="size-4"
-                                            />
-                                          </Button>
-                                        </>
-                                      ) : null}
-                                    </div>
-                                  </td>
-                                </tr>
-                              );
-                            })}
-                            {!documentPage.items.length &&
-                            !(folders.data ?? []).some(
-                              (folder) =>
-                                folder.parent_folder_id === activeFolderId &&
-                                (!librarySearch ||
-                                  folder.name
-                                    .toLowerCase()
-                                    .includes(librarySearch.toLowerCase())),
-                            ) ? (
-                              <tr>
-                                <td
-                                  colSpan={5}
-                                  className="px-4 py-12 text-center text-[var(--vms-ink-muted)]"
-                                >
-                                  {librarySearch
-                                    ? "No matching items."
-                                    : activeFolder
-                                      ? `No documents in ${activeFolder.name}. Drop files here or use Upload documents.`
-                                      : "Your document library is empty. Drop files here, upload documents, or create a document."}
-                                </td>
-                              </tr>
-                            ) : null}
-                          </tbody>
-                        </table>
-                      </div>
+                                                  updateDocument.mutate({
+                                                    id: document.id,
+                                                    body: { title },
+                                                  });
+                                              }}
+                                            >
+                                              <Pencil
+                                                aria-hidden
+                                                className="size-4"
+                                              />
+                                            </Button>
+                                            <Button
+                                              size="sm"
+                                              variant="ghost"
+                                              aria-label={`Delete ${document.title}`}
+                                              onClick={() => {
+                                                if (
+                                                  window.confirm(
+                                                    `Delete ${document.title}?`,
+                                                  )
+                                                )
+                                                  deleteDocument.mutate(
+                                                    document.id,
+                                                  );
+                                              }}
+                                            >
+                                              <Trash2
+                                                aria-hidden
+                                                className="size-4"
+                                              />
+                                            </Button>
+                                          </>
+                                        ) : null}
+                                      </div>
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      ) : (
+                        <>
+                          <FileText
+                            aria-hidden
+                            className="size-10 text-[var(--vms-ink-muted)]"
+                          />
+                          <h2 className="text-lg font-semibold">
+                            {librarySearch
+                              ? "No matching documents"
+                              : activeFolder
+                                ? `${activeFolder.name} is empty`
+                                : "Drop documents here"}
+                          </h2>
+                          <p className="max-w-lg text-sm text-[var(--vms-ink-muted)]">
+                            {librarySearch
+                              ? "Clear your search or upload a new document into this location."
+                              : "Upload into this location by dropping files here, or create a document with details."}
+                          </p>
+                          {canCreate ? (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={() => setAddDocumentOpen(true)}
+                            >
+                              <Plus aria-hidden className="size-4" /> Create
+                              document
+                            </Button>
+                          ) : null}
+                        </>
+                      )}
                     </DocumentDropTarget>
                     {acknowledgementDocument ? (
                       <AcknowledgementsPanel
