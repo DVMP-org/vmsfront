@@ -710,6 +710,7 @@ function Overview() {
           } ${item.outcome}`,
           meta: `${item.gate_name} · ${titleCase(item.reason_code)}`,
           when: item.occurred_at,
+          href: `/workspace/${place.id}/movements/${encodeURIComponent(item.subject_key ?? item.id)}`,
           tone: (item.outcome === "allowed" ? "success" : "danger") as
             "success" | "danger",
         })),
@@ -723,6 +724,7 @@ function Overview() {
             Number(item.balance) > 0 ? "outstanding" : "settled"
           }`,
           when: item.due_date,
+          href: `/workspace/${place.id}/charges?charges_definition=${encodeURIComponent(item.definition_id ?? "")}&charge=${encodeURIComponent(item.id)}`,
           tone: (Number(item.balance) > 0 ? "warning" : "success") as
             "warning" | "success",
         })),
@@ -736,6 +738,7 @@ function Overview() {
           }`,
           meta: `Invitation · ${titleCase(item.status)}`,
           when: item.requested_at,
+          href: `/workspace/${place.id}/invitations?invitation=${encodeURIComponent(item.id)}`,
           tone: "info" as const,
         })),
     ];
@@ -1094,8 +1097,11 @@ function Overview() {
                               tone="ink"
                               decorative
                             />
-                            <div className="min-w-0 flex-1">
-                              <p className="truncate text-sm font-semibold text-[var(--vms-ink)]">
+                            <Link
+                              href={`/workspace/${place.id}/invitations?invitation=${encodeURIComponent(invitation.id)}`}
+                              className="min-w-0 flex-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+                            >
+                              <p className="truncate text-sm font-semibold text-[var(--vms-ink)] hover:underline">
                                 {guest?.display_name_snapshot || "Visitor"}
                                 {extra > 0 ? (
                                   <span className="font-normal text-[var(--vms-ink-muted)]">
@@ -1110,7 +1116,7 @@ function Overview() {
                                 · {formatDate(invitation.valid_from, context.site_timezone)} ·{" "}
                                 {formatTime(invitation.valid_from, context.site_timezone)}
                               </p>
-                            </div>
+                            </Link>
                             <StatusPill status={invitation.status} />
                           </li>
                         );
@@ -1157,15 +1163,18 @@ function Overview() {
                                 : "coral"
                             }
                           />
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-semibold text-[var(--vms-ink)]">
+                          <Link
+                            href={`/workspace/${place.id}/maintenance?maintenance_id=${encodeURIComponent(item.id)}`}
+                            className="min-w-0 flex-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+                          >
+                            <p className="truncate text-sm font-semibold text-[var(--vms-ink)] hover:underline">
                               {item.title}
                             </p>
                             <p className="mt-0.5 text-xs text-[var(--vms-ink-muted)]">
                               Raised {formatDate(item.created_at, context.site_timezone)} ·{" "}
                               {titleCase(item.category)}
                             </p>
-                          </div>
+                          </Link>
                           <StatusPill status={item.status} />
                         </li>
                       ))}
@@ -1235,9 +1244,12 @@ function Overview() {
                           tone={entry.tone}
                         />
                         <div className="min-w-0 flex-1">
-                          <p className="break-words text-[13px] font-semibold leading-5 text-[var(--vms-ink)]">
+                          <Link
+                            href={entry.href}
+                            className="block break-words text-[13px] font-semibold leading-5 text-[var(--vms-action)] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+                          >
                             {entry.title}
-                          </p>
+                          </Link>
                           <p className="mt-0.5 truncate text-[11px] text-[var(--vms-ink-muted)]">
                             {entry.meta}
                           </p>
@@ -1489,6 +1501,7 @@ function Charges() {
   const queryConfig = useMemo(
     () => ({
       charges_definition: { defaultValue: "" },
+      charge: { defaultValue: "" },
       charges_page: { defaultValue: 1 },
       charges_tab: {
         defaultValue: "outstanding",
@@ -1519,7 +1532,9 @@ function Charges() {
   const [type, setType] = useState(
     () => initializeFromUrl("charges_type") || "all",
   );
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(
+    () => initializeFromUrl("charge") || null,
+  );
   const [acknowledging, setAcknowledging] = useState<PlaceCharge | null>(null);
   useEffect(() => {
     syncToUrl({
@@ -1530,6 +1545,15 @@ function Charges() {
       charges_type: type,
     });
   }, [definitionId, page, period, syncToUrl, tab, type]);
+  useEffect(() => {
+    const linkedChargeId = initializeFromUrl("charge");
+    if (!linkedChargeId) return;
+    setTab("all");
+    setSelectedId(linkedChargeId);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("charge");
+    window.history.replaceState({}, "", url);
+  }, [initializeFromUrl]);
   const definitions = useQuery({
     queryKey: ["place-charge-definitions", place.id, party.id],
     queryFn: () => placeWorkspaceApi.chargeDefinitions(place.id),
@@ -2265,7 +2289,7 @@ function Maintenance() {
     }),
     [],
   );
-  const { initializeFromUrl, syncToUrl } = useUrlQuerySync({
+  const { initializeFromUrl, syncToUrl, searchParams } = useUrlQuerySync({
     config: queryConfig,
     skipInitialSync: true,
   });
@@ -2318,6 +2342,21 @@ function Maintenance() {
     },
   });
   const rows = useMemo(() => query.data?.items ?? [], [query.data]);
+  useEffect(() => {
+    const requestedId = searchParams.get("maintenance_id");
+    if (!requestedId) return;
+    const request = rows.find((item) => item.id === requestedId);
+    if (!request) return;
+    setTab("all");
+    setCategory("all");
+    setSearch(request.title);
+    setPage(1);
+    setSelectedId(request.id);
+    if (!hasSidebar) setDetailsOpen(true);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("maintenance_id");
+    window.history.replaceState({}, "", url);
+  }, [hasSidebar, rows, searchParams]);
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
     return rows.filter(

@@ -182,7 +182,7 @@ export function VisitorsSection() {
     }),
     [],
   );
-  const { initializeFromUrl, syncToUrl } = useUrlQuerySync({
+  const { initializeFromUrl, syncToUrl, searchParams } = useUrlQuerySync({
     config: queryConfig,
     skipInitialSync: true,
   });
@@ -225,6 +225,22 @@ export function VisitorsSection() {
     () => buildVisitorRecords(query.data?.items ?? []),
     [query.data?.items],
   );
+  useEffect(() => {
+    const invitationId = searchParams.get("invitation");
+    if (!invitationId) return;
+    const record = records.find((item) =>
+      item.history.some((visit) => visit.id === invitationId),
+    );
+    if (!record) return;
+    setTab(record.bucket);
+    setSearch("");
+    setPage(1);
+    setSelectedKey(record.key);
+    if (!hasSidebar) setDetailsOpen(true);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("invitation");
+    window.history.replaceState({}, "", url);
+  }, [hasSidebar, records, searchParams]);
   const counts = {
     expected: records.filter((record) => record.bucket === "expected").length,
     visiting: records.filter((record) => record.bucket === "visiting").length,

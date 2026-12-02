@@ -1,7 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, CreditCard, ReceiptText, WalletCards } from "lucide-react";
+import {
+  ArrowUpRight,
+  CreditCard,
+  ReceiptText,
+  WalletCards,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { DataTable, type Column } from "@/components/ui/DataTable";
@@ -36,7 +41,9 @@ export function GuestFolioSnapshot({
       key: "description",
       header: "Activity",
       sortable: true,
-      accessor: (line) => <span className="font-semibold">{line.description}</span>,
+      accessor: (line) => (
+        <span className="font-semibold">{line.description}</span>
+      ),
     },
     {
       key: "category",
@@ -74,40 +81,93 @@ export function GuestFolioSnapshot({
           <ReceiptText aria-hidden className="size-4" />
         </span>
         <div>
-          <h4 id="guest-folio-snapshot-title" className="text-sm font-semibold text-[var(--vms-ink)]">{title}</h4>
-          <p className="mt-0.5 text-xs text-[var(--vms-ink-muted)]">{description}</p>
+          <h4
+            id="guest-folio-snapshot-title"
+            className="text-sm font-semibold text-[var(--vms-ink)]"
+          >
+            {title}
+          </h4>
+          <p className="mt-0.5 text-xs text-[var(--vms-ink-muted)]">
+            {description}
+          </p>
         </div>
       </div>
 
       {!stayId ? (
-        <p className="mt-4 text-sm text-[var(--vms-ink-muted)]">No active stay, so there is no current spend to show.</p>
+        <p className="mt-4 text-sm text-[var(--vms-ink-muted)]">
+          No active stay, so there is no current spend to show.
+        </p>
       ) : !canView ? (
-        <p className="mt-4 text-sm text-[var(--vms-ink-muted)]">A hospitality stay view grant is required to see folio activity.</p>
+        <p className="mt-4 text-sm text-[var(--vms-ink-muted)]">
+          A hospitality stay view grant is required to see folio activity.
+        </p>
       ) : folio.isPending ? (
-        <p role="status" className="mt-4 text-sm text-[var(--vms-ink-muted)]">Loading current spend…</p>
+        <p role="status" className="mt-4 text-sm text-[var(--vms-ink-muted)]">
+          Loading current spend…
+        </p>
       ) : folio.isError && !folio.data ? (
         <InlineAlert
           className="mt-4"
           tone="danger"
           title="Folio activity could not load"
-          action={<Button size="sm" variant="outline" isLoading={folio.isFetching} onClick={() => void folio.refetch()}>Retry</Button>}
+          action={
+            <Button
+              size="sm"
+              variant="outline"
+              isLoading={folio.isFetching}
+              onClick={() => void folio.refetch()}
+            >
+              Retry
+            </Button>
+          }
         >
           The guest snapshot is available; try again to load the folio.
         </InlineAlert>
       ) : folio.data ? (
         <>
           {folio.isError ? (
-            <InlineAlert className="mt-4" tone="warning" title="Folio refresh failed" action={<Button size="sm" variant="outline" isLoading={folio.isFetching} onClick={() => void folio.refetch()}>Retry</Button>}>
+            <InlineAlert
+              className="mt-4"
+              tone="warning"
+              title="Folio refresh failed"
+              action={
+                <Button
+                  size="sm"
+                  variant="outline"
+                  isLoading={folio.isFetching}
+                  onClick={() => void folio.refetch()}
+                >
+                  Retry
+                </Button>
+              }
+            >
               Showing the last loaded activity.
             </InlineAlert>
           ) : null}
           <dl className="mt-4 grid grid-cols-3 gap-2 border-y border-[var(--vms-line)] py-3 text-sm">
-            <MoneyFact icon={<ReceiptText aria-hidden className="size-3.5" />} label="Charges" amount={folio.data.total} currency={folio.data.currency} />
-            <MoneyFact icon={<CreditCard aria-hidden className="size-3.5" />} label="Paid" amount={folio.data.paid} currency={folio.data.currency} />
-            <MoneyFact icon={<WalletCards aria-hidden className="size-3.5" />} label="Balance" amount={folio.data.balance} currency={folio.data.currency} />
+            <MoneyFact
+              icon={<ReceiptText aria-hidden className="size-3.5" />}
+              label="Charges"
+              amount={folio.data.total}
+              currency={folio.data.currency}
+            />
+            <MoneyFact
+              icon={<CreditCard aria-hidden className="size-3.5" />}
+              label="Paid"
+              amount={folio.data.paid}
+              currency={folio.data.currency}
+            />
+            <MoneyFact
+              icon={<WalletCards aria-hidden className="size-3.5" />}
+              label="Balance"
+              amount={folio.data.balance}
+              currency={folio.data.currency}
+            />
           </dl>
           <div className="mt-3">
-            <h5 className="text-xs font-semibold uppercase tracking-wide text-[var(--vms-ink-muted)]">Recent activity</h5>
+            <h5 className="text-xs font-semibold uppercase tracking-wide text-[var(--vms-ink-muted)]">
+              Recent activity
+            </h5>
             {activity.length ? (
               <div className="mt-2">
                 <DataTable
@@ -120,7 +180,9 @@ export function GuestFolioSnapshot({
                       field: "category",
                       label: "Activity type",
                       type: "select",
-                      options: [...new Set(activity.map((line) => line.category))].map((value) => ({ value, label: humanize(value) })),
+                      options: [
+                        ...new Set(activity.map((line) => line.category)),
+                      ].map((value) => ({ value, label: humanize(value) })),
                     },
                   ]}
                   pageSize={10}
@@ -128,7 +190,9 @@ export function GuestFolioSnapshot({
                 />
               </div>
             ) : (
-              <p className="mt-2 text-xs text-[var(--vms-ink-muted)]">No charges or payments have been posted yet.</p>
+              <p className="mt-2 text-xs text-[var(--vms-ink-muted)]">
+                No charges or payments have been posted yet.
+              </p>
             )}
           </div>
           <Link
@@ -143,11 +207,26 @@ export function GuestFolioSnapshot({
   );
 }
 
-function MoneyFact({ icon, label, amount, currency }: { icon: React.ReactNode; label: string; amount: string; currency: string }) {
+function MoneyFact({
+  icon,
+  label,
+  amount,
+  currency,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  amount: string;
+  currency: string;
+}) {
   return (
     <div className="min-w-0">
-      <dt className="flex items-center gap-1 text-[11px] text-[var(--vms-ink-muted)]">{icon}{label}</dt>
-      <dd className="mt-1 break-words text-xs font-semibold tabular-nums text-[var(--vms-ink)]">{formatMoneyWithCode(amount, currency)}</dd>
+      <dt className="flex items-center gap-1 text-[11px] text-[var(--vms-ink-muted)]">
+        {icon}
+        {label}
+      </dt>
+      <dd className="mt-1 break-words text-xs font-semibold tabular-nums text-[var(--vms-ink)]">
+        {formatMoneyWithCode(amount, currency)}
+      </dd>
     </div>
   );
 }

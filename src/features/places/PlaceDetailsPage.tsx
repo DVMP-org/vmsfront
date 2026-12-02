@@ -225,8 +225,8 @@ export function PlaceDetailsPage({ placeId }: { placeId: string }) {
         <CardHeader>
           <CardTitle>Photos</CardTitle>
           <CardDescription>
-            Images for {currentPlace.name}. The cover is used in directories
-            and public listings.
+            Images for {currentPlace.name}. The cover is used in directories and
+            public listings.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -243,7 +243,8 @@ export function PlaceDetailsPage({ placeId }: { placeId: string }) {
         <CardHeader>
           <CardTitle>People &amp; relationships</CardTitle>
           <CardDescription>
-            People assigned to {currentPlace.name} and their relationship status.
+            People assigned to {currentPlace.name} and their relationship
+            status.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -258,7 +259,9 @@ export function PlaceDetailsPage({ placeId }: { placeId: string }) {
                   field: "status",
                   label: "Status",
                   type: "select",
-                  options: [...new Set(relationshipRows.map((row) => row.status))].map((value) => ({ value, label: humanize(value) })),
+                  options: [
+                    ...new Set(relationshipRows.map((row) => row.status)),
+                  ].map((value) => ({ value, label: humanize(value) })),
                 },
               ]}
               pageSize={10}
@@ -295,7 +298,9 @@ export function PlaceDetailsPage({ placeId }: { placeId: string }) {
                       </p>
                     </div>
                   </div>
-                  <StatusBadge tone={row.status === "active" ? "success" : "neutral"}>
+                  <StatusBadge
+                    tone={row.status === "active" ? "success" : "neutral"}
+                  >
                     {humanize(row.status)}
                   </StatusBadge>
                 </Link>
