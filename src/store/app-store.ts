@@ -17,7 +17,7 @@ interface AppState {
 
 export const useAppStore = create<AppState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       selectedSite: null,
       setSelectedSite: (selectedSite) => set({ selectedSite }),
       organization: null,
@@ -28,7 +28,7 @@ export const useAppStore = create<AppState>()(
       setSelectedOrganization: (organization) => {
         const currentOrg = get().organization;
         const isDifferentOrg =
-          !organization || (!!currentOrg && currentOrg.id !== organization.id);
+          !organization || currentOrg?.id !== organization.id;
         if (organization?.slug) {
           setCookie("selected-organization", organization.slug, 30);
         } else {
