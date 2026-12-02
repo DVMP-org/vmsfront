@@ -13,6 +13,9 @@ export const queryClient = new QueryClient({
 
     mutations: {
       retry: false,
+      // Do not silently queue writes while the device is offline. They must
+      // fail clearly and be resubmitted by the user after reconnection.
+      networkMode: "always",
     },
   },
 });

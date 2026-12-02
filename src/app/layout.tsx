@@ -17,15 +17,17 @@ export const metadata: Metadata = {
   description: "Property operations, access and administration in context",
   manifest: "/manifest.webmanifest",
   icons: {
-    icon: ["/icon.svg", "/favicon.ico"],
-    shortcut: "/icon.svg",
-    apple: "/favicon.ico",
+    icon: [
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    shortcut: "/icon-192.png",
+    apple: "/icon-192.png",
   },
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
     title: "VMS Core",
-    startupImage: "/assets/vmscore_logo.png",
   },
   other: {
     "mobile-web-app-capable": "yes",

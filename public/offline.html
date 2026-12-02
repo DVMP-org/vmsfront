@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f5f7f8" />
+    <title>You're offline · VMS Core</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: #20272e;
+        background: #f5f7f8;
+      }
+      * { box-sizing: border-box; }
+      body {
+        min-height: 100vh;
+        margin: 0;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+      }
+      main {
+        width: min(100%, 440px);
+        padding: 32px;
+        border: 1px solid #dfe4e7;
+        border-radius: 16px;
+        background: #fff;
+      }
+      img { width: 48px; height: 48px; }
+      h1 { margin: 24px 0 8px; font-size: 1.35rem; line-height: 1.4; }
+      p { margin: 0; color: #64717c; font-size: 0.95rem; line-height: 1.6; }
+      button {
+        min-height: 44px;
+        margin-top: 24px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: 8px;
+        color: #fff;
+        background: #20272e;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:focus-visible { outline: 2px solid #ee6b5f; outline-offset: 3px; }
+      .saved-pages { margin-top: 28px; }
+      .saved-pages h2 { margin: 0 0 10px; font-size: .9rem; }
+      .saved-pages ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+      .saved-pages a {
+        display: block;
+        min-height: 44px;
+        padding: 12px;
+        border: 1px solid #dfe4e7;
+        border-radius: 8px;
+        color: #20272e;
+        font-size: .9rem;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      .saved-pages a:focus-visible { outline: 2px solid #ee6b5f; outline-offset: 2px; }
+      .saved-pages:empty { display: none; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/icon-192.png" alt="" />
+      <h1>You're offline</h1>
+      <p>VMS Core could not reach the server. Reconnect to load this page and refresh your workspace data.</p>
+      <button type="button" onclick="window.location.reload()">Try again</button>
+      <nav id="saved-page-nav" class="saved-pages" aria-label="Pages saved on this device" hidden>
+        <h2>Pages saved on this device</h2>
+        <ul id="saved-pages"></ul>
+      </nav>
+    </main>
+    <script>
+      (async function () {
+        const list = document.getElementById("saved-pages");
+        const nav = document.getElementById("saved-page-nav");
+        if (!list || !("caches" in window)) return;
+        try {
+          const cache = await caches.open("vmsfront-pwa-pages-v1");
+          const requests = await cache.keys();
+          const routes = new Map();
+          for (const request of requests) {
+            if (request.mode !== "navigate") continue;
+            const url = new URL(request.url);
+            if (url.origin !== location.origin || /^\/(auth|login|register|logout)(\/|$)/i.test(url.pathname)) continue;
+            if ([...url.searchParams.keys()].some((key) => /token|code|state|credential/i.test(key))) continue;
+            routes.set(url.pathname + url.search, url.pathname);
+          }
+          if (routes.size > 0 && nav) nav.hidden = false;
+          for (const [href, path] of [...routes].sort((a, b) => a[1].localeCompare(b[1]))) {
+            const item = document.createElement("li");
+            const link = document.createElement("a");
+            link.href = href;
+            link.textContent = path === "/" ? "Home" : path.replace(/\/$/, "").split("/").slice(1).join(" / ").replace(/[-_]/g, " ");
+            item.append(link);
+            list.append(item);
+          }
+        } catch {
+          // The offline notice still works when Cache Storage is unavailable.
+        }
+      })();
+    </script>
+  </body>
+</html>

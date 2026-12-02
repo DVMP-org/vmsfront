@@ -9,6 +9,9 @@ import { apiClient } from "@/lib/api-client";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { OneSignalWebPush } from "@/features/notifications/OneSignalWebPush";
+import { OfflineStatus } from "@/components/layout/OfflineStatus";
+import { OfflineQueryPersistence } from "@/components/layout/OfflineQueryPersistence";
+import { PwaInstallPrompt } from "@/components/layout/PwaInstallPrompt";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const token = useAuthStore((state) => state.token);
@@ -40,7 +43,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <ErrorBoundary>
         <ThemeProvider>
-          {children}
+          <OfflineStatus />
+          <OfflineQueryPersistence>{children}</OfflineQueryPersistence>
+          <PwaInstallPrompt />
           <OneSignalWebPush />
           <Toaster position="bottom-right" richColors />
         </ThemeProvider>

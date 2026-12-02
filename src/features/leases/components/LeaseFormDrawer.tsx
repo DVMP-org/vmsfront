@@ -12,7 +12,6 @@ import { FileUploader } from "@/features/files/components/FileUploader";
 import { attachmentUrl } from "@/features/files/api";
 import type { Attachment } from "@/features/files/types";
 import { DocumentAssignmentPicker } from "@/features/documents/DocumentAssignmentPicker";
-import { SiteMediaPicker } from "@/features/documents/SiteMediaPicker";
 import {
   useCreateDocument,
   useUploadDocument,

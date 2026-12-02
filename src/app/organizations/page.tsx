@@ -98,29 +98,7 @@ export default function OrganizationsPage() {
                   : "Choose the organization whose administration or workspaces you need. Organization access does not create a property workspace."}
               </p>
             </div>
-            {authUser ? (
-              <div className="flex min-h-11 shrink-0 items-center gap-3 rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface)] px-2.5 py-2">
-                <Avatar
-                  name={displayName || authUser.email}
-                  src={authUser.avatar_url}
-                  size="md"
-                  tone="coral"
-                />
-                <span className="hidden min-w-0 text-left sm:block">
-                  <span className="block max-w-40 truncate text-sm font-semibold text-[var(--vms-ink)]">
-                    {displayName || "Your profile"}
-                  </span>
-                  <span className="block max-w-40 truncate text-xs text-[var(--vms-ink-muted)]">
-                    {authUser.email}
-                  </span>
-                </span>
-              </div>
-            ) : (
-              <span
-                aria-hidden="true"
-                className="h-11 w-11 shrink-0 animate-pulse rounded-full border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)]"
-              />
-            )}
+
           </header>
 
           {isLoading || singleOrganization ? (

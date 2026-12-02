@@ -19,7 +19,7 @@ export function Table({
   return (
     <div
       className={cn(
-        "relative w-full overflow-x-auto overflow-y-visible rounded-lg border border-border -mx-1 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 xs:mx-0",
+        "relative w-full overflow-x-auto overflow-y-visible rounded-lg border border-border -mx-1 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 xs:mx-0 px-2",
         containerClassName,
       )}
       role="region"
