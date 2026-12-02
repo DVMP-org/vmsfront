@@ -303,10 +303,155 @@ describe("DataTable register foundation", () => {
     );
     expect(screen.getAllByText("Tunde").length).toBeGreaterThan(0);
   });
+
+  it("restores search, filters, and sorting from its URL namespace", async () => {
+    window.history.replaceState(
+      {},
+      "",
+      "/admin/people?keep=1&list.people.v=1&list.people.q=Tunde&list.people.filter.role=Resident&list.people.sort=name%3Adesc",
+    );
+    const onSearchChange = vi.fn();
+    render(
+      <DataTable
+        data={[
+          { id: "one", name: "Ada", role: "Resident" },
+          { id: "two", name: "Tunde", role: "Resident" },
+        ]}
+        columns={columns}
+        tableLabel="People"
+        urlStateKey="people"
+        searchPlaceholder="Search people"
+        availableFilters={[
+          {
+            field: "role",
+            label: "Role",
+            type: "select",
+            options: [
+              { value: "Administrator", label: "Administrator" },
+              { value: "Resident", label: "Resident" },
+            ],
+          },
+        ]}
+        onSearchChange={onSearchChange}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByPlaceholderText("Search people")).toHaveValue("Tunde");
+      expect(
+        screen.getAllByRole("combobox", { name: "Filter by Role" })[0],
+      ).toHaveValue("Resident");
+    });
+    expect(screen.getAllByText("Tunde").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Ada")).not.toBeInTheDocument();
+    expect(onSearchChange).toHaveBeenCalledWith("Tunde");
+    expect(new URLSearchParams(window.location.search).get("keep")).toBe("1");
+  });
+
+  it("restores the requested page and page size from the URL", async () => {
+    window.history.replaceState(
+      {},
+      "",
+      "/admin/people?list.people.v=1&list.people.page=3&list.people.size=20",
+    );
+    const onPageChange = vi.fn();
+    const onPageSizeChange = vi.fn();
+    render(
+      <DataTable
+        data={[]}
+        columns={columns}
+        tableLabel="People"
+        urlStateKey="people"
+        serverSide
+        total={60}
+        currentPage={1}
+        onPageChange={onPageChange}
+        pageSize={10}
+        pageSizeOptions={[10, 20]}
+        onPageSizeChange={onPageSizeChange}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(onPageChange).toHaveBeenCalledWith(3);
+      expect(onPageSizeChange).toHaveBeenCalledWith(20);
+    });
+  });
+
+  it("writes the selected page to its URL namespace", async () => {
+    window.history.replaceState({}, "", "/admin/people?site=site-1");
+    render(
+      <DataTable
+        data={Array.from({ length: 20 }, (_, index) => ({
+          id: String(index + 1),
+          name: `Person ${index + 1}`,
+          role: "Resident",
+        }))}
+        columns={columns}
+        tableLabel="People"
+        urlStateKey="people"
+        pageSize={10}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+
+    await waitFor(() => {
+      const params = new URLSearchParams(window.location.search);
+      expect(params.get("list.people.page")).toBe("2");
+      expect(params.get("site")).toBe("site-1");
+    });
+  });
+
+  it("writes filter and search changes into the URL without replacing other query values", async () => {
+    window.history.replaceState({}, "", "/admin/people?site=site-1");
+    render(
+      <DataTable
+        data={[
+          { id: "one", name: "Ada", role: "Administrator" },
+          { id: "two", name: "Tunde", role: "Resident" },
+        ]}
+        columns={columns}
+        tableLabel="People"
+        urlStateKey="people"
+        searchPlaceholder="Search people"
+        availableFilters={[
+          {
+            field: "role",
+            label: "Role",
+            type: "select",
+            options: [
+              { value: "Administrator", label: "Administrator" },
+              { value: "Resident", label: "Resident" },
+            ],
+          },
+        ]}
+      />,
+    );
+
+    fireEvent.change(screen.getByPlaceholderText("Search people"), {
+      target: { value: "Tunde" },
+    });
+    fireEvent.change(
+      screen.getAllByRole("combobox", { name: "Filter by Role" })[0],
+      { target: { value: "Resident" } },
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Sort by Name" }));
+
+    await waitFor(() => {
+      const params = new URLSearchParams(window.location.search);
+      expect(params.get("list.people.v")).toBe("1");
+      expect(params.get("list.people.q")).toBe("Tunde");
+      expect(params.get("list.people.filter.role")).toBe("Resident");
+      expect(params.get("list.people.sort")).toBe("name:asc");
+      expect(params.get("site")).toBe("site-1");
+    });
+  });
 });
 
 afterEach(() => {
   vi.useRealTimers();
+  window.history.replaceState({}, "", "/");
 });
 
 describe("DataTable row identity", () => {

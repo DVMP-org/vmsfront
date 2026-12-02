@@ -10,7 +10,7 @@ import { placeGroupsApi } from "@/features/place-groups/api";
 import { hospitalityApi } from "./api";
 import { hospitalityPeopleApi } from "./people-api";
 import { hospitalityService } from "./service";
-import type { GuestDetail } from "./contracts";
+import type { GuestDetail, GuestFolio } from "./contracts";
 
 export const hospitalityRoomKeys = {
   all: ["hospitality", "rooms"] as const,
@@ -188,51 +188,59 @@ export function useCheckOutStay() {
 
 export const guestKeys = {
   all: ["hospitality", "guests"] as const,
-  list: (params: {
+  list: (contextKey: string, params: {
     page: number;
     page_size: number;
     search?: string;
     status?: string;
-  }) => ["hospitality", "guests", "list", params] as const,
-  detail: (partyId: string | null) =>
-    ["hospitality", "guests", "detail", partyId] as const,
+  }) => ["hospitality", "guests", contextKey, "list", params] as const,
+  detail: (contextKey: string, partyId: string | null) =>
+    ["hospitality", "guests", contextKey, "detail", partyId] as const,
 };
 
+export const hospitalityFolioKeys = {
+  detail: (contextKey: string, stayId: string | null) =>
+    ["hospitality-folio", contextKey, stayId] as const,
+};
+
+/** The selected guest stay's authoritative charges, payments and balance. */
+export function useHospitalityFolio(
+  contextKey: string,
+  stayId: string | null,
+  enabled = true,
+) {
+  return useQuery<GuestFolio>({
+    queryKey: hospitalityFolioKeys.detail(contextKey, stayId),
+    queryFn: () => hospitalityApi.folios.get(stayId as string),
+    enabled: Boolean(stayId) && enabled,
+  });
+}
+
 /** Guests attached to this Site's stays, one row per person. */
-export function useHospitalityGuests(params: {
+export function useHospitalityGuests(contextKey: string, params: {
   page: number;
   page_size: number;
   search?: string;
   status?: string;
-}) {
+}, enabled = true) {
   return useQuery({
-    queryKey: guestKeys.list(params),
+    queryKey: guestKeys.list(contextKey, params),
     queryFn: async () => hospitalityApi.guests.list(params),
+    enabled,
   });
 }
 
 /** One guest and their stay history at this Site. */
-export function useHospitalityGuest(partyId: string | null) {
+export function useHospitalityGuest(
+  contextKey: string,
+  partyId: string | null,
+  enabled = true,
+) {
   return useQuery({
-    queryKey: guestKeys.detail(partyId),
+    queryKey: guestKeys.detail(contextKey, partyId),
     queryFn: async () =>
       (await hospitalityApi.guests.get(partyId as string)) as GuestDetail,
-    enabled: Boolean(partyId),
-  });
-}
-
-/** Send the guest's workspace magic link again, from the guest record. */
-export function useResendGuestOnboarding(partyId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async () => hospitalityApi.guests.resendOnboarding(partyId),
-    onSuccess: async (receipt) => {
-      toast.success(`Magic link sent to ${receipt.email}`);
-      await queryClient.invalidateQueries({ queryKey: guestKeys.all });
-    },
-    onError: (error) => {
-      toast.error(parseApiError(error).message);
-    },
+    enabled: Boolean(partyId) && enabled,
   });
 }
 

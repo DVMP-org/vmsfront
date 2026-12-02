@@ -82,12 +82,6 @@ export interface GuestDetail extends GuestSummary {
   stays: Stay[];
 }
 
-/** Where a guest's onboarding magic link was delivered. */
-export interface GuestOnboardingReceipt {
-  sent: boolean;
-  email: string;
-}
-
 export type RoomOperationalStatus =
   "available" | "reserved" | "occupied" | "cleaning" | "out_of_service";
 export type HousekeepingStatus =

@@ -107,9 +107,23 @@ function HospitalityAvailabilityContent() {
     setFrom(siteToday);
     setTo(shiftCalendarDate(siteToday, 13));
   }, [siteTimezone, requestedFrom, requestedTo]);
-  const [roomSearch, setRoomSearch] = useState("");
-  const [status, setStatus] = useState("");
   const rangeValid = Boolean(from && to && validRange(from, to));
+  const [roomSearch, setRoomSearch] = useState(searchParams.get("room") ?? "");
+  const [status, setStatus] = useState("");
+  useEffect(() => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (rangeValid) {
+      params.set("from", from);
+      params.set("to", to);
+    }
+    if (roomSearch.trim()) params.set("room", roomSearch.trim());
+    else params.delete("room");
+    const query = params.toString();
+    const nextUrl = query ? `${pathname}?${query}` : pathname;
+    const currentQuery = searchParams.toString();
+    const currentUrl = `${pathname}${currentQuery ? `?${currentQuery}` : ""}`;
+    if (nextUrl !== currentUrl) router.replace(nextUrl, { scroll: false });
+  }, [from, to, roomSearch, rangeValid, pathname, router, searchParams]);
   const availability = useQuery({
     queryKey: ["hospitality-availability", access.contextKey, from, to],
     queryFn: () => hospitalityApi.availability(from, to),

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
     ArrowDownLeft,
     ArrowUpRight,
@@ -35,6 +35,7 @@ import {
 } from "./lib";
 import { useWalletActivity } from "./queries";
 import { WalletReceiptDrawer } from "./WalletReceiptDrawer";
+import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 
 const KIND_TABS = [
     { value: "all", label: "All" },
@@ -44,11 +45,33 @@ const KIND_TABS = [
 ] as const;
 
 export function WalletActivityList({ placeId }: { placeId: string }) {
-    const [page, setPage] = useState(1);
-    const [kind, setKind] = useState<string>("all");
-    const [module, setModule] = useState<string>("all");
-    const [search, setSearch] = useState("");
+    const queryConfig = useMemo(
+        () => ({
+            page: { defaultValue: 1 },
+            kind: { defaultValue: "all" },
+            module: { defaultValue: "all" },
+            search: { defaultValue: "" },
+        }),
+        [],
+    );
+    const { initializeFromUrl, syncToUrl } = useUrlQuerySync({
+        config: queryConfig,
+        skipInitialSync: true,
+    });
+    const [page, setPage] = useState(() => initializeFromUrl("page"));
+    const [kind, setKind] = useState<string>(
+        () => initializeFromUrl("kind") || "all",
+    );
+    const [module, setModule] = useState<string>(
+        () => initializeFromUrl("module") || "all",
+    );
+    const [search, setSearch] = useState(
+        () => initializeFromUrl("search") || "",
+    );
     const [selected, setSelected] = useState<WalletJournalEntry | null>(null);
+    useEffect(() => {
+        syncToUrl({ page, kind, module, search });
+    }, [kind, module, page, search, syncToUrl]);
 
     const activity = useWalletActivity(placeId, page, 20, {
         kind: kind === "all" ? undefined : kind,

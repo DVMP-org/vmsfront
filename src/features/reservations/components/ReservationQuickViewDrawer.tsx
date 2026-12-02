@@ -13,8 +13,13 @@ import { useBooking, useCancelBooking } from "@/features/bookings/queries";
 import { useSiteAccess } from "@/features/context/use-site-access";
 import { PanelState } from "@/features/dashboard/DashboardPrimitives";
 import { useHospitalityRooms } from "@/features/hospitality/queries";
+import { availabilityHref } from "@/features/hospitality/availability-link";
 import { formatMoney } from "@/lib/currency";
-import { formatDate, formatDateTime } from "@/lib/datetime";
+import {
+    formatDate,
+    formatDateTime,
+    toZonedDateTimeInputValue,
+} from "@/lib/datetime";
 import { humanize } from "@/lib/strings";
 import { ConvertReservationForm } from "./ConvertReservationForm";
 import {
@@ -228,6 +233,32 @@ export function ReservationQuickViewDrawer({
                                         : "No hold recorded"}
                                 </Row>
                             </dl>
+                            <Button
+                                asChild
+                                size="sm"
+                                variant="outline"
+                                className="mt-2 w-fit"
+                            >
+                                <Link
+                                    href={availabilityHref({
+                                        from: access.siteTimezone
+                                            ? toZonedDateTimeInputValue(
+                                                  data.check_in_at,
+                                                  access.siteTimezone,
+                                              ).slice(0, 10)
+                                            : undefined,
+                                        to: access.siteTimezone
+                                            ? toZonedDateTimeInputValue(
+                                                  data.check_out_at,
+                                                  access.siteTimezone,
+                                              ).slice(0, 10)
+                                            : undefined,
+                                        room: roomName,
+                                    })}
+                                >
+                                    Check these dates in availability
+                                </Link>
+                            </Button>
                         </section>
 
                         <section aria-label="Financial summary" className="flex flex-col gap-1">

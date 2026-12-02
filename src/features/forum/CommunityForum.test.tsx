@@ -20,10 +20,12 @@ const mocks = vi.hoisted(() => ({
   reply: vi.fn(),
   report: vi.fn(),
   push: vi.fn(),
+  replace: vi.fn(),
   search: "",
 }));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: mocks.push }),
+  useRouter: () => ({ push: mocks.push, replace: mocks.replace }),
+  usePathname: () => "/workspace/place/forums/topic",
   useSearchParams: () => new URLSearchParams(mocks.search),
 }));
 vi.mock("@/store/app-store", () => ({

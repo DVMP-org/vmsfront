@@ -20,6 +20,7 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@/features/hospitality/queries", () => ({
   useHospitalityRooms: () => ({ data: [], isPending: false }),
+  useHospitalityFolio: () => ({ data: null, isPending: false, isError: false }),
   // The detail page opens the same housekeeping drawer the Rooms register
   // uses; only the assignee list is needed to render it closed.
   useHousekeepingAssignees: () => [],
@@ -84,6 +85,19 @@ vi.mock("../queries", () => ({
     data: null,
     isPending: false,
     isError: false,
+  }),
+}));
+
+vi.mock("@/features/hospitality/use-hospitality-access", () => ({
+  useHospitalityAccess: () => ({
+    organization: { id: "org-1" },
+    selectedSite: { id: "site-1" },
+    user: { id: "user-1" },
+    contextKey: "org-1:site-1:user-1",
+    siteTimezone: "Africa/Lagos",
+    isLoading: false,
+    profile: { isError: false, isFetchedAfterMount: true, refetch: vi.fn() },
+    allowed: () => true,
   }),
 }));
 

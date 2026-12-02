@@ -10,8 +10,8 @@ import {
     type FilterConfig,
 } from "@/components/ui/DataTable";
 import { Drawer } from "@/components/ui/Drawer";
-import { PageHeader } from "@/components/ui/PageHeader";
 import { formatDate } from "@/lib/datetime";
+import { HospitalityAdminPage } from "../HospitalityAdminPage";
 import type { GuestSummary, StayStatus } from "../contracts";
 import { useHospitalityGuests } from "../queries";
 import { useHospitalityAccess } from "../use-hospitality-access";
@@ -43,12 +43,12 @@ export function GuestsDirectory() {
     const [status, setStatus] = useState("");
     const [openGuestId, setOpenGuestId] = useState<string | null>(null);
 
-    const list = useHospitalityGuests({
+    const list = useHospitalityGuests(access.contextKey, {
         page,
         page_size: PAGE_SIZE,
         ...(search.trim() ? { search: search.trim() } : {}),
         ...(status ? { status } : {}),
-    });
+    }, Boolean(access.organization?.id && access.allowed("list")));
     const guests = list.data?.items ?? [];
 
     const filters: FilterConfig[] = status
@@ -59,28 +59,32 @@ export function GuestsDirectory() {
         {
             key: "guest",
             header: "Guest",
-            minWidth: 220,
+            minWidth: 150,
             accessor: (guest) => (
-                <div className="flex flex-col gap-0.5">
-                    <Link
-                        href={`/admin/hospitality/guests/${guest.party_id}`}
-                        className="font-medium text-[var(--vms-ink)] underline-offset-2 hover:underline"
-                    >
-                        {guest.display_name}
-                    </Link>
-                    <span className="text-xs text-[var(--vms-ink-muted)]">
-                        {guest.email || "No email recorded"}
-                    </span>
-                    <span className="text-xs text-[var(--vms-ink-muted)]">
-                        {guest.phone || "No phone recorded"}
-                    </span>
-                </div>
+                <Link
+                    href={`/admin/hospitality/guests/${guest.party_id}`}
+                    className="font-medium text-[var(--vms-ink)] underline-offset-2 hover:underline"
+                >
+                    {guest.display_name}
+                </Link>
             ),
+        },
+        {
+            key: "email",
+            header: "Email",
+            minWidth: 180,
+            accessor: (guest) => guest.email || <span className="text-[var(--vms-ink-muted)]">—</span>,
+        },
+        {
+            key: "phone",
+            header: "Phone",
+            minWidth: 130,
+            accessor: (guest) => guest.phone || <span className="text-[var(--vms-ink-muted)]">—</span>,
         },
         {
             key: "account",
             header: "Guest account",
-            minWidth: 130,
+            minWidth: 108,
             accessor: (guest) => (
                 <span className={guest.is_active
                     ? "inline-flex items-center rounded-full bg-[var(--vms-success-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--vms-success)]"
@@ -93,20 +97,27 @@ export function GuestsDirectory() {
         {
             key: "stays",
             header: "Stays",
-            minWidth: 90,
+            minWidth: 64,
             accessor: (guest) => (
                 <span className="tabular-nums">{guest.stays_count}</span>
             ),
         },
         {
-            key: "latest",
-            header: "Most relevant stay",
-            minWidth: 220,
+            key: "stay_status",
+            header: "Current stay",
+            minWidth: 115,
             accessor: (guest) => (
-                <div className="flex flex-col items-start gap-1">
-                    <GuestStatusBadge status={guest.stay_status} />
+                <GuestStatusBadge status={guest.stay_status} />
+            ),
+        },
+        {
+            key: "stay_dates",
+            header: "Stay dates",
+            minWidth: 210,
+            accessor: (guest) => (
+                <div className="flex flex-col gap-0.5 text-[11px] text-[var(--vms-ink-muted)]">
                     {guest.planned_check_in ? (
-                        <span className="text-[11px] text-[var(--vms-ink-muted)]">
+                        <span className="whitespace-nowrap text-[11px] text-[var(--vms-ink-muted)]">
                             {formatDate(guest.planned_check_in, access.siteTimezone)}
                             {guest.planned_check_out
                                 ? ` → ${formatDate(guest.planned_check_out, access.siteTimezone)}`
@@ -114,31 +125,17 @@ export function GuestsDirectory() {
                         </span>
                     ) : null}
                     {guest.actual_check_in ? (
-                        <span className="text-[11px] text-[var(--vms-ink-muted)]">
-                            Checked in {formatDate(guest.actual_check_in, access.siteTimezone)}
-                        </span>
+                        <span>Arrived {formatDate(guest.actual_check_in, access.siteTimezone)}</span>
+                    ) : guest.actual_check_out ? (
+                        <span>Departed {formatDate(guest.actual_check_out, access.siteTimezone)}</span>
                     ) : null}
                 </div>
             ),
         },
         {
-            key: "current_stay",
-            header: "Current stay",
-            minWidth: 150,
-            accessor: (guest) => guest.stay_status === "checked_in" && guest.stay_id ? (
-                <Button asChild size="sm" variant="outline">
-                    <Link href={`/admin?stay=${encodeURIComponent(guest.stay_id)}`}>
-                        Open stay
-                    </Link>
-                </Button>
-            ) : (
-                <span className="text-xs text-[var(--vms-ink-muted)]">No active stay</span>
-            ),
-        },
-        {
             key: "open",
             header: "",
-            minWidth: 90,
+            minWidth: 100,
             mobileHide: true,
             mobileAction: true,
             accessor: (guest) => (
@@ -149,24 +146,23 @@ export function GuestsDirectory() {
                     onClick={() => setOpenGuestId(guest.party_id)}
                     aria-label={`Open the guest record for ${guest.display_name}`}
                 >
-                    Open
+                    Guest snapshot
                 </Button>
             ),
         },
     ];
 
     return (
-        <div className="flex flex-col gap-4">
-            <PageHeader
-                eyebrow="Hospitality"
-                title="Guests"
-                description="People who have stayed, or are due to stay, at this Site. Open a guest for contact details and every stay on record."
-            />
-
+        <HospitalityAdminPage
+            access={access}
+            title="Guests"
+            description="People who have stayed, or are due to stay, at this Site. Open a guest for contact details and every stay on record."
+        >
             <DataTable
-                card
                 data={guests}
                 columns={columns}
+                enableCardView={false}
+                initialDensity="compact"
                 getRowId={(guest) => guest.party_id}
                 tableLabel="Site guests"
                 searchPlaceholder="Search by name, email or phone"
@@ -242,12 +238,10 @@ export function GuestsDirectory() {
                                 Checked in {formatDate(guest.actual_check_in, access.siteTimezone)}
                             </span>
                         ) : null}
-                        {guest.stay_status === "checked_in" && guest.stay_id ? (
-                            <Button asChild size="sm" variant="outline">
-                                <Link href={`/admin?stay=${encodeURIComponent(guest.stay_id)}`}>
-                                    Open current stay
-                                </Link>
-                            </Button>
+                        {guest.actual_check_out ? (
+                            <span className="text-xs text-[var(--vms-ink-muted)]">
+                                Checked out {formatDate(guest.actual_check_out, access.siteTimezone)}
+                            </span>
                         ) : null}
                         <Button
                             type="button"
@@ -255,7 +249,7 @@ export function GuestsDirectory() {
                             variant="outline"
                             onClick={() => setOpenGuestId(guest.party_id)}
                         >
-                            Open guest
+                            Guest snapshot
                         </Button>
                     </div>
                 )}
@@ -264,14 +258,14 @@ export function GuestsDirectory() {
             <Drawer
                 isOpen={Boolean(openGuestId)}
                 onClose={() => setOpenGuestId(null)}
-                title="Guest"
-                description="Contact details and stay history."
+                title="Guest snapshot"
+                description="Current stay activity, folio spend, contact details, and stay history."
             >
                 <GuestQuickViewDrawer
                     guestId={openGuestId}
                     onClose={() => setOpenGuestId(null)}
                 />
             </Drawer>
-        </div>
+        </HospitalityAdminPage>
     );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo, useCallback, memo } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef, memo } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -176,12 +176,88 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
   const [expandedMenus, setExpandedMenus] = useState<Set<string>>(new Set());
   const [plugins, setPlugins] = useState<LoadedPlugin[]>([]);
   const pathname = usePathname();
-  const { selectedResidency, selectedSite } = useAppStore();
+  const collapsedPreference = useRef(false);
+  const [preferencesLoadedFor, setPreferencesLoadedFor] = useState<string | null>(null);
+  const { selectedResidency, selectedSite, organization } = useAppStore();
   const workspaceContext = useWorkspaceContext();
+  const preferenceKey = organization?.id
+    ? `vms.sidebar.preferences:${organization.id}:${type}`
+    : null;
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    if (!mounted || !preferenceKey) return;
+
+    try {
+      const stored = window.localStorage.getItem(preferenceKey);
+      const preferences = stored
+        ? (JSON.parse(stored) as {
+            collapsed?: unknown;
+            expandedMenus?: unknown;
+            expandedPlugins?: unknown;
+          })
+        : {};
+      const savedCollapsed =
+        typeof preferences.collapsed === "boolean"
+          ? preferences.collapsed
+          : false;
+      const savedMenus = Array.isArray(preferences.expandedMenus)
+        ? preferences.expandedMenus.filter(
+            (item): item is string => typeof item === "string",
+          )
+        : [];
+      const savedPlugins = Array.isArray(preferences.expandedPlugins)
+        ? preferences.expandedPlugins.filter(
+            (item): item is string => typeof item === "string",
+          )
+        : [];
+
+      collapsedPreference.current = savedCollapsed;
+      setCollapsed(window.innerWidth < 1024 ? false : savedCollapsed);
+      setExpandedMenus(new Set(savedMenus));
+      setExpandedPlugins(new Set(savedPlugins));
+    } catch {
+      collapsedPreference.current = false;
+      setCollapsed(false);
+      setExpandedMenus(new Set());
+      setExpandedPlugins(new Set());
+    }
+
+    setPreferencesLoadedFor(preferenceKey);
+  }, [mounted, preferenceKey]);
+
+  useEffect(() => {
+    if (
+      !mounted ||
+      !preferenceKey ||
+      preferencesLoadedFor !== preferenceKey
+    ) {
+      return;
+    }
+
+    try {
+      window.localStorage.setItem(
+        preferenceKey,
+        JSON.stringify({
+          collapsed: collapsedPreference.current,
+          expandedMenus: [...expandedMenus],
+          expandedPlugins: [...expandedPlugins],
+        }),
+      );
+    } catch {
+      // Navigation still works if this browser blocks local storage.
+    }
+  }, [
+    expandedMenus,
+    expandedPlugins,
+    collapsed,
+    mounted,
+    preferenceKey,
+    preferencesLoadedFor,
+  ]);
 
   // Helper to determine active state consistently
   const isLinkActive = useCallback(
@@ -451,10 +527,9 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
     const checkScreenSize = () => {
       const mobile = window.innerWidth < 1024;
       setIsMobile(mobile);
-      // On mobile/tablet (< 1024px), always show expanded
-      if (mobile) {
-        setCollapsed(false);
-      }
+      // Mobile always shows the expanded layout. Keep the desktop preference
+      // so returning to a wide viewport restores the operator's chosen width.
+      setCollapsed(mobile ? false : collapsedPreference.current);
     };
 
     checkScreenSize();
@@ -464,7 +539,9 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
 
   const toggleCollapse = () => {
     if (!isMobile) {
-      setCollapsed(!collapsed);
+      const next = !collapsed;
+      collapsedPreference.current = next;
+      setCollapsed(next);
     }
   };
 
@@ -733,7 +810,7 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
                                 href={formatAdminHref(child.href)}
                                 onClick={handleLinkClick}
                                 className={cn(
-                                  "flex min-h-11 items-center text-[13px] font-medium transition-colors duration-[var(--vms-motion)] lg:min-h-10",
+                                  "flex min-h-11 px-2 items-center text-[13px] font-medium transition-colors duration-[var(--vms-motion)] lg:min-h-10",
                                   "gap-3",
                                   isChildActive
                                     ? "border-l-2 border-[var(--vms-active-accent)] bg-transparent font-semibold text-[var(--vms-ink)]"

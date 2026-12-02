@@ -328,6 +328,7 @@ export default function TransactionsPage() {
         <DataTable
           data={transactions}
           columns={columns}
+          urlStateKey={false}
           tableLabel="Payment transactions"
           searchable
           searchPlaceholder="Search by reference…"

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -25,6 +25,7 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import { placeWorkspaceApi, type Movement } from "./api";
 import { usePlaceWorkspace } from "./PlaceWorkspaceShell";
 import { EmptyRow } from "./ui";
+import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 
 type Audience = "my_access" | "my_visitors";
 type RangeFilter = "all" | "today" | "week" | "month";
@@ -154,16 +155,57 @@ export function buildVisitorJourneys(
 
 export function MovementsSection() {
   const { place, party } = usePlaceWorkspace();
-  const [audience, setAudience] = useState<Audience>("my_visitors");
-  const [range, setRange] = useState<RangeFilter>("all");
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
+  const queryConfig = useMemo(
+    () => ({
+      movements_audience: {
+        defaultValue: "my_visitors",
+        deserialize: (value: string | null) =>
+          value && ["my_access", "my_visitors"].includes(value)
+            ? value
+            : "my_visitors",
+      },
+      movements_range: {
+        defaultValue: "all",
+        deserialize: (value: string | null) =>
+          value && ["all", "today", "week", "month"].includes(value)
+            ? value
+            : "all",
+      },
+      movements_search: { defaultValue: "" },
+      movements_page: { defaultValue: 1 },
+    }),
+    [],
+  );
+  const { initializeFromUrl, syncToUrl } = useUrlQuerySync({
+    config: queryConfig,
+    skipInitialSync: true,
+  });
+  const [audience, setAudience] = useState<Audience>(
+    () => initializeFromUrl("movements_audience") || "my_visitors",
+  );
+  const [range, setRange] = useState<RangeFilter>(
+    () => initializeFromUrl("movements_range") || "all",
+  );
+  const [search, setSearch] = useState(
+    () => initializeFromUrl("movements_search") || "",
+  );
+  const [page, setPage] = useState(
+    () => initializeFromUrl("movements_page"),
+  );
   const [expanded, setExpanded] = useState<string | null>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   // The details sidebar is only visible from xl up, so the drawer must not
   // mount on those screens or the same record appears twice.
   const hasSidebar = useMediaQuery("(min-width: 1280px)");
+  useEffect(() => {
+    syncToUrl({
+      movements_audience: audience,
+      movements_range: range,
+      movements_search: search,
+      movements_page: page,
+    });
+  }, [audience, page, range, search, syncToUrl]);
 
   const query = useQuery({
     queryKey: ["place-movements", place.id, party.id, page],

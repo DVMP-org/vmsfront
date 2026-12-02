@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Pencil, Plus, Trash2, Zap, Search, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 
@@ -25,6 +25,12 @@ import { Meter, MeterCreate, MeterUpdate } from "@/plugins/electricity/types";
 import { SiteRequired } from "./SiteRequired";
 import { useAppStore } from "@/store/app-store";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
+
+const METERS_QUERY_CONFIG = {
+  page: { defaultValue: 1 },
+  search: { defaultValue: "" },
+};
 
 /** The editable part of a meter. Create sends a Site; edit never changes it. */
 interface MeterForm {
@@ -59,14 +65,23 @@ function formFor(meter: Meter): MeterForm {
 export default function AdminMetersPage() {
   const queryClient = useQueryClient();
   const selectedSite = useAppStore((state) => state.selectedSite);
+  const { initializeFromUrl, syncToUrl } = useUrlQuerySync({
+    config: METERS_QUERY_CONFIG,
+    skipInitialSync: true,
+  });
   const [drawerMode, setDrawerMode] = useState<"create" | "edit" | null>(null);
   const [editingMeter, setEditingMeter] = useState<Meter | null>(null);
   const [meterToDelete, setMeterToDelete] = useState<Meter | null>(null);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(
+    () => initializeFromUrl("search") || "",
+  );
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [formData, setFormData] = useState<MeterForm>(EMPTY_FORM);
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(() => initializeFromUrl("page"));
   const pageSize = 10;
+  useEffect(() => {
+    syncToUrl({ page, search: searchQuery });
+  }, [page, searchQuery, syncToUrl]);
 
   const {
     data: metersData,

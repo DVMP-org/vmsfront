@@ -6,6 +6,17 @@ import { contextApi } from "@/features/context/api";
 import { AccessWorkspace } from "./AccessWorkspace";
 import { accessJourneyApi, type VisitAuthorization } from "./api";
 
+const navigationMocks = vi.hoisted(() => ({
+  replace: vi.fn(),
+  searchParams: new URLSearchParams(),
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: navigationMocks.replace }),
+  usePathname: () => "/workspace/place-1/access",
+  useSearchParams: () => navigationMocks.searchParams,
+}));
+
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));

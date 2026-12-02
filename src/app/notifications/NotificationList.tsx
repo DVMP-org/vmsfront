@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useMarkAsRead, useNotifications } from "@/hooks/use-notifications";
 import {
   Bell,
@@ -22,13 +22,34 @@ import { Input } from "@/components/ui/Input";
 import { PaginationBar } from "@/components/ui/PaginationBar";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useAuthStore } from "@/store/auth-store";
+import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 
 export function NotificationList() {
-  const [page, setPage] = useState(1);
-  const [searchTerm, setSearchTerm] = useState("");
+  const queryConfig = useMemo(
+    () => ({
+      page: { defaultValue: 1 },
+      search: { defaultValue: "" },
+      filter: { defaultValue: "all" },
+    }),
+    [],
+  );
+  const { initializeFromUrl, syncToUrl } = useUrlQuerySync({
+    config: queryConfig,
+    skipInitialSync: true,
+  });
+  const [page, setPage] = useState(() => initializeFromUrl("page"));
+  const [searchTerm, setSearchTerm] = useState(
+    () => initializeFromUrl("search") || "",
+  );
   const user = useAuthStore((state) => state.user);
-  const [filter, setFilter] = useState<"all" | "unread">("all");
+  const [filter, setFilter] = useState<"all" | "unread">(
+    () => initializeFromUrl("filter") || "all",
+  );
   const { mutateAsync: markAsRead } = useMarkAsRead();
+
+  useEffect(() => {
+    syncToUrl({ page, search: searchTerm, filter });
+  }, [filter, page, searchTerm, syncToUrl]);
 
   const { data, isLoading, refetch } = useNotifications(user?.id || "", {
     page,

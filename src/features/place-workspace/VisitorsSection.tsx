@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -33,6 +33,7 @@ import { parseApiError } from "@/lib/error-utils";
 import { cn } from "@/lib/utils";
 import { usePlaceWorkspace } from "./PlaceWorkspaceShell";
 import { EmptyRow, Tabs } from "./ui";
+import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 
 type VisitorBucket = "expected" | "visiting" | "history";
 
@@ -167,15 +168,44 @@ export function buildVisitorRecords(
 export function VisitorsSection() {
   const { place, party } = usePlaceWorkspace();
   const client = useQueryClient();
-  const [tab, setTab] = useState<VisitorBucket>("expected");
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
+  const queryConfig = useMemo(
+    () => ({
+      visitors_tab: {
+        defaultValue: "expected",
+        deserialize: (value: string | null) =>
+          value && ["expected", "visiting", "history"].includes(value)
+            ? value
+            : "expected",
+      },
+      visitors_search: { defaultValue: "" },
+      visitors_page: { defaultValue: 1 },
+    }),
+    [],
+  );
+  const { initializeFromUrl, syncToUrl, searchParams } = useUrlQuerySync({
+    config: queryConfig,
+    skipInitialSync: true,
+  });
+  const [tab, setTab] = useState<VisitorBucket>(
+    () => initializeFromUrl("visitors_tab") || "expected",
+  );
+  const [search, setSearch] = useState(
+    () => initializeFromUrl("visitors_search") || "",
+  );
+  const [page, setPage] = useState(() => initializeFromUrl("visitors_page"));
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState<string | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   // The details sidebar is only visible from xl up, so the drawer must not
   // mount on those screens or the same record appears twice.
   const hasSidebar = useMediaQuery("(min-width: 1280px)");
+  useEffect(() => {
+    syncToUrl({
+      visitors_tab: tab,
+      visitors_search: search,
+      visitors_page: page,
+    });
+  }, [page, search, syncToUrl, tab]);
 
   const query = useQuery({
     queryKey: accessJourneyKeys.list(place.id, party.id),
@@ -195,6 +225,22 @@ export function VisitorsSection() {
     () => buildVisitorRecords(query.data?.items ?? []),
     [query.data?.items],
   );
+  useEffect(() => {
+    const invitationId = searchParams.get("invitation");
+    if (!invitationId) return;
+    const record = records.find((item) =>
+      item.history.some((visit) => visit.id === invitationId),
+    );
+    if (!record) return;
+    setTab(record.bucket);
+    setSearch("");
+    setPage(1);
+    setSelectedKey(record.key);
+    if (!hasSidebar) setDetailsOpen(true);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("invitation");
+    window.history.replaceState({}, "", url);
+  }, [hasSidebar, records, searchParams]);
   const counts = {
     expected: records.filter((record) => record.bucket === "expected").length,
     visiting: records.filter((record) => record.bucket === "visiting").length,

@@ -6,6 +6,7 @@ import type {
   WorkspacePlace,
   WorkspaceRelationship,
 } from "@/types";
+import type { LeaseDocument } from "@/features/leases/api";
 export interface PlaceContext {
   place: WorkspacePlace;
   party: WorkspaceParty;

@@ -19,6 +19,7 @@ import { fieldControlClassName } from "@/components/ui/form/Field";
 import { OrganizationAdminHeader } from "@/features/organization-admin/OrganizationAdminHeader";
 import { useAdminProfile } from "@/hooks/use-admin";
 import { useCurrentOrganization } from "@/hooks/use-organization";
+import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 import { hasAdminPermission } from "@/lib/permissions";
 import { parseApiError } from "@/lib/error-utils";
 import type { UseCase } from "@/features/context/api";
@@ -42,15 +43,46 @@ type StatusFilter = "all" | "active" | "archived";
 export function SitesDirectoryPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const queryConfig = useMemo(
+    () => ({
+      site_search: { defaultValue: "" },
+      site_status: {
+        defaultValue: "all",
+        deserialize: (value: string | null) =>
+          value && ["all", "active", "archived"].includes(value)
+            ? value
+            : "all",
+      },
+      site_use_case: {
+        defaultValue: "all",
+        deserialize: (value: string | null) =>
+          value &&
+          Object.prototype.hasOwnProperty.call(operatingTypeLabels, value)
+            ? value
+            : "all",
+      },
+    }),
+    [],
+  );
+  const { initializeFromUrl, syncToUrl } = useUrlQuerySync({
+    config: queryConfig,
+    skipInitialSync: true,
+  });
   const current = useCurrentOrganization();
   const slug = current.organization?.slug ?? null;
   const sitesQuery = useOrganizationSites(slug);
   const profile = useAdminProfile();
   const sites = useMemo(() => sitesQuery.data ?? [], [sitesQuery.data]);
 
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<StatusFilter>("all");
-  const [useCase, setUseCase] = useState<UseCase | "all">("all");
+  const [search, setSearch] = useState(
+    () => initializeFromUrl("site_search") || "",
+  );
+  const [status, setStatus] = useState<StatusFilter>(
+    () => initializeFromUrl("site_status") || "all",
+  );
+  const [useCase, setUseCase] = useState<UseCase | "all">(
+    () => initializeFromUrl("site_use_case") || "all",
+  );
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [createOpen, setCreateOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
@@ -61,6 +93,13 @@ export function SitesDirectoryPage() {
   const [policySite, setPolicySite] =
     useState<OrganizationSiteSummary | null>(null);
   const initialized = useRef(false);
+  useEffect(() => {
+    syncToUrl({
+      site_search: search,
+      site_status: status,
+      site_use_case: useCase,
+    });
+  }, [search, status, syncToUrl, useCase]);
 
   const allowed = (action: string) =>
     profile.isSuccess &&

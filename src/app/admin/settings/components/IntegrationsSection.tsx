@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -37,6 +37,7 @@ import {
   capabilityLabel,
 } from "@/types/integration";
 import { cn, titleCase } from "@/lib/utils";
+import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 
 type StatusFilter = "all" | "connected" | "needs-setup" | "paused";
 
@@ -92,6 +93,28 @@ function matchesSearch(integration: Integration, query: string) {
 export default function IntegrationsSection() {
   const router = useRouter();
   const pathname = usePathname();
+  const queryConfig = useMemo(
+    () => ({
+      search: { defaultValue: "" },
+      status: {
+        defaultValue: "all",
+        deserialize: (value: string | null) =>
+          value && ["all", "connected", "needs-setup", "paused"].includes(value)
+            ? value
+            : "all",
+      },
+      type: {
+        defaultValue: "",
+        deserialize: (value: string | null) =>
+          value && TYPE_ORDER.includes(value as IntegrationType) ? value : "",
+      },
+    }),
+    [],
+  );
+  const { initializeFromUrl, syncToUrl } = useUrlQuerySync({
+    config: queryConfig,
+    skipInitialSync: true,
+  });
   const basePath = pathname?.startsWith("/organization")
     ? "/organization/integrations"
     : "/admin/integrations";
@@ -101,9 +124,18 @@ export default function IntegrationsSection() {
     pageSize: 100,
   });
 
-  const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
-  const [typeFilter, setTypeFilter] = useState<IntegrationType | "">("");
+  const [searchQuery, setSearchQuery] = useState(
+    () => initializeFromUrl("search") || "",
+  );
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>(
+    () => initializeFromUrl("status") || "all",
+  );
+  const [typeFilter, setTypeFilter] = useState<IntegrationType | "">(
+    () => initializeFromUrl("type") || "",
+  );
+  useEffect(() => {
+    syncToUrl({ search: searchQuery, status: statusFilter, type: typeFilter });
+  }, [searchQuery, statusFilter, syncToUrl, typeFilter]);
 
   const enableMutation = useEnableIntegration();
   const disableMutation = useDisableIntegration();

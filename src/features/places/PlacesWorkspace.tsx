@@ -3,7 +3,7 @@
 import { useConfirmAction } from "@/components/ui/useConfirmAction";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -32,6 +32,7 @@ import { FormSection } from "@/components/ui/form/FormSection";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Modal } from "@/components/ui/Modal";
 import { useAdminProfile } from "@/hooks/use-admin";
+import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 import { hasAdminPermission } from "@/lib/permissions";
 import { queryKeys } from "@/lib/query-keys";
 import { parseApiError } from "@/lib/error-utils";
@@ -97,14 +98,32 @@ function SitesWorkspace({
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const profile = useAdminProfile();
-  const [searchInput, setSearchInput] = useState(
-    searchParams?.get("search") || "",
+  const queryConfig = useMemo(
+    () => ({
+      search: { defaultValue: "" },
+      status: { defaultValue: "active" },
+      page: { defaultValue: 1 },
+    }),
+    [],
   );
-  const [search, setSearch] = useState(searchParams?.get("search") || "");
-  const [status, setStatus] = useState<DirectoryValues["status"]>("active");
-  const [page, setPage] = useState(1);
+  const { initializeFromUrl, syncToUrl } = useUrlQuerySync({
+    config: queryConfig,
+    skipInitialSync: true,
+  });
+  const initialSearch = String(
+    initializeFromUrl("search") || searchParams?.get("search") || "",
+  );
+  const [searchInput, setSearchInput] = useState(initialSearch);
+  const [search, setSearch] = useState(initialSearch);
+  const [status, setStatus] = useState<DirectoryValues["status"]>(
+    () => initializeFromUrl("status") || "active",
+  );
+  const [page, setPage] = useState(() => initializeFromUrl("page"));
   const [addPlaceOpen, setAddPlaceOpen] = useState(false);
   const [notice, setNotice] = useState("");
+  useEffect(() => {
+    syncToUrl({ search, status, page });
+  }, [page, search, status, syncToUrl]);
   const setSelectedSite = useAppStore((state) => state.setSelectedSite);
   const selectedId = route.id;
   const creating = route.action === "new";

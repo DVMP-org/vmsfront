@@ -390,6 +390,7 @@ export default function AdminGatesPage() {
         <DataTable
           data={gates}
           columns={columns}
+          urlStateKey={false}
           tableLabel="Gates"
           searchable={true}
           searchPlaceholder="Search gates..."

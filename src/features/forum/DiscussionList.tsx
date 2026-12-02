@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   ArrowUpRight,
@@ -24,6 +24,7 @@ import { ForumStatus } from "./ForumStatus";
 import { field, surface, age, ErrorText, Pagination } from "./ForumPrimitives";
 import { Reports } from "./Reports";
 import type { Shared } from "./types";
+import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 export function DiscussionList({
   api,
   context,
@@ -33,17 +34,44 @@ export function DiscussionList({
   refresh,
 }: Shared & { initialCategory?: string }) {
   const router = useRouter();
-  const [category, setCategory] = useState(initialCategory ?? "");
-  const [search, setSearch] = useState("");
-  const [input, setInput] = useState("");
-  const [sort, setSort] = useState("latest");
-  const [unread, setUnread] = useState(false);
-  const [page, setPage] = useState(1);
+  const queryConfig = useMemo(
+    () => ({
+      category: { defaultValue: initialCategory ?? "" },
+      search: { defaultValue: "" },
+      sort: { defaultValue: "latest" },
+      unread: { defaultValue: false },
+      page: { defaultValue: 1 },
+    }),
+    [initialCategory],
+  );
+  const { initializeFromUrl, syncToUrl } = useUrlQuerySync({
+    config: queryConfig,
+    skipInitialSync: true,
+  });
+  const [category, setCategory] = useState(
+    () => initializeFromUrl("category") || initialCategory || "",
+  );
+  const [search, setSearch] = useState(
+    () => initializeFromUrl("search") || "",
+  );
+  const [input, setInput] = useState(
+    () => initializeFromUrl("search") || "",
+  );
+  const [sort, setSort] = useState(
+    () => initializeFromUrl("sort") || "latest",
+  );
+  const [unread, setUnread] = useState(
+    () => initializeFromUrl("unread") === true,
+  );
+  const [page, setPage] = useState(() => initializeFromUrl("page"));
   const [reports, setReports] = useState(false);
   const [dialog, setDialog] = useState<"topic" | "category" | null>(null);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [draftCategory, setDraftCategory] = useState("");
+  useEffect(() => {
+    syncToUrl({ category, search, sort, unread, page });
+  }, [category, page, search, sort, syncToUrl, unread]);
   useEffect(() => {
     const timer = setTimeout(() => {
       setSearch(input);
