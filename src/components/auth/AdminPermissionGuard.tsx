@@ -8,6 +8,7 @@ import { workspacePermissions } from "@/features/context/api";
 import { hasAdminPermission } from "@/lib/permissions";
 import { ShieldAlert, Home, ArrowLeft } from "lucide-react";
 import { Button } from "../ui/Button";
+import { RequestErrorState } from "../ui/RequestErrorState";
 import Link from "next/link";
 import { PageSkeleton } from "../ui/Skeleton";
 import { useEffect, useMemo, useState } from "react";
@@ -174,26 +175,19 @@ export function AdminPermissionGuard({ children }: AdminPermissionGuardProps) {
   const moduleRoute = matchedRoute;
   if (requiresManagementContext && workspace.isError) {
     return (
-      <div
-        role="alert"
-        className="rounded-lg border border-amber-200 bg-amber-50 p-5 text-sm text-amber-950"
-      >
-        <p className="font-semibold">Workspace access could not be verified.</p>
-        <p className="mt-1">Retry before opening property operations.</p>
-        <button
-          type="button"
-          className="mt-3 font-semibold underline"
-          onClick={() => workspace.refetch()}
-        >
-          Retry
-        </button>
-        <Link
-          href="/organization/workspaces"
-          className="ml-4 font-semibold underline"
-        >
-          Switch workspace
-        </Link>
-      </div>
+      <RequestErrorState
+        variant="blocking"
+        tone="warning"
+        title="Workspace access could not be verified"
+        description="We couldn’t confirm your access to this property. Check your connection and try again, or switch to a workspace you can access."
+        onRetry={() => void workspace.refetch()}
+        isRetrying={workspace.isFetching}
+        secondaryAction={
+          <Button variant="outline" asChild>
+            <Link href="/organization/workspaces">Switch workspace</Link>
+          </Button>
+        }
+      />
     );
   }
   if (requiresManagementContext && (!managementAccess || redirecting)) {

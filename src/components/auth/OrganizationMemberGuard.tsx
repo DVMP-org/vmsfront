@@ -3,9 +3,10 @@
 import { useMemo } from "react";
 import { useMyOrganizations } from "@/hooks/use-organization";
 import { useCurrentOrganization } from "@/hooks/use-organization";
-import { Building2, Home, ArrowLeft, RefreshCw } from "lucide-react";
+import { Building2, Home, ArrowLeft } from "lucide-react";
 import { PageSkeleton, StandalonePageSkeleton } from "@/components/ui/Skeleton";
 import { Button } from "../ui/Button";
+import { RequestErrorState } from "../ui/RequestErrorState";
 import Link from "next/link";
 import { getApiErrorStatus } from "@/lib/error-utils";
 interface OrganizationMemberGuardProps {
@@ -76,32 +77,21 @@ export function OrganizationMemberGuard({
 
   if (verificationFailed) {
     return (
-      <div className="flex min-h-[60vh] flex-col bg-[var(--vms-canvas)]">
-        <div className="flex flex-1 items-center justify-center px-4 py-8">
-          <div className="flex max-w-md flex-col items-center justify-center text-center">
-            <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-[var(--vms-radius-surface)] bg-[var(--vms-warning-subtle)] text-[var(--vms-warning)]">
-              <RefreshCw className="h-10 w-10" />
-            </div>
-            <h1 className="mb-2 text-2xl font-semibold tracking-tight text-[var(--vms-ink)] sm:text-3xl">
-              Unable to verify access
-            </h1>
-            <p className="mb-8 text-[var(--vms-ink-muted)]">
-              We could not confirm your organization access. Your session or the
-              API connection may be unavailable.
-            </p>
-            <Button
-              onClick={() => {
-                void refetchCurrentOrganization();
-                void refetchUserOrganizations();
-              }}
-              className="w-full sm:w-auto"
-            >
-              <RefreshCw className="mr-2 h-4 w-4" />
-              Retry
-            </Button>
-          </div>
-        </div>
-      </div>
+      <RequestErrorState
+        variant="blocking"
+        title="Organization access could not be verified"
+        description="We couldn’t confirm your organization membership. Check your connection and try again."
+        onRetry={() => {
+          void refetchCurrentOrganization();
+          void refetchUserOrganizations();
+        }}
+        isRetrying={isLoading}
+        secondaryAction={
+          <Button variant="outline" asChild>
+            <Link href="/organization/workspaces">Switch workspace</Link>
+          </Button>
+        }
+      />
     );
   }
 

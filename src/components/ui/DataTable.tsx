@@ -1103,6 +1103,7 @@ export function DataTable<T extends Record<string, any>>({
         data={paginatedData}
         visibleColumns={visibleColumns}
         isLoading={isLoading}
+        isRetrying={isFetching}
         errorMessage={errorMessage}
         isStale={isStale}
         staleMessage={staleMessage}
