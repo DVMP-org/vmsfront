@@ -378,7 +378,6 @@ export function LeasesDirectory() {
         siteId={siteId}
         lease={editing}
         canAttachDocuments={access.isAdministrator || access.allowed("documents.create")}
-        canViewDocuments={access.isAdministrator || access.allowed("documents.list")}
         places={placeOptions.data ?? []}
         siteTimezone={access.siteTimezone}
         timezoneLoading={access.workspace.isPending}

@@ -376,7 +376,6 @@ export function ContractorDirectory() {
         onClose={() => setCreateOpen(false)}
         siteId={selectedSite?.id}
         siteTimezone={access.siteTimezone}
-        canAssignDocuments={canAssignDocuments}
         canCreateDocuments={canCreateDocuments}
       />
       <EditContractorDrawer

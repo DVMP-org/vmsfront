@@ -14,7 +14,6 @@ import {
   fromZonedDateTimeInputValue,
 } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
-import { DocumentAssignmentPicker } from "@/features/documents/DocumentAssignmentPicker";
 import { useCreateDocument, useUploadDocument } from "@/features/documents/queries";
 
 import { useCreateContractor } from "../queries";
@@ -63,14 +62,12 @@ export function CreateContractorDrawer({
   onClose,
   siteId,
   siteTimezone,
-  canAssignDocuments,
   canCreateDocuments,
 }: {
   isOpen: boolean;
   onClose: () => void;
   siteId?: string | null;
   siteTimezone?: string | null;
-  canAssignDocuments: boolean;
   canCreateDocuments: boolean;
 }) {
   const [draft, setDraft] = useState<Draft>(defaultDraft);
@@ -384,18 +381,9 @@ export function CreateContractorDrawer({
 
       <FormSection
         title="Documents"
-        description="Assign shared Site documents or folders. Required acknowledgements are sent to the contractor by secure email link."
+        description="Upload documents to add them to the Site library and link them to this contractor."
       >
         <div className="space-y-4">
-          {canAssignDocuments && siteId ? (
-            <DocumentAssignmentPicker
-              siteId={siteId}
-              documentIds={draft.documentIds}
-              folderIds={draft.folderIds}
-              onDocumentIdsChange={(ids) => update("documentIds", ids)}
-              onFolderIdsChange={(ids) => update("folderIds", ids)}
-            />
-          ) : null}
           {canCreateDocuments && siteId ? (
               <FileUploader
                 kind="document"
@@ -425,7 +413,7 @@ export function CreateContractorDrawer({
                 }}
               />
           ) : null}
-          {!canAssignDocuments && !canCreateDocuments ? (
+          {!canCreateDocuments ? (
           <p className="text-sm text-[var(--vms-ink-muted)]">Your Site role cannot view the document library.</p>
           ) : null}
         </div>

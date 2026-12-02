@@ -18,7 +18,6 @@ import {
   toZonedDateTimeInputValue,
 } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
-import { DocumentAssignmentPicker } from "@/features/documents/DocumentAssignmentPicker";
 import { FileUploader } from "@/features/files/components/FileUploader";
 import { useCreateDocument, useUploadDocument } from "@/features/documents/queries";
 
@@ -422,20 +421,10 @@ export function EditContractorDrawer({
 
       <FormSection
         title="Shared documents"
-        description="Assign Site library documents or folders. Acknowledgements are tracked on this contractor’s document links."
+        description="Current linked documents stay attached to this contractor. Upload new documents below."
       >
         <div className="space-y-4">
-          {canAssignDocuments && siteId ? (
-            <>
-            <DocumentAssignmentPicker
-              siteId={siteId}
-              documentIds={draft.documentIds}
-              folderIds={draft.folderIds}
-              disabled={terminal}
-              onDocumentIdsChange={(ids) => update("documentIds", ids)}
-              onFolderIdsChange={(ids) => update("folderIds", ids)}
-            />
-            {contractor.documents?.length ? (
+          {canAssignDocuments && siteId && contractor.documents?.length ? (
               <ul className="mt-3 divide-y divide-[var(--vms-line)] rounded-lg border border-[var(--vms-line)]">
                 {contractor.documents.map((document) => (
                   <li key={document.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
@@ -448,8 +437,6 @@ export function EditContractorDrawer({
                   </li>
                 ))}
               </ul>
-            ) : null}
-            </>
           ) : null}
           {canCreateDocuments && siteId ? (
             <FileUploader
