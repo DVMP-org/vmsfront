@@ -44,10 +44,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <ErrorBoundary>
         <ThemeProvider>
           <OfflineStatus />
-          <OfflineQueryPersistence>{children}</OfflineQueryPersistence>
-          <PwaInstallPrompt />
-          <OneSignalWebPush />
-          <Toaster position="bottom-right" richColors />
+          <OneSignalWebPush>
+            <OfflineQueryPersistence>{children}</OfflineQueryPersistence>
+            <PwaInstallPrompt />
+            <Toaster position="bottom-right" richColors />
+          </OneSignalWebPush>
         </ThemeProvider>
       </ErrorBoundary>
     </QueryClientProvider>

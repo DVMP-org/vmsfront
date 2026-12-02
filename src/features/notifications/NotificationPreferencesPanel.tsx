@@ -9,6 +9,7 @@ import { useAppStore } from "@/store/app-store";
 import { useAuthStore } from "@/store/auth-store";
 import { parseApiError } from "@/lib/error-utils";
 import { useNotificationPreferences, useSaveNotificationPreference } from "./queries";
+import { useWebPush } from "./OneSignalWebPush";
 
 const channels = [
   { id: "email", label: "Email", icon: Mail },
@@ -51,6 +52,7 @@ const events = [
 export function NotificationPreferencesPanel() {
   const organizationSlug = useAppStore((state) => state.organization?.slug);
   const userId = useAuthStore((state) => state.user?.id);
+  const webPush = useWebPush();
   const preferences = useNotificationPreferences(organizationSlug, userId);
   const save = useSaveNotificationPreference(organizationSlug, userId);
 
@@ -108,6 +110,44 @@ export function NotificationPreferencesPanel() {
 
   return (
     <div className="space-y-5">
+      <section className="flex flex-col gap-4 rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-[var(--vms-ink)]">
+            <Smartphone aria-hidden="true" className="h-4 w-4" />
+            This browser
+          </h2>
+          <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
+            {webPush.state === "subscribed"
+              ? "This browser is subscribed to push notifications."
+              : webPush.state === "unavailable"
+                ? "Push is not configured for this organization, so this browser cannot register."
+                : webPush.state === "blocked"
+                  ? "Notifications are blocked in browser settings. Allow them for this site, then refresh."
+                  : webPush.state === "unsupported"
+                    ? "This browser does not support web push notifications."
+                    : webPush.state === "error"
+                      ? "Push setup failed. Retry after checking your connection."
+                      : "Enable browser notifications to receive eligible visitor access updates."}
+          </p>
+        </div>
+        {webPush.state !== "subscribed" &&
+        webPush.state !== "unavailable" &&
+        webPush.state !== "blocked" &&
+        webPush.state !== "unsupported" ? (
+          <button
+            type="button"
+            className="min-h-11 shrink-0 rounded-md bg-[var(--vms-ink)] px-4 text-sm font-semibold text-white disabled:cursor-wait disabled:opacity-60"
+            onClick={() => void webPush.requestPermission()}
+            disabled={webPush.requesting || webPush.state === "checking"}
+          >
+            {webPush.requesting
+              ? "Enabling…"
+              : webPush.state === "error"
+                ? "Try again"
+                : "Enable browser notifications"}
+          </button>
+        ) : null}
+      </section>
       <section className="overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]">
         <div className="border-b border-[var(--vms-line)] px-5 py-4">
           <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--vms-ink)]">

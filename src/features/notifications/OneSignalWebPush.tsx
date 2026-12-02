@@ -1,6 +1,14 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAppStore } from "@/store/app-store";
 import { useAuthStore } from "@/store/auth-store";
@@ -10,15 +18,50 @@ import {
   revokeWebPushDevice,
   type WebPushDeviceRegistration,
 } from "./api";
-import { initializeOneSignal } from "./onesignal-web";
+import {
+  initializeOneSignal,
+  type OneSignalSubscriptionState,
+} from "./onesignal-web";
+
+export type WebPushState =
+  | "checking"
+  | "unavailable"
+  | "not-subscribed"
+  | "subscribed"
+  | "blocked"
+  | "unsupported"
+  | "error";
+
+type PushSubscriptionSnapshot = Pick<OneSignalSubscriptionState, "id" | "optedIn">;
+
+type WebPushContextValue = {
+  state: WebPushState;
+  requesting: boolean;
+  requestPermission: () => Promise<void>;
+};
+
+const WebPushContext = createContext<WebPushContextValue>({
+  state: "checking",
+  requesting: false,
+  requestPermission: async () => undefined,
+});
+
+export function useWebPush() {
+  return useContext(WebPushContext);
+}
 
 /** Initializes org push only after authentication and the organization are known. */
-export function OneSignalWebPush() {
+export function OneSignalWebPush({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const token = useAuthStore((state) => state.token);
   const user = useAuthStore((state) => state.user);
   const hasHydrated = useAuthStore((state) => state._hasHydrated);
   const organizationSlug = useAppStore((state) => state.organization?.slug);
+  const [pushState, setPushState] = useState<WebPushState>("checking");
+  const [requesting, setRequesting] = useState(false);
+  const [initializationAttempt, setInitializationAttempt] = useState(0);
+  const sdkRef = useRef<Awaited<ReturnType<typeof initializeOneSignal>> | null>(null);
+  const syncDeviceRef = useRef<(() => Promise<boolean>) | null>(null);
   const registeredDevice = useRef<{
     id: string;
     token: string;
@@ -26,9 +69,52 @@ export function OneSignalWebPush() {
     organizationSlug: string;
   } | null>(null);
 
+  const requestPermission = useCallback(async () => {
+    const sdk = sdkRef.current;
+    if (requesting) return;
+    if (!sdk) {
+      setPushState("checking");
+      setInitializationAttempt((attempt) => attempt + 1);
+      return;
+    }
+    const isPermissionDenied = () =>
+      sdk.Notifications.permissionNative === "denied";
+    if (isPermissionDenied()) {
+      setPushState("blocked");
+      return;
+    }
+    setRequesting(true);
+    try {
+      // Keep permission prompts inside a user gesture; browsers can suppress
+      // prompts initiated automatically during page load.
+      await sdk.Slidedown.promptPush({ force: true });
+      const registered = await syncDeviceRef.current?.();
+      setPushState(
+        registered &&
+          sdk.User.PushSubscription.optedIn &&
+          sdk.User.PushSubscription.id
+          ? "subscribed"
+          : sdk.User.PushSubscription.optedIn && sdk.User.PushSubscription.id
+            ? "error"
+          : isPermissionDenied()
+            ? "blocked"
+            : "not-subscribed",
+      );
+    } catch (error) {
+      console.error("Could not request browser push permission", error);
+      setPushState("error");
+    } finally {
+      setRequesting(false);
+    }
+  }, [requesting]);
+
   useEffect(() => {
-    if (!hasHydrated) return;
+    if (!hasHydrated) {
+      setPushState("checking");
+      return;
+    }
     if (!token || !user?.id || !organizationSlug) {
+      setPushState("unavailable");
       if (process.env.NODE_ENV !== "production") {
         console.debug(
           `Web push waiting for session context: hydrated=${hasHydrated}, authenticated=${Boolean(token)}, user=${Boolean(user?.id)}, organization=${Boolean(organizationSlug)}`,
@@ -64,6 +150,7 @@ export function OneSignalWebPush() {
         const config = await getPushConfig();
         if (!active) return;
         if (config.provider?.toLowerCase() !== "onesignal" || !config.app_id) {
+          setPushState("unavailable");
           if (process.env.NODE_ENV !== "production") {
             console.warn(
               `Web push config unavailable: provider=${config.provider ?? "null"}, appId=${Boolean(config.app_id)}`,
@@ -75,19 +162,29 @@ export function OneSignalWebPush() {
         console.log("Initializing OneSignal for organization:", organizationSlug);
 
         const sdk = await initializeOneSignal(config.app_id);
+        sdkRef.current = sdk;
+        const isBrowserPermissionDenied = () =>
+          sdk.Notifications.permissionNative === "denied";
         sdkLogout = () => {
           void sdk.logout().catch((error) =>
             console.error("Could not clear the OneSignal user session", error),
           );
         };
-        if (!active || !sdk.Notifications.isPushSupported()) return;
+        if (!active) return;
+        if (!sdk.Notifications.isPushSupported()) {
+          setPushState("unsupported");
+          return;
+        }
         const onForegroundPush = (event: {
           notification?: { title?: string; body?: string };
         }) => {
           if (process.env.NODE_ENV !== "production") {
-            console.info("OneSignal push received by this browser", {
+            console.info(
+              "OneSignal push reached the foreground page",
+              {
               title: event.notification?.title,
-            });
+              },
+            );
           }
           void queryClient.invalidateQueries({ queryKey: ["notifications"] });
         };
@@ -120,12 +217,9 @@ export function OneSignalWebPush() {
         }
 
         const syncDevice = async (
-          subscription: {
-            id: string | null | undefined;
-            optedIn: boolean | undefined;
-          } = sdk.User.PushSubscription,
+          subscription: PushSubscriptionSnapshot = sdk.User.PushSubscription,
         ) => {
-          if (!active) return;
+          if (!active) return false;
           const current = registeredDevice.current;
           if (!subscription.optedIn || !subscription.id) {
             if (
@@ -134,7 +228,7 @@ export function OneSignalWebPush() {
             ) {
               await revokeRegisteredDevice();
             }
-            return;
+            return false;
           }
           if (
             current &&
@@ -154,7 +248,7 @@ export function OneSignalWebPush() {
             const device = await registerWebPushDevice(body);
             if (!active) {
               await revokeWebPushDevice(device.id);
-              return;
+              return false;
             }
             registeredDevice.current = {
               id: device.id,
@@ -162,15 +256,34 @@ export function OneSignalWebPush() {
               userId: String(user.id),
               organizationSlug,
             };
+            return true;
           } catch (error) {
             console.error("Could not register this browser for push", error);
+            return false;
           }
         };
 
+        const updatePushState = async (
+          subscription: PushSubscriptionSnapshot = sdk.User.PushSubscription,
+        ) => {
+          const registered = await syncDevice(subscription);
+          if (!active) return registered;
+          setPushState(
+            subscription.optedIn && subscription.id
+              ? registered
+                ? "subscribed"
+                : "error"
+              : isBrowserPermissionDenied()
+                ? "blocked"
+                : "not-subscribed",
+          );
+          return registered;
+        };
+        syncDeviceRef.current = updatePushState;
         const onSubscriptionChange = (event: {
           current: { id: string | null | undefined; optedIn: boolean | undefined };
         }) => {
-          void syncDevice(event.current);
+          void updatePushState(event.current);
         };
         sdk.User.PushSubscription.addEventListener("change", onSubscriptionChange);
         const removeSubscriptionListener = () =>
@@ -181,18 +294,9 @@ export function OneSignalWebPush() {
           removeNotificationListeners?.();
         };
 
-        await syncDevice();
-        if (
-          active &&
-          !sdk.User.PushSubscription.optedIn &&
-          sdk.Notifications.permissionNative !== "denied"
-        ) {
-          // OneSignal's soft prompt leads to the native browser permission prompt.
-          // `force` lets an enabled organization show its prompt again on reload.
-          await sdk.Slidedown.promptPush({ force: true });
-          await syncDevice();
-        }
+        await updatePushState();
       } catch (error) {
+        setPushState("error");
         console.error("Could not initialize OneSignal for this organization", error);
       }
     };
@@ -201,10 +305,18 @@ export function OneSignalWebPush() {
     return () => {
       active = false;
       sdkCleanup?.();
+      sdkRef.current = null;
+      syncDeviceRef.current = null;
       window.removeEventListener("vms:auth-clearing", onAuthClearing);
       void revokeRegisteredDevice();
     };
-  }, [hasHydrated, organizationSlug, queryClient, token, user?.id]);
+  }, [hasHydrated, initializationAttempt, organizationSlug, queryClient, token, user?.id]);
 
-  return null;
+  return (
+    <WebPushContext.Provider
+      value={{ state: pushState, requesting, requestPermission }}
+    >
+      {children}
+    </WebPushContext.Provider>
+  );
 }
