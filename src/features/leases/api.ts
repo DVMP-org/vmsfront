@@ -74,8 +74,6 @@ export interface Lease {
   notice_days: number;
   notes: string | null;
   signed_at: string | null;
-  accepted_at: string | null;
-  accepted_by_party_id: string | null;
   terminated_on: string | null;
   termination_reason: string | null;
   renewed_from_id: string | null;
@@ -179,13 +177,6 @@ export const leasesApi = {
   activate: async (id: string) =>
     (await apiClient.post<ApiResponse<Lease>>(`${base}/${id}/activate`, {}))
       .data,
-  sendForAcceptance: async (id: string) =>
-    (
-      await apiClient.post<ApiResponse<Lease>>(
-        `${base}/${id}/send-for-acceptance`,
-        {},
-      )
-    ).data,
   terminate: async (id: string, body: LeaseTerminateInput) =>
     (await apiClient.post<ApiResponse<Lease>>(`${base}/${id}/terminate`, body))
       .data,

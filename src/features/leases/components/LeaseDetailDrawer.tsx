@@ -27,11 +27,7 @@ import {
   leaseStatusTone,
   leaseTermLabel,
 } from "../lib";
-import {
-  useActivateLease,
-  useLeasePlan,
-  useSendLeaseForAcceptance,
-} from "../queries";
+import { useActivateLease, useLeasePlan } from "../queries";
 import { LeasePlanSummary } from "./LeasePlanSummary";
 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
@@ -58,7 +54,6 @@ export function LeaseDetailDrawer({
   onClose,
   siteId,
   lease,
-  placeLeaseable,
   siteTimezone,
   onEdit,
   onTerminate,
@@ -67,30 +62,24 @@ export function LeaseDetailDrawer({
   onClose: () => void;
   siteId?: string | null;
   lease: Lease | null;
-  placeLeaseable?: boolean;
   siteTimezone?: string | null;
   onEdit: (lease: Lease) => void;
   onTerminate: (lease: Lease) => void;
 }) {
   const [reviewing, setReviewing] = useState(false);
   const activate = useActivateLease(siteId);
-  const send = useSendLeaseForAcceptance(siteId);
   const plan = useLeasePlan(siteId, lease?.id, isOpen && reviewing);
 
   if (!lease) return null;
 
-  const isDraft = lease.status === "draft";
-  const awaitingParty =
-    lease.status === "pending_signature" && !lease.accepted_at;
   const confirmable =
-    lease.status === "pending_signature" && Boolean(lease.accepted_at);
+    lease.status === "draft" || lease.status === "pending_signature";
   const expiry = leaseExpiryCopy(lease, new Date(), siteTimezone);
   const attention = leaseAttentionReasons(lease, new Date(), siteTimezone);
 
   function close() {
     setReviewing(false);
     activate.reset();
-    send.reset();
     onClose();
   }
 
@@ -103,7 +92,7 @@ export function LeaseDetailDrawer({
       size="lg"
       footer={
         <div className="flex flex-wrap items-center justify-end gap-2">
-          {isDraft ? (
+          {confirmable ? (
             <>
               <Button variant="secondary" onClick={() => onEdit(lease)}>
                 Edit draft
@@ -113,55 +102,6 @@ export function LeaseDetailDrawer({
                 onClick={() => onTerminate(lease)}
               >
                 Cancel draft
-              </Button>
-              {placeLeaseable ? (
-                <Button
-                  onClick={() => send.mutate(lease.id, { onSuccess: close })}
-                  disabled={send.isPending}
-                >
-                  <FileSignature className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                  {send.isPending ? "Sending…" : "Send for acceptance"}
-                </Button>
-              ) : placeLeaseable === false && reviewing ? (
-                <Button
-                  onClick={() =>
-                    activate.mutate(lease.id, { onSuccess: close })
-                  }
-                  disabled={activate.isPending || !plan.data?.creates_assignments}
-                >
-                  <BadgeCheck className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                  {activate.isPending
-                    ? "Confirming…"
-                    : "Confirm and create charges"}
-                </Button>
-              ) : placeLeaseable === false ? (
-                <Button onClick={() => setReviewing(true)}>
-                  <FileSignature className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                  Review and confirm
-                </Button>
-              ) : (
-                <Button disabled>Loading Place lease settings…</Button>
-              )}
-            </>
-          ) : awaitingParty ? (
-            <>
-              <Button
-                variant="destructive-outlined"
-                onClick={() => onTerminate(lease)}
-              >
-                Withdraw offer
-              </Button>
-              <Button disabled>
-                Waiting for Party acceptance
-              </Button>
-            </>
-          ) : confirmable ? (
-            <>
-              <Button
-                variant="destructive-outlined"
-                onClick={() => onTerminate(lease)}
-              >
-                Withdraw offer
               </Button>
               {reviewing ? (
                 <Button
@@ -200,11 +140,6 @@ export function LeaseDetailDrawer({
           <StatusBadge tone={leaseStatusTone(lease.status)}>
             {leaseStatusLabel(lease.status)}
           </StatusBadge>
-          {lease.status === "pending_signature" ? (
-            <StatusBadge tone={lease.accepted_at ? "success" : "warning"}>
-              {lease.accepted_at ? "Accepted by Party" : "Awaiting Party"}
-            </StatusBadge>
-          ) : null}
           <StatusBadge tone={expiry.tone}>{expiry.label}</StatusBadge>
           {lease.reference ? (
             <span className="text-xs text-[var(--vms-ink-muted)]">
