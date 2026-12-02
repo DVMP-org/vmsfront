@@ -10,7 +10,6 @@ import {
   type ReactNode,
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
 import { useAppStore } from "@/store/app-store";
 import { useAuthStore } from "@/store/auth-store";
 import {
@@ -178,9 +177,7 @@ export function OneSignalWebPush({ children }: { children: ReactNode }) {
           return;
         }
         const onForegroundPush = (event: OneSignalForegroundNotificationEvent) => {
-          const title = event.notification?.title?.trim() || "New notification";
           const body = event.notification?.body?.trim();
-          const isVisible = document.visibilityState === "visible";
           if (process.env.NODE_ENV !== "production") {
             console.info(
               "OneSignal push reached the foreground page",
@@ -192,20 +189,8 @@ export function OneSignalWebPush({ children }: { children: ReactNode }) {
               },
             );
           }
-          if (isVisible) {
-            // Replace the native foreground banner with an in-app alert so the
-            // message is visible while the user is already working in VMS.
-            // Background pushes continue through OneSignal's service worker.
-            event.preventDefault();
-            toast.message(title, {
-              description: body || "Open notifications to view the latest update.",
-              duration: 8000,
-              action: {
-                label: "View",
-                onClick: () => window.location.assign("/notifications"),
-              },
-            });
-          }
+          // Leave the display decision to OneSignal so foreground pushes use
+          // the browser's native notification surface.
           void queryClient.invalidateQueries({ queryKey: ["notifications"] });
         };
         const onPushClick = () => {
