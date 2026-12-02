@@ -1,10 +1,5 @@
 export type DocumentCategory =
-  | "agreement"
-  | "policy"
-  | "receipt"
-  | "identity"
-  | "permit"
-  | "other";
+  "agreement" | "policy" | "receipt" | "identity" | "permit" | "other";
 
 export interface LibraryDocument {
   id: string;
@@ -28,6 +23,7 @@ export interface LibraryDocument {
   acknowledged: boolean | null;
   acknowledged_at: string | null;
   acknowledgement_count: number | null;
+  linked_record_count: number;
 }
 
 export interface LibraryDocumentFolder {

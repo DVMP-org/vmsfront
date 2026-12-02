@@ -18,14 +18,10 @@ import {
   toZonedDateTimeInputValue,
 } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
-import { FileUploader } from "@/features/files/components/FileUploader";
-import { useCreateDocument, useUploadDocument } from "@/features/documents/queries";
+import { DocumentAssignmentPicker } from "@/features/documents/DocumentAssignmentPicker";
 
 import type { Contractor, ContractorStatus } from "../api";
-import {
-  contractorExtendedAccessEnd,
-  contractorStatusLabel,
-} from "../lib";
+import { contractorExtendedAccessEnd, contractorStatusLabel } from "../lib";
 import {
   useResendContractorDocumentLink,
   useUpdateContractor,
@@ -52,10 +48,7 @@ interface Draft {
   folderIds: string[];
 }
 
-function draftFrom(
-  contractor: Contractor,
-  timeZone?: string | null,
-): Draft {
+function draftFrom(contractor: Contractor, timeZone?: string | null): Draft {
   return {
     access_from: timeZone
       ? toZonedDateTimeInputValue(contractor.access_from, timeZone)
@@ -104,8 +97,6 @@ export function EditContractorDrawer({
   const [pendingUploads, setPendingUploads] = useState(0);
   const mutation = useUpdateContractor(siteId);
   const resendLink = useResendContractorDocumentLink(siteId);
-  const uploadDocument = useUploadDocument(siteId ?? "");
-  const createDocument = useCreateDocument(siteId ?? "");
 
   useEffect(() => {
     if (!contractor) {
@@ -193,7 +184,8 @@ export function EditContractorDrawer({
           : null,
         permit_expires_at:
           draft.requires_permit && draft.permit_expires_at
-            ? fromDateInputValue(draft.permit_expires_at)?.toISOString() ?? null
+            ? (fromDateInputValue(draft.permit_expires_at)?.toISOString() ??
+              null)
             : null,
         purpose: draft.purpose.trim() || null,
         notes: draft.notes.trim() || null,
@@ -225,8 +217,8 @@ export function EditContractorDrawer({
         !siteTimezone
           ? "Loading the Site time zone before access can be changed."
           : terminal
-          ? "Revoked contractors are read-only records kept for audit."
-          : "Changes apply to the next gate scan; the contractor is not re-invited."
+            ? "Revoked contractors are read-only records kept for audit."
+            : "Changes apply to the next gate scan; the contractor is not re-invited."
       }
     >
       <FormErrorSummary errors={errors} />
@@ -420,61 +412,37 @@ export function EditContractorDrawer({
       </FormSection>
 
       <FormSection
-        title="Shared documents"
-        description="Current linked documents stay attached to this contractor. Upload new documents below."
+        title="Documents"
+        description="Manage documents linked to this contractor or add files to the Site library."
       >
-        <div className="space-y-4">
-          {canAssignDocuments && siteId && contractor.documents?.length ? (
-              <ul className="mt-3 divide-y divide-[var(--vms-line)] rounded-lg border border-[var(--vms-line)]">
-                {contractor.documents.map((document) => (
-                  <li key={document.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-                    <a href={attachmentUrl(document.url) ?? undefined} target="_blank" rel="noreferrer" className="text-sm font-medium underline-offset-2 hover:underline">{document.title}</a>
-                    {document.requires_acknowledgement ? (
-                      <span className={`text-xs ${document.acknowledged_at ? "text-[var(--vms-success)]" : "text-[var(--vms-warning)]"}`}>
-                        {document.acknowledged_at ? "Acknowledged" : "Awaiting acknowledgement"}
-                      </span>
-                    ) : <span className="text-xs text-[var(--vms-ink-muted)]">No acknowledgement required</span>}
-                  </li>
-                ))}
-              </ul>
-          ) : null}
-          {canCreateDocuments && siteId ? (
-            <FileUploader
-              kind="document"
-              multiple
-              disabled={terminal || pendingUploads > 0}
-              label="Upload new shared documents"
-              helper="New files are saved to the Site document library and linked to this contractor when you save."
-              onUpload={async (file, onProgress) => {
-                setPendingUploads((count) => count + 1);
-                try {
-                  const uploaded = await uploadDocument.mutateAsync({ file, onProgress });
-                  const document = await createDocument.mutateAsync({
-                    file_id: uploaded.file_id,
-                    title: file.name.replace(/\.[^.]+$/, ""),
-                    category: "other",
-                    place_id: null,
-                    is_template: false,
-                    requires_acknowledgement: false,
-                  });
-                  setDraft((current) =>
-                    current
-                      ? {
-                          ...current,
-                          documentIds: [...new Set([...current.documentIds, document.id])],
-                        }
-                      : current,
-                  );
-                } finally {
-                  setPendingUploads((count) => Math.max(0, count - 1));
-                }
-              }}
-            />
-          ) : null}
-          {!canAssignDocuments && !canCreateDocuments ? (
-            <p className="text-sm text-[var(--vms-ink-muted)]">Your Site role cannot view the document library.</p>
-          ) : null}
-        </div>
+        <DocumentAssignmentPicker
+          siteId={siteId}
+          documentIds={draft.documentIds}
+          folderIds={draft.folderIds}
+          selectedDocuments={(contractor.documents ?? []).map((document) => ({
+            id: document.id,
+            title: document.title,
+            category: document.category as
+              | "agreement"
+              | "policy"
+              | "receipt"
+              | "identity"
+              | "permit"
+              | "other",
+            original_name: document.original_name,
+            size_bytes: document.size_bytes,
+            url: document.url,
+            requires_acknowledgement: document.requires_acknowledgement,
+          }))}
+          canSelect={canAssignDocuments}
+          canUpload={canCreateDocuments}
+          disabled={terminal || pendingUploads > 0}
+          onUploadStateChange={(uploading) =>
+            setPendingUploads(uploading ? 1 : 0)
+          }
+          onDocumentIdsChange={(ids) => update("documentIds", ids)}
+          onFolderIdsChange={(ids) => update("folderIds", ids)}
+        />
       </FormSection>
 
       <FormSection

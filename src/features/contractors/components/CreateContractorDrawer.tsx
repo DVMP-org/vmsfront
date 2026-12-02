@@ -8,13 +8,12 @@ import { FormDrawer, FormHint } from "@/components/ui/form/FormDrawer";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { Switch } from "@/components/ui/Switch";
-import { FileUploader } from "@/features/files/components/FileUploader";
+import { DocumentAssignmentPicker } from "@/features/documents/DocumentAssignmentPicker";
 import {
   fromDateInputValue,
   fromZonedDateTimeInputValue,
 } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
-import { useCreateDocument, useUploadDocument } from "@/features/documents/queries";
 
 import { useCreateContractor } from "../queries";
 import { contractorDefaultAccessWindow } from "../lib";
@@ -63,19 +62,19 @@ export function CreateContractorDrawer({
   siteId,
   siteTimezone,
   canCreateDocuments,
+  canAssignDocuments,
 }: {
   isOpen: boolean;
   onClose: () => void;
   siteId?: string | null;
   siteTimezone?: string | null;
   canCreateDocuments: boolean;
+  canAssignDocuments: boolean;
 }) {
   const [draft, setDraft] = useState<Draft>(defaultDraft);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [pendingUploads, setPendingUploads] = useState(0);
   const mutation = useCreateContractor(siteId);
-  const uploadDocument = useUploadDocument(siteId ?? "");
-  const createDocument = useCreateDocument(siteId ?? "");
 
   useEffect(() => {
     if (!isOpen) return;
@@ -164,7 +163,8 @@ export function CreateContractorDrawer({
           : null,
         permit_expires_at:
           draft.requires_permit && draft.permit_expires_at
-            ? fromDateInputValue(draft.permit_expires_at)?.toISOString() ?? null
+            ? (fromDateInputValue(draft.permit_expires_at)?.toISOString() ??
+              null)
             : null,
         access_from: accessFrom.toISOString(),
         access_to: accessTo.toISOString(),
@@ -381,42 +381,27 @@ export function CreateContractorDrawer({
 
       <FormSection
         title="Documents"
-        description="Upload documents to add them to the Site library and link them to this contractor."
+        description="Choose existing Site documents or add new files to the library and link them to this contractor."
       >
-        <div className="space-y-4">
-          {canCreateDocuments && siteId ? (
-              <FileUploader
-                kind="document"
-                multiple
-                disabled={pendingUploads > 0}
-                label="Add new documents"
-                helper="New files are saved to the Site document library and assigned to this contractor when you register them."
-                onUpload={async (file, onProgress) => {
-                  setPendingUploads((count) => count + 1);
-                  try {
-                    const uploaded = await uploadDocument.mutateAsync({ file, onProgress });
-                    const document = await createDocument.mutateAsync({
-                      file_id: uploaded.file_id,
-                      title: file.name.replace(/\.[^.]+$/, ""),
-                      category: "other",
-                      place_id: null,
-                      is_template: false,
-                      requires_acknowledgement: false,
-                    });
-                    setDraft((current) => ({
-                      ...current,
-                      documentIds: [...new Set([...current.documentIds, document.id])],
-                    }));
-                  } finally {
-                    setPendingUploads((count) => Math.max(0, count - 1));
-                  }
-                }}
-              />
-          ) : null}
-          {!canCreateDocuments ? (
-          <p className="text-sm text-[var(--vms-ink-muted)]">Your Site role cannot view the document library.</p>
-          ) : null}
-        </div>
+        {siteId ? (
+          <DocumentAssignmentPicker
+            siteId={siteId}
+            documentIds={draft.documentIds}
+            folderIds={draft.folderIds}
+            canSelect={canAssignDocuments}
+            canUpload={canCreateDocuments}
+            disabled={pendingUploads > 0}
+            onUploadStateChange={(uploading) =>
+              setPendingUploads(uploading ? 1 : 0)
+            }
+            onDocumentIdsChange={(ids) => update("documentIds", ids)}
+            onFolderIdsChange={(ids) => update("folderIds", ids)}
+          />
+        ) : (
+          <p className="text-sm text-[var(--vms-ink-muted)]">
+            Choose a Site before adding documents.
+          </p>
+        )}
       </FormSection>
 
       <FormSection
@@ -436,7 +421,6 @@ export function CreateContractorDrawer({
           )}
         </Field>
       </FormSection>
-
     </FormDrawer>
   );
 }
