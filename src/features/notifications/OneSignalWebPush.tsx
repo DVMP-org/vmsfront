@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useAppStore } from "@/store/app-store";
 import { useAuthStore } from "@/store/auth-store";
 import {
@@ -13,6 +14,7 @@ import { initializeOneSignal } from "./onesignal-web";
 
 /** Initializes org push only after authentication and the organization are known. */
 export function OneSignalWebPush() {
+  const queryClient = useQueryClient();
   const token = useAuthStore((state) => state.token);
   const user = useAuthStore((state) => state.user);
   const hasHydrated = useAuthStore((state) => state._hasHydrated);
@@ -79,6 +81,31 @@ export function OneSignalWebPush() {
           );
         };
         if (!active || !sdk.Notifications.isPushSupported()) return;
+        const onForegroundPush = (event: {
+          notification?: { title?: string; body?: string };
+        }) => {
+          if (process.env.NODE_ENV !== "production") {
+            console.info("OneSignal push received by this browser", {
+              title: event.notification?.title,
+            });
+          }
+          void queryClient.invalidateQueries({ queryKey: ["notifications"] });
+        };
+        const onPushClick = () => {
+          void queryClient.invalidateQueries({ queryKey: ["notifications"] });
+        };
+        sdk.Notifications.addEventListener(
+          "foregroundWillDisplay",
+          onForegroundPush,
+        );
+        sdk.Notifications.addEventListener("click", onPushClick);
+        sdkCleanup = () => {
+          sdk.Notifications.removeEventListener(
+            "foregroundWillDisplay",
+            onForegroundPush,
+          );
+          sdk.Notifications.removeEventListener("click", onPushClick);
+        };
         const externalId = String(user.id);
         if (sdk.User.externalId !== externalId) {
           try {
@@ -146,11 +173,13 @@ export function OneSignalWebPush() {
           void syncDevice(event.current);
         };
         sdk.User.PushSubscription.addEventListener("change", onSubscriptionChange);
-        sdkCleanup = () =>
-          sdk.User.PushSubscription.removeEventListener(
-            "change",
-            onSubscriptionChange,
-          );
+        const removeSubscriptionListener = () =>
+          sdk.User.PushSubscription.removeEventListener("change", onSubscriptionChange);
+        const removeNotificationListeners = sdkCleanup;
+        sdkCleanup = () => {
+          removeSubscriptionListener();
+          removeNotificationListeners?.();
+        };
 
         await syncDevice();
         if (
@@ -175,7 +204,7 @@ export function OneSignalWebPush() {
       window.removeEventListener("vms:auth-clearing", onAuthClearing);
       void revokeRegisteredDevice();
     };
-  }, [hasHydrated, organizationSlug, token, user?.id]);
+  }, [hasHydrated, organizationSlug, queryClient, token, user?.id]);
 
   return null;
 }

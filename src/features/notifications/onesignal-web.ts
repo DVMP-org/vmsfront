@@ -18,6 +18,26 @@ export interface OneSignalWebSdk {
   Notifications: {
     isPushSupported(): boolean;
     permissionNative: NotificationPermission;
+    addEventListener(
+      event: "foregroundWillDisplay" | "click",
+      listener: (event: {
+        notification?: {
+          title?: string;
+          body?: string;
+          additionalData?: Record<string, unknown> | null;
+        };
+      }) => void,
+    ): void;
+    removeEventListener(
+      event: "foregroundWillDisplay" | "click",
+      listener: (event: {
+        notification?: {
+          title?: string;
+          body?: string;
+          additionalData?: Record<string, unknown> | null;
+        };
+      }) => void,
+    ): void;
   };
   Slidedown: {
     promptPush(options?: { force?: boolean }): Promise<void>;
