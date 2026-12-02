@@ -72,8 +72,8 @@ export function initializeOneSignal(appId: string): Promise<OneSignalWebSdk> {
           appId,
           // Always resolve from the site root. A relative path is interpreted
           // under the current route (for example /workspace/{placeId}/).
-          serviceWorkerPath: "/onesignal/OneSignalSDKWorker.js",
-          serviceWorkerParam: { scope: "/onesignal/" },
+          serviceWorkerPath: "/OneSignalSDKWorker.js",
+          serviceWorkerParam: { scope: "/" },
           promptOptions: {
             slidedown: {
               prompts: [{ type: "push", autoPrompt: false }],
