@@ -88,6 +88,7 @@ export default function LoginPage() {
             <div className="mt-2 flex justify-end">
               <Link
                 href="/auth/forgot-password"
+                suppressHydrationWarning
                 className="text-xs font-semibold text-[var(--vms-ink-muted)] underline-offset-4 hover:text-[var(--vms-ink)] hover:underline"
               >
                 Forgot password?
@@ -112,6 +113,7 @@ export default function LoginPage() {
           New to VMS Core?{" "}
           <Link
             href="/auth/register"
+            suppressHydrationWarning
             className="font-semibold text-[var(--vms-ink)] underline-offset-4 hover:underline"
           >
             Create your account

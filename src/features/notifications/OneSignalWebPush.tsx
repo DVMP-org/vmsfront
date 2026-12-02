@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useAppStore } from "@/store/app-store";
 import { useAuthStore } from "@/store/auth-store";
 import {
   getPushConfig,
   registerWebPushDevice,
+  revokeWebPushDevice,
   type WebPushDeviceRegistration,
 } from "./api";
 import { initializeOneSignal } from "./onesignal-web";
@@ -16,6 +17,12 @@ export function OneSignalWebPush() {
   const user = useAuthStore((state) => state.user);
   const hasHydrated = useAuthStore((state) => state._hasHydrated);
   const organizationSlug = useAppStore((state) => state.organization?.slug);
+  const registeredDevice = useRef<{
+    id: string;
+    token: string;
+    userId: string;
+    organizationSlug: string;
+  } | null>(null);
 
   useEffect(() => {
     if (!hasHydrated) return;
@@ -29,6 +36,26 @@ export function OneSignalWebPush() {
     }
     let active = true;
     let sdkCleanup: (() => void) | undefined;
+    let sdkLogout: (() => void) | undefined;
+
+    const revokeRegisteredDevice = async (authToken?: string) => {
+      const current = registeredDevice.current;
+      if (!current || current.userId !== String(user.id)) return;
+      registeredDevice.current = null;
+      try {
+        await revokeWebPushDevice(current.id, authToken);
+      } catch (error) {
+        console.error("Could not revoke this browser's push registration", error);
+      }
+    };
+
+    const onAuthClearing = (event: Event) => {
+      const detail = (event as CustomEvent<{ userId?: string; token?: string }>).detail;
+      if (detail?.userId !== String(user.id)) return;
+      void revokeRegisteredDevice(detail.token);
+      sdkLogout?.();
+    };
+    window.addEventListener("vms:auth-clearing", onAuthClearing);
 
     const start = async () => {
       try {
@@ -46,6 +73,11 @@ export function OneSignalWebPush() {
         console.log("Initializing OneSignal for organization:", organizationSlug);
 
         const sdk = await initializeOneSignal(config.app_id);
+        sdkLogout = () => {
+          void sdk.logout().catch((error) =>
+            console.error("Could not clear the OneSignal user session", error),
+          );
+        };
         if (!active || !sdk.Notifications.isPushSupported()) return;
         const externalId = String(user.id);
         if (sdk.User.externalId !== externalId) {
@@ -66,7 +98,25 @@ export function OneSignalWebPush() {
             optedIn: boolean | undefined;
           } = sdk.User.PushSubscription,
         ) => {
-          if (!active || !subscription.optedIn || !subscription.id) return;
+          if (!active) return;
+          const current = registeredDevice.current;
+          if (!subscription.optedIn || !subscription.id) {
+            if (
+              current?.userId === String(user.id) &&
+              current.organizationSlug === organizationSlug
+            ) {
+              await revokeRegisteredDevice();
+            }
+            return;
+          }
+          if (
+            current &&
+            (current.token !== subscription.id ||
+              current.organizationSlug !== organizationSlug ||
+              current.userId !== String(user.id))
+          ) {
+            await revokeRegisteredDevice();
+          }
           const body: WebPushDeviceRegistration = {
             token: subscription.id,
             platform: "web",
@@ -74,7 +124,17 @@ export function OneSignalWebPush() {
             app_version: process.env.NEXT_PUBLIC_APP_VERSION || "web",
           };
           try {
-            await registerWebPushDevice(body);
+            const device = await registerWebPushDevice(body);
+            if (!active) {
+              await revokeWebPushDevice(device.id);
+              return;
+            }
+            registeredDevice.current = {
+              id: device.id,
+              token: subscription.id,
+              userId: String(user.id),
+              organizationSlug,
+            };
           } catch (error) {
             console.error("Could not register this browser for push", error);
           }
@@ -112,6 +172,8 @@ export function OneSignalWebPush() {
     return () => {
       active = false;
       sdkCleanup?.();
+      window.removeEventListener("vms:auth-clearing", onAuthClearing);
+      void revokeRegisteredDevice();
     };
   }, [hasHydrated, organizationSlug, token, user?.id]);
 

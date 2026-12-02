@@ -3,6 +3,7 @@ import { BrandingSection } from "@/app/admin/settings/components/BrandingSection
 import { SubscriptionSection } from "@/app/admin/settings/components/SubscriptionSection";
 import { type OrganizationSettingsSection } from "@/components/settings/OrganizationSettingsTabs";
 import { EmailTemplatesSection } from "@/features/email-templates/components/EmailTemplatesSection";
+import { OrganizationNotificationPolicies } from "@/features/notifications/OrganizationNotificationPolicies";
 
 const sections: Partial<
   Record<
@@ -21,6 +22,12 @@ const sections: Partial<
     description:
       "Customize transactional email content. SMTP delivery is configured as an integration.",
     component: EmailTemplatesSection,
+  },
+  notifications: {
+    title: "Notification policies",
+    description:
+      "Configure default visitor access alert channels for this Organization.",
+    component: OrganizationNotificationPolicies,
   },
   subscription: {
     title: "Subscription and billing",

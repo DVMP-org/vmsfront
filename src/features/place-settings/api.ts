@@ -18,14 +18,7 @@ export const SETTINGS_TABS = [
 
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
-export type CommunicationChannel = "email" | "sms" | "push";
-
 export interface PlacePreferences {
-  /** Visitor arrival alert. */
-  visitor_arrival_alert: boolean;
-  charge_reminders: boolean;
-  maintenance_updates: boolean;
-  communication_channel: CommunicationChannel;
   /** Hours an invitation stays valid after the visit window closes. */
   invitation_expiry_hours: number;
   require_visitor_approval: boolean;
@@ -54,10 +47,6 @@ export const EXPIRY_OPTIONS = [6, 12, 24, 48, 72] as const;
 
 export function defaultPreferences(): PlacePreferences {
   return {
-    visitor_arrival_alert: true,
-    charge_reminders: true,
-    maintenance_updates: true,
-    communication_channel: "email",
     invitation_expiry_hours: 24,
     require_visitor_approval: true,
     share_movement_log_with_hosts: false,

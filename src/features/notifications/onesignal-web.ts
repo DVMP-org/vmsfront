@@ -14,6 +14,7 @@ export interface OneSignalWebSdk {
     promptOptions: { slidedown: { prompts: Array<{ type: "push"; autoPrompt: false }> } };
   }): Promise<void>;
   login(externalId: string): Promise<void>;
+  logout(): Promise<void>;
   Notifications: {
     isPushSupported(): boolean;
     permissionNative: NotificationPermission;
