@@ -22,6 +22,7 @@ export interface OneSignalWebSdk {
     promptPush(options?: { force?: boolean }): Promise<void>;
   };
   User: {
+    externalId: string | null | undefined;
     PushSubscription: {
       id: string | null | undefined;
       optedIn: boolean | undefined;

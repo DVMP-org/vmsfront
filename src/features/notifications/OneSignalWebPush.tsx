@@ -18,7 +18,8 @@ export function OneSignalWebPush() {
   const organizationSlug = useAppStore((state) => state.organization?.slug);
 
   useEffect(() => {
-    if (!hasHydrated || !token || !user?.id || !organizationSlug) {
+    if (!hasHydrated) return;
+    if (!token || !user?.id || !organizationSlug) {
       if (process.env.NODE_ENV !== "production") {
         console.debug(
           `Web push waiting for session context: hydrated=${hasHydrated}, authenticated=${Boolean(token)}, user=${Boolean(user?.id)}, organization=${Boolean(organizationSlug)}`,
@@ -46,7 +47,18 @@ export function OneSignalWebPush() {
 
         const sdk = await initializeOneSignal(config.app_id);
         if (!active || !sdk.Notifications.isPushSupported()) return;
-        await sdk.login(String(user.id));
+        const externalId = String(user.id);
+        if (sdk.User.externalId !== externalId) {
+          try {
+            await sdk.login(externalId);
+          } catch (error) {
+            // OneSignal can respond with a 409 while resolving an external ID
+            // that already belongs to an existing User. Its SDK normally
+            // switches to that User; accept the response only if the SDK
+            // confirms that the requested identity is now active.
+            if (sdk.User.externalId !== externalId) throw error;
+          }
+        }
 
         const syncDevice = async (
           subscription: {
