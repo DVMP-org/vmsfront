@@ -478,19 +478,6 @@ export function EditContractorDrawer({
       </FormSection>
 
       <FormSection
-        title="Private contractor files"
-        description="Internal record attachments. Use Shared documents to create library entries and share them through the contractor review link."
-      >
-        <AttachmentManager
-          entityType="contractor"
-          entityId={contractor.id}
-          category="document"
-          variant="documents"
-          title="Contractor documents"
-        />
-      </FormSection>
-
-      <FormSection
         title="Photos"
         description="Identity or site photos kept with the contractor record."
       >
