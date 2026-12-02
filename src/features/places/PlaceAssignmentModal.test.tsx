@@ -5,12 +5,7 @@ import { PlaceAssignmentModal } from "./PlaceAssignmentModal";
 
 const create = vi.hoisted(() => vi.fn());
 const addPerson = vi.hoisted(() => vi.fn());
-const createLease = vi.hoisted(() => vi.fn());
 vi.mock("./api", () => ({ placeRelationshipsApi: { create } }));
-vi.mock("@/features/leases/api", async () => {
-  const actual = await vi.importActual<object>("@/features/leases/api");
-  return { ...actual, leasesApi: { create: createLease } };
-});
 vi.mock("@/features/people/api", () => ({ peopleApi: { add: addPerson } }));
 vi.mock("@/components/facets/FacetPicker", () => ({
   FacetPicker: ({ onChange }: any) => (
@@ -44,7 +39,7 @@ it("assigns dates at local midnight and refreshes workspace memberships", async 
   fireEvent.change(screen.getByLabelText("Starts"), {
     target: { value: "2026-11-10" },
   });
-  fireEvent.change(screen.getByLabelText("Lease / occupancy ends"), {
+  fireEvent.change(screen.getByLabelText("Relationship ends"), {
     target: { value: "2027-03-23" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Assign relationship" }));
@@ -112,17 +107,25 @@ it("creates a Party and attaches it for commercial spaces", async () => {
   );
 });
 
-it("drafts the lease from the add-party flow, after the party is attached", async () => {
+it("keeps relationship assignment separate from a lease offer", async () => {
   create.mockResolvedValue({ id: "relationship" });
   addPerson.mockResolvedValue({ party: { id: "party-new" } });
-  createLease.mockResolvedValue({ id: "lease" });
   render(
     <QueryClientProvider client={new QueryClient()}>
       <PlaceAssignmentModal
         open
         siteId="site"
         contextKey="org:site"
-        places={[{ id: "suite", name: "Suite 4A" }]}
+        places={[
+          {
+            id: "suite",
+            name: "Suite 4A",
+            leaseable: true,
+            lease_rent_amount: "450000",
+            lease_currency: "NGN",
+            lease_rent_cadence: "monthly",
+          },
+        ]}
         closedPlaceName="Suite 4A"
         useCase="commercial"
         onClose={vi.fn()}
@@ -138,56 +141,39 @@ it("drafts the lease from the add-party flow, after the party is attached", asyn
   fireEvent.change(screen.getByLabelText(/Email address/), {
     target: { value: "lease@acme.test" },
   });
-  fireEvent.click(
-    screen.getByRole("switch", { name: "Also draft a lease for this party" }),
-  );
-  fireEvent.change(screen.getByLabelText(/Rent per period/), {
-    target: { value: "450000" },
-  });
+  expect(screen.getByText("Lease terms for this place")).toBeInTheDocument();
+  expect(screen.getByText(/Prepare an offer in Leases/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Add party" }));
 
-  await waitFor(() =>
-    expect(createLease).toHaveBeenCalledWith(
-      expect.objectContaining({
-        party_id: "party-new",
-        place_id: "suite",
-        kind: "lease",
-        rent_amount: "450000",
-        rent_cadence: "monthly",
-        charge_lines: [
-          expect.objectContaining({
-            name: "Rent",
-            amount: "450000",
-            recurrence: "monthly",
-            create_definition: false,
-          }),
-        ],
-      }),
-    ),
-  );
-  // The party occupies the space before any lease is drafted for it.
-  expect(addPerson.mock.invocationCallOrder[0]).toBeLessThan(
-    createLease.mock.invocationCallOrder[0],
-  );
+  await waitFor(() => expect(addPerson).toHaveBeenCalled());
 });
 
-it("does not touch leases when the toggle stays off", async () => {
+it("shows leaseability settings for a fixed place", () => {
   create.mockResolvedValue({ id: "relationship" });
-  createLease.mockClear();
   render(
     <QueryClientProvider client={new QueryClient()}>
       <PlaceAssignmentModal
         open
         siteId="site"
         contextKey="org:site"
-        places={[{ id: "unit", name: "APT 01" }]}
+        places={[
+          {
+            id: "unit",
+            name: "APT 01",
+            leaseable: true,
+            lease_rent_amount: "250000",
+            lease_currency: "NGN",
+            lease_rent_cadence: "monthly",
+          },
+        ]}
+        closedPlaceName="APT 01"
         onClose={vi.fn()}
         onSaved={vi.fn()}
       />
     </QueryClientProvider>,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Select resident" }));
-  fireEvent.click(screen.getByRole("button", { name: "Assign relationship" }));
-  await waitFor(() => expect(create).toHaveBeenCalled());
-  expect(createLease).not.toHaveBeenCalled();
+  expect(screen.getByText("Lease terms for this place")).toBeInTheDocument();
+  expect(
+    screen.getByRole("link", { name: "Review place lease settings" }),
+  ).toHaveAttribute("href", "/admin/places/unit");
 });

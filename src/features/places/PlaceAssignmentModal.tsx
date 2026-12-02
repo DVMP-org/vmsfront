@@ -9,10 +9,9 @@ import { FacetPicker, type FacetItem } from "@/components/facets/FacetPicker";
 import { Button } from "@/components/ui/Button";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
-import { LabelledSwitch } from "@/components/ui/LabelledSwitch";
 import { Modal } from "@/components/ui/Modal";
 import { parseApiError } from "@/lib/error-utils";
-import { leasesApi, type ChargeRecurrence } from "@/features/leases/api";
+import { formatMoneyWithCode } from "@/lib/currency";
 import { peopleApi } from "@/features/people/api";
 import { placeRelationshipsApi } from "./api";
 import {
@@ -21,6 +20,16 @@ import {
   type PlaceAssignmentCopy,
   type PlaceRole,
 } from "./roles";
+
+type PlaceAssignmentOption = {
+  id: string;
+  name: string;
+  leaseable?: boolean;
+  lease_rent_amount?: string | null;
+  lease_currency?: string;
+  lease_rent_cadence?: string | null;
+  lease_deposit_amount?: string | null;
+};
 
 export function PlaceAssignmentModal({
   open,
@@ -38,18 +47,18 @@ export function PlaceAssignmentModal({
   onSaved,
 }: {
   open: boolean;
-    /** Site use case: chooses the domain's roles and wording. */
+  /** Site use case: chooses the domain's roles and wording. */
   useCase?: string | null;
   /** Explicit overrides on top of the use case defaults. */
   copy?: Partial<PlaceAssignmentCopy>;
   title?: string;
   placeLabel?: string;
-    roles?: PlaceRole[];
+  roles?: PlaceRole[];
   /** Shown instead of a one-option select when the place is already fixed. */
   closedPlaceName?: string;
   defaultPlaceId?: string;
   siteId: string;
-  places: Array<{ id: string; name: string }>;
+  places: PlaceAssignmentOption[];
   contextKey: QueryContext;
   onClose: () => void;
   onSaved: () => void;
@@ -72,10 +81,8 @@ export function PlaceAssignmentModal({
   const [role, setRole] = useState(roleOptions[0]?.value ?? "resident");
   const [effectiveFrom, setEffectiveFrom] = useState("");
   const [effectiveTo, setEffectiveTo] = useState("");
-  const [withLease, setWithLease] = useState(false);
-  const [rentAmount, setRentAmount] = useState("");
-  const [rentCadence, setRentCadence] = useState<ChargeRecurrence>("monthly");
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const selectedPlace = places.find((place) => place.id === placeId);
   function clearFieldError(field: string) {
     setErrors((current) => {
       if (!current[field] && !current.form) return current;
@@ -95,7 +102,6 @@ export function PlaceAssignmentModal({
           ? new Date(`${effectiveTo}T00:00:00`).toISOString()
           : null,
       };
-      let partyId: string;
       let result;
       if (personMode === "new") {
         const added = await peopleApi.add(siteId, {
@@ -106,12 +112,10 @@ export function PlaceAssignmentModal({
           role,
           ...effective,
         });
-        partyId = added.party.id;
         result = added;
       } else {
-        partyId = party!.value;
         result = await placeRelationshipsApi.create({
-          party_id: partyId,
+          party_id: party!.value,
           place_id: placeId,
           role,
           status: "active",
@@ -119,37 +123,10 @@ export function PlaceAssignmentModal({
         });
       }
 
-      // The lease is drafted last, only once the party really occupies the
-      // space. A draft bills nothing, so a failure here leaves an attached
-      // party rather than a lease against a party who never moved in.
-      if (withLease) {
-        await leasesApi.create({
-          place_id: placeId,
-          party_id: partyId,
-          kind: useCase === "residential" ? "tenancy" : "lease",
-          starts_at: effective.effective_from ?? new Date().toISOString(),
-          ends_at: effective.effective_to,
-          rent_amount: rentAmount,
-          currency: "NGN",
-          rent_cadence: rentCadence,
-          notice_days: 30,
-          charge_lines: [
-            {
-              name: "Rent",
-              amount: rentAmount,
-              recurrence: rentCadence,
-              create_definition: false,
-            },
-          ],
-        });
-      }
       return result;
     },
     onSuccess: () => {
       toast.success("Party attached to the place.");
-      if (withLease) {
-        toast.success("Draft lease created — confirm it to start billing.");
-      }
       for (const queryKey of [
         ["auth", "verify"],
         queryKeys.relationships.all,
@@ -160,7 +137,6 @@ export function PlaceAssignmentModal({
         ["commercial"],
         ["hospitality"],
         ["mixed_use"],
-        ["leases"],
       ])
         void client.invalidateQueries({ queryKey });
       onSaved();
@@ -186,9 +162,6 @@ export function PlaceAssignmentModal({
     }
     if (effectiveFrom && effectiveTo && effectiveTo <= effectiveFrom) {
       next.effective_to = "The end date must be after the start date.";
-    }
-    if (withLease && !(Number(rentAmount) > 0)) {
-      next["lease-rent"] = "Enter the rent this lease bills.";
     }
     setErrors(next);
     if (Object.keys(next).length) return;
@@ -411,9 +384,9 @@ export function PlaceAssignmentModal({
           </Field>
           <Field
             id="effective-to"
-            label="Lease / occupancy ends"
+            label="Relationship ends"
             error={errors.effective_to}
-            description="Required for fixed-term leases; leave blank for open-ended occupancy."
+            description="Leave blank when the relationship has no planned end date. Lease dates are managed with the agreement."
           >
             {(control) => (
               <input
@@ -429,60 +402,50 @@ export function PlaceAssignmentModal({
             )}
           </Field>
         </div>
-        <LabelledSwitch
-          id="also-draft-lease"
-          checked={withLease}
-          onChange={(checked) => {
-            setWithLease(checked);
-            clearFieldError("lease-rent");
-          }}
-          label="Also draft a lease for this party"
-          description="Creates a draft using the dates above, with a Rent charge line. A draft bills nothing until you confirm it on the lease register, where you can add other charges first."
-        />
-        {withLease ? (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field
-              id="lease-rent"
-              label="Rent per period"
-              required
-              error={errors["lease-rent"]}
+        {selectedPlace ? (
+          <section className="space-y-2 rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] p-4">
+            <div>
+              <h3 className="text-sm font-semibold">
+                {selectedPlace.leaseable
+                  ? "Lease terms for this place"
+                  : "This place is not leaseable"}
+              </h3>
+              <p className="mt-1 text-xs leading-5 text-[var(--vms-ink-muted)]">
+                {selectedPlace.leaseable
+                  ? "Assigning a relationship does not create or activate a lease. Prepare an offer in Leases; the Party reviews it in their Place workspace and must accept before the Site can activate it or start billing."
+                  : "Leaseability belongs to the unit, not the household relationship. Edit this unit to configure its terms before preparing a lease offer."}
+              </p>
+            </div>
+            {selectedPlace.leaseable ? (
+              <dl className="grid gap-x-5 gap-y-2 text-sm sm:grid-cols-2">
+                <div className="flex justify-between gap-3">
+                  <dt className="text-[var(--vms-ink-muted)]">Rent</dt>
+                  <dd className="font-medium tabular-nums">
+                    {selectedPlace.lease_rent_amount
+                      ? `${formatMoneyWithCode(selectedPlace.lease_rent_amount, selectedPlace.lease_currency || "NGN")} · ${selectedPlace.lease_rent_cadence || "period not set"}`
+                      : "Not set"}
+                  </dd>
+                </div>
+                {selectedPlace.lease_deposit_amount ? (
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-[var(--vms-ink-muted)]">Deposit</dt>
+                    <dd className="font-medium tabular-nums">
+                      {formatMoneyWithCode(
+                        selectedPlace.lease_deposit_amount,
+                        selectedPlace.lease_currency || "NGN",
+                      )}
+                    </dd>
+                  </div>
+                ) : null}
+              </dl>
+            ) : null}
+            <Link
+              href={`/admin/places/${encodeURIComponent(selectedPlace.id)}`}
+              className="inline-flex min-h-9 items-center text-sm font-semibold text-[var(--vms-action)] underline-offset-2 hover:underline"
             >
-              {(control) => (
-                <input
-                  {...control}
-                  type="number"
-                  inputMode="decimal"
-                  min="0.01"
-                  step="0.01"
-                  className={fieldControlClassName}
-                  value={rentAmount}
-                  onChange={(event) => {
-                    setRentAmount(event.target.value);
-                    clearFieldError("lease-rent");
-                  }}
-                  placeholder="500000.00"
-                />
-              )}
-            </Field>
-            <Field id="lease-rent-cadence" label="Billed">
-              {(control) => (
-                <select
-                  {...control}
-                  className={fieldControlClassName}
-                  value={rentCadence}
-                  onChange={(event) => {
-                    setRentCadence(event.target.value as ChargeRecurrence);
-                    clearFieldError("lease-rent");
-                  }}
-                >
-                  <option value="monthly">Monthly</option>
-                  <option value="quarterly">Quarterly</option>
-                  <option value="biannual">Every 6 months</option>
-                  <option value="yearly">Yearly</option>
-                </select>
-              )}
-            </Field>
-          </div>
+              Edit place lease settings
+            </Link>
+          </section>
         ) : null}
       </form>
     </Modal>
