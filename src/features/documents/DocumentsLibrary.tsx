@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { CheckCircle2, Clock3, Download, FileText, Plus, X } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
@@ -13,16 +13,20 @@ import { useAppStore } from "@/store/app-store";
 import { formatCalendarDate, formatDate } from "@/lib/datetime";
 import { titleCase } from "@/lib/strings";
 import { formatFileSize } from "@/features/files/lib";
+import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 
 import {
   useCreateDocument,
+  useCreateDocumentFolder,
   useDocumentAcknowledgements,
   useDocumentPlaceOptions,
   useDocumentTemplates,
   useSiteDocuments,
+  useSiteDocumentFolders,
   useUploadDocument,
 } from "./queries";
 import type { DocumentCategory } from "./types";
+import { SiteMediaPicker } from "./SiteMediaPicker";
 
 const categories: DocumentCategory[] = [
   "agreement",
@@ -33,6 +37,23 @@ const categories: DocumentCategory[] = [
   "other",
 ];
 
+const PAGE_QUERY_CONFIG = {
+  documents_page: {
+    defaultValue: 1,
+    deserialize: (value: string | null) => {
+      const page = Number(value);
+      return Number.isSafeInteger(page) && page > 0 ? page : 1;
+    },
+  },
+  document_acknowledgements_page: {
+    defaultValue: 1,
+    deserialize: (value: string | null) => {
+      const page = Number(value);
+      return Number.isSafeInteger(page) && page > 0 ? page : 1;
+    },
+  },
+};
+
 export function DocumentsLibrary() {
   const selectedSite = useAppStore((state) => state.selectedSite);
   return <SiteDocumentLibrary key={selectedSite?.id} siteId={selectedSite?.id} siteName={selectedSite?.name} />;
@@ -40,25 +61,42 @@ export function DocumentsLibrary() {
 
 function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?: string }) {
   const access = useSiteAccess();
-  const [page, setPage] = useState(1);
+  const { initializeFromUrl, syncToUrl } = useUrlQuerySync({
+    config: PAGE_QUERY_CONFIG,
+    skipInitialSync: true,
+  });
+  const [page, setPage] = useState(() => initializeFromUrl("documents_page"));
   const [uploaded, setUploaded] = useState<Attachment | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState<DocumentCategory>("other");
   const [placeId, setPlaceId] = useState("");
+  const [folderId, setFolderId] = useState("");
+  const [folderName, setFolderName] = useState("");
   const [expiresOn, setExpiresOn] = useState("");
   const [requiresAcknowledgement, setRequiresAcknowledgement] = useState(false);
   const [isTemplate, setIsTemplate] = useState(false);
   const [templateId, setTemplateId] = useState("");
   const [acknowledgementDocument, setAcknowledgementDocument] = useState<string | null>(null);
 
+  useEffect(() => {
+    const documentId = new URLSearchParams(window.location.search).get("document_id");
+    if (documentId) setAcknowledgementDocument(documentId);
+  }, []);
+
   const canRead = !access.workspace.isPending && access.allowed("documents.list");
   const canCreate = access.allowed("documents.create");
   const documents = useSiteDocuments(siteId, page, canRead);
+  const folders = useSiteDocumentFolders(siteId, canRead);
   const templates = useDocumentTemplates(siteId, canRead && canCreate && Boolean(uploaded) && !isTemplate);
   const places = useDocumentPlaceOptions(canRead ? siteId : undefined);
   const upload = useUploadDocument(siteId ?? "");
   const create = useCreateDocument(siteId ?? "");
+  const createFolder = useCreateDocumentFolder(siteId ?? "");
+
+  useEffect(() => {
+    syncToUrl({ documents_page: page });
+  }, [page, syncToUrl]);
 
   async function uploadFile(file: File, onProgress: (percent: number) => void) {
     if (!siteId) return;
@@ -76,6 +114,7 @@ function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?:
       description: description.trim() || null,
       category,
       place_id: isTemplate ? null : placeId || null,
+      folder_id: isTemplate ? null : folderId || null,
       template_document_id: isTemplate ? null : templateId || null,
       is_template: isTemplate,
       requires_acknowledgement: isTemplate ? false : requiresAcknowledgement,
@@ -86,6 +125,7 @@ function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?:
     setDescription("");
     setCategory("other");
     setPlaceId("");
+    setFolderId("");
     setExpiresOn("");
     setRequiresAcknowledgement(false);
     setIsTemplate(false);
@@ -115,15 +155,53 @@ function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?:
                 <Plus aria-hidden className="size-4" />
                 <h2 className="text-base font-semibold">Add a document</h2>
               </div>
+              <form
+                className="mb-4 flex flex-wrap items-end gap-3 rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] p-3"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (!folderName.trim()) return;
+                  createFolder.mutate(folderName.trim(), {
+                    onSuccess: () => setFolderName(""),
+                  });
+                }}
+              >
+                <Field label="Create a library folder">
+                  <input
+                    className={controlClass}
+                    value={folderName}
+                    onChange={(event) => setFolderName(event.target.value)}
+                    maxLength={120}
+                    placeholder="e.g. Lease agreements"
+                  />
+                </Field>
+                <Button type="submit" variant="secondary" isLoading={createFolder.isPending} disabled={!folderName.trim()}>
+                  <Plus aria-hidden className="mr-1.5 size-4" />
+                  Create folder
+                </Button>
+              </form>
               {!uploaded ? (
-                <FileUploader
-                  kind="document"
-                  multiple={false}
-                  label="Choose a private document"
-                  helper="PDF, Word, Excel, PowerPoint, CSV or text. The document is stored privately."
-                  buttonLabel="Choose file"
-                  onUpload={uploadFile}
-                />
+                <div className="space-y-4">
+                  <SiteMediaPicker
+                    siteId={siteId}
+                    onSelect={(file) => {
+                      setUploaded(file);
+                      setTitle(file.original_name.replace(/\.[^.]+$/, ""));
+                      setPlaceId(file.entity_type === "place" ? file.entity_id : "");
+                      setIsTemplate(false);
+                      setTemplateId("");
+                    }}
+                  />
+                  <div className="rounded-xl border border-dashed border-[var(--vms-line)] p-4">
+                    <FileUploader
+                      kind="document"
+                      multiple={false}
+                      label="Or upload a new private document"
+                      helper="PDF, Word, Excel, PowerPoint, CSV or text. The document is stored privately."
+                      buttonLabel="Upload file"
+                      onUpload={uploadFile}
+                    />
+                  </div>
+                </div>
               ) : (
                 <form onSubmit={submit} className="grid gap-4 lg:grid-cols-2">
                   <div className="lg:col-span-2 flex items-center justify-between gap-3 rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] p-3">
@@ -189,12 +267,25 @@ function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?:
                     <select
                       className={controlClass}
                       value={isTemplate ? "" : placeId}
-                      disabled={isTemplate}
+                      disabled={isTemplate || uploaded.entity_type === "place"}
                       onChange={(event) => setPlaceId(event.target.value)}
                     >
                       <option value="">Site-wide document</option>
                       {(places.data ?? []).map((place) => (
                         <option key={place.id} value={place.id}>{place.name}</option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label="Folder">
+                    <select
+                      className={controlClass}
+                      value={isTemplate ? "" : folderId}
+                      disabled={isTemplate || folders.isPending}
+                      onChange={(event) => setFolderId(event.target.value)}
+                    >
+                      <option value="">No folder</option>
+                      {(folders.data ?? []).map((folder) => (
+                        <option key={folder.id} value={folder.id}>{folder.name}</option>
                       ))}
                     </select>
                   </Field>
@@ -287,6 +378,11 @@ function SiteDocumentLibrary({ siteId, siteName }: { siteId?: string; siteName?:
                         <div className="mt-4 flex flex-wrap gap-2 text-xs">
                           <span className="rounded-full border border-[var(--vms-line)] px-2.5 py-1">{titleCase(document.category)}</span>
                           <span className="rounded-full border border-[var(--vms-line)] px-2.5 py-1">{document.is_template ? "Template" : placeName ?? "Site-wide"}</span>
+                          {document.folder_id ? (
+                            <span className="rounded-full border border-[var(--vms-line)] px-2.5 py-1">
+                              {folders.data?.find((folder) => folder.id === document.folder_id)?.name ?? "Folder"}
+                            </span>
+                          ) : null}
                           {document.expires_on ? (
                             <span className="inline-flex items-center gap-1 rounded-full border border-[var(--vms-line)] px-2.5 py-1"><Clock3 aria-hidden className="size-3.5" /> Expires {formatCalendarDate(document.expires_on)}</span>
                           ) : null}
@@ -340,7 +436,16 @@ function AcknowledgementsPanel({
   documentId: string;
   onClose: () => void;
 }) {
-  const [page, setPage] = useState(1);
+  const { initializeFromUrl, syncToUrl } = useUrlQuerySync({
+    config: PAGE_QUERY_CONFIG,
+    skipInitialSync: true,
+  });
+  const [page, setPage] = useState(
+    () => initializeFromUrl("document_acknowledgements_page"),
+  );
+  useEffect(() => {
+    syncToUrl({ document_acknowledgements_page: page });
+  }, [page, syncToUrl]);
   const acknowledgements = useDocumentAcknowledgements(siteId, documentId, page);
   const result = acknowledgements.data;
 

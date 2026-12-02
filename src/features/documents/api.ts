@@ -5,18 +5,51 @@ import type { ApiResponse, PaginatedResponse } from "@/types";
 
 import type {
   DocumentAcknowledgement,
+  GuestDocumentAcknowledgement,
+  PartyDocumentAcknowledgement,
   DocumentCreateInput,
   DocumentPage,
   DocumentUpdateInput,
   LibraryDocument,
+  LibraryDocumentFolder,
 } from "./types";
 
 export const SITE_DOCUMENT_PAGE_SIZE = 50;
 
 export const documentsApi = {
+  listSiteMedia: async (
+    siteId: string,
+    params: { page: number; page_size: number; search?: string; place_id?: string },
+    signal?: AbortSignal,
+  ): Promise<PaginatedResponse<Attachment>> =>
+    (
+      await apiClient.get<ApiResponse<PaginatedResponse<Attachment>>>(
+        `/admin/sites/${siteId}/documents/media`,
+        { params, signal },
+      )
+    ).data,
+
+  listFolders: async (siteId: string): Promise<LibraryDocumentFolder[]> =>
+    (
+      await apiClient.get<ApiResponse<LibraryDocumentFolder[]>>(
+        `/admin/sites/${siteId}/documents/folders`,
+      )
+    ).data,
+
+  createFolder: async (
+    siteId: string,
+    name: string,
+  ): Promise<LibraryDocumentFolder> =>
+    (
+      await apiClient.post<ApiResponse<LibraryDocumentFolder>>(
+        `/admin/sites/${siteId}/documents/folders`,
+        { name },
+      )
+    ).data,
+
   listSite: async (
     siteId: string,
-    params: { page: number; page_size: number },
+    params: { page: number; page_size: number; site_wide_only?: boolean },
     signal?: AbortSignal,
   ): Promise<DocumentPage> =>
     (
@@ -93,6 +126,31 @@ export const documentsApi = {
         `/admin/sites/${siteId}/documents/${documentId}/acknowledgements`,
         { params },
       )
+    ).data,
+
+  guestAcknowledgements: async (
+    siteId: string,
+    partyId: string,
+    params: { page: number; page_size: number },
+  ) =>
+    (
+      await apiClient.get<ApiResponse<PaginatedResponse<GuestDocumentAcknowledgement>>>(
+        `/admin/sites/${siteId}/documents/guest-acknowledgements`,
+        { params: { ...params, party_id: partyId } },
+      )
+    ).data,
+
+  partyAcknowledgements: async (
+    siteId: string,
+    partyId: string,
+    params: { page: number; page_size: number },
+  ) =>
+    (
+      await apiClient.get<
+        ApiResponse<PaginatedResponse<PartyDocumentAcknowledgement>>
+      >(`/admin/sites/${siteId}/documents/party-acknowledgements`, {
+        params: { ...params, party_id: partyId },
+      })
     ).data,
 
   listPlace: async (

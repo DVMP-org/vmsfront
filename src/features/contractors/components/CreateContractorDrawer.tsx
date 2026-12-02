@@ -13,6 +13,7 @@ import {
   fromZonedDateTimeInputValue,
 } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
+import { DocumentAssignmentPicker } from "@/features/documents/DocumentAssignmentPicker";
 
 import { useCreateContractor } from "../queries";
 import { contractorDefaultAccessWindow } from "../lib";
@@ -29,6 +30,8 @@ interface Draft {
   permit_reference: string;
   permit_expires_at: string;
   notes: string;
+  documentIds: string[];
+  folderIds: string[];
 }
 
 function defaultDraft(timeZone?: string | null): Draft {
@@ -43,6 +46,8 @@ function defaultDraft(timeZone?: string | null): Draft {
     permit_reference: "",
     permit_expires_at: "",
     notes: "",
+    documentIds: [],
+    folderIds: [],
   };
 }
 
@@ -56,11 +61,13 @@ export function CreateContractorDrawer({
   onClose,
   siteId,
   siteTimezone,
+  canAssignDocuments,
 }: {
   isOpen: boolean;
   onClose: () => void;
   siteId?: string | null;
   siteTimezone?: string | null;
+  canAssignDocuments: boolean;
 }) {
   const [draft, setDraft] = useState<Draft>(defaultDraft);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -157,6 +164,8 @@ export function CreateContractorDrawer({
         access_from: accessFrom.toISOString(),
         access_to: accessTo.toISOString(),
         notes: draft.notes.trim() || null,
+        document_ids: draft.documentIds,
+        folder_ids: draft.folderIds,
       },
       { onSuccess: onClose },
     );
@@ -363,6 +372,23 @@ export function CreateContractorDrawer({
             </Field>
           </div>
         ) : null}
+      </FormSection>
+
+      <FormSection
+        title="Documents"
+        description="Assign shared Site documents or folders. Required acknowledgements are sent to the contractor by secure email link."
+      >
+        {canAssignDocuments && siteId ? (
+          <DocumentAssignmentPicker
+            siteId={siteId}
+            documentIds={draft.documentIds}
+            folderIds={draft.folderIds}
+            onDocumentIdsChange={(ids) => update("documentIds", ids)}
+            onFolderIdsChange={(ids) => update("folderIds", ids)}
+          />
+        ) : (
+          <p className="text-sm text-[var(--vms-ink-muted)]">Your Site role cannot view the document library.</p>
+        )}
       </FormSection>
 
       <FormSection

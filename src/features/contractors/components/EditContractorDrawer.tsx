@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormDrawer, FormHint } from "@/components/ui/form/FormDrawer";
 import { AttachmentManager } from "@/features/files/components/AttachmentManager";
+import { attachmentUrl } from "@/features/files/api";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { Switch } from "@/components/ui/Switch";
@@ -17,6 +18,7 @@ import {
   toZonedDateTimeInputValue,
 } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
+import { DocumentAssignmentPicker } from "@/features/documents/DocumentAssignmentPicker";
 
 import type { Contractor, ContractorStatus } from "../api";
 import {
@@ -42,6 +44,8 @@ interface Draft {
   permit_expires_at: string;
   purpose: string;
   notes: string;
+  documentIds: string[];
+  folderIds: string[];
 }
 
 function draftFrom(
@@ -63,6 +67,10 @@ function draftFrom(
       : "",
     purpose: contractor.purpose ?? "",
     notes: contractor.notes ?? "",
+    documentIds: (contractor.documents ?? [])
+      .filter((document) => document.is_directly_assigned)
+      .map((document) => document.id),
+    folderIds: (contractor.document_folders ?? []).map((folder) => folder.id),
   };
 }
 
@@ -74,11 +82,13 @@ export function EditContractorDrawer({
   contractor,
   siteId,
   siteTimezone,
+  canAssignDocuments,
   onClose,
 }: {
   contractor: Contractor | null;
   siteId?: string | null;
   siteTimezone?: string | null;
+  canAssignDocuments: boolean;
   onClose: () => void;
 }) {
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -174,6 +184,8 @@ export function EditContractorDrawer({
             : null,
         purpose: draft.purpose.trim() || null,
         notes: draft.notes.trim() || null,
+        document_ids: draft.documentIds,
+        folder_ids: draft.folderIds,
       },
       { onSuccess: onClose },
     );
@@ -357,6 +369,40 @@ export function EditContractorDrawer({
             </Field>
           </div>
         ) : null}
+      </FormSection>
+
+      <FormSection
+        title="Shared documents"
+        description="Assign Site library documents or folders. Acknowledgements are tracked on this contractor’s document links."
+      >
+        {canAssignDocuments && siteId ? (
+          <>
+            <DocumentAssignmentPicker
+              siteId={siteId}
+              documentIds={draft.documentIds}
+              folderIds={draft.folderIds}
+              disabled={terminal}
+              onDocumentIdsChange={(ids) => update("documentIds", ids)}
+              onFolderIdsChange={(ids) => update("folderIds", ids)}
+            />
+            {contractor.documents?.length ? (
+              <ul className="mt-3 divide-y divide-[var(--vms-line)] rounded-lg border border-[var(--vms-line)]">
+                {contractor.documents.map((document) => (
+                  <li key={document.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                    <a href={attachmentUrl(document.url) ?? undefined} target="_blank" rel="noreferrer" className="text-sm font-medium underline-offset-2 hover:underline">{document.title}</a>
+                    {document.requires_acknowledgement ? (
+                      <span className={`text-xs ${document.acknowledged_at ? "text-[var(--vms-success)]" : "text-[var(--vms-warning)]"}`}>
+                        {document.acknowledged_at ? "Acknowledged" : "Awaiting acknowledgement"}
+                      </span>
+                    ) : <span className="text-xs text-[var(--vms-ink-muted)]">No acknowledgement required</span>}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </>
+        ) : (
+          <p className="text-sm text-[var(--vms-ink-muted)]">Your Site role cannot view the document library.</p>
+        )}
       </FormSection>
 
       <FormSection

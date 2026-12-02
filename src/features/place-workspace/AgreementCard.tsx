@@ -3,12 +3,17 @@
 import { BadgeCheck } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
+import { attachmentUrl } from "@/features/files/api";
 import { formatMoney } from "@/lib/currency";
 import { formatDate, formatDateRange } from "@/lib/datetime";
 import { titleCase } from "@/lib/strings";
 
 import type { LeaseAgreement } from "./api";
-import { useAcceptLease, useLeaseAgreements } from "./queries";
+import {
+  useAcceptLease,
+  useAcknowledgeLeaseDocument,
+  useLeaseAgreements,
+} from "./queries";
 import { SectionCard, StatusPill } from "./ui";
 
 function cadence(value: string | null): string {
@@ -78,6 +83,54 @@ function PlanLines({ lease }: { lease: LeaseAgreement }) {
   );
 }
 
+function LeaseDocuments({
+  lease,
+  placeId,
+  partyId,
+}: {
+  lease: LeaseAgreement;
+  placeId: string;
+  partyId: string;
+}) {
+  const acknowledge = useAcknowledgeLeaseDocument(placeId, partyId, lease.id);
+  if (!lease.documents?.length) return null;
+  return (
+    <section className="mt-3 border-t border-[var(--vms-line)] pt-3">
+      <h3 className="text-xs font-semibold text-[var(--vms-ink-muted)]">
+        Agreement documents
+      </h3>
+      <ul className="mt-1 space-y-2">
+        {lease.documents.map((document) => (
+          <li key={document.id} className="flex flex-wrap items-center justify-between gap-2">
+            <a
+              href={attachmentUrl(document.url) ?? undefined}
+              target="_blank"
+              rel="noreferrer"
+              className="text-sm font-medium text-[var(--vms-action)] underline-offset-2 hover:underline"
+            >
+              {document.title}
+            </a>
+            {document.requires_acknowledgement ? (
+              document.acknowledged_at ? (
+                <span className="text-xs text-[var(--vms-success)]">Acknowledged</span>
+              ) : (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={acknowledge.isPending}
+                  onClick={() => acknowledge.mutate(document.id)}
+                >
+                  {acknowledge.isPending ? "Saving…" : "Acknowledge"}
+                </Button>
+              )
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /**
  * The tenant's agreement for this Place, and their acknowledgement of it.
  *
@@ -121,6 +174,7 @@ export function AgreementCard({
 
               <LeaseTerms lease={lease} />
               <PlanLines lease={lease} />
+              <LeaseDocuments lease={lease} placeId={placeId} partyId={partyId} />
 
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                 {acknowledged ? (

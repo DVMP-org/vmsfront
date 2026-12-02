@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   CalendarClock,
   FilePlus2,
@@ -62,12 +62,21 @@ export function LeasesDirectory() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Lease | null>(null);
   const [detail, setDetail] = useState<Lease | null>(null);
+  const [linkedLeaseId, setLinkedLeaseId] = useState("");
   const [terminating, setTerminating] = useState<Lease | null>(null);
 
   const query = useLeases(siteId);
   const placeOptions = useLeasePlaceOptions(siteId);
 
   const allRows = useMemo(() => query.data?.items ?? [], [query.data]);
+  useEffect(() => {
+    setLinkedLeaseId(new URLSearchParams(window.location.search).get("lease") ?? "");
+  }, []);
+  useEffect(() => {
+    if (!linkedLeaseId) return;
+    const lease = allRows.find((row) => row.id === linkedLeaseId);
+    if (lease) setDetail(lease);
+  }, [allRows, linkedLeaseId]);
   const rows =
     statusFilter === "all"
       ? allRows
@@ -105,6 +114,13 @@ export function LeasesDirectory() {
     setEditing(lease);
     setDetail(null);
     setFormOpen(true);
+  }
+
+  function closeDetail() {
+    setDetail(null);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("lease");
+    window.history.replaceState({}, "", url);
   }
 
   const columns: Column<Lease>[] = [
@@ -361,6 +377,8 @@ export function LeasesDirectory() {
         onClose={() => setFormOpen(false)}
         siteId={siteId}
         lease={editing}
+        canAttachDocuments={access.isAdministrator || access.allowed("documents.create")}
+        canViewDocuments={access.isAdministrator || access.allowed("documents.list")}
         places={placeOptions.data ?? []}
         siteTimezone={access.siteTimezone}
         timezoneLoading={access.workspace.isPending}
@@ -376,7 +394,7 @@ export function LeasesDirectory() {
 
       <LeaseDetailDrawer
         isOpen={Boolean(detail)}
-        onClose={() => setDetail(null)}
+        onClose={closeDetail}
         siteId={siteId}
         lease={detail}
         siteTimezone={access.siteTimezone}
