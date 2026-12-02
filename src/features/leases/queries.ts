@@ -58,7 +58,18 @@ export function useLeases(
   });
 }
 
-export type PlaceOption = { id: string; name: string; kind: string };
+export type PlaceOption = {
+  id: string;
+  name: string;
+  kind: string;
+  leaseable: boolean;
+  lease_rent_amount: string | null;
+  lease_currency: string;
+  lease_rent_cadence: string | null;
+  lease_deposit_amount: string | null;
+  lease_notice_days: number;
+  lease_term_months: number | null;
+};
 export type PartyOption = { id: string; display_name: string };
 
 /** Spaces a lease can cover, flattened from the Site's place tree. */
@@ -72,7 +83,18 @@ export function useLeasePlaceOptions(siteId: string | null | undefined) {
       const options: PlaceOption[] = [];
       const visit = (nodes: typeof roots) => {
         for (const node of nodes) {
-          options.push({ id: node.id, name: node.name, kind: node.kind });
+          options.push({
+            id: node.id,
+            name: node.name,
+            kind: node.kind,
+            leaseable: node.leaseable,
+            lease_rent_amount: node.lease_rent_amount,
+            lease_currency: node.lease_currency,
+            lease_rent_cadence: node.lease_rent_cadence,
+            lease_deposit_amount: node.lease_deposit_amount,
+            lease_notice_days: node.lease_notice_days,
+            lease_term_months: node.lease_term_months,
+          });
           if (node.children?.length) visit(node.children);
         }
       };
@@ -212,6 +234,18 @@ export function useActivateLease(siteId?: string | null) {
           ? "Lease is live and 1 charge was created"
           : `Lease is live and ${billed} charges were created`,
       );
+    },
+    onError: (error) => toast.error(parseApiError(error).message),
+  });
+}
+
+export function useSendLeaseForAcceptance(siteId?: string | null) {
+  const invalidate = useInvalidateLeases(siteId);
+  return useMutation({
+    mutationFn: (id: string) => leasesApi.sendForAcceptance(id),
+    onSuccess: async (lease) => {
+      await invalidate();
+      toast.success(`Lease offer sent to ${lease.party_name ?? "the Party"}`);
     },
     onError: (error) => toast.error(parseApiError(error).message),
   });

@@ -134,10 +134,9 @@ function LeaseDocuments({
 /**
  * The tenant's agreement for this Place, and their acknowledgement of it.
  *
- * Acceptance does not start or stop anything: the administrator's confirmation
- * already created the charges, which are on the My charges screen. This card
- * exists so the Party can see the terms they are paying against and say they
- * have seen them.
+ * A pending offer is reviewed here before an administrator activates it and
+ * starts billing. Previously activated leases retain their acknowledgement
+ * affordance for the historical flow.
  */
 export function AgreementCard({
   placeId,
@@ -155,11 +154,16 @@ export function AgreementCard({
   return (
     <SectionCard
       title="Your agreement"
-      description="The terms you are billed against. Your charges are on My charges."
+      description="Review lease terms and required documents here. Charges appear on My charges after the Site confirms the accepted lease."
     >
       <ul className="space-y-4">
         {leases.map((lease) => {
           const acknowledged = Boolean(lease.accepted_at);
+          const requiredDocumentsAcknowledged = (lease.documents ?? []).every(
+            (document) =>
+              !document.requires_acknowledgement ||
+              Boolean(document.acknowledged_at),
+          );
           return (
             <li
               key={lease.id}
@@ -187,17 +191,31 @@ export function AgreementCard({
                   </p>
                 ) : (
                   <p className="text-xs text-[var(--vms-ink-muted)]">
-                    Let the office know you have seen these terms.
+                    {lease.status === "pending_signature"
+                      ? requiredDocumentsAcknowledged
+                        ? "A Site administrator will confirm the lease after you accept."
+                        : "Acknowledge each required document before accepting the lease."
+                      : "Let the office know you have seen these terms."}
                   </p>
                 )}
                 {!acknowledged &&
-                (lease.status === "active" || lease.status === "expiring") ? (
+                (lease.status === "pending_signature" ||
+                  lease.status === "active" ||
+                  lease.status === "expiring") ? (
                   <Button
                     size="sm"
                     onClick={() => accept.mutate(lease.id)}
-                    disabled={accept.isPending}
+                    disabled={
+                      accept.isPending ||
+                      (lease.status === "pending_signature" &&
+                        !requiredDocumentsAcknowledged)
+                    }
                   >
-                    {accept.isPending ? "Saving…" : "Accept terms"}
+                    {accept.isPending
+                      ? "Saving…"
+                      : lease.status === "pending_signature"
+                        ? "Accept lease"
+                        : "Accept terms"}
                   </Button>
                 ) : null}
               </div>
