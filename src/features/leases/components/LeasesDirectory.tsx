@@ -397,6 +397,9 @@ export function LeasesDirectory() {
         onClose={closeDetail}
         siteId={siteId}
         lease={detail}
+        placeLeaseable={placeOptions.data?.find(
+          (place) => place.id === detail?.place_id,
+        )?.leaseable}
         siteTimezone={access.siteTimezone}
         onEdit={openEdit}
         onTerminate={(lease) => {
