@@ -6,7 +6,6 @@ import type {
   WorkspacePlace,
   WorkspaceRelationship,
 } from "@/types";
-import type { LeaseDocument } from "@/features/leases/api";
 export interface PlaceContext {
   place: WorkspacePlace;
   party: WorkspaceParty;
@@ -61,8 +60,9 @@ export interface LeaseChargeSummary {
 /**
  * The tenant's own agreement for this Place.
  *
- * `accepted_at` is the Party's acknowledgement. It is deliberately separate
- * from billing, which starts when an administrator confirms the lease.
+ * `accepted_at` is the Party's acknowledgement. On leaseable Places, canonical
+ * charge schedules are prepared then so payment policy can be met before the
+ * Party activates the lease.
  */
 export interface LeaseAgreement {
   id: string;
@@ -78,6 +78,11 @@ export interface LeaseAgreement {
   notice_days: number;
   signed_at: string | null;
   accepted_at: string | null;
+  activation_payment_requirement?:
+    | "first_installment_required"
+    | "due_charges_required"
+    | "no_prepayment_required"
+    | null;
   charge_lines: LeaseChargeSummary[];
   documents?: LeaseDocument[];
   document_folders?: Array<{ id: string; name: string }>;
@@ -253,13 +258,22 @@ export const placeWorkspaceApi = {
         {},
       )
     ).data,
+  activateLease: async (id: string, leaseId: string) =>
+    (
+      await apiClient.post<ApiResponse<LeaseAgreement>>(
+        `${path(id)}/leases/${encodeURIComponent(leaseId)}/activate`,
+        {},
+      )
+    ).data,
   acknowledgeLeaseDocument: async (
     id: string,
     leaseId: string,
     documentId: string,
   ) =>
     (
-      await apiClient.post<ApiResponse<{ document_id: string; acknowledged_at: string }>>(
+      await apiClient.post<
+        ApiResponse<{ document_id: string; acknowledged_at: string }>
+      >(
         `${path(id)}/leases/${encodeURIComponent(leaseId)}/documents/${encodeURIComponent(documentId)}/acknowledge`,
         {},
       )

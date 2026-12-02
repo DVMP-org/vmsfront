@@ -22,9 +22,11 @@ import {
   placeKinds,
   placesApi,
   type Place,
+  type PlaceInput,
   type PlaceKind,
   type PlaceTreeNode,
 } from "./api";
+import { PlaceLeaseOfferFields } from "./PlaceLeaseOfferFields";
 
 type BuildingOption = { id: string; label: string };
 
@@ -205,6 +207,22 @@ export function PlaceDirectory() {
           <span className="text-[var(--vms-ink-muted)]">Not set</span>
         ),
       responsiveHide: "lg",
+    },
+    {
+      key: "leaseable",
+      header: "Lease offer",
+      minWidth: 165,
+      accessor: (place) =>
+        place.leaseable ? (
+          <span className="text-sm">
+            <StatusBadge tone="info">Leaseable</StatusBadge>
+            <span className="mt-1 block text-xs text-[var(--vms-ink-muted)]">
+              {place.lease_currency} {place.lease_rent_amount} · {place.lease_rent_cadence}
+            </span>
+          </span>
+        ) : (
+          <span className="text-sm text-[var(--vms-ink-muted)]">Not leaseable</span>
+        ),
     },
     {
       key: "parent_id",
@@ -414,6 +432,7 @@ export function PlaceDirectory() {
           key={site.id}
           siteId={site.id}
           siteName={site.name}
+          useCase={useCase}
           contextKey={contextKey}
           buildings={hierarchy.buildings}
           hierarchyLoading={tree.isPending}
@@ -445,6 +464,7 @@ export function PlaceDirectory() {
 function CreatePlaceModal({
   siteId,
   siteName,
+  useCase,
   contextKey,
   buildings,
   hierarchyLoading,
@@ -455,6 +475,7 @@ function CreatePlaceModal({
 }: {
   siteId: string;
   siteName: string;
+  useCase?: UseCase | null;
   contextKey: string;
   buildings: BuildingOption[];
   hierarchyLoading: boolean;
@@ -469,6 +490,17 @@ function CreatePlaceModal({
   const [buildingType, setBuildingType] = useState("");
   const [address, setAddress] = useState("");
   const [description, setDescription] = useState("");
+  const [leaseable, setLeaseable] = useState(false);
+  const [leaseRentAmount, setLeaseRentAmount] = useState("");
+  const [leaseCurrency, setLeaseCurrency] = useState("NGN");
+  const [leaseRentCadence, setLeaseRentCadence] = useState<
+    NonNullable<PlaceInput["lease_rent_cadence"]> | ""
+  >("");
+  const [leaseDepositAmount, setLeaseDepositAmount] = useState("");
+  const [leaseNoticeDays, setLeaseNoticeDays] = useState("30");
+  const [leaseTermMonths, setLeaseTermMonths] = useState("");
+  const [leaseDocumentIds, setLeaseDocumentIds] = useState<string[]>([]);
+  const [leaseFolderIds, setLeaseFolderIds] = useState<string[]>([]);
   const catalog = useQuery({
     queryKey: ["context-catalog", contextKey],
     queryFn: contextApi.catalog,
@@ -483,6 +515,17 @@ function CreatePlaceModal({
         building_type: buildingType || null,
         address: address.trim(),
         description: description.trim(),
+        leaseable,
+        lease_rent_amount: leaseable ? leaseRentAmount : null,
+        lease_currency: leaseCurrency,
+        lease_rent_cadence: leaseable ? leaseRentCadence || null : null,
+        lease_deposit_amount:
+          leaseable && leaseDepositAmount ? leaseDepositAmount : null,
+        lease_notice_days: Number(leaseNoticeDays),
+        lease_term_months:
+          leaseable && leaseTermMonths ? Number(leaseTermMonths) : null,
+        lease_document_ids: leaseable ? leaseDocumentIds : [],
+        lease_folder_ids: leaseable ? leaseFolderIds : [],
       }),
     onSuccess: onSaved,
   });
@@ -639,6 +682,30 @@ function CreatePlaceModal({
             />
           )}
         </Field>
+        <PlaceLeaseOfferFields
+          siteId={siteId}
+          documentIds={leaseDocumentIds}
+          folderIds={leaseFolderIds}
+          useCase={useCase}
+          leaseable={leaseable}
+          rentAmount={leaseRentAmount}
+          currency={leaseCurrency}
+          cadence={leaseRentCadence}
+          depositAmount={leaseDepositAmount}
+          noticeDays={leaseNoticeDays}
+          termMonths={leaseTermMonths}
+          onLeaseableChange={setLeaseable}
+          onRentAmountChange={setLeaseRentAmount}
+          onCurrencyChange={setLeaseCurrency}
+          onCadenceChange={(value) =>
+            setLeaseRentCadence(value as typeof leaseRentCadence)
+          }
+          onDepositAmountChange={setLeaseDepositAmount}
+          onNoticeDaysChange={setLeaseNoticeDays}
+          onTermMonthsChange={setLeaseTermMonths}
+          onDocumentIdsChange={setLeaseDocumentIds}
+          onFolderIdsChange={setLeaseFolderIds}
+        />
         {create.isError ? (
           <InlineAlert tone="danger" title="Place could not be created">
             {parseApiError(create.error).message}

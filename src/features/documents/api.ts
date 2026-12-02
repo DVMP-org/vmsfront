@@ -7,6 +7,8 @@ import type {
   DocumentAcknowledgement,
   GuestDocumentAcknowledgement,
   PartyDocumentAcknowledgement,
+  DocumentBulkMutationResult,
+  DocumentBulkUpdateInput,
   DocumentCreateInput,
   DocumentPage,
   DocumentUpdateInput,
@@ -129,9 +131,31 @@ export const documentsApi = {
       )
     ).data,
 
+  updateMany: async (
+    siteId: string,
+    body: DocumentBulkUpdateInput,
+  ): Promise<DocumentBulkMutationResult> =>
+    (
+      await apiClient.patch<ApiResponse<DocumentBulkMutationResult>>(
+        `/admin/sites/${siteId}/documents/bulk`,
+        body,
+      )
+    ).data,
+
   delete: async (siteId: string, documentId: string): Promise<void> => {
     await apiClient.delete(`/admin/sites/${siteId}/documents/${documentId}`);
   },
+
+  deleteMany: async (
+    siteId: string,
+    documentIds: string[],
+  ): Promise<DocumentBulkMutationResult> =>
+    (
+      await apiClient.post<ApiResponse<DocumentBulkMutationResult>>(
+        `/admin/sites/${siteId}/documents/bulk-delete`,
+        { document_ids: documentIds },
+      )
+    ).data,
 
   acknowledgements: async (
     siteId: string,

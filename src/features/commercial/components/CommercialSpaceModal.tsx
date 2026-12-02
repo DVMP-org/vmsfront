@@ -11,6 +11,8 @@ import { Modal } from "@/components/ui/Modal";
 import { parseApiError } from "@/lib/error-utils";
 import { useAppStore } from "@/store/app-store";
 import { placesApi, type PlaceTreeNode } from "@/features/places/api";
+import { PlaceLeaseOfferFields } from "@/features/places/PlaceLeaseOfferFields";
+import type { PlaceInput } from "@/features/places/api";
 
 import { commercialSpaceKind, commercialSpaceTypes } from "../contracts";
 import type { InventoryRow } from "../lib";
@@ -39,7 +41,45 @@ export function CommercialSpaceModal({
   const structuralKind = commercialSpaceKind(buildingType);
   const [address, setAddress] = useState(space?.address || "");
   const [description, setDescription] = useState(space?.description || "");
+  const [leaseable, setLeaseable] = useState(space?.leaseable || false);
+  const [leaseRentAmount, setLeaseRentAmount] = useState(
+    space?.lease_rent_amount || "",
+  );
+  const [leaseCurrency, setLeaseCurrency] = useState(
+    space?.lease_currency || "NGN",
+  );
+  const [leaseRentCadence, setLeaseRentCadence] = useState<
+    NonNullable<PlaceInput["lease_rent_cadence"]> | ""
+  >(space?.lease_rent_cadence || "");
+  const [leaseDepositAmount, setLeaseDepositAmount] = useState(
+    space?.lease_deposit_amount || "",
+  );
+  const [leaseNoticeDays, setLeaseNoticeDays] = useState(
+    String(space?.lease_notice_days ?? 30),
+  );
+  const [leaseTermMonths, setLeaseTermMonths] = useState(
+    space?.lease_term_months ? String(space.lease_term_months) : "",
+  );
+  const [leaseDocumentIds, setLeaseDocumentIds] = useState<string[]>(
+    space?.lease_document_ids ?? [],
+  );
+  const [leaseFolderIds, setLeaseFolderIds] = useState<string[]>(
+    space?.lease_folder_ids ?? [],
+  );
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const leaseTerms = {
+    leaseable,
+    lease_rent_amount: leaseable ? leaseRentAmount || null : null,
+    lease_currency: leaseable ? leaseCurrency.trim().toUpperCase() : "NGN",
+    lease_rent_cadence: leaseable ? leaseRentCadence || null : null,
+    lease_deposit_amount:
+      leaseable && leaseDepositAmount ? leaseDepositAmount : null,
+    lease_notice_days: leaseable ? Number(leaseNoticeDays || 0) : 30,
+    lease_term_months:
+      leaseable && leaseTermMonths ? Number(leaseTermMonths) : null,
+    lease_document_ids: leaseable ? leaseDocumentIds : [],
+    lease_folder_ids: leaseable ? leaseFolderIds : [],
+  };
   const save = useMutation({
     mutationFn: async () => {
       if (!space) {
@@ -55,6 +95,7 @@ export function CommercialSpaceModal({
           address: address.trim(),
           description: description.trim(),
           parent_id: parentId || null,
+          ...leaseTerms,
         });
       }
 
@@ -62,6 +103,7 @@ export function CommercialSpaceModal({
         name: name.trim(),
         address: address.trim(),
         description: description.trim(),
+        ...leaseTerms,
       });
       if ((space.parent_id ?? "") !== parentId) {
         await placesApi.move(space.id, parentId || null);
@@ -81,6 +123,10 @@ export function CommercialSpaceModal({
     event.preventDefault();
     const next: Record<string, string> = {};
     if (name.trim().length < 2) next.name = "Enter a space name.";
+    if (leaseable && (!(Number(leaseRentAmount) > 0) || !leaseRentCadence)) {
+      next.form =
+        "Set a positive rent amount and cadence before saving a leaseable space.";
+    }
     setErrors(next);
     if (Object.keys(next).length) return;
     save.mutate();
@@ -203,6 +249,39 @@ export function CommercialSpaceModal({
             />
           )}
         </Field>
+        <section className="space-y-3 border-t border-[var(--vms-line)] pt-4">
+          <div>
+            <h2 className="text-sm font-semibold">Lease terms</h2>
+            <p className="mt-1 text-xs leading-5 text-[var(--vms-ink-muted)]">
+              Set the default terms for offers on this space. Agreement dates,
+              documents and charge plans belong to each lease.
+            </p>
+          </div>
+          <PlaceLeaseOfferFields
+            siteId={selectedSite?.id}
+            documentIds={leaseDocumentIds}
+            folderIds={leaseFolderIds}
+            useCase="commercial"
+            leaseable={leaseable}
+            rentAmount={leaseRentAmount}
+            currency={leaseCurrency}
+            cadence={leaseRentCadence}
+            depositAmount={leaseDepositAmount}
+            noticeDays={leaseNoticeDays}
+            termMonths={leaseTermMonths}
+            onLeaseableChange={setLeaseable}
+            onRentAmountChange={setLeaseRentAmount}
+            onCurrencyChange={setLeaseCurrency}
+            onCadenceChange={(value) =>
+              setLeaseRentCadence(value as typeof leaseRentCadence)
+            }
+            onDepositAmountChange={setLeaseDepositAmount}
+            onNoticeDaysChange={setLeaseNoticeDays}
+            onTermMonthsChange={setLeaseTermMonths}
+            onDocumentIdsChange={setLeaseDocumentIds}
+            onFolderIdsChange={setLeaseFolderIds}
+          />
+        </section>
         <div className="flex flex-col-reverse gap-2 border-t border-[var(--vms-line)] pt-4 sm:flex-row sm:justify-end">
           <Button type="button" variant="secondary" onClick={onClose}>
             Cancel

@@ -1,6 +1,12 @@
 "use client";
 
-import { BadgeCheck } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+  BadgeCheck,
+  ChevronDown,
+  FileSignature,
+  FileText,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { attachmentUrl } from "@/features/files/api";
@@ -12,6 +18,7 @@ import type { LeaseAgreement } from "./api";
 import {
   useAcceptLease,
   useAcknowledgeLeaseDocument,
+  useActivateLease,
   useLeaseAgreements,
 } from "./queries";
 import { SectionCard, StatusPill } from "./ui";
@@ -22,36 +29,28 @@ function cadence(value: string | null): string {
 
 function LeaseTerms({ lease }: { lease: LeaseAgreement }) {
   return (
-    <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-      <div className="flex items-baseline justify-between gap-3 sm:block">
-        <dt className="text-xs text-[var(--vms-ink-muted)]">Term</dt>
-        <dd className="text-[var(--vms-ink)]">
+    <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+      <div className="min-w-0">
+        <dt className="text-xs font-medium text-[var(--vms-ink-muted)]">Term</dt>
+        <dd className="mt-0.5 text-sm font-medium leading-5 text-[var(--vms-ink)]">
           {lease.ends_at
             ? formatDateRange(lease.starts_at, lease.ends_at)
             : `${formatDate(lease.starts_at)} · open ended`}
         </dd>
       </div>
-      <div className="flex items-baseline justify-between gap-3 sm:block">
-        <dt className="text-xs text-[var(--vms-ink-muted)]">Rent</dt>
-        <dd className="text-[var(--vms-ink)]">
-          {lease.rent_amount
-            ? `${formatMoney(lease.rent_amount, lease.currency)} ${cadence(
-                lease.rent_cadence,
-              ).toLowerCase()}`
-            : "Not set"}
-        </dd>
-      </div>
       {lease.deposit_amount ? (
-        <div className="flex items-baseline justify-between gap-3 sm:block">
+        <div className="min-w-0">
           <dt className="text-xs text-[var(--vms-ink-muted)]">Deposit</dt>
-          <dd className="text-[var(--vms-ink)]">
+          <dd className="mt-0.5 text-sm font-medium leading-5 text-[var(--vms-ink)]">
             {formatMoney(lease.deposit_amount, lease.currency)}
           </dd>
         </div>
       ) : null}
-      <div className="flex items-baseline justify-between gap-3 sm:block">
+      <div className="min-w-0">
         <dt className="text-xs text-[var(--vms-ink-muted)]">Notice</dt>
-        <dd className="text-[var(--vms-ink)]">{lease.notice_days} days</dd>
+        <dd className="mt-0.5 text-sm font-medium leading-5 text-[var(--vms-ink)]">
+          {lease.notice_days} days
+        </dd>
       </div>
     </dl>
   );
@@ -60,26 +59,31 @@ function LeaseTerms({ lease }: { lease: LeaseAgreement }) {
 function PlanLines({ lease }: { lease: LeaseAgreement }) {
   if (lease.charge_lines.length === 0) return null;
   return (
-    <ul className="mt-3 divide-y divide-[var(--vms-line)] rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)]">
-      {lease.charge_lines.map((line) => (
-        <li
-          key={line.id}
-          className="flex items-center justify-between gap-3 px-3 py-2 text-sm"
-        >
-          <span className="min-w-0">
-            <span className="block truncate text-[var(--vms-ink)]">
-              {line.name}
+    <section className="border-t border-[var(--vms-line)] px-4 py-3.5 sm:px-5">
+      <h3 className="text-xs font-semibold text-[var(--vms-ink-muted)]">
+        Charge schedule
+      </h3>
+      <ul className="mt-1 divide-y divide-[var(--vms-line)]">
+        {lease.charge_lines.map((line) => (
+          <li
+            key={line.id}
+            className="flex items-center justify-between gap-3 py-2 text-sm"
+          >
+            <span className="min-w-0">
+              <span className="block truncate text-[var(--vms-ink)]">
+                {line.name}
+              </span>
+              <span className="text-xs text-[var(--vms-ink-muted)]">
+                {cadence(line.recurrence)}
+              </span>
             </span>
-            <span className="text-xs text-[var(--vms-ink-muted)]">
-              {cadence(line.recurrence)}
+            <span className="whitespace-nowrap tabular-nums text-[var(--vms-ink)]">
+              {formatMoney(line.amount, line.currency)}
             </span>
-          </span>
-          <span className="whitespace-nowrap tabular-nums text-[var(--vms-ink)]">
-            {formatMoney(line.amount, line.currency)}
-          </span>
-        </li>
-      ))}
-    </ul>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -95,24 +99,35 @@ function LeaseDocuments({
   const acknowledge = useAcknowledgeLeaseDocument(placeId, partyId, lease.id);
   if (!lease.documents?.length) return null;
   return (
-    <section className="mt-3 border-t border-[var(--vms-line)] pt-3">
+    <section className="border-t border-[var(--vms-line)] px-4 py-3.5 sm:px-5">
       <h3 className="text-xs font-semibold text-[var(--vms-ink-muted)]">
         Agreement documents
       </h3>
-      <ul className="mt-1 space-y-2">
+      <ul className="mt-1 divide-y divide-[var(--vms-line)]">
         {lease.documents.map((document) => (
-          <li key={document.id} className="flex flex-wrap items-center justify-between gap-2">
-            <a
-              href={attachmentUrl(document.url) ?? undefined}
-              target="_blank"
-              rel="noreferrer"
-              className="text-sm font-medium text-[var(--vms-action)] underline-offset-2 hover:underline"
-            >
-              {document.title}
-            </a>
+          <li
+            key={document.id}
+            className="flex min-h-11 flex-wrap items-center justify-between gap-2 py-2"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <FileText
+                aria-hidden
+                className="size-4 shrink-0 text-[var(--vms-ink-muted)]"
+              />
+              <a
+                href={attachmentUrl(document.url) ?? undefined}
+                target="_blank"
+                rel="noreferrer"
+                className="min-w-0 break-words text-sm font-medium text-[var(--vms-ink)] underline-offset-2 hover:text-[var(--vms-action-hover)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+              >
+                {document.title}
+              </a>
+            </div>
             {document.requires_acknowledgement ? (
               document.acknowledged_at ? (
-                <span className="text-xs text-[var(--vms-success)]">Acknowledged</span>
+                <span className="shrink-0 text-xs font-medium text-[var(--vms-success)]">
+                  Acknowledged
+                </span>
               ) : (
                 <Button
                   size="sm"
@@ -134,10 +149,9 @@ function LeaseDocuments({
 /**
  * The tenant's agreement for this Place, and their acknowledgement of it.
  *
- * Acceptance does not start or stop anything: the administrator's confirmation
- * already created the charges, which are on the My charges screen. This card
- * exists so the Party can see the terms they are paying against and say they
- * have seen them.
+ * A pending offer is reviewed here before an administrator activates it and
+ * starts billing. Previously activated leases retain their acknowledgement
+ * affordance for the historical flow.
  */
 export function AgreementCard({
   placeId,
@@ -148,56 +162,183 @@ export function AgreementCard({
 }) {
   const agreements = useLeaseAgreements(placeId, partyId);
   const accept = useAcceptLease(placeId, partyId);
+  const activate = useActivateLease(placeId, partyId);
   const leases = agreements.data?.items ?? [];
+  const hasAgreements = Boolean(agreements.data && leases.length > 0);
+  const hasOpenTask = leases.some(
+    (lease) =>
+      (!lease.accepted_at ||
+        (lease.documents ?? []).some(
+          (document) =>
+            document.requires_acknowledgement && !document.acknowledged_at,
+        )),
+  );
+  const [isExpanded, setIsExpanded] = useState(true);
+
+  useEffect(() => {
+    if (!hasAgreements) return;
+    const firstViewKey = `vms:place-agreement-seen:${placeId}:${partyId}`;
+    let isFirstView = true;
+    try {
+      isFirstView = window.localStorage.getItem(firstViewKey) !== "seen";
+      if (isFirstView) window.localStorage.setItem(firstViewKey, "seen");
+    } catch {
+      // Storage can be unavailable in private browsing; keep the first-view
+      // expanded state for this render and let the user control it manually.
+    }
+    setIsExpanded(isFirstView || hasOpenTask);
+  }, [hasAgreements, hasOpenTask, partyId, placeId]);
 
   if (agreements.isError || leases.length === 0) return null;
 
   return (
     <SectionCard
       title="Your agreement"
-      description="The terms you are billed against. Your charges are on My charges."
+      description="Lease terms, documents and next steps for this Place."
+      action={
+        <div className="flex shrink-0 items-center gap-2">
+          {leases.length === 1 ? <StatusPill status={leases[0].status} /> : null}
+          <button
+            type="button"
+            aria-expanded={isExpanded}
+            aria-controls="place-agreement-details"
+            onClick={() => setIsExpanded((expanded) => !expanded)}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-xs font-semibold text-[var(--vms-ink)] transition-colors hover:bg-[var(--vms-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+          >
+            {isExpanded ? "Hide details" : "View agreement"}
+            <ChevronDown
+              aria-hidden
+              className={`size-4 transition-transform duration-150 motion-reduce:transition-none ${isExpanded ? "rotate-180" : ""}`}
+            />
+          </button>
+        </div>
+      }
+      bodyClassName={isExpanded ? undefined : "hidden"}
     >
-      <ul className="space-y-4">
+      <ul id="place-agreement-details" className="space-y-3">
         {leases.map((lease) => {
           const acknowledged = Boolean(lease.accepted_at);
+          const requiredDocumentsAcknowledged = (lease.documents ?? []).every(
+            (document) =>
+              !document.requires_acknowledgement ||
+              Boolean(document.acknowledged_at),
+          );
+          const paymentGuidance =
+            lease.activation_payment_requirement ===
+            "first_installment_required"
+              ? "Pay the first installment for each lease charge in My charges before activating."
+              : lease.activation_payment_requirement === "due_charges_required"
+                ? "Settle charges already due before activating. Future installments follow their due dates."
+                : "You can activate now without prepayment. Lease charges remain payable by their due dates in My charges.";
           return (
             <li
               key={lease.id}
-              className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] p-3"
+              className="overflow-hidden rounded-lg border border-[var(--vms-line)]"
             >
-              <div className="mb-2 flex flex-wrap items-center gap-2">
+              <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--vms-line)] bg-[color-mix(in_srgb,var(--vms-surface-subtle)_60%,white)] px-4 py-3 sm:px-5">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-md border border-[var(--vms-line)] bg-[var(--vms-surface)] text-[var(--vms-ink-muted)]">
+                    <FileSignature aria-hidden className="size-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className="truncate text-sm font-semibold leading-5 text-[var(--vms-ink)]">
+                      {titleCase(lease.kind)} agreement
+                    </h3>
+                    <p className="mt-0.5 truncate text-xs text-[var(--vms-ink-muted)]">
+                      {lease.reference ?? "Agreement details"}
+                    </p>
+                  </div>
+                </div>
                 <StatusPill status={lease.status} />
-                <span className="text-xs text-[var(--vms-ink-muted)]">
-                  {lease.reference ?? titleCase(lease.kind)}
-                </span>
+              </header>
+
+              <div className="grid gap-4 px-4 py-4 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.5fr)] sm:items-center sm:px-5">
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-[var(--vms-ink-muted)]">
+                    Rent
+                  </p>
+                  <p className="mt-0.5 text-2xl font-semibold leading-8 tracking-tight tabular-nums text-[var(--vms-ink)]">
+                    {lease.rent_amount != null
+                      ? formatMoney(lease.rent_amount, lease.currency)
+                      : "Not set"}
+                  </p>
+                  {lease.rent_cadence ? (
+                    <p className="text-xs text-[var(--vms-ink-muted)]">
+                      per {cadence(lease.rent_cadence).toLowerCase()}
+                    </p>
+                  ) : null}
+                </div>
+                <div className="border-t border-[var(--vms-line)] pt-3 sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0">
+                  <LeaseTerms lease={lease} />
+                </div>
               </div>
 
-              <LeaseTerms lease={lease} />
               <PlanLines lease={lease} />
-              <LeaseDocuments lease={lease} placeId={placeId} partyId={partyId} />
+              <LeaseDocuments
+                lease={lease}
+                placeId={placeId}
+                partyId={partyId}
+              />
 
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-col gap-3 border-t border-[var(--vms-line)] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
                 {acknowledged ? (
-                  <p className="flex items-center gap-1.5 text-xs text-[var(--vms-ink-muted)]">
-                    <BadgeCheck
-                      aria-hidden
-                      className="h-3.5 w-3.5 text-[var(--vms-success)]"
-                    />
-                    You accepted these terms on {formatDate(lease.accepted_at!)}
-                  </p>
+                  <div className="flex flex-col gap-1.5">
+                    <p className="flex items-center gap-1.5 text-sm font-medium text-[var(--vms-ink)]">
+                      <BadgeCheck
+                        aria-hidden
+                        className="size-4 shrink-0 text-[var(--vms-success)]"
+                      />
+                      You accepted these terms on{" "}
+                      {formatDate(lease.accepted_at!)}
+                    </p>
+                    {lease.status === "pending_signature" ? (
+                      <p className="max-w-xl text-xs leading-5 text-[var(--vms-ink-muted)]">
+                        {requiredDocumentsAcknowledged
+                          ? paymentGuidance
+                          : "A required document changed. Review and acknowledge it before activating."}
+                      </p>
+                    ) : null}
+                  </div>
                 ) : (
-                  <p className="text-xs text-[var(--vms-ink-muted)]">
-                    Let the office know you have seen these terms.
+                  <p className="max-w-xl text-xs leading-5 text-[var(--vms-ink-muted)]">
+                    {lease.status === "pending_signature"
+                      ? requiredDocumentsAcknowledged
+                        ? "Accept this offer to prepare your charges. You can activate it here under the Site’s payment policy."
+                        : "Acknowledge each required document before accepting the lease."
+                      : "Let the office know you have seen these terms."}
                   </p>
                 )}
-                {!acknowledged &&
-                (lease.status === "active" || lease.status === "expiring") ? (
+                {acknowledged && lease.status === "pending_signature" ? (
                   <Button
                     size="sm"
-                    onClick={() => accept.mutate(lease.id)}
-                    disabled={accept.isPending}
+                    className="w-full sm:w-auto"
+                    onClick={() => activate.mutate(lease.id)}
+                    disabled={
+                      activate.isPending || !requiredDocumentsAcknowledged
+                    }
                   >
-                    {accept.isPending ? "Saving…" : "Accept terms"}
+                    {activate.isPending ? "Activating…" : "Activate lease"}
+                  </Button>
+                ) : null}
+                {!acknowledged &&
+                (lease.status === "pending_signature" ||
+                  lease.status === "active" ||
+                  lease.status === "expiring") ? (
+                  <Button
+                    size="sm"
+                    className="w-full sm:w-auto"
+                    onClick={() => accept.mutate(lease.id)}
+                    disabled={
+                      accept.isPending ||
+                      (lease.status === "pending_signature" &&
+                        !requiredDocumentsAcknowledged)
+                    }
+                  >
+                    {accept.isPending
+                      ? "Saving…"
+                      : lease.status === "pending_signature"
+                        ? "Accept lease"
+                        : "Accept terms"}
                   </Button>
                 ) : null}
               </div>

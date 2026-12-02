@@ -28,10 +28,7 @@ export function useLeaseAgreements(
   });
 }
 
-/**
- * Acknowledge the terms. Billing already started when an administrator
- * confirmed the lease, so this changes nothing about money.
- */
+/** Accept the offer; leaseable Places prepare charge schedules for payment. */
 export function useAcceptLease(
   placeId: string | null | undefined,
   partyId: string | null | undefined,
@@ -47,7 +44,36 @@ export function useAcceptLease(
           partyId ?? "none",
         ),
       });
-      toast.success("You accepted the lease terms");
+      await client.invalidateQueries({
+        queryKey: ["place-charges", placeId ?? "none"],
+      });
+      toast.success(
+        "You accepted the lease terms. Any required charges are available in My charges.",
+      );
+    },
+    onError: (error) => toast.error(parseApiError(error).message),
+  });
+}
+
+export function useActivateLease(
+  placeId: string | null | undefined,
+  partyId: string | null | undefined,
+) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (leaseId: string) =>
+      placeWorkspaceApi.activateLease(placeId!, leaseId),
+    onSuccess: async () => {
+      await client.invalidateQueries({
+        queryKey: workspaceAgreementKeys.leases(
+          placeId ?? "none",
+          partyId ?? "none",
+        ),
+      });
+      await client.invalidateQueries({
+        queryKey: ["place-charges", placeId ?? "none"],
+      });
+      toast.success("Lease activated");
     },
     onError: (error) => toast.error(parseApiError(error).message),
   });

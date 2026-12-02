@@ -47,21 +47,25 @@ import {
   useSiteDocumentFolders,
   useUploadDocument,
   useUpdateDocument,
+  useUpdateDocuments,
   useDeleteDocument,
+  useDeleteDocuments,
   useUpdateDocumentFolder,
   useDeleteDocumentFolder,
 } from "./queries";
-import type { DocumentCategory, LibraryDocument } from "./types";
+import {
+  DOCUMENT_CATEGORIES,
+  type DocumentCategory,
+  type LibraryDocument,
+} from "./types";
 import { DocumentDropTarget } from "./DocumentDropTarget";
-
-const categories: DocumentCategory[] = [
-  "agreement",
-  "policy",
-  "receipt",
-  "identity",
-  "permit",
-  "other",
-];
+import { DocumentEditDialog } from "./DocumentEditDialog";
+import { BulkDocumentEditDialog } from "./BulkDocumentEditDialog";
+import { BulkDocumentDeleteDialog } from "./BulkDocumentDeleteDialog";
+import {
+  DocumentFormField as Field,
+  documentControlClass as controlClass,
+} from "./DocumentFormField";
 
 const PAGE_QUERY_CONFIG = {
   documents_page: {
@@ -124,6 +128,11 @@ function SiteDocumentLibrary({
   >(null);
   const [previewDocument, setPreviewDocument] =
     useState<LibraryDocument | null>(null);
+  const [editingDocument, setEditingDocument] =
+    useState<LibraryDocument | null>(null);
+  const [selectedDocumentIds, setSelectedDocumentIds] = useState<string[]>([]);
+  const [bulkEditOpen, setBulkEditOpen] = useState(false);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
 
   useEffect(() => {
     const documentId = new URLSearchParams(window.location.search).get(
@@ -150,6 +159,13 @@ function SiteDocumentLibrary({
     total: 0,
     total_pages: 1,
   };
+  const visibleDocumentIds = documentPage.items.map((document) => document.id);
+  const selectedDocuments = documentPage.items.filter((document) =>
+    selectedDocumentIds.includes(document.id),
+  );
+  const allVisibleSelected =
+    visibleDocumentIds.length > 0 &&
+    visibleDocumentIds.every((id) => selectedDocumentIds.includes(id));
   const folders = useSiteDocumentFolders(siteId, canRead);
   const templates = useDocumentTemplates(
     siteId,
@@ -161,6 +177,8 @@ function SiteDocumentLibrary({
   const createFolder = useCreateDocumentFolder(siteId ?? "");
   const updateDocument = useUpdateDocument(siteId ?? "");
   const deleteDocument = useDeleteDocument(siteId ?? "");
+  const updateDocuments = useUpdateDocuments(siteId ?? "");
+  const deleteDocuments = useDeleteDocuments(siteId ?? "");
   const updateFolder = useUpdateDocumentFolder(siteId ?? "");
   const deleteFolder = useDeleteDocumentFolder(siteId ?? "");
   const activeFolder =
@@ -176,6 +194,10 @@ function SiteDocumentLibrary({
   useEffect(() => {
     syncToUrl({ documents_page: page });
   }, [page, syncToUrl]);
+
+  useEffect(() => {
+    setSelectedDocumentIds([]);
+  }, [activeFolderId, librarySearch, page]);
 
   async function uploadFile(file: File, onProgress: (percent: number) => void) {
     if (!siteId) return;
@@ -247,6 +269,18 @@ function SiteDocumentLibrary({
     });
     setPage(1);
     resetDocumentDraft();
+  }
+
+  async function deleteSelectedDocuments() {
+    try {
+      await deleteDocuments.mutateAsync(
+        selectedDocuments.map((document) => document.id),
+      );
+      setSelectedDocumentIds([]);
+      setBulkDeleteOpen(false);
+    } catch {
+      // The mutation displays the API error and keeps the selection available.
+    }
   }
 
   return (
@@ -482,7 +516,7 @@ function SiteDocumentLibrary({
                         setCategory(event.target.value as DocumentCategory)
                       }
                     >
-                      {categories.map((item) => (
+                      {DOCUMENT_CATEGORIES.map((item) => (
                         <option key={item} value={item}>
                           {titleCase(item)}
                         </option>
@@ -940,6 +974,96 @@ function SiteDocumentLibrary({
                           </Button>
                         ) : null}
                       </div>
+                      {canManage && documentPage.items.length ? (
+                        <div className="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface)] px-3 py-2">
+                          <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
+                            <input
+                              type="checkbox"
+                              aria-label="Select all documents on this page"
+                              checked={allVisibleSelected}
+                              onChange={() =>
+                                setSelectedDocumentIds(
+                                  allVisibleSelected ? [] : visibleDocumentIds,
+                                )
+                              }
+                            />
+                            {allVisibleSelected
+                              ? "Deselect this page"
+                              : "Select this page"}
+                          </label>
+                          {selectedDocuments.length ? (
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-xs text-[var(--vms-ink-muted)]">
+                                {selectedDocuments.length} selected
+                              </span>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setBulkEditOpen(true)}
+                              >
+                                Edit selected
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="destructive-outlined"
+                                onClick={() => setBulkDeleteOpen(true)}
+                              >
+                                Delete selected
+                              </Button>
+                            </div>
+                          ) : (
+                            <span className="text-xs text-[var(--vms-ink-muted)]">
+                              Select documents to edit or delete them together.
+                            </span>
+                          )}
+                        </div>
+                      ) : null}
+                      {siteId && editingDocument ? (
+                        <DocumentEditDialog
+                          key={editingDocument.id}
+                          siteId={siteId}
+                          document={editingDocument}
+                          places={places.data ?? []}
+                          folders={folders.data ?? []}
+                          isSaving={updateDocument.isPending}
+                          onClose={() => setEditingDocument(null)}
+                          onSave={(id, body) =>
+                            updateDocument.mutateAsync({ id, body })
+                          }
+                        />
+                      ) : null}
+                      {bulkEditOpen && selectedDocuments.length ? (
+                        <BulkDocumentEditDialog
+                          documents={selectedDocuments}
+                          places={places.data ?? []}
+                          folders={folders.data ?? []}
+                          isSaving={updateDocuments.isPending}
+                          onClose={() => setBulkEditOpen(false)}
+                          onSave={(changes) =>
+                            updateDocuments
+                              .mutateAsync({
+                                document_ids: selectedDocuments.map(
+                                  (document) => document.id,
+                                ),
+                                changes,
+                              })
+                              .then((result) => {
+                                setSelectedDocumentIds([]);
+                                return result;
+                              })
+                          }
+                        />
+                      ) : null}
+                      {bulkDeleteOpen && selectedDocuments.length ? (
+                        <BulkDocumentDeleteDialog
+                          documents={selectedDocuments}
+                          isDeleting={deleteDocuments.isPending}
+                          onClose={() => setBulkDeleteOpen(false)}
+                          onDelete={() => void deleteSelectedDocuments()}
+                        />
+                      ) : null}
                       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-lg bg-[var(--vms-surface)] p-1.5 sm:p-2 lg:min-h-[20rem]">
                         {visibleFolders.length || documentPage.items.length ? (
                           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 min-[1680px]:grid-cols-6">
@@ -1053,12 +1177,32 @@ function SiteDocumentLibrary({
                               return (
                                 <article
                                   key={document.id}
-                                  className="group relative min-w-0 rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface)] transition-colors hover:border-[var(--vms-focus)] hover:bg-[var(--vms-surface-subtle)]"
+                                  className={`group relative min-w-0 rounded-lg border bg-[var(--vms-surface)] transition-colors hover:border-[var(--vms-focus)] hover:bg-[var(--vms-surface-subtle)] ${selectedDocumentIds.includes(document.id) ? "border-[var(--vms-focus)] ring-1 ring-[var(--vms-focus)]" : "border-[var(--vms-line)]"}`}
                                 >
+                                  {canManage ? (
+                                    <label className="absolute left-2 top-2 z-10 grid size-9 place-items-center rounded-md bg-[color-mix(in_srgb,var(--vms-surface)_95%,transparent)] text-[var(--vms-ink)] shadow-sm">
+                                      <input
+                                        type="checkbox"
+                                        aria-label={`Select ${document.title}`}
+                                        checked={selectedDocumentIds.includes(
+                                          document.id,
+                                        )}
+                                        onChange={(event) =>
+                                          setSelectedDocumentIds((current) =>
+                                            event.target.checked
+                                              ? [...current, document.id]
+                                              : current.filter(
+                                                  (id) => id !== document.id,
+                                                ),
+                                          )
+                                        }
+                                      />
+                                    </label>
+                                  ) : null}
                                   <button
                                     type="button"
                                     onClick={() => setPreviewDocument(document)}
-                                    className="flex min-h-[6rem] w-full items-start gap-2 p-2.5 pr-9 text-left"
+                                    className={`flex min-h-[6rem] w-full items-start gap-2 p-2.5 pr-9 text-left ${canManage ? "pl-12" : ""}`}
                                     aria-label={`Preview ${document.title}`}
                                   >
                                     <span className="grid size-9 shrink-0 place-items-center rounded-md bg-[var(--vms-surface-subtle)]">
@@ -1085,6 +1229,15 @@ function SiteDocumentLibrary({
                                         {titleCase(document.category)} ·{" "}
                                         {formatDate(document.updated_at)}
                                       </span>
+                                      {document.requires_acknowledgement ? (
+                                        <span className="mt-1 flex items-center gap-1 text-[10px] font-medium text-[var(--vms-warning)]">
+                                          <CheckCircle2
+                                            aria-hidden
+                                            className="size-3"
+                                          />
+                                          Acknowledgement required
+                                        </span>
+                                      ) : null}
                                     </span>
                                   </button>
                                   <details className="absolute right-2 top-2">
@@ -1143,67 +1296,37 @@ function SiteDocumentLibrary({
                                       ) : null}
                                       {canManage ? (
                                         <>
-                                          <label className="block border-t border-[var(--vms-line)] px-2 pb-1 pt-2 text-xs font-medium text-[var(--vms-ink-muted)]">
-                                            Move to
-                                          </label>
-                                          <select
-                                            aria-label={`Move ${document.title}`}
-                                            className="mb-1 min-h-9 w-full rounded-md border border-[var(--vms-line)] bg-[var(--vms-surface)] px-2 text-xs"
-                                            value={document.folder_id ?? ""}
-                                            onChange={(event) =>
-                                              updateDocument.mutate({
-                                                id: document.id,
-                                                body: {
-                                                  folder_id:
-                                                    event.target.value || null,
-                                                },
-                                              })
-                                            }
-                                          >
-                                            <option value="">Root</option>
-                                            {(folders.data ?? []).map(
-                                              (target) => (
-                                                <option
-                                                  key={target.id}
-                                                  value={target.id}
-                                                >
-                                                  {target.parent_folder_id
-                                                    ? `${folders.data?.find((parent) => parent.id === target.parent_folder_id)?.name ?? ""} / `
-                                                    : ""}
-                                                  {target.name}
-                                                </option>
-                                              ),
-                                            )}
-                                          </select>
                                           <button
                                             type="button"
                                             className="flex w-full items-center gap-2 rounded px-2 py-2 text-left text-sm hover:bg-[var(--vms-surface-subtle)]"
-                                            onClick={() => {
-                                              const nextTitle = window
-                                                .prompt(
-                                                  "Document title",
-                                                  document.title,
-                                                )
-                                                ?.trim();
-                                              if (
-                                                nextTitle &&
-                                                nextTitle !== document.title
-                                              )
-                                                updateDocument.mutate({
-                                                  id: document.id,
-                                                  body: { title: nextTitle },
-                                                });
+                                            onClick={(event) => {
+                                              event.currentTarget
+                                                .closest("details")
+                                                ?.removeAttribute("open");
+                                              setEditingDocument(document);
                                             }}
                                           >
                                             <Pencil
                                               aria-hidden
                                               className="size-4"
                                             />{" "}
-                                            Rename
+                                            Edit details
                                           </button>
                                           <button
                                             type="button"
-                                            className="flex w-full items-center gap-2 rounded px-2 py-2 text-left text-sm text-[var(--vms-danger)] hover:bg-[var(--vms-surface-subtle)]"
+                                            className="flex w-full items-center gap-2 rounded px-2 py-2 text-left text-sm text-[var(--vms-danger)] hover:bg-[var(--vms-surface-subtle)] disabled:cursor-not-allowed disabled:opacity-60"
+                                            disabled={
+                                              document.linked_record_count > 0 ||
+                                              (document.acknowledgement_count ?? 0) >
+                                                0
+                                            }
+                                            title={
+                                              document.linked_record_count > 0 ||
+                                              (document.acknowledgement_count ?? 0) >
+                                                0
+                                                ? "Assigned documents or documents with acknowledgement history cannot be deleted."
+                                                : undefined
+                                            }
                                             onClick={() => {
                                               if (
                                                 window.confirm(
@@ -1219,7 +1342,11 @@ function SiteDocumentLibrary({
                                               aria-hidden
                                               className="size-4"
                                             />{" "}
-                                            Delete
+                                            {document.linked_record_count > 0 ||
+                                            (document.acknowledgement_count ?? 0) >
+                                              0
+                                              ? "In use"
+                                              : "Delete"}
                                           </button>
                                         </>
                                       ) : null}
@@ -1575,24 +1702,6 @@ function AcknowledgementsPanel({
         </>
       ) : null}
     </section>
-  );
-}
-
-const controlClass =
-  "min-h-11 w-full rounded-md border border-[var(--vms-line)] bg-[var(--vms-surface)] px-3 py-2 text-sm text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]";
-
-function Field({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <label className="block space-y-1.5 text-sm font-medium">
-      <span>{label}</span>
-      {children}
-    </label>
   );
 }
 

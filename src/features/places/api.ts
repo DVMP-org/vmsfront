@@ -21,6 +21,15 @@ export interface Place {
   building_type?: string | null;
   description: string | null;
   address: string;
+  leaseable: boolean;
+  lease_rent_amount: string | null;
+  lease_currency: string;
+  lease_rent_cadence: "monthly" | "quarterly" | "biannual" | "yearly" | null;
+  lease_deposit_amount: string | null;
+  lease_notice_days: number;
+  lease_term_months: number | null;
+  lease_document_ids: string[];
+  lease_folder_ids: string[];
   is_active: boolean;
   updated_at: string;
   slug?: string;
@@ -40,6 +49,15 @@ export type PlaceInput = {
   address: string;
   parent_id?: string | null;
   building_type?: string | null;
+  leaseable?: boolean;
+  lease_rent_amount?: string | null;
+  lease_currency?: string;
+  lease_rent_cadence?: "monthly" | "quarterly" | "biannual" | "yearly" | null;
+  lease_deposit_amount?: string | null;
+  lease_notice_days?: number;
+  lease_term_months?: number | null;
+  lease_document_ids?: string[];
+  lease_folder_ids?: string[];
 };
 const base = "/admin/places";
 export const placesApi = {

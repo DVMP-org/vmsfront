@@ -41,6 +41,7 @@ import { useAppStore } from "@/store/app-store";
 import { useAuthStore } from "@/store/auth-store";
 import { contextApi } from "@/features/context/api";
 import { type Place, type PlaceInput, placeKinds } from "@/features/places/api";
+import { PlaceLeaseOfferFields } from "@/features/places/PlaceLeaseOfferFields";
 import {
   type Site,
   type SiteDetail,
@@ -1107,6 +1108,17 @@ function AddPlaceModal({
   const [buildingType, setBuildingType] = useState("");
   const [address, setAddress] = useState("");
   const [description, setDescription] = useState("");
+  const [leaseable, setLeaseable] = useState(false);
+  const [leaseRentAmount, setLeaseRentAmount] = useState("");
+  const [leaseCurrency, setLeaseCurrency] = useState("NGN");
+  const [leaseRentCadence, setLeaseRentCadence] = useState<
+    NonNullable<PlaceInput["lease_rent_cadence"]> | ""
+  >("");
+  const [leaseDepositAmount, setLeaseDepositAmount] = useState("");
+  const [leaseNoticeDays, setLeaseNoticeDays] = useState("30");
+  const [leaseTermMonths, setLeaseTermMonths] = useState("");
+  const [leaseDocumentIds, setLeaseDocumentIds] = useState<string[]>([]);
+  const [leaseFolderIds, setLeaseFolderIds] = useState<string[]>([]);
   const mutation = useMutation({
     mutationFn: () =>
       sitesApi.createPlace(site.id, {
@@ -1115,6 +1127,17 @@ function AddPlaceModal({
         building_type: buildingType || null,
         address: address.trim(),
         description: description.trim(),
+        leaseable,
+        lease_rent_amount: leaseable ? leaseRentAmount : null,
+        lease_currency: leaseCurrency,
+        lease_rent_cadence: leaseable ? leaseRentCadence || null : null,
+        lease_deposit_amount:
+          leaseable && leaseDepositAmount ? leaseDepositAmount : null,
+        lease_notice_days: Number(leaseNoticeDays),
+        lease_term_months:
+          leaseable && leaseTermMonths ? Number(leaseTermMonths) : null,
+        lease_document_ids: leaseable ? leaseDocumentIds : [],
+        lease_folder_ids: leaseable ? leaseFolderIds : [],
       }),
     onSuccess: onSaved,
   });
@@ -1201,6 +1224,30 @@ function AddPlaceModal({
             />
           )}
         </Field>
+        <PlaceLeaseOfferFields
+          siteId={site.id}
+          documentIds={leaseDocumentIds}
+          folderIds={leaseFolderIds}
+          useCase={site.use_case}
+          leaseable={leaseable}
+          rentAmount={leaseRentAmount}
+          currency={leaseCurrency}
+          cadence={leaseRentCadence}
+          depositAmount={leaseDepositAmount}
+          noticeDays={leaseNoticeDays}
+          termMonths={leaseTermMonths}
+          onLeaseableChange={setLeaseable}
+          onRentAmountChange={setLeaseRentAmount}
+          onCurrencyChange={setLeaseCurrency}
+          onCadenceChange={(value) =>
+            setLeaseRentCadence(value as typeof leaseRentCadence)
+          }
+          onDepositAmountChange={setLeaseDepositAmount}
+          onNoticeDaysChange={setLeaseNoticeDays}
+          onTermMonthsChange={setLeaseTermMonths}
+          onDocumentIdsChange={setLeaseDocumentIds}
+          onFolderIdsChange={setLeaseFolderIds}
+        />
         {mutation.isError ? (
           <InlineAlert tone="danger" title="Place could not be created">
             {parseApiError(mutation.error).message}

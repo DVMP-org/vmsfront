@@ -35,9 +35,9 @@ import {
   useCreateLease,
   useUpdateLease,
   usePlacePartyOptions,
+  type PlaceOption,
 } from "../queries";
 
-export type PlaceOption = { id: string; name: string; kind: string };
 export type PartyOption = { id: string; display_name: string };
 
 type ExtraLine = {
@@ -56,6 +56,7 @@ type Draft = {
   starts_at: string;
   ends_at: string;
   rent_amount: string;
+  currency: string;
   rent_cadence: ChargeRecurrence;
   rent_creates_definition: boolean;
   deposit_amount: string;
@@ -95,6 +96,16 @@ function addYears(value: string, years: number): string {
   return date.toISOString().slice(0, 10);
 }
 
+function addMonths(value: string, months: number): string {
+  if (!value) return "";
+  const [year, month, day] = value.split("-").map(Number);
+  const targetMonth = month - 1 + months;
+  const lastDay = new Date(Date.UTC(year, targetMonth + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(year, targetMonth, Math.min(day, lastDay)))
+    .toISOString()
+    .slice(0, 10);
+}
+
 function newLine(): ExtraLine {
   return {
     key: crypto.randomUUID(),
@@ -115,6 +126,7 @@ function emptyDraft(siteTimezone?: string | null): Draft {
     starts_at: starts,
     ends_at: addYears(starts, 1),
     rent_amount: "",
+    currency: "NGN",
     rent_cadence: "monthly",
     rent_creates_definition: false,
     deposit_amount: "",
@@ -145,6 +157,7 @@ function draftFrom(lease: Lease, siteTimezone?: string | null): Draft {
         : lease.ends_at.slice(0, 10)
       : "",
     rent_amount: lease.rent_amount ?? rent?.amount ?? "",
+    currency: lease.currency || "NGN",
     rent_cadence: (lease.rent_cadence ??
       rent?.recurrence ??
       "monthly") as ChargeRecurrence,
@@ -280,6 +293,7 @@ export function LeaseFormDrawer({
       lines.push({
         name: "Rent",
         amount: draft.rent_amount,
+        currency: draft.currency,
         recurrence: draft.rent_cadence,
         create_definition: draft.rent_creates_definition,
       });
@@ -289,6 +303,7 @@ export function LeaseFormDrawer({
       lines.push({
         name: line.name.trim(),
         amount: line.amount,
+        currency: draft.currency,
         recurrence: line.recurrence,
         create_definition: line.create_definition,
       });
@@ -321,7 +336,7 @@ export function LeaseFormDrawer({
       starts_at: startsAt.toISOString(),
       ends_at: endsAt?.toISOString() ?? null,
       rent_amount: Number(draft.rent_amount) > 0 ? draft.rent_amount : null,
-      currency: "NGN",
+      currency: draft.currency,
       rent_cadence: Number(draft.rent_amount) > 0 ? draft.rent_cadence : null,
       deposit_amount:
         Number(draft.deposit_amount) > 0 ? draft.deposit_amount : null,
@@ -388,7 +403,7 @@ export function LeaseFormDrawer({
       isOpen={isOpen}
       onClose={onClose}
       title={editing ? "Edit draft lease" : "Draft a lease"}
-      description="A draft holds a plan only. Charges are created when you confirm it."
+      description="A draft holds a charge plan. Send it for Party acceptance before confirming it and creating charges."
       submitLabel="Save draft"
       isSubmitting={mutation.isPending}
       onSubmit={submit}
@@ -420,12 +435,31 @@ export function LeaseFormDrawer({
               value={draft.place_id}
               disabled={uploadingDocuments}
               onChange={(event) => {
+                const selectedPlace = places.find(
+                  (place) => place.id === event.target.value,
+                );
                 // The party list belongs to the place, so a change of space
                 // must clear the occupant that was picked for the old one.
                 setDraft((current) => ({
                   ...current,
                   place_id: event.target.value,
                   party_id: "",
+                  ...(selectedPlace?.leaseable
+                    ? {
+                        rent_amount: selectedPlace.lease_rent_amount ?? "",
+                        currency: selectedPlace.lease_currency || "NGN",
+                        rent_cadence: (selectedPlace.lease_rent_cadence ??
+                          "monthly") as ChargeRecurrence,
+                        deposit_amount: selectedPlace.lease_deposit_amount ?? "",
+                        notice_days: String(selectedPlace.lease_notice_days ?? 30),
+                        ends_at: selectedPlace.lease_term_months
+                          ? addMonths(
+                              current.starts_at,
+                              selectedPlace.lease_term_months,
+                            )
+                          : current.ends_at,
+                      }
+                    : {}),
                   documents:
                     current.place_id === event.target.value
                       ? current.documents
@@ -613,7 +647,7 @@ export function LeaseFormDrawer({
         title="Rent"
         description="The headline rent becomes the first charge line, so the two cannot disagree."
       >
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-3">
           <Field id="lease-rent" label="Amount">
             {(control) => (
               <input
@@ -625,6 +659,20 @@ export function LeaseFormDrawer({
                 value={draft.rent_amount}
                 onChange={(event) => update$("rent_amount", event.target.value)}
                 placeholder="500000"
+              />
+            )}
+          </Field>
+          <Field id="lease-currency" label="Currency" required>
+            {(control) => (
+              <input
+                {...control}
+                className={fieldControlClassName}
+                maxLength={3}
+                value={draft.currency}
+                onChange={(event) =>
+                  update$("currency", event.target.value.toUpperCase())
+                }
+                required
               />
             )}
           </Field>

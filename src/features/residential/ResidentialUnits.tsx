@@ -39,6 +39,7 @@ import {
   type PlaceTreeNode,
 } from "@/features/places/api";
 import { PlaceAssignmentModal } from "@/features/places/PlaceAssignmentModal";
+import { PlaceLeaseOfferFields } from "@/features/places/PlaceLeaseOfferFields";
 import { ResidentialShell, useResidentialAccess } from "./ResidentialShell";
 import { descendantIds, flattenPlaces, residentialApi } from "./api";
 import {
@@ -371,7 +372,6 @@ export default function ResidentialUnits() {
 
   return (
     <ResidentialShell
-
       title="Units"
       description={`Unit directory for ${selectedSite?.name || "the selected"} residential property.`}
       primaryAction={primaryAction}
@@ -567,6 +567,31 @@ function UnitFormModal({
   const [unitType, setUnitType] = useState(unit?.building_type || "apartment");
   const [address, setAddress] = useState(unit?.address || "");
   const [description, setDescription] = useState(unit?.description || "");
+  const [leaseable, setLeaseable] = useState(unit?.leaseable || false);
+  const [leaseRentAmount, setLeaseRentAmount] = useState(
+    unit?.lease_rent_amount || "",
+  );
+  const [leaseCurrency, setLeaseCurrency] = useState(
+    unit?.lease_currency || "NGN",
+  );
+  const [leaseRentCadence, setLeaseRentCadence] = useState(
+    unit?.lease_rent_cadence || "",
+  );
+  const [leaseDepositAmount, setLeaseDepositAmount] = useState(
+    unit?.lease_deposit_amount || "",
+  );
+  const [leaseNoticeDays, setLeaseNoticeDays] = useState(
+    String(unit?.lease_notice_days ?? 30),
+  );
+  const [leaseTermMonths, setLeaseTermMonths] = useState(
+    unit?.lease_term_months ? String(unit.lease_term_months) : "",
+  );
+  const [leaseDocumentIds, setLeaseDocumentIds] = useState<string[]>(
+    unit?.lease_document_ids ?? [],
+  );
+  const [leaseFolderIds, setLeaseFolderIds] = useState<string[]>(
+    unit?.lease_folder_ids ?? [],
+  );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const defaultParentId = parents[0]?.id || "";
   useEffect(() => {
@@ -576,8 +601,34 @@ function UnitFormModal({
     setUnitType(unit?.building_type || "apartment");
     setAddress(unit?.address || "");
     setDescription(unit?.description || "");
+    setLeaseable(unit?.leaseable || false);
+    setLeaseRentAmount(unit?.lease_rent_amount || "");
+    setLeaseCurrency(unit?.lease_currency || "NGN");
+    setLeaseRentCadence(unit?.lease_rent_cadence || "");
+    setLeaseDepositAmount(unit?.lease_deposit_amount || "");
+    setLeaseNoticeDays(String(unit?.lease_notice_days ?? 30));
+    setLeaseTermMonths(
+      unit?.lease_term_months ? String(unit.lease_term_months) : "",
+    );
+    setLeaseDocumentIds(unit?.lease_document_ids ?? []);
+    setLeaseFolderIds(unit?.lease_folder_ids ?? []);
     setErrors({});
   }, [open, unit, defaultParentId]);
+  const leaseTerms = {
+    leaseable,
+    lease_rent_amount: leaseable ? leaseRentAmount || null : null,
+    lease_currency: leaseable ? leaseCurrency.trim().toUpperCase() : "NGN",
+    lease_rent_cadence: leaseable
+      ? (leaseRentCadence as NonNullable<Place["lease_rent_cadence"]>) || null
+      : null,
+    lease_deposit_amount:
+      leaseable && leaseDepositAmount ? leaseDepositAmount : null,
+    lease_notice_days: leaseable ? Number(leaseNoticeDays || 0) : 30,
+    lease_term_months:
+      leaseable && leaseTermMonths ? Number(leaseTermMonths) : null,
+    lease_document_ids: leaseable ? leaseDocumentIds : [],
+    lease_folder_ids: leaseable ? leaseFolderIds : [],
+  };
   const save = useMutation({
     mutationFn: async () => {
       if (mode === "edit" && unit) {
@@ -585,6 +636,7 @@ function UnitFormModal({
           name: name.trim(),
           address: address.trim(),
           description: description.trim(),
+          ...leaseTerms,
         });
       }
       return placesApi.create({
@@ -599,6 +651,7 @@ function UnitFormModal({
         kind: "unit",
         address: address.trim(),
         description: description.trim(),
+        ...leaseTerms,
         ...(parentId.startsWith("site:") ? {} : { parent_id: parentId }),
         building_type: unitType,
       });
@@ -619,6 +672,10 @@ function UnitFormModal({
       next.parent_id = "Choose the building or site that contains this unit.";
     if (mode === "create" && !unitType)
       next.building_type = "Choose a residential unit type.";
+    if (leaseable && (!leaseRentAmount || !leaseRentCadence)) {
+      next.form =
+        "Set a rent amount and cadence before saving a leaseable unit.";
+    }
     setErrors(next);
     if (Object.keys(next).length) return;
     save.mutate();
@@ -637,8 +694,8 @@ function UnitFormModal({
       }
       description={
         mode === "create"
-          ? "Add a home to your property. Connect residents and charges when you’re ready."
-          : "Update the unit’s name, address and notes for your team."
+          ? "Add a home to your property, including optional lease terms."
+          : "Update the unit details and lease terms for your team."
       }
       icon={DoorOpen}
       footer={
@@ -745,6 +802,35 @@ function UnitFormModal({
                 </Field>
               </>
             ) : null}
+          </FormSection>
+          <FormSection
+            title="Lease terms"
+            description="Set the default offer for this unit. Lease dates and agreements are managed separately from occupancy relationships."
+            icon={FileText}
+            className="md:grid-cols-1 md:gap-4"
+          >
+            <PlaceLeaseOfferFields
+              siteId={selectedSite?.id}
+              documentIds={leaseDocumentIds}
+              folderIds={leaseFolderIds}
+              useCase="residential"
+              leaseable={leaseable}
+              rentAmount={leaseRentAmount}
+              currency={leaseCurrency}
+              cadence={leaseRentCadence}
+              depositAmount={leaseDepositAmount}
+              noticeDays={leaseNoticeDays}
+              termMonths={leaseTermMonths}
+              onLeaseableChange={setLeaseable}
+              onRentAmountChange={setLeaseRentAmount}
+              onCurrencyChange={setLeaseCurrency}
+              onCadenceChange={setLeaseRentCadence}
+              onDepositAmountChange={setLeaseDepositAmount}
+              onNoticeDaysChange={setLeaseNoticeDays}
+              onTermMonthsChange={setLeaseTermMonths}
+              onDocumentIdsChange={setLeaseDocumentIds}
+              onFolderIdsChange={setLeaseFolderIds}
+            />
           </FormSection>
           <FormSection
             title="Location & notes"
