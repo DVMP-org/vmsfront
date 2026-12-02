@@ -23,4 +23,10 @@ export const partiesApi = {
   create: async (body: PartyInput) =>
     (await apiClient.post<ApiResponse<PartySummary>>("/admin/parties", body))
       .data,
+  delete: async (partyId: string) =>
+    (
+      await apiClient.delete<ApiResponse<PartySummary>>(
+        `/admin/parties/${encodeURIComponent(partyId)}`,
+      )
+    ).data,
 };

@@ -100,6 +100,12 @@ export const chargesApi = {
         body,
       )
     ).data,
+  deleteDefinition: async (id: string) =>
+    (
+      await apiClient.delete<ApiResponse<Definition>>(
+        `${base}/definitions/${encodeURIComponent(id)}`,
+      )
+    ).data,
   assignments: (id: string, page = 1) =>
     get<PaginatedResponse<Assignment>>("/assignments", {
       charge_definition_id: id,

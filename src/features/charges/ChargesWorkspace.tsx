@@ -17,6 +17,7 @@ import {
   ReceiptText,
   RefreshCw,
   Search,
+  Trash2,
   UserRound,
   X,
 } from "lucide-react";
@@ -30,6 +31,7 @@ import { FormDrawer } from "@/components/ui/form/FormDrawer";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { Modal } from "@/components/ui/Modal";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Drawer } from "@/components/ui/Drawer";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { MetricStrip } from "@/features/dashboard/MetricStrip";
@@ -210,11 +212,24 @@ function Directory({
   onCreate: () => void;
 }) {
   const [page, setPage] = useState(1);
+  const [definitionToDelete, setDefinitionToDelete] =
+    useState<Definition | null>(null);
+  const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: queryKeys.charges.definitions(contextKey, page, siteId),
     queryFn: () => chargesApi.definitions(page, siteId),
     enabled: !!siteId,
     placeholderData: (previous) => previous,
+  });
+  const deleteDefinition = useMutation({
+    mutationFn: (definition: Definition) =>
+      chargesApi.deleteDefinition(definition.id),
+    onSuccess: async () => {
+      setDefinitionToDelete(null);
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.charges.definitions(contextKey, page, siteId),
+      });
+    },
   });
   const activeOnPage =
     query.data?.items.filter((definition) => definition.is_active).length || 0;
@@ -264,11 +279,27 @@ function Directory({
       key: "open",
       header: "Action",
       className: "text-right",
-      minWidth: 100,
+      minWidth: 160,
       accessor: (definition) => (
-        <Button asChild variant="ghost" size="sm">
-          <Link href={`/admin/charges/definitions/${definition.id}`}>Open</Link>
-        </Button>
+        <span className="flex justify-end gap-1">
+          <Button asChild variant="ghost" size="sm">
+            <Link href={`/admin/charges/definitions/${definition.id}`}>Open</Link>
+          </Button>
+          {allow("update") ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                deleteDefinition.reset();
+                setDefinitionToDelete(definition);
+              }}
+              aria-label={`Delete ${definition.name}`}
+              tooltip="Delete unused charge"
+            >
+              <Trash2 className="h-4 w-4 text-[var(--vms-danger)]" aria-hidden="true" />
+            </Button>
+          ) : null}
+        </span>
       ),
     },
   ];
@@ -287,6 +318,11 @@ function Directory({
           detail: query.isError && query.data ? "Last loaded; refresh failed" : metric.detail,
         }))}
       />
+      {deleteDefinition.isError ? (
+        <InlineAlert tone="danger" title="Charge could not be deleted">
+          {parseApiError(deleteDefinition.error).message}
+        </InlineAlert>
+      ) : null}
       {query.isError ? (
         <p role="status" className="text-sm text-[var(--vms-warning)]">
           {query.data ? "Showing the last available definition counts." : "Definition counts are unavailable."}
@@ -395,6 +431,39 @@ function Directory({
           </>
         )}
       </section>
+      <Modal
+        isOpen={!!definitionToDelete}
+        onClose={() => setDefinitionToDelete(null)}
+        title="Delete this charge definition?"
+        description="Deletion is audited. Definitions with assignments or financial history must be archived instead."
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setDefinitionToDelete(null)}
+              disabled={deleteDefinition.isPending}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => definitionToDelete && deleteDefinition.mutate(definitionToDelete)}
+              isLoading={deleteDefinition.isPending}
+            >
+              Delete charge
+            </Button>
+          </div>
+        }
+      >
+        <p className="text-sm text-[var(--vms-ink-muted)]">
+          {definitionToDelete?.name} will be removed from the active charge definitions.
+        </p>
+        {deleteDefinition.isError ? (
+          <InlineAlert tone="danger" title="Charge could not be deleted">
+            {parseApiError(deleteDefinition.error).message}
+          </InlineAlert>
+        ) : null}
+      </Modal>
     </div>
   );
 }
