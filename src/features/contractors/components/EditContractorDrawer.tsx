@@ -430,6 +430,7 @@ export function EditContractorDrawer({
               | "permit"
               | "other",
             original_name: document.original_name,
+            mime_type: document.mime_type,
             size_bytes: document.size_bytes,
             url: document.url,
             requires_acknowledgement: document.requires_acknowledgement,

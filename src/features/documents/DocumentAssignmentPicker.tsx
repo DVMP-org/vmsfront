@@ -1,11 +1,20 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { FileText, FolderOpen, Upload, X } from "lucide-react";
+import {
+  FileSpreadsheet,
+  FileText,
+  FolderOpen,
+  Image as ImageIcon,
+  Presentation,
+  Upload,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
+import { attachmentUrl } from "@/features/files/api";
 import { formatFileSize, validateFile } from "@/features/files/lib";
 
 import { DocumentDropTarget } from "./DocumentDropTarget";
@@ -23,6 +32,7 @@ type DocumentSummary = Pick<
   | "title"
   | "category"
   | "original_name"
+  | "mime_type"
   | "size_bytes"
   | "url"
   | "requires_acknowledgement"
@@ -56,6 +66,8 @@ export function DocumentAssignmentPicker({
   const [isOpen, setIsOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [targetFolderId, setTargetFolderId] = useState("");
+  const [previewDocument, setPreviewDocument] =
+    useState<DocumentSummary | null>(null);
   const [recentlyAdded, setRecentlyAdded] = useState<DocumentSummary[]>([]);
   const documents = useSiteDocuments(
     siteId,
@@ -165,7 +177,7 @@ export function DocumentAssignmentPicker({
             disabled={disabled || !siteId || (!canSelect && !canUpload)}
             onClick={() => setIsOpen(true)}
           >
-            <FileText aria-hidden className="size-4" /> Choose document
+            <FileText aria-hidden className="size-4" /> Open document picker
           </Button>
         </div>
         {selectedDetails.length || folderIds.length ? (
@@ -239,8 +251,8 @@ export function DocumentAssignmentPicker({
       <Modal
         isOpen={isOpen}
         onClose={() => setIsOpen(false)}
-        title="Choose documents"
-        description="Select Site documents or folders, or add files directly to the library root or a folder."
+        title="Document picker"
+        description="Browse Site folders in a grid, preview documents, and select them or drop new files into the library."
         size="lg"
         footer={
           <div className="flex items-center justify-between gap-3">
@@ -307,13 +319,12 @@ export function DocumentAssignmentPicker({
               <legend className="mb-2 text-sm font-semibold">
                 Folders · drop a file on a folder to upload there
               </legend>
-              <ul className="divide-y divide-[var(--vms-line)] rounded-lg border border-[var(--vms-line)]">
+              <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {folders.data.map((folder) => (
                   <li key={folder.id}>
                     <DocumentDropTarget
                       folderId={folder.id}
                       onFiles={uploadFiles}
-                      uploadLabel={canUpload ? "Upload here" : undefined}
                       disabled={
                         !canUpload ||
                         disabled ||
@@ -321,27 +332,28 @@ export function DocumentAssignmentPicker({
                         create.isPending
                       }
                     >
-                      <label className="flex min-h-12 items-center gap-3 px-3 text-sm">
-                        <input
-                          type="checkbox"
-                          disabled={disabled}
-                          checked={folderIds.includes(folder.id)}
-                          onChange={() =>
-                            toggle(folderIds, folder.id, onFolderIdsChange)
-                          }
-                        />
-                        <FolderOpen
-                          className="size-4 text-[var(--vms-ink-muted)]"
-                          aria-hidden
-                        />
-                        <span className="min-w-0 flex-1 truncate font-medium">
-                          {folder.parent_folder_id
-                            ? `${folders.data?.find((parent) => parent.id === folder.parent_folder_id)?.name} / `
-                            : ""}
-                          {folder.name}
+                      <label className="flex min-h-32 cursor-pointer flex-col justify-between rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4 text-sm transition hover:border-[var(--vms-focus)] hover:bg-[var(--vms-surface-subtle)]">
+                        <span className="flex w-full items-start justify-between gap-3">
+                          <FolderOpen
+                            className="size-8 text-[var(--vms-active-accent)]"
+                            aria-hidden
+                          />
+                          <input
+                            type="checkbox"
+                            disabled={disabled}
+                            checked={folderIds.includes(folder.id)}
+                            onChange={() =>
+                              toggle(folderIds, folder.id, onFolderIdsChange)
+                            }
+                          />
                         </span>
-                        <span className="text-xs text-[var(--vms-ink-muted)]">
-                          {folder.document_count} documents
+                        <span className="mt-4 block min-w-0">
+                          <span className="block truncate font-semibold">
+                            {folder.name}
+                          </span>
+                          <span className="mt-1 block text-xs text-[var(--vms-ink-muted)]">
+                            {folder.document_count} documents · drop files here
+                          </span>
                         </span>
                       </label>
                     </DocumentDropTarget>
@@ -375,31 +387,66 @@ export function DocumentAssignmentPicker({
               <legend className="mb-2 text-sm font-semibold">
                 Site documents
               </legend>
-              <ul className="divide-y divide-[var(--vms-line)] rounded-lg border border-[var(--vms-line)]">
-                {reusableDocuments.map((document) => (
-                  <li key={document.id}>
-                    <label className="flex min-h-12 items-center gap-3 px-3 text-sm">
-                      <input
-                        type="checkbox"
-                        disabled={disabled}
-                        checked={documentIds.includes(document.id)}
-                        onChange={() => selectDocument(document)}
-                      />
-                      <FileText
-                        className="size-4 text-[var(--vms-ink-muted)]"
-                        aria-hidden
-                      />
-                      <span className="min-w-0 flex-1 truncate font-medium">
-                        {document.title}
-                      </span>
-                      <span className="max-w-48 truncate text-right text-xs text-[var(--vms-ink-muted)]">
-                        {document.requires_acknowledgement
-                          ? "Acknowledgement required"
-                          : document.category}
-                      </span>
-                    </label>
-                  </li>
-                ))}
+              <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {reusableDocuments.map((document) => {
+                  const presentation = documentPresentation(document);
+                  const Icon = presentation.Icon;
+                  return (
+                    <li key={document.id}>
+                      <div className="flex min-h-44 flex-col rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4 transition hover:border-[var(--vms-focus)] hover:shadow-sm">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex min-w-0 items-start gap-3">
+                            <Icon
+                              aria-hidden
+                              className="size-8 shrink-0 text-[var(--vms-active-accent)]"
+                            />
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-semibold">
+                                {document.title}
+                              </p>
+                              <p className="mt-1 truncate text-xs text-[var(--vms-ink-muted)]">
+                                {document.original_name}
+                              </p>
+                            </div>
+                          </div>
+                          <input
+                            type="checkbox"
+                            aria-label={`Select ${document.title}`}
+                            disabled={disabled}
+                            checked={documentIds.includes(document.id)}
+                            onChange={() => selectDocument(document)}
+                          />
+                        </div>
+                        <div className="mt-4 flex flex-wrap gap-2 text-xs text-[var(--vms-ink-muted)]">
+                          <span className="rounded-full bg-[var(--vms-surface-subtle)] px-2.5 py-1 font-medium">
+                            {presentation.format}
+                          </span>
+                          <span className="rounded-full bg-[var(--vms-surface-subtle)] px-2.5 py-1">
+                            {formatFileSize(document.size_bytes)}
+                          </span>
+                          {document.requires_acknowledgement ? (
+                            <span className="rounded-full bg-[var(--vms-surface-subtle)] px-2.5 py-1">
+                              Acknowledgement required
+                            </span>
+                          ) : null}
+                        </div>
+                        <div className="mt-auto flex items-center justify-between gap-2 pt-4">
+                          <span className="truncate text-xs capitalize text-[var(--vms-ink-muted)]">
+                            {document.category}
+                          </span>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setPreviewDocument(document)}
+                          >
+                            Preview
+                          </Button>
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
               <div className="flex items-center justify-between pt-2 text-xs text-[var(--vms-ink-muted)]">
                 <span>
@@ -434,6 +481,96 @@ export function DocumentAssignmentPicker({
           )}
         </div>
       </Modal>
+
+      <Modal
+        isOpen={Boolean(previewDocument)}
+        onClose={() => setPreviewDocument(null)}
+        title={previewDocument?.title ?? "Document preview"}
+        description={
+          previewDocument
+            ? `${previewDocument.original_name} · ${formatFileSize(previewDocument.size_bytes)}`
+            : undefined
+        }
+        size="xl"
+        bodyClassName="flex min-h-0 flex-col"
+      >
+        {previewDocument ? (
+          <DocumentPreview document={previewDocument} />
+        ) : null}
+      </Modal>
     </>
+  );
+}
+
+function documentPresentation(
+  document: Pick<LibraryDocument, "mime_type" | "original_name">,
+) {
+  const mime = document.mime_type.toLowerCase();
+  const dot = document.original_name.lastIndexOf(".");
+  const extension =
+    dot > 0 ? document.original_name.slice(dot + 1).toUpperCase() : "FILE";
+  if (
+    mime.includes("spreadsheet") ||
+    mime.includes("excel") ||
+    extension === "CSV" ||
+    extension === "XLS" ||
+    extension === "XLSX"
+  ) {
+    return { Icon: FileSpreadsheet, format: extension };
+  }
+  if (
+    mime.includes("presentation") ||
+    extension === "PPT" ||
+    extension === "PPTX"
+  ) {
+    return { Icon: Presentation, format: extension };
+  }
+  if (mime.startsWith("image/")) return { Icon: ImageIcon, format: extension };
+  return { Icon: FileText, format: extension };
+}
+
+function DocumentPreview({ document }: { document: DocumentSummary }) {
+  const url = attachmentUrl(document.url);
+  const mime = document.mime_type.toLowerCase();
+  const canEmbed =
+    mime.startsWith("image/") ||
+    mime === "application/pdf" ||
+    mime.startsWith("text/");
+
+  return (
+    <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)]">
+      {url && canEmbed ? (
+        <iframe
+          title={`Preview of ${document.title}`}
+          src={url}
+          className="h-[65vh] w-full bg-white"
+        />
+      ) : (
+        <div className="grid min-h-[45vh] place-items-center p-8 text-center">
+          <div className="max-w-md">
+            <FileText
+              aria-hidden
+              className="mx-auto size-10 text-[var(--vms-ink-muted)]"
+            />
+            <h3 className="mt-3 font-semibold">
+              Preview isn’t available for this format
+            </h3>
+            <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
+              Open or download the original document to view it.
+            </p>
+            {url ? (
+              <a
+                href={url}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-4 inline-flex min-h-10 items-center rounded-md bg-[var(--vms-active-accent)] px-4 text-sm font-medium text-white"
+              >
+                Open document
+              </a>
+            ) : null}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
