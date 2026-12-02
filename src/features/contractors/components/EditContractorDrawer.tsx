@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ShieldCheck } from "lucide-react";
+import { Mail, ShieldCheck } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
@@ -25,7 +25,10 @@ import {
   contractorExtendedAccessEnd,
   contractorStatusLabel,
 } from "../lib";
-import { useUpdateContractor } from "../queries";
+import {
+  useResendContractorDocumentLink,
+  useUpdateContractor,
+} from "../queries";
 
 const MANAGEABLE_STATUSES: ContractorStatus[] = [
   "invited",
@@ -83,17 +86,20 @@ export function EditContractorDrawer({
   siteId,
   siteTimezone,
   canAssignDocuments,
+  canResendDocumentLink,
   onClose,
 }: {
   contractor: Contractor | null;
   siteId?: string | null;
   siteTimezone?: string | null;
   canAssignDocuments: boolean;
+  canResendDocumentLink: boolean;
   onClose: () => void;
 }) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const mutation = useUpdateContractor(siteId);
+  const resendLink = useResendContractorDocumentLink(siteId);
 
   useEffect(() => {
     if (!contractor) {
@@ -217,6 +223,41 @@ export function EditContractorDrawer({
       }
     >
       <FormErrorSummary errors={errors} />
+
+      <FormSection
+        title="Contractor review link"
+        description="Send a fresh secure link for reviewing assigned documents. Previously sent links are invalidated."
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface)] p-3">
+          <div className="min-w-0">
+            <p className="text-sm font-medium">{contractor.email}</p>
+            <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
+              The link expires with the access window or after 30 days.
+            </p>
+          </div>
+          {canResendDocumentLink ? (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={
+                resendLink.isPending ||
+                contractor.status === "revoked" ||
+                contractor.status === "expired" ||
+                new Date(contractor.access_to).getTime() <= Date.now()
+              }
+              isLoading={resendLink.isPending}
+              onClick={() => resendLink.mutate(contractor.id)}
+            >
+              <Mail aria-hidden className="size-4" />
+              Resend magic link
+            </Button>
+          ) : (
+            <span className="text-xs text-[var(--vms-ink-muted)]">
+              Your Site role cannot send contractor links.
+            </span>
+          )}
+        </div>
+      </FormSection>
 
       <FormSection
         title="Access window"
