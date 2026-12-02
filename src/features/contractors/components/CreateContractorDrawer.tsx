@@ -14,7 +14,6 @@ import {
   fromZonedDateTimeInputValue,
 } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
-import { DocumentAssignmentPicker } from "@/features/documents/DocumentAssignmentPicker";
 
 import { useCreateContractor } from "../queries";
 import { contractorDefaultAccessWindow } from "../lib";
