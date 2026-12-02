@@ -28,6 +28,16 @@ export const useAuthStore = create<AuthState>()(
         set({ user, token, isAuthenticated: true });
       },
       clearAuth: () => {
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(
+            new CustomEvent("vms:auth-clearing", {
+              detail: {
+                userId: get().user?.id,
+                token: get().token,
+              },
+            }),
+          );
+        }
         useAppStore.getState().resetTenantContext();
         deleteCookie("auth-token");
         localStorage.removeItem("vms_admin_profile");

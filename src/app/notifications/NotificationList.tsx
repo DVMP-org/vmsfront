@@ -23,8 +23,10 @@ import { PaginationBar } from "@/components/ui/PaginationBar";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useAuthStore } from "@/store/auth-store";
 import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
+import { useRouter } from "next/navigation";
 
 export function NotificationList() {
+  const router = useRouter();
   const queryConfig = useMemo(
     () => ({
       page: { defaultValue: 1 },
@@ -113,9 +115,18 @@ export function NotificationList() {
           ) : undefined
         }
         secondaryActions={
-          <Button variant="outline" size="sm" onClick={() => refetch()}>
-            Refresh
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => router.push("/notifications/preferences")}
+            >
+              Preferences
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => refetch()}>
+              Refresh
+            </Button>
+          </div>
         }
       />
 

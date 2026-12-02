@@ -27,6 +27,11 @@ const headings: Record<
     description:
       "Customize transactional email content. Delivery credentials live in the SMTP integration.",
   },
+  notifications: {
+    title: "Notification policies",
+    description:
+      "Choose organization-wide notification channels and required alert behavior for visitor access events.",
+  },
   subscription: {
     title: "Subscription and billing",
     description:

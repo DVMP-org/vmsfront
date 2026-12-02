@@ -17,6 +17,11 @@ const sections = [
     href: "/organization/settings/templates",
   },
   {
+    id: "notifications",
+    label: "Notifications",
+    href: "/organization/settings/notifications",
+  },
+  {
     id: "subscription",
     label: "Subscription",
     href: "/organization/settings/subscription",
@@ -56,7 +61,7 @@ export function OrganizationSettingsTabs({
           ))}
         </nav>
       </details>
-      <nav aria-label="Organization settings sections" className="hidden border-b border-[var(--vms-line)] sm:grid sm:grid-cols-2 lg:grid-cols-4">
+      <nav aria-label="Organization settings sections" className="hidden border-b border-[var(--vms-line)] sm:grid sm:grid-cols-2 lg:grid-cols-5">
         {sections.map((section) => {
           const selected = section.id === active;
           return (
@@ -88,6 +93,9 @@ export function organizationSettingsSectionFromPath(
     return "branding";
   if (pathname?.startsWith("/organization/settings/templates")) {
     return "templates";
+  }
+  if (pathname?.startsWith("/organization/settings/notifications")) {
+    return "notifications";
   }
   if (pathname?.startsWith("/organization/settings/subscription")) {
     return "subscription";

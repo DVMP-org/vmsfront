@@ -47,7 +47,7 @@ const tabs: Array<{ value: SettingsTab; label: string }> = [
  * file, so a card can be reused or reordered without touching the others.
  */
 export function PlaceSettingsPage() {
-  const { place, party, is_place_admin } = usePlaceWorkspace();
+  const { place, is_place_admin } = usePlaceWorkspace();
   const [tab, setTab] = useState<SettingsTab>("notifications");
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [draft, setDraft] = useState<PlacePreferences | null>(null);
@@ -204,11 +204,7 @@ export function PlaceSettingsPage() {
           {tab === "notifications" ? (
             <div className="grid gap-4 xl:grid-cols-[minmax(0,1.18fr)_minmax(0,1fr)] xl:items-start">
               <div className="space-y-4">
-                <NotificationPreferencesCard
-                  preferences={current}
-                  email={party.email}
-                  onChange={update}
-                />
+                <NotificationPreferencesCard />
                 <VisitorPreferencesCard
                   preferences={current}
                   siteName={siteLabel}
