@@ -8,6 +8,7 @@ import { FormDrawer, FormHint } from "@/components/ui/form/FormDrawer";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { Switch } from "@/components/ui/Switch";
+import { DocumentAssignmentPicker } from "@/features/documents/DocumentAssignmentPicker";
 import {
   fromDateInputValue,
   fromZonedDateTimeInputValue,
@@ -59,22 +60,26 @@ export function CreateContractorDrawer({
   onClose,
   siteId,
   siteTimezone,
+  canCreateDocuments,
   canAssignDocuments,
 }: {
   isOpen: boolean;
   onClose: () => void;
   siteId?: string | null;
   siteTimezone?: string | null;
+  canCreateDocuments: boolean;
   canAssignDocuments: boolean;
 }) {
   const [draft, setDraft] = useState<Draft>(defaultDraft);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [pendingUploads, setPendingUploads] = useState(0);
   const mutation = useCreateContractor(siteId);
 
   useEffect(() => {
     if (!isOpen) return;
     setDraft(defaultDraft(siteTimezone));
     setErrors({});
+    setPendingUploads(0);
     mutation.reset();
     // Reset on open or Site-zone change, never while the draft is being edited.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -151,7 +156,8 @@ export function CreateContractorDrawer({
         requires_permit: draft.requires_permit,
         permit_expires_at:
           draft.requires_permit && draft.permit_expires_at
-            ? fromDateInputValue(draft.permit_expires_at)?.toISOString() ?? null
+            ? (fromDateInputValue(draft.permit_expires_at)?.toISOString() ??
+              null)
             : null,
         access_from: accessFrom.toISOString(),
         access_to: accessTo.toISOString(),
@@ -175,8 +181,8 @@ export function CreateContractorDrawer({
       description="The contractor receives an email with their access window, secure document link and, when required, a generated permit reference."
       onSubmit={submit}
       submitLabel="Register contractor"
-      isSubmitting={mutation.isPending}
-      canSubmit={Boolean(siteId && siteTimezone)}
+      isSubmitting={mutation.isPending || pendingUploads > 0}
+      canSubmit={Boolean(siteId && siteTimezone) && pendingUploads === 0}
       error={serverError}
       footerNote="Contractors never appear in the tenant or employee directories."
       size="lg"
@@ -350,18 +356,26 @@ export function CreateContractorDrawer({
 
       <FormSection
         title="Documents"
-        description="Assign shared Site documents or folders. Required acknowledgements are sent to the contractor by secure email link."
+        description="Choose existing Site documents or add new files to the library and link them to this contractor."
       >
-        {canAssignDocuments && siteId ? (
+        {siteId ? (
           <DocumentAssignmentPicker
             siteId={siteId}
             documentIds={draft.documentIds}
             folderIds={draft.folderIds}
+            canSelect={canAssignDocuments}
+            canUpload={canCreateDocuments}
+            disabled={pendingUploads > 0}
+            onUploadStateChange={(uploading) =>
+              setPendingUploads(uploading ? 1 : 0)
+            }
             onDocumentIdsChange={(ids) => update("documentIds", ids)}
             onFolderIdsChange={(ids) => update("folderIds", ids)}
           />
         ) : (
-          <p className="text-sm text-[var(--vms-ink-muted)]">Your Site role cannot view the document library.</p>
+          <p className="text-sm text-[var(--vms-ink-muted)]">
+            Choose a Site before adding documents.
+          </p>
         )}
       </FormSection>
 
@@ -382,7 +396,6 @@ export function CreateContractorDrawer({
           )}
         </Field>
       </FormSection>
-
     </FormDrawer>
   );
 }

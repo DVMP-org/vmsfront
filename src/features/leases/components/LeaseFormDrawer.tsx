@@ -830,30 +830,28 @@ export function LeaseFormDrawer({
         ) : null}
         {canAttachDocuments ? (
           <div className="space-y-4">
-            {siteId && canViewDocuments && draft.place_id ? (
-              <SiteMediaPicker
-                siteId={siteId}
-                placeId={draft.place_id}
-                disabled={uploadingDocuments}
-                onSelect={(file) => void attachExistingFile(file)}
-              />
-            ) : null}
             <FileUploader
               kind="document"
               multiple
               disabled={!siteId || !draft.place_id || uploadingDocuments}
-              label={draft.place_id ? "Or upload a new private document" : "Choose a space before adding files"}
+              label={
+                draft.place_id ? undefined : "Choose a space before adding files"
+              }
               helper="PDF, Word, Excel, PowerPoint, CSV or text. Files stay private to authorized users."
               onUpload={async (file, onProgress) => {
                 setPendingUploads((count) => count + 1);
                 try {
-                  if (!siteId) throw new Error("Choose a Site first.");
-                  const uploaded = await uploadDocument.mutateAsync({ file, onProgress });
+                  if (!siteId || !draft.place_id)
+                    throw new Error("Choose a space first.");
+                  const uploaded = await uploadDocument.mutateAsync({
+                    file,
+                    onProgress,
+                  });
                   const document = await createDocument.mutateAsync({
                     file_id: uploaded.file_id,
                     title: file.name,
                     category: "agreement",
-                    place_id: null,
+                    place_id: draft.place_id,
                     is_template: false,
                     requires_acknowledgement: false,
                   });
@@ -875,7 +873,9 @@ export function LeaseFormDrawer({
                         is_directly_assigned: true,
                       },
                     ],
-                    documentIds: [...new Set([...current.documentIds, document.id])],
+                    documentIds: [
+                      ...new Set([...current.documentIds, document.id]),
+                    ],
                   }));
                 } finally {
                   setPendingUploads((count) => Math.max(0, count - 1));
@@ -915,7 +915,9 @@ export function LeaseFormDrawer({
                   onClick={() =>
                     setDraft((current) => ({
                       ...current,
-                      documents: current.documents.filter((item) => item.id !== document.id),
+                      documents: current.documents.filter(
+                        (item) => item.id !== document.id,
+                      ),
                       documentIds: current.documentIds.filter((id) => id !== document.id),
                     }))
                   }

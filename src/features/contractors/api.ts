@@ -107,4 +107,11 @@ export const contractorsApi = {
   revoke: async (id: string) =>
     (await apiClient.post<ApiResponse<Contractor>>(`${base}/${id}/revoke`, {}))
       .data,
+  resendDocumentLink: async (id: string) =>
+    (
+      await apiClient.post<ApiResponse<{ sent: boolean }>>(
+        `${base}/${id}/resend-link`,
+        {},
+      )
+    ).data,
 };

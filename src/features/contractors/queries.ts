@@ -84,13 +84,13 @@ export function useRevokeContractor(siteId?: string | null) {
   });
 }
 
-export function useResendContractorLink(siteId?: string | null) {
+export function useResendContractorDocumentLink(siteId?: string | null) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => contractorsApi.resendLink(id),
+    mutationFn: (id: string) => contractorsApi.resendDocumentLink(id),
     onSuccess: async () => {
       await client.invalidateQueries({ queryKey: contractorKeys.site(siteId) });
-      toast.success("Contractor magic link sent");
+      toast.success("A new document review link was emailed to the contractor");
     },
     onError: (error) => toast.error(parseApiError(error).message),
   });

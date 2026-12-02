@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api-client";
+import type { LeaseDocument } from "@/features/leases/api";
 import type {
   ApiResponse,
   WorkspaceParty,
