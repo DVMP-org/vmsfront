@@ -78,7 +78,7 @@ const invitation: VisitAuthorization = {
   destination_place_id: "place",
   code: "VISIT-ABC123",
   qr_code_url: null,
-  status: "pending",
+  status: "ready",
   valid_from: new Date(Date.now() + 3_600_000).toISOString(),
   valid_to: new Date(Date.now() + 3 * 3_600_000).toISOString(),
   max_uses: 2,
@@ -174,7 +174,7 @@ describe("AccessWorkspace", () => {
       0,
     );
     expect(screen.getAllByText("VISIT-ABC123").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Pending").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Ready to use").length).toBeGreaterThan(0);
     expect(
       screen.getByRole("button", { name: /invite visitor/i }),
     ).toBeInTheDocument();

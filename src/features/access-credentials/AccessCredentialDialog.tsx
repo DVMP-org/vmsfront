@@ -24,9 +24,11 @@ import {
 
 export function AccessCredentialDialog({
   person,
+  siteId,
   onClose,
 }: {
   person: PlacePerson | null;
+  siteId?: string | null;
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
@@ -45,6 +47,7 @@ export function AccessCredentialDialog({
     mutationFn: () =>
       accessCredentialsApi.issue({
         party_id: person!.party.id,
+        ...(siteId ? { site_id: siteId } : {}),
         credential_type: credentialType,
         ...(label.trim() ? { label: label.trim() } : {}),
       }),
@@ -65,7 +68,7 @@ export function AccessCredentialDialog({
     }: {
       credential: AccessCredential;
       action: "suspend" | "revoke" | "replace";
-    }) => accessCredentialsApi.lifecycle(credential.id, action),
+    }) => accessCredentialsApi.lifecycle(credential.id, action, siteId ?? undefined),
     onSuccess: async (credential, variables) => {
       if (variables.action === "replace" && credential.credential) {
         setIssuedSecret(credential.credential);

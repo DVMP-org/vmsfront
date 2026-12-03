@@ -15,7 +15,7 @@ import type {
 
 export type InvitationFilter =
     | "all"
-    | "pending"
+    | "ready"
     | "expired"
     | "cancelled"
     | "revoked";

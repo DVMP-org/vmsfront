@@ -34,6 +34,7 @@ export const accessCredentialsApi = {
     ).data.credentials,
   issue: async (body: {
     party_id: string;
+    site_id?: string;
     credential_type: AccessCredentialType;
     label?: string;
     expires_at?: string;
@@ -47,11 +48,12 @@ export const accessCredentialsApi = {
   lifecycle: async (
     credentialId: string,
     action: "suspend" | "revoke" | "replace",
+    siteId?: string,
   ) =>
     (
       await apiClient.post<ApiResponse<AccessCredential>>(
         `/admin/access-credentials/${credentialId}/lifecycle`,
-        { action },
+        { action, ...(siteId ? { site_id: siteId } : {}) },
       )
     ).data,
 };

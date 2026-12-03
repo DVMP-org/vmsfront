@@ -11,6 +11,12 @@ export interface SiteNotificationSettings {
   weekly_operations_summary: boolean;
 }
 
+export interface SiteCredentialPrefixes {
+  invitation: string;
+  party_badge: string;
+  contractor_permit: string;
+}
+
 export interface Site {
   id: string;
   organization_id: string;
@@ -22,6 +28,7 @@ export interface Site {
   address: string;
   is_active: boolean;
   notification_settings: SiteNotificationSettings;
+  credential_prefixes: SiteCredentialPrefixes;
   created_at: string;
   updated_at: string;
 }
@@ -80,6 +87,7 @@ export const sitesApi = {
     id: string,
     body: Partial<Pick<SiteInput, "name" | "description" | "address">> & {
       notification_settings?: SiteNotificationSettings;
+      credential_prefixes?: SiteCredentialPrefixes;
     },
   ) => (await apiClient.patch<ApiResponse<Site>>(`${base}/${id}`, body)).data,
   move: async (id: string, parent_site_id: string | null) =>

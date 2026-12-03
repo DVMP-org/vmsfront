@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowRight,
   Bell,
   Building2,
   Cable,
   CalendarClock,
+  KeyRound,
   Settings2,
   ShieldCheck,
   Upload,
@@ -31,6 +32,7 @@ import { useAppStore } from "@/store/app-store";
 import { humanize } from "@/lib/strings";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
+  SiteCredentialPrefixes,
   SiteDetail,
   SiteNotificationSettings,
 } from "@/features/sites/api";
@@ -43,6 +45,7 @@ export function SiteConfiguration() {
     | "access"
     | "roles"
     | "operations"
+    | "credentials"
     | "policies"
     | "notifications"
   >("general");
@@ -132,6 +135,7 @@ export function SiteConfiguration() {
     ["access", "Checkpoint rules"],
     ["roles", "Roles & permissions"],
     ["operations", "Operational settings"],
+    ["credentials", "Credential prefixes"],
     ["policies", "Policies"],
     ["notifications", "Notifications"],
   ].filter(([id]) => {
@@ -139,6 +143,7 @@ export function SiteConfiguration() {
     if (id === "access") return allowed("checkpoint_events.list");
     if (id === "roles") return roleCatalogAccess;
     if (id === "operations") return allowed("places.update");
+    if (id === "credentials") return allowed("places.update");
     if (id === "policies") return allowed("places.show");
     if (id === "notifications") return allowed("places.update");
     return true;
@@ -150,6 +155,7 @@ export function SiteConfiguration() {
         | "access"
         | "roles"
         | "operations"
+        | "credentials"
         | "policies"
         | "notifications"
       ),
@@ -314,6 +320,13 @@ export function SiteConfiguration() {
         />
       ) : null}
 
+      {activeTab === "credentials" ? (
+        <CredentialPrefixSettingsPanel
+          property={property.data}
+          canEdit={allowed("places.update")}
+        />
+      ) : null}
+
       {activeTab === "policies" ? (
         <SitePoliciesPanel siteId={property.data.id} canEdit={canEditModules} />
       ) : null}
@@ -335,6 +348,130 @@ export function SiteConfiguration() {
         />
       ) : null}
     </main>
+  );
+}
+
+function CredentialPrefixSettingsPanel({
+  property,
+  canEdit,
+}: {
+  property: SiteDetail;
+  canEdit: boolean;
+}) {
+  const client = useQueryClient();
+  const [values, setValues] = useState<SiteCredentialPrefixes>(
+    property.credential_prefixes,
+  );
+  const [error, setError] = useState<string | null>(null);
+  const keys = ["invitation", "party_badge", "contractor_permit"] as const;
+  const labels: Record<
+    keyof SiteCredentialPrefixes,
+    { title: string; description: string }
+  > = {
+    invitation: {
+      title: "Visitor invitation",
+      description: "Used on new invitation IDs and visitor passes.",
+    },
+    party_badge: {
+      title: "Party badge",
+      description: "Used when issuing a badge QR credential at this Site.",
+    },
+    contractor_permit: {
+      title: "Contractor permit",
+      description: "Used for new contractor permit references.",
+    },
+  };
+  const examples: Record<keyof SiteCredentialPrefixes, string> = {
+    invitation: "123456",
+    party_badge: "ABCD-EFGH-JKLMNP",
+    contractor_permit: "A1B2C3D4E5F6",
+  };
+  const dirty = keys.some(
+    (key) => values[key] !== property.credential_prefixes[key],
+  );
+  const valid =
+    keys.every((key) => /^[A-Z][A-Z0-9]{1,7}$/.test(values[key])) &&
+    new Set(keys.map((key) => values[key])).size === keys.length;
+  const save = useMutation({
+    mutationFn: () =>
+      sitesApi.update(property.id, { credential_prefixes: values }),
+    onSuccess: async () => {
+      setError(null);
+      await client.invalidateQueries({
+        queryKey: ["site-configuration-site", property.id],
+      });
+    },
+    onError: (cause) =>
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Credential prefixes could not be saved.",
+      ),
+  });
+  useEffect(() => {
+    setValues(property.credential_prefixes);
+  }, [property.id, property.credential_prefixes]);
+  return (
+    <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-5">
+      <KeyRound className="h-6 w-6" aria-hidden="true" />
+      <h2 className="mt-4 text-lg font-semibold">Credential prefixes</h2>
+      <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--vms-ink-muted)]">
+        Choose a short identifier for new visitor invitations, Party badges and
+        contractor permits at this Site. Existing issued codes remain valid.
+      </p>
+      <div className="mt-5 grid gap-4 lg:grid-cols-3">
+        {keys.map((key) => (
+          <label
+            key={key}
+            className="space-y-2 rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] p-4"
+          >
+            <span className="block text-sm font-semibold">
+              {labels[key].title}
+            </span>
+            <span className="block min-h-10 text-xs leading-5 text-[var(--vms-ink-muted)]">
+              {labels[key].description}
+            </span>
+            <input
+              aria-label={`${labels[key].title} prefix`}
+              value={values[key]}
+              maxLength={8}
+              disabled={!canEdit || save.isPending}
+              onChange={(event) => {
+                setError(null);
+                setValues((current) => ({
+                  ...current,
+                  [key]: event.target.value
+                    .toUpperCase()
+                    .replace(/[^A-Z0-9]/g, ""),
+                }));
+              }}
+              className="min-h-11 w-full rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 font-mono text-sm font-bold tracking-wider"
+            />
+            <span className="block text-xs text-[var(--vms-ink-muted)]">
+              Example: {values[key] || "INV"}-{examples[key]}
+            </span>
+          </label>
+        ))}
+      </div>
+      {error ? (
+        <p role="alert" className="mt-4 text-sm text-[var(--vms-danger)]">
+          {error}
+        </p>
+      ) : null}
+      {!valid && dirty ? (
+        <p role="alert" className="mt-4 text-sm text-[var(--vms-danger)]">
+          Use 2–8 characters, begin with a letter, and keep each prefix unique.
+        </p>
+      ) : null}
+      <div className="mt-5 flex justify-end border-t border-[var(--vms-line)] pt-4">
+        <Button
+          disabled={!canEdit || !dirty || !valid || save.isPending}
+          onClick={() => save.mutate()}
+        >
+          {save.isPending ? "Saving…" : "Save prefixes"}
+        </Button>
+      </div>
+    </section>
   );
 }
 
@@ -382,7 +519,8 @@ function NotificationSettingsPanel({
     property.notification_settings,
   );
   const isDirty = notificationOptions.some(
-    (option) => values[option.key] !== property.notification_settings[option.key],
+    (option) =>
+      values[option.key] !== property.notification_settings[option.key],
   );
   const save = useMutation({
     mutationFn: () =>

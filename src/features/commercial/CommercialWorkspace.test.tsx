@@ -386,15 +386,15 @@ describe("commercial operations", () => {
     mount(<CommercialAccess />);
 
     expect(await screen.findByText("37")).toBeVisible();
-    expect(screen.getByText("Pending invitations")).toBeVisible();
+    expect(screen.getByText("Ready invitations")).toBeVisible();
     expect(mocks.invitations).toHaveBeenCalledWith({
-      status: "pending",
+      status: "ready",
       page: 1,
       pageSize: 1,
     });
     expect(
       screen.getByRole("link", { name: "Invitation register" }),
-    ).toHaveAttribute("href", "/admin/invitations?status=approved");
+    ).toHaveAttribute("href", "/admin/invitations?status=ready");
   });
 
   it("shows a retry only when the invitation count request fails", async () => {
