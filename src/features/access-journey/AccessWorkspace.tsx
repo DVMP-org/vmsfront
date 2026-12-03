@@ -73,9 +73,9 @@ const statusMeta: Record<
   VisitAuthorizationStatus,
   { label: string; tone: StatusTone }
 > = {
-  pending: {
-    label: "Pending",
-    tone: "info",
+  ready: {
+    label: "Ready to use",
+    tone: "success",
   },
   expired: {
     label: "Expired",
@@ -578,7 +578,7 @@ export function AccessWorkspace({
               className={cn(fieldControlClassName, "w-auto min-w-32")}
             >
               <option value="all">All status</option>
-              <option value="pending">Pending</option>
+              <option value="ready">Ready to use</option>
               <option value="expired">Expired</option>
               <option value="cancelled">Cancelled</option>
               <option value="revoked">Revoked</option>
@@ -1374,7 +1374,7 @@ function InvitationRow({
     invitation.display_status,
   );
   const cancellable =
-    invitation.status === "pending";
+    invitation.status === "ready";
   return (
     <article className="grid gap-4 p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
       <div className="min-w-0">
@@ -1467,13 +1467,13 @@ function InvitationDetail({
   // Owners may change an invitation until a visitor has used it.
   const canEdit =
     !!data &&
-    data.status === "pending" &&
+    data.status === "ready" &&
     data.uses_count === 0 &&
     (data.display_status ?? data.status) !== "active";
   const canRevoke =
     !!data &&
-    data.status === "pending" &&
-    ["pending", "active"].includes(data.display_status ?? data.status);
+    data.status === "ready" &&
+    ["ready", "active"].includes(data.display_status ?? data.status);
   const hasVisitorOnSite =
     data?.guests.some(
       (guest) => guest.state === "checked_in" || guest.state === "entry_in_progress",

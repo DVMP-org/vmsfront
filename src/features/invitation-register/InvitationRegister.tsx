@@ -47,7 +47,7 @@ const PAGE_SIZE = 25;
 const MAX_GROUP_GUESTS = 20;
 const statusFilters: Array<{ value: InvitationFilter; label: string }> = [
   { value: "all", label: "All invitations" },
-  { value: "pending", label: "Pending" },
+  { value: "ready", label: "Ready" },
   { value: "expired", label: "Expired" },
   { value: "cancelled", label: "Cancelled" },
   { value: "revoked", label: "Revoked" },
@@ -110,10 +110,10 @@ export function InvitationRegister() {
   const summary = useQuery({
     queryKey: ["admin-invitation-register", access.contextKey, "summary"],
     queryFn: async () => {
-      const [all, pending, expired, revoked] = await Promise.all([
+      const [all, ready, expired, revoked] = await Promise.all([
         invitationRegisterApi.list({ status: "all", page: 1, pageSize: 1 }),
         invitationRegisterApi.list({
-          status: "pending",
+          status: "ready",
           page: 1,
           pageSize: 1,
         }),
@@ -130,7 +130,7 @@ export function InvitationRegister() {
       ]);
       return {
         all: all.total,
-        pending: pending.total,
+        ready: ready.total,
         expired: expired.total,
         revoked: revoked.total,
       };
@@ -287,9 +287,9 @@ export function InvitationRegister() {
             <span className="inline-flex items-center gap-1.5">
               <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
               <strong className="font-semibold tabular-nums text-[var(--vms-ink)]">
-                {summary.data?.pending ?? "—"}
+                {summary.data?.ready ?? "—"}
               </strong>
-              pending use
+              ready to use
             </span>
             <span aria-hidden="true">·</span>
             <span>Canonical visit authorizations</span>
@@ -322,7 +322,7 @@ export function InvitationRegister() {
         label="Invitation summary"
         metrics={[
           { icon: CalendarDays, label: "All invitations", value: summary.data?.all ?? "—", detail: "Every invitation recorded for this Site" },
-          { icon: Clock3, label: "Pending", value: summary.data?.pending ?? "—", detail: "Usable, not yet presented at a gate" },
+          { icon: Clock3, label: "Ready", value: summary.data?.ready ?? "—", detail: "Ready for check-in; no approval required" },
           { icon: CheckCircle2, label: "Expired", value: summary.data?.expired ?? "—", detail: "Window closed before entry" },
           { icon: XCircle, label: "Revoked", value: summary.data?.revoked ?? "—", detail: "Withdrawn before entry" },
         ].map((metric) => ({
@@ -865,8 +865,8 @@ export function StatusBadge({
   const variant =
     effective === "active"
       ? "success"
-      : effective === "pending"
-        ? "warning"
+      : effective === "ready"
+        ? "success"
         : effective === "revoked" || effective === "expired"
           ? "danger"
           : "neutral";
@@ -874,8 +874,8 @@ export function StatusBadge({
     <Badge variant={variant}>
       {effective === "active"
         ? "Active"
-        : effective === "pending"
-          ? "Pending"
+        : effective === "ready"
+          ? "Ready"
           : humanize(effective)}
     </Badge>
   );

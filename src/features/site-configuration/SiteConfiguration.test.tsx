@@ -77,6 +77,11 @@ describe("SiteConfiguration", () => {
         visitor_arrivals: true,
         weekly_operations_summary: false,
       },
+      credential_prefixes: {
+        invitation: "INV",
+        party_badge: "BDG",
+        contractor_permit: "PER",
+      },
       updated_at: "2026-11-09T00:00:00Z",
       created_at: "2026-11-09T00:00:00Z",
       slug: "harbour-campus",

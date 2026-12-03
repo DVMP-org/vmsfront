@@ -120,7 +120,8 @@ export function InvitationDetail({ invitationId }: { invitationId: string }) {
   const item = invitation.data;
   const effectiveStatus = item.display_status ?? item.status;
   const revocable =
-    effectiveStatus === "pending" || effectiveStatus === "active";
+    effectiveStatus === "ready" ||
+    effectiveStatus === "active";
   const hasVisitorOnSite = item.guests.some(
     (guest) => guest.state === "checked_in" || guest.state === "entry_in_progress",
   );

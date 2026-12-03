@@ -2,7 +2,7 @@ import { apiClient } from "@/lib/api-client";
 import type { ApiResponse, PaginatedResponse } from "@/types";
 
 export type VisitAuthorizationStatus =
-  "pending" | "expired" | "cancelled" | "revoked";
+  "ready" | "expired" | "cancelled" | "revoked";
 
 export interface VisitGuest {
   id: string;

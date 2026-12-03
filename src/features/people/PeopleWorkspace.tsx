@@ -257,6 +257,7 @@ export default function PeopleWorkspace() {
       />
       <AccessCredentialDialog
         person={credentialPerson}
+        siteId={siteId}
         onClose={() => setCredentialPerson(null)}
       />
     </main>

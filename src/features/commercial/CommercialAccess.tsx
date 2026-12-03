@@ -88,10 +88,10 @@ export default function CommercialAccess() {
     enabled: !!placeId,
   });
   const invitations = useQuery({
-    queryKey: ["commercial", contextKey, "pending-invitations"],
+    queryKey: ["commercial", contextKey, "ready-invitations"],
     queryFn: () =>
       invitationRegisterApi.list({
-        status: "pending",
+        status: "ready",
         page: 1,
         pageSize: 1,
       }),
@@ -360,11 +360,11 @@ export default function CommercialAccess() {
             ? [
                 {
                   icon: DoorOpen,
-                  label: "Pending invitations",
+                  label: "Ready invitations",
                   value: invitations.data?.total ?? 0,
                   detail: invitations.isError && invitations.data
                     ? "Last loaded; refresh failed"
-                    : "Requested invitations across this Site",
+                    : "Invitations ready for checkpoint entry",
                   state: invitationState,
                 },
               ]
@@ -374,7 +374,7 @@ export default function CommercialAccess() {
       {canReadInvitations && invitations.isError ? (
         <InlineAlert
           tone="warning"
-          title="Pending invitation count could not be loaded"
+          title="Ready invitation count could not be loaded"
           action={
             <Button
               variant="outline"
@@ -400,7 +400,7 @@ export default function CommercialAccess() {
           </div>
           {canReadInvitations ? (
             <Button asChild variant="outline" size="sm">
-              <Link href="/admin/invitations?status=approved">
+              <Link href="/admin/invitations?status=ready">
                 <DoorOpen className="h-4 w-4" aria-hidden="true" />
                 Invitation register
               </Link>
