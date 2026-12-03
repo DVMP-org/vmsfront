@@ -143,7 +143,7 @@ export function SiteConfiguration() {
     if (id === "access") return allowed("checkpoint_events.list");
     if (id === "roles") return roleCatalogAccess;
     if (id === "operations") return allowed("places.update");
-    if (id === "credentials") return allowed("places.update");
+    if (id === "credentials") return canManage;
     if (id === "policies") return allowed("places.show");
     if (id === "notifications") return allowed("places.update");
     return true;
