@@ -145,11 +145,12 @@ export const chargesApi = {
       `/schedules/${scheduleId}/waivers/${adjustmentId}/reverse`,
       body,
     ),
-  allSchedules: (page = 1, status?: string) =>
+  allSchedules: (page = 1, status?: string, search?: string) =>
     get<PaginatedResponse<Schedule>>("/schedules", {
       page,
       page_size: 20,
       ...(status ? { status } : {}),
+      ...(search ? { search } : {}),
     }),
   generate: (id: string, body: object) =>
     post<Schedule[]>(`/assignments/${id}/schedules`, body),

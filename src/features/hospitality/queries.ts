@@ -203,6 +203,44 @@ export const hospitalityFolioKeys = {
     ["hospitality-folio", contextKey, stayId] as const,
 };
 
+export const hospitalityServiceRequestKeys = {
+  list: (contextKey: string) =>
+    ["hospitality-service-requests", contextKey] as const,
+};
+
+/** All requests for the active Site; the register owns local URL-backed views. */
+export function useHospitalityServiceRequests(
+  contextKey: string,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: hospitalityServiceRequestKeys.list(contextKey),
+    queryFn: () => hospitalityApi.serviceRequests.list("all"),
+    enabled,
+  });
+}
+
+/** Mutations invalidate this Site's request queue after each state change. */
+export function useActOnHospitalityServiceRequest(contextKey: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      body,
+    }: {
+      id: string;
+      body: Parameters<typeof hospitalityApi.serviceRequests.act>[1];
+    }) => hospitalityApi.serviceRequests.act(id, body),
+    onSuccess: async () => {
+      toast.success("Guest service request updated");
+      await queryClient.invalidateQueries({
+        queryKey: hospitalityServiceRequestKeys.list(contextKey),
+      });
+    },
+    onError: (error) => toast.error(parseApiError(error).message),
+  });
+}
+
 /** The selected guest stay's authoritative charges, payments and balance. */
 export function useHospitalityFolio(
   contextKey: string,
