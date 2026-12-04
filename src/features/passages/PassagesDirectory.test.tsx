@@ -162,9 +162,13 @@ describe("PassagesDirectory", () => {
     mount();
     fireEvent.click(await screen.findByText("Ada Okafor"));
     expect(
-      await screen.findByRole("complementary", { name: "Movement details" }),
+      await screen.findByRole("dialog", { name: "Movement details" }),
     ).toBeVisible();
-    expect(screen.getByText("Checkpoint progression")).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Movement" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "View full details" })).toHaveAttribute(
+      "href",
+      "/admin/passages/event-1",
+    );
     fireEvent.change(
       await screen.findByPlaceholderText(
         "Search by name, credential or checkpoint...",

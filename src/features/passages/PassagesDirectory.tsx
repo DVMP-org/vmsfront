@@ -9,8 +9,6 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  CircleAlert,
-  Copy,
   Download,
   LogIn,
   LogOut,
@@ -20,10 +18,10 @@ import {
   X,
 } from "lucide-react";
 import { formatDistanceStrict } from "date-fns/formatDistanceStrict";
-import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { Drawer } from "@/components/ui/Drawer";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { MetricStrip } from "@/features/dashboard/MetricStrip";
@@ -162,287 +160,103 @@ function MovementDetails({
   timeZone?: string | null;
   onClose: () => void;
 }) {
-  const [tab, setTab] = useState<"event" | "audit" | "related">("event");
-  const first = journey[0] || event;
-  const last = journey.at(-1) || event;
   const duration =
     journey.length > 1
       ? formatDistanceStrict(
-          new Date(first.occurred_at),
-          new Date(last.occurred_at),
+          new Date(journey[0].occurred_at),
+          new Date(journey.at(-1)!.occurred_at),
         )
       : "Single checkpoint";
 
-  useEffect(() => {
-    setTab("event");
-  }, [event.id]);
-
-  async function copy(value: string, label: string) {
-    try {
-      await navigator.clipboard.writeText(value);
-      toast.success(`${label} copied.`);
-    } catch {
-      toast.error(`${label} could not be copied.`);
-    }
-  }
-
   return (
-    <>
-      <button
-        type="button"
-        className="movement-detail-scrim"
-        aria-label="Close movement details"
-        onClick={onClose}
-      />
-      <aside className="movement-detail" aria-label="Movement details">
-        <header className="movement-detail-header">
-          <div>
-            <p>Movement details</p>
-            <h2>{event.person_name || "Unknown credential"}</h2>
+    <Drawer
+      isOpen
+      onClose={onClose}
+      title="Movement details"
+      description={`${event.person_name || "Unknown credential"} · ${formatDateTime(event.occurred_at, timeZone)}`}
+      eyebrow="Quick view"
+      className="sm:max-w-lg"
+      contentClassName="space-y-5"
+      footer={
+        <Link
+          className="inline-flex min-h-10 w-full items-center justify-center rounded-md bg-[var(--vms-action)] px-4 text-sm font-semibold text-white hover:bg-[var(--vms-action-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--vms-focus)]"
+          href={`/admin/passages/${event.id}`}
+        >
+          View full details
+          <ChevronRight className="ml-2 h-4 w-4" aria-hidden="true" />
+        </Link>
+      }
+    >
+      <div className="flex items-start gap-3">
+        <span className="movement-avatar h-11 w-11 text-sm">
+          {initials(event.person_name)}
+        </span>
+        <div className="min-w-0 flex-1">
+          <h3 className="truncate text-base font-semibold">
+            {event.person_name || "Unknown credential"}
+          </h3>
+          <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
+            {readable(event.subject_type)} · {event.place_name || "Unknown Place"}
+          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <Badge variant={outcomeVariant(event)}>
+              {event.outcome === "allowed" ? "Granted" : "Denied"}
+            </Badge>
+            <Badge variant={movementTone(event)}>{readable(stateLabel(event))}</Badge>
           </div>
-          <Button
-            type="button"
-            size="icon-sm"
-            variant="ghost"
-            aria-label="Close movement details"
-            onClick={onClose}
-          >
-            <X aria-hidden="true" />
-          </Button>
-        </header>
+        </div>
+      </div>
 
-        <div className="movement-person">
-          <span className="movement-avatar">{initials(event.person_name)}</span>
-          <div>
-            <strong>{event.person_name || "Unknown credential"}</strong>
-            <Badge variant="neutral">{readable(event.subject_type)}</Badge>
-            <small>{event.credential_reference || "Credential redacted"}</small>
+      <section className="rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4">
+        <h3 className="text-sm font-semibold">Movement</h3>
+        <dl className="mt-3 space-y-3 text-sm">
+          <DetailRow label="Direction" value={movementLabel(event)} />
+          <DetailRow label="Checkpoint" value={event.gate_name || "Unknown checkpoint"} />
+          <DetailRow label="Occurred" value={formatDateTime(event.occurred_at, timeZone)} />
+          <DetailRow label="Reason" value={readable(event.reason_code)} />
+          <DetailRow label="Credential type" value={readable(event.credential_type)} />
+          <DetailRow label="Credential reference" value={event.credential_reference || "Redacted"} />
+        </dl>
+      </section>
+
+      {journey.length > 1 ? (
+        <section className="rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4">
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="text-sm font-semibold">Related checkpoint activity</h3>
+            <span className="text-xs text-[var(--vms-ink-muted)]">{journey.length} events · {duration}</span>
           </div>
-        </div>
+          <ol className="mt-3 space-y-3">
+            {journey.map((item) => (
+              <li key={item.id} className="flex items-center gap-3 text-sm">
+                <span className={cn("h-2 w-2 shrink-0 rounded-full", item.outcome === "allowed" ? "bg-[var(--vms-success)]" : "bg-[var(--vms-danger)]")} />
+                <span className="min-w-0 flex-1 truncate">{item.gate_name || "Checkpoint"}</span>
+                <time className="text-xs text-[var(--vms-ink-muted)]" dateTime={item.occurred_at}>
+                  {formatTime(item.occurred_at, timeZone)}
+                </time>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : null}
 
-        <div className="movement-detail-tabs" role="tablist">
-          {(
-            [
-              ["event", "Event details"],
-              ["audit", "Audit trail"],
-              ["related", "Related"],
-            ] as const
-          ).map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              role="tab"
-              aria-selected={tab === value}
-              onClick={() => setTab(value)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
-        <div className="movement-detail-body">
-          {tab === "event" ? (
-            <>
-              <section className="movement-detail-card">
-                <dl>
-                  <DetailRow
-                    label="Movement ID"
-                    value={event.id}
-                    onCopy={() => copy(event.id, "Movement ID")}
-                  />
-                  <DetailRow
-                    label="Credential"
-                    value={event.credential_reference || "Redacted"}
-                    hint={readable(event.credential_type)}
-                    onCopy={
-                      event.credential_reference
-                        ? () =>
-                            copy(event.credential_reference || "", "Credential")
-                        : undefined
-                    }
-                  />
-                  <DetailRow
-                    label="Type"
-                    value={readable(event.subject_type)}
-                  />
-                  <DetailRow
-                    label="Checkpoint"
-                    value={event.gate_name || "Unknown checkpoint"}
-                  />
-                  <DetailRow
-                    label="Destination"
-                    value={event.place_name || "Unknown Place"}
-                  />
-                  <DetailRow label="Direction" value={movementLabel(event)} />
-                  <DetailRow
-                    label="Access state"
-                    value={readable(stateLabel(event))}
-                  />
-                  <DetailRow label="Result" value={readable(event.outcome)} />
-                  <DetailRow
-                    label="First seen"
-                    value={formatDateTime(first.occurred_at, timeZone)}
-                  />
-                  <DetailRow
-                    label="Last seen"
-                    value={formatDateTime(last.occurred_at, timeZone)}
-                  />
-                  <DetailRow label="Duration" value={duration} />
-                  <DetailRow
-                    label="Operator"
-                    value={event.operator_name || "Device or system"}
-                  />
-                </dl>
-              </section>
-
-              <section className="movement-detail-card">
-                <header>
-                  <h3>Checkpoint progression</h3>
-                  <span>{journey.length} events</span>
-                </header>
-                <ol className="movement-detail-progress">
-                  {journey.map((item) => (
-                    <li key={item.id}>
-                      <span
-                        className={cn(
-                          item.outcome === "allowed" ? "allowed" : "denied",
-                        )}
-                      >
-                        {item.outcome === "allowed" ? <Check /> : <X />}
-                      </span>
-                      <div>
-                        <strong>{item.gate_name || "Checkpoint"}</strong>
-                        <Badge variant={movementTone(item)}>
-                          {readable(stateLabel(item))}
-                        </Badge>
-                      </div>
-                      <time dateTime={item.occurred_at}>
-                        {formatTime(item.occurred_at, timeZone)}
-                      </time>
-                    </li>
-                  ))}
-                </ol>
-              </section>
-
-              {event.outcome !== "allowed" ? (
-                <section className="movement-denial">
-                  <header>
-                    <CircleAlert aria-hidden="true" />
-                    <h3>Denial information</h3>
-                  </header>
-                  <dl>
-                    <DetailRow
-                      label="Reason"
-                      value={readable(event.reason_code)}
-                    />
-                    <DetailRow
-                      label="Occurred"
-                      value={formatDateTime(event.occurred_at, timeZone)}
-                    />
-                    <DetailRow
-                      label="Credential"
-                      value={event.credential_reference || "Redacted"}
-                    />
-                  </dl>
-                </section>
-              ) : null}
-            </>
-          ) : tab === "audit" ? (
-            <section className="movement-detail-card">
-              <header>
-                <h3>Recorded event data</h3>
-                <span>Server-generated</span>
-              </header>
-              <dl>
-                <DetailRow
-                  label="Recorded"
-                  value={formatDateTime(event.occurred_at, timeZone)}
-                />
-                <DetailRow label="Decision" value={readable(event.outcome)} />
-                <DetailRow label="Reason" value={readable(event.reason_code)} />
-                <DetailRow
-                  label="Operator"
-                  value={event.operator_name || "Device or system"}
-                />
-                <DetailRow
-                  label="Idempotency key"
-                  value={event.idempotency_key || "Not supplied"}
-                />
-                <DetailRow
-                  label="Device"
-                  value={event.device_id || "Not supplied"}
-                />
-                <DetailRow
-                  label="Override"
-                  value={event.manual_override ? "Yes" : "No"}
-                />
-                {event.override_reason ? (
-                  <DetailRow
-                    label="Override reason"
-                    value={event.override_reason}
-                  />
-                ) : null}
-              </dl>
-            </section>
-          ) : (
-            <section className="movement-detail-card">
-              <header>
-                <h3>Related access records</h3>
-                <span>{journey.length} movements</span>
-              </header>
-              <div className="movement-related-list">
-                {journey.map((item) => (
-                  <Link key={item.id} href={`/admin/passages/${item.id}`}>
-                    <span
-                      className={cn(
-                        "movement-related-dot",
-                        item.outcome !== "allowed" && "is-denied",
-                      )}
-                    />
-                    <div>
-                      <strong>{item.gate_name || "Checkpoint"}</strong>
-                      <small>
-                        {movementLabel(item)} · {readable(item.outcome)} ·{" "}
-                        {formatDateTime(item.occurred_at, timeZone)}
-                      </small>
-                    </div>
-                    <ChevronRight aria-hidden="true" />
-                  </Link>
-                ))}
-              </div>
-            </section>
-          )}
-        </div>
-      </aside>
-    </>
+      <p className="text-xs text-[var(--vms-ink-muted)]">
+        Movement ID <span className="font-mono">{event.id}</span>
+      </p>
+    </Drawer>
   );
 }
 
 function DetailRow({
   label,
   value,
-  hint,
-  onCopy,
 }: {
   label: string;
   value: string;
-  hint?: string;
-  onCopy?: () => void;
 }) {
   return (
-    <div>
-      <dt>{label}</dt>
-      <dd>
-        <span>
-          {value}
-          {hint ? <small>{hint}</small> : null}
-        </span>
-        {onCopy ? (
-          <button type="button" aria-label={`Copy ${label}`} onClick={onCopy}>
-            <Copy aria-hidden="true" />
-          </button>
-        ) : null}
-      </dd>
+    <div className="grid grid-cols-[minmax(7rem,0.8fr)_minmax(0,1.2fr)] gap-3 border-b border-[var(--vms-line)] pb-2 last:border-0 last:pb-0">
+      <dt className="text-[var(--vms-ink-muted)]">{label}</dt>
+      <dd className="m-0 break-words text-right font-medium">{value}</dd>
     </div>
   );
 }
@@ -682,7 +496,7 @@ export function PassagesDirectory() {
   }
 
   return (
-    <main className={cn("movement-page", selected && "has-detail")}>
+    <main className="movement-page">
       <PageHeader
         breadcrumbs={
           <nav
@@ -985,13 +799,17 @@ export function PassagesDirectory() {
                         </Badge>
                       </td>
                       <td>
-                        <Link
-                          href={`/admin/passages/${event.id}`}
-                          aria-label={`Open movement ${event.id}`}
-                          onClick={(click) => click.stopPropagation()}
+                        <button
+                          type="button"
+                          aria-label={`View movement details for ${event.person_name || "credential"}`}
+                          aria-haspopup="dialog"
+                          onClick={(click) => {
+                            click.stopPropagation();
+                            setSelectedEventId(event.id);
+                          }}
                         >
                           <ArrowLeftRight aria-hidden="true" />
-                        </Link>
+                        </button>
                       </td>
                     </tr>,
                     expanded ? (
