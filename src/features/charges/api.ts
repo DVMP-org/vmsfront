@@ -55,6 +55,7 @@ export interface Schedule {
   due_date: string;
   amount: string;
   amount_paid: string;
+  waived_amount: string;
   balance: string;
   currency: string;
   status: string;
@@ -64,6 +65,17 @@ export interface Schedule {
     id: string;
     responsible_party: { display_name: string };
   } | null;
+  adjustments: ScheduleAdjustment[];
+}
+
+export interface ScheduleAdjustment {
+  id: string;
+  charge_schedule_id: string;
+  kind: "waiver" | "reversal";
+  amount: string;
+  reason: string;
+  reverses_adjustment_id?: string | null;
+  created_at: string;
 }
 
 export interface AssignmentSkip {
@@ -122,6 +134,17 @@ export const chargesApi = {
       page,
       page_size: 20,
     }),
+  waiveSchedule: (id: string, body: { amount: string; reason: string }) =>
+    post<Schedule>(`/schedules/${id}/waivers`, body),
+  reverseScheduleWaiver: (
+    scheduleId: string,
+    adjustmentId: string,
+    body: { reason: string },
+  ) =>
+    post<Schedule>(
+      `/schedules/${scheduleId}/waivers/${adjustmentId}/reverse`,
+      body,
+    ),
   allSchedules: (page = 1, status?: string, search?: string) =>
     get<PaginatedResponse<Schedule>>("/schedules", {
       page,
