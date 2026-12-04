@@ -20,6 +20,7 @@ import {
   DataTable,
   type Column,
   type FilterConfig,
+  type FilterDefinition,
 } from "@/components/ui/DataTable";
 import { Drawer } from "@/components/ui/Drawer";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
@@ -65,6 +66,15 @@ const statusTone = {
   closed: "neutral",
 } as const;
 
+function sameFilters(left: FilterConfig[], right: FilterConfig[]) {
+  if (left.length !== right.length) return false;
+  const key = (filter: FilterConfig) =>
+    `${filter.field}\u0000${filter.operator || "eq"}\u0000${String(filter.value ?? "")}`;
+  const leftKeys = left.map(key).sort();
+  const rightKeys = right.map(key).sort();
+  return leftKeys.every((value, index) => value === rightKeys[index]);
+}
+
 export function MaintenanceWorkspace({ domain }: { domain: DomainUseCase }) {
   const experience = domainExperience(domain)!;
   const access = useSiteAccess();
@@ -97,16 +107,20 @@ export function MaintenanceWorkspace({ domain }: { domain: DomainUseCase }) {
       ? flatten(selectedRoot)
       : roots.flatMap((root) => flatten(root));
   }, [tree.data, selectedSite?.id]);
-  const query = useMaintenanceRequests(selectedSite?.id, {
-    page,
-    page_size: 20,
-    search: search || undefined,
-    domain,
-    status: filterValue(filters, "status"),
-    priority: filterValue(filters, "priority"),
-    category: filterValue(filters, "category"),
-    place_id: filterValue(filters, "place"),
-  });
+  const requestParams = useMemo(
+    () => ({
+      page,
+      page_size: 20,
+      search: search || undefined,
+      domain,
+      status: filterValue(filters, "status"),
+      priority: filterValue(filters, "priority"),
+      category: filterValue(filters, "category"),
+      place_id: filterValue(filters, "place"),
+    }),
+    [domain, filters, page, search],
+  );
+  const query = useMaintenanceRequests(selectedSite?.id, requestParams);
   const summary = useMaintenanceSummary(selectedSite?.id, domain);
   const linkedIssue = useMaintenanceDetail(
     selectedSite?.id ?? "",
@@ -126,7 +140,7 @@ export function MaintenanceWorkspace({ domain }: { domain: DomainUseCase }) {
   const create = useCreateMaintenanceRequest(experience.terminology.maintenance);
   const update = useUpdateMaintenanceRequest();
 
-  const columns: Column<MaintenanceRequest>[] = [
+  const columns = useMemo<Column<MaintenanceRequest>[]>(() => [
     {
       key: "ticket",
       header: "Ticket",
@@ -223,7 +237,47 @@ export function MaintenanceWorkspace({ domain }: { domain: DomainUseCase }) {
         </Button>
       ),
     },
-  ];
+  ], [access.siteTimezone]);
+
+  const availableFilters = useMemo<FilterDefinition[]>(
+    () => [
+      {
+        field: "status",
+        label: "Status",
+        type: "select",
+        options: experience.maintenance.workflow.map((status) => ({
+          value: status,
+          label: humanize(status),
+        })),
+      },
+      {
+        field: "priority",
+        label: "Priority",
+        type: "select",
+        options: ["low", "normal", "high", "urgent"].map((value) => ({
+          value,
+          label: humanize(value),
+        })),
+      },
+      {
+        field: "category",
+        label: "Category",
+        type: "select",
+        options: experience.maintenance.categories.map((value) => ({
+          value,
+          label: humanize(value),
+        })),
+      },
+      {
+        field: "place",
+        label: "Space",
+        type: "select",
+        isSearchable: true,
+        options: spaces.map((space) => ({ value: space.id, label: space.name })),
+      },
+    ],
+    [experience.maintenance.categories, experience.maintenance.workflow, spaces],
+  );
 
   if (!selectedSite) {
     return (
@@ -295,49 +349,13 @@ export function MaintenanceWorkspace({ domain }: { domain: DomainUseCase }) {
           currentPage={page}
           onPageChange={setPage}
           pageSize={20}
-          availableFilters={[
-            {
-              field: "status",
-              label: "Status",
-              type: "select",
-              options: experience.maintenance.workflow.map((status) => ({
-                value: status,
-                label: humanize(status),
-              })),
-            },
-            {
-              field: "priority",
-              label: "Priority",
-              type: "select",
-              options: ["low", "normal", "high", "urgent"].map((value) => ({
-                value,
-                label: value,
-              })),
-            },
-            {
-              field: "category",
-              label: "Category",
-              type: "select",
-              options: experience.maintenance.categories.map((value) => ({
-                value,
-                label: humanize(value),
-              })),
-            },
-            {
-              field: "place",
-              label: "Space",
-              type: "select",
-              isSearchable: true,
-              options: spaces.map((space) => ({
-                value: space.id,
-                label: space.name,
-              })),
-            },
-          ]}
+          availableFilters={availableFilters}
           initialFilters={filters}
           onFiltersChange={(next) => {
-            setFilters(next);
-            setPage(1);
+            setFilters((current) =>
+              sameFilters(current, next) ? current : next,
+            );
+            setPage((current) => (current === 1 ? current : 1));
           }}
           isLoading={query.isPending}
           errorMessage={
