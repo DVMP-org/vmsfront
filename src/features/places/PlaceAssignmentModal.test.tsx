@@ -107,7 +107,7 @@ it("creates a Party and attaches it for commercial spaces", async () => {
   );
 });
 
-it("keeps relationship assignment separate from a lease offer", async () => {
+it("explains that an eligible assignment automatically sends a lease offer", async () => {
   create.mockResolvedValue({ id: "relationship" });
   addPerson.mockResolvedValue({ party: { id: "party-new" } });
   render(
@@ -142,7 +142,9 @@ it("keeps relationship assignment separate from a lease offer", async () => {
     target: { value: "lease@acme.test" },
   });
   expect(screen.getByText("Lease terms for this place")).toBeInTheDocument();
-  expect(screen.getByText(/Prepare an offer in Leases/)).toBeInTheDocument();
+  expect(
+    screen.getByText(/VMS sends a draft lease offer when the Place has valid rent terms/),
+  ).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Add party" }));
 
   await waitFor(() => expect(addPerson).toHaveBeenCalled());
@@ -174,6 +176,6 @@ it("shows leaseability settings for a fixed place", () => {
   );
   expect(screen.getByText("Lease terms for this place")).toBeInTheDocument();
   expect(
-    screen.getByRole("link", { name: "Review place lease settings" }),
+    screen.getByRole("link", { name: "Edit place lease settings" }),
   ).toHaveAttribute("href", "/admin/places/unit");
 });

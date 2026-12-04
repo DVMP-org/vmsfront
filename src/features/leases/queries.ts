@@ -10,6 +10,7 @@ import { placeRelationshipsApi, placesApi } from "@/features/places/api";
 import {
   leasesApi,
   type LeaseInput,
+  type LeaseRenewalInput,
   type LeaseTerminateInput,
   type LeaseUpdateInput,
 } from "./api";
@@ -211,6 +212,19 @@ export function useCreateLease(siteId?: string | null) {
     onSuccess: async (lease) => {
       await invalidate();
       toast.success(`Draft lease for ${lease.party_name ?? "the party"} saved`);
+    },
+    onError: (error) => toast.error(parseApiError(error).message),
+  });
+}
+
+export function useCreateLeaseRenewal(siteId?: string | null) {
+  const invalidate = useInvalidateLeases(siteId);
+  return useMutation({
+    mutationFn: ({ leaseId, ...input }: LeaseRenewalInput & { leaseId: string }) =>
+      leasesApi.renew(leaseId, input),
+    onSuccess: async () => {
+      await invalidate();
+      toast.success("Renewal draft created. Review its term and charges before sending it.");
     },
     onError: (error) => toast.error(parseApiError(error).message),
   });
