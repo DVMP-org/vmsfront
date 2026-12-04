@@ -25,6 +25,7 @@ import { loadFacets } from "@/components/facets/client";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { DataTable, type Column } from "@/components/ui/DataTable";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormDrawer } from "@/components/ui/form/FormDrawer";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
@@ -1217,6 +1218,7 @@ function AssignmentDetail({
   const [cadenceOpen, setCadenceOpen] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [confirmTransfer, setConfirmTransfer] = useState(false);
+  const [waiverSchedule, setWaiverSchedule] = useState<Schedule | null>(null);
   const canLeave = useUnsavedChanges(!!newParty || !!reason);
   const query = useQuery({
     queryKey: ["charges", contextKey, "assignment", id],
@@ -1324,10 +1326,28 @@ function AssignmentDetail({
                 : "neutral"
           }
         >
-          {humanize(schedule.status)}
+          {scheduleStatusLabel(schedule)}
         </Badge>
       ),
     },
+    ...(allow("update")
+      ? [
+          {
+            key: "adjustment",
+            header: "Adjust",
+            className: "text-right",
+            accessor: (schedule: Schedule) => (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setWaiverSchedule(schedule)}
+              >
+                History
+              </Button>
+            ),
+          } satisfies Column<Schedule>,
+        ]
+      : []),
   ];
   return (
     <>
@@ -1475,7 +1495,7 @@ function AssignmentDetail({
                             : "neutral"
                       }
                     >
-                      {humanize(schedule.status)}
+                      {scheduleStatusLabel(schedule)}
                     </Badge>
                   </div>
                   <dl className="grid grid-cols-2 gap-3 text-xs">
@@ -1691,6 +1711,21 @@ function AssignmentDetail({
           ) : null}
         </section>
       </div>
+      <ScheduleWaiverDrawer
+        schedule={waiverSchedule}
+        canUpdate={allow("update")}
+        onClose={() => setWaiverSchedule(null)}
+        onChanged={async () => {
+          await Promise.all([
+            queryClient.invalidateQueries({
+              queryKey: ["charges", contextKey, "schedules", id],
+            }),
+            queryClient.invalidateQueries({
+              queryKey: ["charges", contextKey, "assignment", id],
+            }),
+          ]);
+        }}
+      />
       <Modal
         isOpen={confirmTransfer}
         onClose={() => setConfirmTransfer(false)}
@@ -1804,6 +1839,187 @@ function AssignmentDetail({
         </div>
       </Modal>
     </>
+  );
+}
+
+function scheduleStatusLabel(schedule: Schedule) {
+  return schedule.status === "scheduled" &&
+    Number(schedule.balance) === 0 &&
+    Number(schedule.waived_amount) > 0
+    ? "Waived"
+    : humanize(schedule.status);
+}
+
+function ScheduleWaiverDrawer({
+  schedule,
+  canUpdate,
+  onClose,
+  onChanged,
+}: {
+  schedule: Schedule | null;
+  canUpdate: boolean;
+  onClose: () => void;
+  onChanged: () => Promise<void>;
+}) {
+  const [amount, setAmount] = useState("");
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [reversalReasons, setReversalReasons] = useState<Record<string, string>>({});
+  const queryClient = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: (input: { amount: string; reason: string }) =>
+      chargesApi.waiveSchedule(schedule!.id, input),
+    onSuccess: async () => {
+      setAmount("");
+      setReason("");
+      await onChanged();
+      await queryClient.invalidateQueries({ queryKey: ["charge-register"] });
+      onClose();
+    },
+    onError: (cause) => setError(parseApiError(cause).message),
+  });
+  const reverseMutation = useMutation({
+    mutationFn: ({ adjustmentId, reason: reversalReason }: { adjustmentId: string; reason: string }) =>
+      chargesApi.reverseScheduleWaiver(schedule!.id, adjustmentId, {
+        reason: reversalReason,
+      }),
+    onSuccess: async () => {
+      await onChanged();
+      await queryClient.invalidateQueries({ queryKey: ["charge-register"] });
+      onClose();
+    },
+    onError: (cause) => setError(parseApiError(cause).message),
+  });
+  const reversedIds = new Set(
+    schedule?.adjustments
+      .filter((adjustment) => adjustment.kind === "reversal")
+      .map((adjustment) => adjustment.reverses_adjustment_id)
+      .filter((id): id is string => Boolean(id)),
+  );
+
+  return (
+    <Drawer
+      isOpen={!!schedule}
+      onClose={onClose}
+      title="Schedule adjustments"
+      description="Record a full or partial waiver with a reason. Payments and the original billed amount remain unchanged."
+    >
+      {schedule ? (
+        <div className="mt-5 space-y-5">
+          <dl className="grid grid-cols-2 gap-3 rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface-muted)] p-3 text-sm">
+            <MoneyFact label="Billed" amount={schedule.amount} currency={schedule.currency} />
+            <MoneyFact label="Paid" amount={schedule.amount_paid} currency={schedule.currency} />
+            <MoneyFact label="Net waived" amount={schedule.waived_amount} currency={schedule.currency} />
+            <MoneyFact label="Remaining" amount={schedule.balance} currency={schedule.currency} />
+          </dl>
+
+          {error ? <InlineAlert tone="danger" title="Adjustment failed">{error}</InlineAlert> : null}
+
+          <section aria-labelledby="schedule-adjustment-history" className="space-y-3">
+            <h3 id="schedule-adjustment-history" className="text-sm font-semibold">Adjustment history</h3>
+            {schedule.adjustments.length ? (
+              <ol className="space-y-3">
+                {schedule.adjustments.map((adjustment) => (
+                  <li key={adjustment.id} className="rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] p-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="text-sm font-medium">{adjustment.kind === "waiver" ? "Waiver" : "Waiver reversal"}</p>
+                        <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">{adjustment.reason}</p>
+                        <time className="mt-1 block text-xs text-[var(--vms-ink-muted)]" dateTime={adjustment.created_at}>{formatCalendarDate(adjustment.created_at)}</time>
+                      </div>
+                      <span className="whitespace-nowrap text-sm font-semibold tabular-nums">{adjustment.kind === "reversal" ? "+" : "−"}{formatMoneyWithCode(adjustment.amount, schedule.currency)}</span>
+                    </div>
+                    {canUpdate && adjustment.kind === "waiver" && !reversedIds.has(adjustment.id) ? (
+                      <div className="mt-3 space-y-2 border-t border-[var(--vms-line)] pt-3">
+                        <label className="block space-y-1 text-xs font-medium">
+                          <span>Reason for reversal</span>
+                          <input
+                            value={reversalReasons[adjustment.id] ?? ""}
+                            onChange={(event) => setReversalReasons((current) => ({ ...current, [adjustment.id]: event.target.value }))}
+                            maxLength={500}
+                            className={fieldControlClassName}
+                            placeholder="Explain why the waiver is being reversed"
+                          />
+                        </label>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          disabled={!reversalReasons[adjustment.id]?.trim() || reverseMutation.isPending}
+                          onClick={() => reverseMutation.mutate({ adjustmentId: adjustment.id, reason: reversalReasons[adjustment.id].trim() })}
+                        >
+                          {reverseMutation.isPending ? "Reversing…" : "Reverse waiver"}
+                        </Button>
+                      </div>
+                    ) : null}
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="rounded-[var(--vms-radius-control)] border border-dashed border-[var(--vms-line-strong)] p-3 text-sm text-[var(--vms-ink-muted)]">No adjustments have been recorded.</p>
+            )}
+          </section>
+
+          {canUpdate && schedule.status === "scheduled" && Number(schedule.balance) > 0 ? (
+            <form
+              className="space-y-4 border-t border-[var(--vms-line)] pt-4"
+              onSubmit={(event) => {
+                event.preventDefault();
+                setError(null);
+                const numericAmount = Number(amount);
+                if (!Number.isFinite(numericAmount) || numericAmount <= 0 || numericAmount > Number(schedule.balance)) {
+                  setError("Enter an amount greater than zero and no more than the remaining balance.");
+                  return;
+                }
+                if (!reason.trim()) {
+                  setError("Enter a reason for the waiver.");
+                  return;
+                }
+                mutation.mutate({ amount: numericAmount.toFixed(2), reason: reason.trim() });
+              }}
+            >
+              <h3 className="text-sm font-semibold">Record a waiver</h3>
+              <label className="block space-y-1 text-xs font-medium">
+                <span>Amount</span>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min="0.01"
+                  max={schedule.balance}
+                  step="0.01"
+                  value={amount}
+                  onChange={(event) => setAmount(event.target.value)}
+                  className={fieldControlClassName}
+                  required
+                />
+              </label>
+              <label className="block space-y-1 text-xs font-medium">
+                <span>Reason</span>
+                <textarea
+                  value={reason}
+                  onChange={(event) => setReason(event.target.value)}
+                  maxLength={500}
+                  rows={3}
+                  className={fieldControlClassName}
+                  required
+                />
+              </label>
+              <Button type="submit" disabled={mutation.isPending} className="min-h-11 w-full">
+                {mutation.isPending ? "Recording…" : "Record waiver"}
+              </Button>
+            </form>
+          ) : null}
+        </div>
+      ) : null}
+    </Drawer>
+  );
+}
+
+function MoneyFact({ label, amount, currency }: { label: string; amount: string; currency: string }) {
+  return (
+    <div>
+      <dt className="text-xs text-[var(--vms-ink-muted)]">{label}</dt>
+      <dd className="mt-1 font-semibold tabular-nums">{formatMoneyWithCode(amount, currency)}</dd>
+    </div>
   );
 }
 
