@@ -28,7 +28,11 @@ import {
   leaseTermLabel,
   monthlyEquivalent,
 } from "../lib";
-import { useLeasePlaceOptions, useLeases } from "../queries";
+import {
+  useCreateLeaseRenewal,
+  useLeasePlaceOptions,
+  useLeases,
+} from "../queries";
 import { LeaseDetailDrawer } from "./LeaseDetailDrawer";
 import { LeaseFormDrawer } from "./LeaseFormDrawer";
 import { TerminateLeaseDialog } from "./TerminateLeaseDialog";
@@ -57,6 +61,7 @@ export function LeasesDirectory() {
   const canManage =
     access.isAdministrator ||
     access.allowed(["leases.create", "leases.update"]);
+  const canCreate = access.isAdministrator || access.allowed("leases.create");
 
   const [statusFilter, setStatusFilter] = useState<"all" | LeaseStatus>("all");
   const [formOpen, setFormOpen] = useState(false);
@@ -67,6 +72,7 @@ export function LeasesDirectory() {
 
   const query = useLeases(siteId);
   const placeOptions = useLeasePlaceOptions(siteId);
+  const renewal = useCreateLeaseRenewal(siteId);
 
   const allRows = useMemo(() => query.data?.items ?? [], [query.data]);
   useEffect(() => {
@@ -397,11 +403,25 @@ export function LeasesDirectory() {
         onClose={closeDetail}
         siteId={siteId}
         lease={detail}
+        canRenew={canCreate}
         placeLeaseable={placeOptions.data?.find(
           (place) => place.id === detail?.place_id,
         )?.leaseable}
         siteTimezone={access.siteTimezone}
         onEdit={openEdit}
+        onRenew={(lease) =>
+          renewal.mutate(
+            { leaseId: lease.id },
+            {
+              onSuccess: (successor) => {
+                setDetail(null);
+                setEditing(successor);
+                setFormOpen(true);
+              },
+            },
+          )
+        }
+        renewalPending={renewal.isPending}
         onTerminate={(lease) => {
           setDetail(null);
           setTerminating(lease);

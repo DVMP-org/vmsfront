@@ -62,6 +62,9 @@ export function LeaseDetailDrawer({
   siteTimezone,
   onEdit,
   onTerminate,
+  onRenew,
+  renewalPending = false,
+  canRenew = true,
 }: {
   isOpen: boolean;
   onClose: () => void;
@@ -71,6 +74,9 @@ export function LeaseDetailDrawer({
   siteTimezone?: string | null;
   onEdit: (lease: Lease) => void;
   onTerminate: (lease: Lease) => void;
+  onRenew: (lease: Lease) => void;
+  renewalPending?: boolean;
+  canRenew?: boolean;
 }) {
   const [reviewing, setReviewing] = useState(false);
   const activate = useActivateLease(siteId);
@@ -103,6 +109,19 @@ export function LeaseDetailDrawer({
       size="lg"
       footer={
         <div className="flex flex-wrap items-center justify-end gap-2">
+          {canRenew &&
+          !isDraft &&
+          ["active", "expiring", "expired"].includes(lease.status) &&
+          !lease.renewal_lease_id ? (
+            <Button
+              variant="secondary"
+              onClick={() => onRenew(lease)}
+              disabled={renewalPending}
+            >
+              <FileSignature className="mr-1.5 h-4 w-4" aria-hidden="true" />
+              {renewalPending ? "Preparing…" : "Prepare renewal"}
+            </Button>
+          ) : null}
           {isDraft ? (
             <>
               <Button variant="secondary" onClick={() => onEdit(lease)}>
@@ -277,6 +296,28 @@ export function LeaseDetailDrawer({
             ) : null}
           </dl>
         </section>
+
+        {lease.renewed_from_id || lease.renewal_lease_id ? (
+          <section>
+            <h3 className="mb-1 text-sm font-semibold text-[var(--vms-ink)]">
+              Renewal history
+            </h3>
+            <dl className="divide-y divide-[var(--vms-line)] rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] px-3">
+              {lease.renewed_from_id ? (
+                <Row
+                  label="Renewed from"
+                  value={`Agreement ${lease.renewed_from_id.slice(0, 8)}`}
+                />
+              ) : null}
+              {lease.renewal_lease_id ? (
+                <Row
+                  label="Successor term"
+                  value={`Agreement ${lease.renewal_lease_id.slice(0, 8)} · ${lease.renewal_lease_status ?? "in progress"}`}
+                />
+              ) : null}
+            </dl>
+          </section>
+        ) : null}
 
         <section>
           <h3 className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-[var(--vms-ink)]">

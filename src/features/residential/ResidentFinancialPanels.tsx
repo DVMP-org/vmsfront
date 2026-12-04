@@ -146,7 +146,9 @@ export function ResidentLeases({
       title="Leases for this resident"
     >
       <p className="mb-4 text-sm text-[var(--vms-ink-muted)]">
-        Agreements are matched by both resident Party and assigned Place.
+        Agreements are matched to this exact resident Party and Place. An
+        eligible assignment on a configured leaseable Place creates an offer;
+        it appears here before and after activation.
       </p>
       {!allowed ? (
         <InlineAlert tone="warning" title="Lease access required">
@@ -190,13 +192,25 @@ export function ResidentLeases({
                 header: "Agreement",
                 sortable: true,
                 accessor: (lease) => (
-                  <Link
-                    className="font-semibold text-[var(--vms-action)] hover:underline"
-                    href={`/admin/residential/leases?lease=${encodeURIComponent(lease.id)}`}
-                  >
-                    {humanize(lease.kind)}
-                    {lease.reference ? ` · ${lease.reference}` : ""}
-                  </Link>
+                  <div>
+                    <Link
+                      className="font-semibold text-[var(--vms-action)] hover:underline"
+                      href={`/admin/residential/leases?lease=${encodeURIComponent(lease.id)}`}
+                    >
+                      {humanize(lease.kind)}
+                      {lease.reference ? ` · ${lease.reference}` : ""}
+                    </Link>
+                    {lease.renewed_from_id ? (
+                      <p className="mt-0.5 text-xs text-[var(--vms-ink-muted)]">
+                        Renewal term
+                      </p>
+                    ) : null}
+                    {lease.renewal_lease_status ? (
+                      <p className="mt-0.5 text-xs text-[var(--vms-ink-muted)]">
+                        Successor offer: {humanize(lease.renewal_lease_status)}
+                      </p>
+                    ) : null}
+                  </div>
                 ),
               },
               {
@@ -273,7 +287,9 @@ export function ResidentLeases({
         />
       ) : (
         <EmptyPanel>
-          No lease record is linked to this resident and place.
+          No lease is linked to this exact Party and Place. Check that the lease
+          names this resident and unit, that the Place is configured as
+          leaseable, and that your role has lease access.
         </EmptyPanel>
       )}
     </InfoCard>
