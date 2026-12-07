@@ -412,7 +412,7 @@ export function PlaceAssignmentModal({
               </h3>
               <p className="mt-1 text-xs leading-5 text-[var(--vms-ink-muted)]">
                 {selectedPlace.leaseable
-                  ? "Assigning a relationship does not create or activate a lease. Prepare an offer in Leases; the Party reviews it in their Place workspace and must accept before the Site can activate it or start billing."
+                  ? "After this active resident, tenant or owner is assigned, VMS sends a draft lease offer when the Place has valid rent terms. The Party reviews it in their Place workspace; billing starts only after acceptance and Site activation."
                   : "Leaseability belongs to the unit, not the household relationship. Edit this unit to configure its terms before preparing a lease offer."}
               </p>
             </div>

@@ -6,7 +6,11 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
-import { DataTable, type Column } from "@/components/ui/DataTable";
+import {
+  DataTable,
+  type Column,
+  type FilterConfig,
+} from "@/components/ui/DataTable";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -38,10 +42,16 @@ export function ChargeRegister() {
   const access = useSiteAccess();
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("");
+  const [search, setSearch] = useState("");
   const canRead = access.allowed("charges.list");
   const query = useQuery({
-    queryKey: ["charge-register", access.contextKey, page, status],
-    queryFn: () => chargesApi.allSchedules(page, status || undefined),
+    queryKey: ["charge-register", access.contextKey, page, status, search],
+    queryFn: () =>
+      chargesApi.allSchedules(
+        page,
+        status || undefined,
+        search || undefined,
+      ),
     enabled: !!site?.id && !access.workspace.isError && canRead,
     retry: false,
   });
@@ -181,38 +191,42 @@ export function ChargeRegister() {
         </InlineAlert>
       ) : (
         <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-3 sm:p-4">
-          <div className="mb-3 flex flex-wrap items-end justify-between gap-3 border-b border-[var(--vms-line)] pb-4">
+          <div className="mb-3 border-b border-[var(--vms-line)] pb-4">
             <div>
               <h2 className="text-base font-semibold">Billed schedules</h2>
               <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
                 {query.data
-                  ? `${query.data.total} schedule${query.data.total === 1 ? "" : "s"} in this Site${status ? ` with status ${status}` : ""}.`
+                  ? `${query.data.total} schedule${query.data.total === 1 ? "" : "s"} in this Site${status ? ` · ${humanize(status)}` : ""}.`
                   : "Schedules in the selected Site."}
               </p>
             </div>
-            <label className="space-y-1 text-xs font-medium">
-              <span className="block">Status</span>
-              <select
-                value={status}
-                onChange={(event) => {
-                  setStatus(event.currentTarget.value);
-                  setPage(1);
-                }}
-                className="min-h-10 rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-sm outline-none focus:border-[var(--vms-ink)] focus:ring-2 focus:ring-[var(--vms-focus)]"
-              >
-                {scheduleStates.map((state) => (
-                  <option key={state.value} value={state.value}>
-                    {state.label}
-                  </option>
-                ))}
-              </select>
-            </label>
           </div>
           <DataTable
             data={query.data?.items ?? []}
             columns={columns}
             serverSide
-            searchable={false}
+            searchPlaceholder="Search charge, Place or responsible Party"
+            initialSearch={search}
+            onSearchChange={(value) => {
+              setSearch(value);
+              setPage(1);
+            }}
+            availableFilters={[
+              {
+                field: "status",
+                label: "Status",
+                type: "select",
+                options: scheduleStates.filter((state) => state.value),
+              },
+            ]}
+            onFiltersChange={(filters: FilterConfig[]) => {
+              const nextStatus = String(
+                filters.find((filter) => filter.field === "status")?.value ??
+                  "",
+              );
+              setStatus(nextStatus);
+            }}
+            urlStateKey="charge-schedules"
             pageSize={20}
             currentPage={page}
             total={query.data?.total ?? 0}
@@ -224,11 +238,13 @@ export function ChargeRegister() {
             isStale={query.isError && !!query.data}
             onRetry={() => query.refetch()}
             emptyMessage={
-              status
-                ? `No ${scheduleStates
-                    .find((state) => state.value === status)
-                    ?.label.toLowerCase() ?? "matching"} charge schedules in this Site.`
-                : "No charge schedules have been generated for this Site yet."
+              search
+                ? "No charge schedules match this search."
+                : status
+                  ? `No ${scheduleStates
+                      .find((state) => state.value === status)
+                      ?.label.toLowerCase() ?? "matching"} charge schedules in this Site.`
+                  : "No charge schedules have been generated for this Site yet."
             }
             emptyAction={
               !status && access.allowed("charges.create") ? (

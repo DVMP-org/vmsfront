@@ -79,6 +79,8 @@ export interface Lease {
   terminated_on: string | null;
   termination_reason: string | null;
   renewed_from_id: string | null;
+  renewal_lease_id?: string | null;
+  renewal_lease_status?: LeaseStatus | null;
   created_at: string;
   updated_at: string;
   place_name: string | null;
@@ -149,6 +151,11 @@ export interface LeaseTerminateInput {
   end_charges: boolean;
 }
 
+export interface LeaseRenewalInput {
+  starts_at?: string | null;
+  ends_at?: string | null;
+}
+
 const base = "/admin/leases";
 
 export const leasesApi = {
@@ -173,6 +180,10 @@ export const leasesApi = {
     (await apiClient.post<ApiResponse<Lease>>(base, body)).data,
   update: async (id: string, body: LeaseUpdateInput) =>
     (await apiClient.patch<ApiResponse<Lease>>(`${base}/${id}`, body)).data,
+  renew: async (id: string, body: LeaseRenewalInput = {}) =>
+    (
+      await apiClient.post<ApiResponse<Lease>>(`${base}/${id}/renewal`, body)
+    ).data,
   plan: async (id: string) =>
     (await apiClient.get<ApiResponse<LeasePlanPreview>>(`${base}/${id}/plan`))
       .data,

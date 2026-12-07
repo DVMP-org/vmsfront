@@ -27,6 +27,8 @@ const mocks = vi.hoisted(() => ({
   schedules: vi.fn(),
   generate: vi.fn(),
   transfer: vi.fn(),
+  waiveSchedule: vi.fn(),
+  reverseScheduleWaiver: vi.fn(),
   loadFacets: vi.fn(),
 }));
 
@@ -150,6 +152,8 @@ describe("charge routes", () => {
     });
     mocks.assignment.mockResolvedValue(assignment);
     mocks.schedules.mockResolvedValue({ items: [], total_pages: 0 });
+    mocks.waiveSchedule.mockResolvedValue({});
+    mocks.reverseScheduleWaiver.mockResolvedValue({});
     mocks.loadFacets.mockResolvedValue({
       contract_version: "vmscore.facets/v1",
       facet: "places",
@@ -421,9 +425,12 @@ describe("charge routes", () => {
           id: "schedule",
           due_date: "2026-12-10T00:00:00Z",
           amount: "15000.00",
+          amount_paid: "0.00",
+          waived_amount: "0.00",
           balance: "15000.00",
           currency: "NGN",
           status: "scheduled",
+          adjustments: [],
         },
       ],
       total: 1,
@@ -467,6 +474,94 @@ describe("charge routes", () => {
         expected_responsibility_id: "responsibility",
         reason: "Occupancy changed",
       }),
+    );
+  });
+
+  it("records a partial schedule waiver with a reason", async () => {
+    mocks.schedules.mockResolvedValue({
+      items: [
+        {
+          id: "schedule",
+          due_date: "2026-12-10T00:00:00Z",
+          amount: "15000.00",
+          amount_paid: "0.00",
+          waived_amount: "0.00",
+          balance: "15000.00",
+          currency: "NGN",
+          status: "scheduled",
+          adjustments: [],
+        },
+      ],
+      total: 1,
+      total_pages: 1,
+    });
+    mount("assignment", "assignment");
+
+    fireEvent.click(await screen.findByRole("button", { name: "History" }));
+    const drawer = await screen.findByRole("dialog", {
+      name: "Schedule adjustments",
+    });
+    fireEvent.change(within(drawer).getByLabelText("Amount"), {
+      target: { value: "2500" },
+    });
+    fireEvent.change(within(drawer).getByLabelText("Reason"), {
+      target: { value: "Approved rent concession" },
+    });
+    fireEvent.click(within(drawer).getByRole("button", { name: "Record waiver" }));
+
+    await waitFor(() =>
+      expect(mocks.waiveSchedule).toHaveBeenCalledWith("schedule", {
+        amount: "2500.00",
+        reason: "Approved rent concession",
+      }),
+    );
+  });
+
+  it("reverses an unreversed waiver with its own reason", async () => {
+    mocks.schedules.mockResolvedValue({
+      items: [
+        {
+          id: "schedule",
+          due_date: "2026-12-10T00:00:00Z",
+          amount: "15000.00",
+          amount_paid: "0.00",
+          waived_amount: "2500.00",
+          balance: "12500.00",
+          currency: "NGN",
+          status: "scheduled",
+          adjustments: [
+            {
+              id: "waiver-1",
+              charge_schedule_id: "schedule",
+              kind: "waiver",
+              amount: "2500.00",
+              reason: "Approved rent concession",
+              reverses_adjustment_id: null,
+              created_at: "2026-12-04T10:00:00Z",
+            },
+          ],
+        },
+      ],
+      total: 1,
+      total_pages: 1,
+    });
+    mount("assignment", "assignment");
+
+    fireEvent.click(await screen.findByRole("button", { name: "History" }));
+    const drawer = await screen.findByRole("dialog", {
+      name: "Schedule adjustments",
+    });
+    fireEvent.change(within(drawer).getByLabelText("Reason for reversal"), {
+      target: { value: "Original concession was entered in error" },
+    });
+    fireEvent.click(within(drawer).getByRole("button", { name: "Reverse waiver" }));
+
+    await waitFor(() =>
+      expect(mocks.reverseScheduleWaiver).toHaveBeenCalledWith(
+        "schedule",
+        "waiver-1",
+        { reason: "Original concession was entered in error" },
+      ),
     );
   });
 
