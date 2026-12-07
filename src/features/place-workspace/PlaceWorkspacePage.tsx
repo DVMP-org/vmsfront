@@ -902,15 +902,15 @@ function Overview() {
           <div className="flex min-w-0 items-center gap-3.5">
             <div
               aria-hidden
-              className="relative grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] text-[var(--vms-ink)]"
+              className="relative grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] text-[var(--vms-ink)] sm:h-16 sm:w-16"
             >
-              <Building2 className="h-7 w-7 opacity-90" />
+              <Building2 className="h-6 w-6 opacity-90 sm:h-7 sm:w-7" />
               <span className="absolute bottom-1.5 w-full text-center text-[8px] font-bold uppercase tracking-[0.14em] text-[var(--vms-ink-muted)]">
                 {titleCase(context.place.kind)}
               </span>
             </div>
             <div className="min-w-0">
-              <h2 className="truncate text-xl font-semibold tracking-[-0.02em] text-[var(--vms-ink)]">
+              <h2 className="break-words text-lg font-semibold leading-6 tracking-[-0.02em] text-[var(--vms-ink)] [overflow-wrap:anywhere] sm:text-xl sm:leading-7">
                 {context.place.name}
               </h2>
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
@@ -949,12 +949,12 @@ function Overview() {
                         {openCharges.slice(0, 3).map((item) => (
                           <li
                             key={item.id}
-                            className="flex min-w-0 items-baseline justify-between gap-3 text-xs"
+                            className="flex min-w-0 items-baseline justify-between gap-2 text-xs sm:gap-3"
                           >
-                            <span className="min-w-0 truncate text-[var(--vms-ink-muted)]">
+                            <span className="min-w-0 flex-1 break-words text-[var(--vms-ink-muted)] [overflow-wrap:anywhere]">
                               {item.title}
                             </span>
-                            <span className="shrink-0 font-semibold tabular-nums text-[var(--vms-ink)]">
+                            <span className="max-w-[48%] shrink-0 break-words text-right font-semibold tabular-nums text-[var(--vms-ink)] [overflow-wrap:anywhere]">
                               {formatMoney(item.balance, item.currency)}
                             </span>
                           </li>
@@ -977,7 +977,7 @@ function Overview() {
                     </p>
                     {nextDue ? (
                       <>
-                        <p className="mt-0.5 text-lg font-semibold leading-tight tabular-nums tracking-[-0.02em] text-[var(--vms-ink)]">
+                        <p className="mt-0.5 break-words text-lg font-semibold leading-tight tabular-nums tracking-[-0.02em] text-[var(--vms-ink)] [overflow-wrap:anywhere]">
                           {formatMoney(nextDue.balance, nextDue.currency)}
                         </p>
                         <p className="mt-0.5 text-[11px] leading-4 text-[var(--vms-ink-muted)]">
