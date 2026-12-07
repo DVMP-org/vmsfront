@@ -20,12 +20,12 @@ import {
 import { MarketingPageIllustration } from "@/components/marketing/MarketingPageIllustration";
 
 export const metadata: Metadata = {
-  title: "VMS Core Product Overview",
+  title: "Enfold Product Overview",
   description:
-    "See how VMS Core connects organizations, sites, places, people and property operations.",
+    "See how Enfold connects organizations, sites, places, people and property operations.",
   alternates: { canonical: "/product/" },
   openGraph: {
-    title: "VMS Core Product Overview",
+    title: "Enfold Product Overview",
     description: "One platform for your properties, people and operations.",
     url: "/product/",
     type: "website",
@@ -80,7 +80,7 @@ export default function ProductPage() {
             <Eyebrow>Product overview</Eyebrow>
             <h1>One operating platform for property work.</h1>
             <p className="mk-lead">
-              VMS Core connects the organization, each managed site, the people
+              Enfold connects the organization, each managed site, the people
               who use its places and the teams responsible for daily operations.
             </p>
             <div className="mk-hero-actions">
@@ -92,7 +92,7 @@ export default function ProductPage() {
           </div>
           <MarketingPageIllustration
             variant="product-overview"
-            title="VMS Core property operations overview"
+            title="Enfold property operations overview"
           />
         </section>
         <section className="mk-product-structure">

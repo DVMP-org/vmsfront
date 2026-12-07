@@ -6,7 +6,7 @@ import { buildSubdomainUrl, getSubdomain } from "@/lib/subdomain-utils";
 describe("subdomain URLs", () => {
   it("builds a portless HTTPS tenant URL through the Valet proxy", () => {
     expect(buildSubdomainUrl("acme", "/workspace/harbour")).toBe(
-      "https://acme.vmsfront.to/workspace/harbour",
+      "https://acme.enfold.to/workspace/harbour",
     );
   });
 
@@ -16,9 +16,9 @@ describe("subdomain URLs", () => {
 
   it("does not treat an unrelated app host as a tenant", () => {
     const utils = createSubdomainUtilities({
-      baseDomain: "vmsfront.to",
+      baseDomain: "enfold.to",
       location: {
-        hostname: "dashboard.vmscore.to",
+        hostname: "dashboard.enfoldapi.to",
         protocol: "https",
         port: "",
       },
@@ -29,9 +29,9 @@ describe("subdomain URLs", () => {
 
   it("does not treat the dashboard host as a tenant", () => {
     const utils = createSubdomainUtilities({
-      baseDomain: "vmsfront.to",
+      baseDomain: "enfold.to",
       location: {
-        hostname: "dashboard.vmsfront.to",
+        hostname: "dashboard.enfold.to",
         protocol: "https",
         port: "",
       },

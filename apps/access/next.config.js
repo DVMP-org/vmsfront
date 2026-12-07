@@ -14,8 +14,8 @@ module.exports = {
     "context-acceptance.localhost",
     localBaseDomain,
     `*.${localBaseDomain}`,
-    "vmsfront.to",
-    "*.vmscore.to",
+    "enfold.to",
+    "*.enfoldapi.to",
   ],
   logging: {
     fetches: {

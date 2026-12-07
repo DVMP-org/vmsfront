@@ -3,7 +3,13 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Menu, X, ChevronDown } from "lucide-react";
-import { VmsWordmark } from "@/components/brand/VmsBrand";
+import { EnfoldWordmark } from "@/components/brand/EnfoldBrand";
+
+// The local host editor annotates navigation anchors before React hydrates.
+const navigationAnchorProps = {
+  contentEditable: false,
+  style: { cursor: "pointer" },
+} as const;
 
 const groups = [
   {
@@ -41,8 +47,8 @@ export function MarketingNav() {
   return (
     <header className="mk-nav-wrap">
       <div className="mk-nav">
-        <Link href="/" aria-label="VMS Core home">
-          <VmsWordmark size="md" />
+        <Link {...navigationAnchorProps} href="/" aria-label="Enfold home">
+          <EnfoldWordmark size="md" />
         </Link>
         <nav className="mk-desktop-nav" aria-label="Main navigation">
           {groups.map((group) => (
@@ -53,21 +59,30 @@ export function MarketingNav() {
               </button>
               <div className="mk-dropdown">
                 {group.links.map(([label, href]) => (
-                  <Link href={href} key={href}>
+                  <Link {...navigationAnchorProps} href={href} key={href}>
                     {label}
                   </Link>
                 ))}
               </div>
             </div>
           ))}
-          <Link href="/pricing">Pricing</Link>
-          <Link href="/resources">Resources</Link>
+          <Link {...navigationAnchorProps} href="/pricing">
+            Pricing
+          </Link>
+          <Link {...navigationAnchorProps} href="/resources">
+            Resources
+          </Link>
         </nav>
         <div className="mk-nav-actions">
-          <Link className="mk-login" href="/auth/login">
+          <Link
+            {...navigationAnchorProps}
+            className="mk-login"
+            href="/auth/login"
+          >
             Log in
           </Link>
           <Link
+            {...navigationAnchorProps}
             className="mk-button mk-button-dark mk-button-small"
             href="/auth/register"
           >
@@ -90,22 +105,40 @@ export function MarketingNav() {
             <section key={group.label}>
               <h2>{group.label}</h2>
               {group.links.map(([label, href]) => (
-                <Link onClick={() => setOpen(false)} href={href} key={href}>
+                <Link
+                  {...navigationAnchorProps}
+                  onClick={() => setOpen(false)}
+                  href={href}
+                  key={href}
+                >
                   {label}
                 </Link>
               ))}
             </section>
           ))}
-          <Link href="/pricing" onClick={() => setOpen(false)}>
+          <Link
+            {...navigationAnchorProps}
+            href="/pricing"
+            onClick={() => setOpen(false)}
+          >
             Pricing
           </Link>
-          <Link href="/resources" onClick={() => setOpen(false)}>
+          <Link
+            {...navigationAnchorProps}
+            href="/resources"
+            onClick={() => setOpen(false)}
+          >
             Resources
           </Link>
-          <Link href="/auth/login" onClick={() => setOpen(false)}>
+          <Link
+            {...navigationAnchorProps}
+            href="/auth/login"
+            onClick={() => setOpen(false)}
+          >
             Log in
           </Link>
           <Link
+            {...navigationAnchorProps}
             className="mk-button mk-button-dark"
             href="/auth/register"
             onClick={() => setOpen(false)}

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import * as Kit from "./index";
 
-describe("VMS Core UI kit entry point", () => {
+describe("Enfold UI kit entry point", () => {
   it("exports the approved atomic and composite component surface", () => {
     for (const name of [
       "ActionCard",

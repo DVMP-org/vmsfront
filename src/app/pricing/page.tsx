@@ -8,12 +8,12 @@ import {
 } from "@/components/marketing/MarketingFrame";
 
 export const metadata: Metadata = {
-  title: "VMS Core Pricing",
+  title: "Enfold Pricing",
   description:
-    "Explore VMS Core subscription options during organization setup and choose a plan for your property operation.",
+    "Explore Enfold subscription options during organization setup and choose a plan for your property operation.",
   alternates: { canonical: "/pricing/" },
   openGraph: {
-    title: "VMS Core Pricing",
+    title: "Enfold Pricing",
     description: "Choose a plan for your property operation.",
     url: "/pricing/",
     type: "website",
@@ -27,7 +27,7 @@ export default function PricingPage() {
           <Eyebrow>Pricing</Eyebrow>
           <h1>Choose an operating plan that fits your organization.</h1>
           <p className="mk-lead">
-            VMS Core presents available subscription plans as part of
+            Enfold presents available subscription plans as part of
             organization setup, so you can review the current options in the
             product.
           </p>
@@ -81,7 +81,7 @@ export default function PricingPage() {
           <details>
             <summary>Are plan prices shown on this page?</summary>
             <p>
-              No. Current subscription options are presented within the VMS Core
+              No. Current subscription options are presented within the Enfold
               organization setup flow.
             </p>
           </details>

@@ -34,12 +34,12 @@ describe("post-auth destination", () => {
       resolvePostAuthDestination([
         organization("acme", SubscriptionStatus.ACTIVE),
       ]),
-    ).toBe("https://acme.vmsfront.to/organization");
+    ).toBe("https://acme.enfold.to/organization");
   });
 
   it("opens plan selection when the only organization has no access", () => {
     expect(resolvePostAuthDestination([organization("acme", null)])).toBe(
-      "https://acme.vmsfront.to/plans",
+      "https://acme.enfold.to/plans",
     );
   });
 

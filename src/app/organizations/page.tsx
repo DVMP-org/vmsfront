@@ -169,7 +169,7 @@ export default function OrganizationsPage() {
       </main>
 
       <footer className="border-t border-[var(--vms-line)] px-4 py-6 text-center text-xs text-[var(--vms-ink-muted)]">
-        &copy; {new Date().getFullYear()} VMSCore
+        &copy; {new Date().getFullYear()} Enfold
       </footer>
     </div>
   );

@@ -17,7 +17,7 @@ export default defineConfig({
     ],
     environmentOptions: {
       jsdom: {
-        url: "https://vmsfront.to/",
+        url: "https://enfold.to/",
       },
     },
   },

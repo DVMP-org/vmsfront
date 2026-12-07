@@ -153,7 +153,7 @@ export function MarketingPageIllustration({
     "mixed-use": "Mixed-use property illustration",
     "estate-associations": "Estate association operating model illustration",
     "multi-site-management": "Multi-site portfolio illustration",
-    integrations: "VMS Core connected provider capabilities illustration",
+    integrations: "Enfold connected provider capabilities illustration",
     "white-label": "Organization branding theme examples illustration",
     "connected-infrastructure":
       "Digital access and compatible site infrastructure illustration",
@@ -168,7 +168,7 @@ export function MarketingPageIllustration({
     "property-hierarchy": "Property hierarchy guide illustration",
     "visitor-flow": "Visitor flow guide illustration",
     "integration-readiness": "Integration readiness guide illustration",
-    "product-overview": "VMS Core property operations overview illustration",
+    "product-overview": "Enfold property operations overview illustration",
   };
   const variantClass = `mk-ill-${variant}`;
   let diagram: React.ReactNode;
@@ -421,14 +421,14 @@ export function MarketingPageIllustration({
           <div className="mk-ill-head">
             <Layers3 />
             <div>
-              <b>VMS Core organization</b>
+              <b>Enfold organization</b>
               <small>Configure supported connections</small>
             </div>
             <Label>Availability varies</Label>
           </div>
           <div className="mk-integrations-map">
             <div className="mk-integrations-core">
-              <b>VMS Core</b>
+              <b>Enfold</b>
               <small>Property workflows</small>
             </div>
             <div className="mk-integrations-list">
@@ -830,7 +830,7 @@ export function MarketingPageIllustration({
   return (
     <figure
       className={`mk-illustration ${variantClass}`}
-      aria-label={names[variant] || "VMS Core property operations illustration"}
+      aria-label={names[variant] || "Enfold property operations illustration"}
     >
       <div className="mk-ill-chrome" aria-hidden="true">
         <span />

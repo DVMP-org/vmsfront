@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Building2, ChevronDown, LogOut, User } from "lucide-react";
 import { useAuth, useProfile } from "@/hooks/use-auth";
 import { getFullName } from "@/lib/utils";
-import { VmsWordmark } from "../brand/VmsBrand";
+import { EnfoldWordmark } from "../brand/EnfoldBrand";
 import { Avatar } from "../ui/Avatar";
 import { NotificationDropdown } from "./NotificationDropdown";
 
@@ -50,10 +50,10 @@ export function WorkspaceLobbyHeader({
       <div className="mx-auto flex h-12 w-full max-w-[1150px] items-center justify-between gap-3 px-4 sm:px-8">
         <Link
           href="/"
-          aria-label="VMS Core workspace lobby"
+          aria-label="Enfold workspace lobby"
           className="inline-flex shrink-0 items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-coral-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--vms-ink)]"
         >
-          <VmsWordmark size="md" />
+          <EnfoldWordmark size="md" variant="reverse" />
         </Link>
 
         <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">

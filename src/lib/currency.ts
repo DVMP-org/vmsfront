@@ -11,7 +11,7 @@ export type AmountInput = string | number | null | undefined;
 /**
  * The platform's currency.
  *
- * VMS Core bills in Nigerian Naira, so this is what a form starts on and what an
+ * Enfold bills in Nigerian Naira, so this is what a form starts on and what an
  * amount means when nobody recorded a code. Declared once: a screen that hard-
  * codes its own default eventually disagrees with the ledger.
  */

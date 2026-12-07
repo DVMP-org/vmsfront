@@ -6,13 +6,13 @@ import { MarketingPageIllustration } from "@/components/marketing/MarketingPageI
 import { guides } from "@/components/marketing/guides";
 
 export const metadata: Metadata = {
-  title: "Property Operations Resources | VMS Core",
+  title: "Property Operations Resources | Enfold",
   description:
-    "Explore VMS Core guides to property operations, multi-site management, visitor access, billing and integrations.",
+    "Explore Enfold guides to property operations, multi-site management, visitor access, billing and integrations.",
   alternates: { canonical: "/resources/" },
   openGraph: {
-    title: "VMS Core Resources",
-    description: "Guides to property operations with VMS Core.",
+    title: "Enfold Resources",
+    description: "Guides to property operations with Enfold.",
     url: "/resources/",
     type: "website",
   },
@@ -54,15 +54,15 @@ export default function ResourcesPage() {
               Can one organization manage several property types?
             </summary>
             <p>
-              VMS Core models organizations, sites and places, with domain-aware
+              Enfold models organizations, sites and places, with domain-aware
               site workspaces for residential, commercial, hospitality and
               mixed-use operations.
             </p>
           </details>
           <details>
-            <summary>Does VMS Core provide payment processing?</summary>
+            <summary>Does Enfold provide payment processing?</summary>
             <p>
-              VMS Core organizes billing workflows and connects to configured
+              Enfold organizes billing workflows and connects to configured
               supported payment gateways. The configured provider processes
               transactions under its own terms.
             </p>

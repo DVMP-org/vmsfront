@@ -1,6 +1,6 @@
 import axios from "axios";
 import { createCookieUtilities } from "./cookies";
-const DEFAULT_API_URL = "https://vmscore.to";
+const DEFAULT_API_URL = "https://enfoldapi.to";
 function getBrowserStorage() {
     if (typeof window === "undefined")
         return null;

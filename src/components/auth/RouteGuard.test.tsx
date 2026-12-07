@@ -40,7 +40,7 @@ describe("RouteGuard", () => {
     );
 
     expect(
-      screen.getByRole("status", { name: "Loading VMS Core" }),
+      screen.getByRole("status", { name: "Loading Enfold" }),
     ).toBeInTheDocument();
     expect(screen.queryByText("Operations shell")).toBeNull();
     expect(mocks.replace).not.toHaveBeenCalled();

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { VmsWordmark } from "@/components/brand/VmsBrand";
+import { EnfoldWordmark } from "@/components/brand/EnfoldBrand";
 import { MarketingNav } from "./MarketingNav";
 
 export function MarketingFrame({ children }: { children: React.ReactNode }) {
@@ -11,7 +11,7 @@ export function MarketingFrame({ children }: { children: React.ReactNode }) {
         <div className="mk-footer-top">
           <div>
             <Link href="/">
-              <VmsWordmark size="md" />
+              <EnfoldWordmark size="md" />
             </Link>
             <p>One platform for your properties, people and operations.</p>
           </div>
@@ -41,7 +41,7 @@ export function MarketingFrame({ children }: { children: React.ReactNode }) {
           </div>
         </div>
         <div className="mk-footer-bottom">
-          <span>© {new Date().getFullYear()} VMS Core</span>
+          <span>© {new Date().getFullYear()} Enfold</span>
           <span>
             Property operations software for organizations in Nigeria.
           </span>

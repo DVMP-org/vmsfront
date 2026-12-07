@@ -166,7 +166,7 @@
       },
     },
     "playwright": {
-      "name": "vmsfront-e2e",
+      "name": "enfold-e2e",
       "version": "1.0.0",
       "dependencies": {
         "@faker-js/faker": "^10.5.0",

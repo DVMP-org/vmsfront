@@ -1,16 +1,15 @@
 importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
 
-const SHELL_CACHE = "vmsfront-pwa-shell-v1";
-const STATIC_CACHE = "vmsfront-pwa-static-v1";
-const PAGE_CACHE = "vmsfront-pwa-pages-v1";
+const SHELL_CACHE = "enfold-pwa-shell-v1";
+const STATIC_CACHE = "enfold-pwa-static-v1";
+const PAGE_CACHE = "enfold-pwa-pages-v1";
 const APP_SHELL = [
   "/offline.html",
   "/manifest.webmanifest",
   "/icon-192.png",
   "/icon-512.png",
 ];
-const APP_CACHE_PREFIX = "vmsfront-pwa-";
-const LEGACY_APP_CACHE = "vmscore-cache-v2";
+const APP_CACHE_PREFIX = "enfold-pwa-";
 const PAGE_NETWORK_TIMEOUT_MS = 2500;
 
 async function fetchPage(request) {
@@ -48,8 +47,8 @@ self.addEventListener("activate", (event) => {
               (key.startsWith(APP_CACHE_PREFIX) &&
                 key !== SHELL_CACHE &&
                 key !== STATIC_CACHE &&
-                key !== PAGE_CACHE) ||
-              key === LEGACY_APP_CACHE
+                key !== PAGE_CACHE)
+
             ) {
               return caches.delete(key);
             }
@@ -90,7 +89,7 @@ self.addEventListener("fetch", (event) => {
           const shell = await caches.open(SHELL_CACHE);
           return (
             (await shell.match("/offline.html")) ||
-            new Response("You are offline. Reconnect to use VMS Core.", {
+            new Response("You are offline. Reconnect to use Enfold.", {
               status: 503,
               headers: { "Content-Type": "text/plain; charset=utf-8" },
             })

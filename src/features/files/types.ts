@@ -1,4 +1,4 @@
-/** Shared attachment shapes returned by the VMS Core file endpoints. */
+/** Shared attachment shapes returned by the Enfold file endpoints. */
 
 export type AttachmentEntityType =
     | "organization"

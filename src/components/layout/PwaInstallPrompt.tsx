@@ -69,7 +69,7 @@ export function PwaInstallPrompt() {
 
   return (
     <aside
-      aria-label="Install VMS Core"
+      aria-label="Install Enfold"
       className="fixed inset-x-3 bottom-3 z-[80] mx-auto max-w-sm rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4 text-[var(--vms-ink)] shadow-[var(--vms-shadow-overlay)] sm:inset-x-auto sm:right-5 sm:bottom-5"
     >
       <div className="flex items-start gap-3">
@@ -82,7 +82,7 @@ export function PwaInstallPrompt() {
           unoptimized
         />
         <div className="min-w-0 flex-1">
-          <h2 className="text-sm font-semibold">Install VMS Core</h2>
+          <h2 className="text-sm font-semibold">Install Enfold</h2>
           <p className="mt-1 text-xs leading-5 text-[var(--vms-ink-muted)]">
             Keep your workspace close and reopen it from your home screen.
           </p>

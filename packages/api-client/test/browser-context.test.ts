@@ -6,13 +6,13 @@ describe("browser context helpers", () => {
   it("shares production cookies across tenant subdomains", () => {
     const document = { cookie: "" };
     const cookies = createCookieUtilities({
-      baseDomain: "vmsfront.to",
+      baseDomain: "enfold.to",
       document,
-      location: { hostname: "acme.vmsfront.to", protocol: "https:" },
+      location: { hostname: "acme.enfold.to", protocol: "https:" },
     });
 
     cookies.setCookie("auth-token", "session-token");
-    expect(document.cookie).toContain("domain=.vmsfront.to");
+    expect(document.cookie).toContain("domain=.enfold.to");
     expect(document.cookie).toContain("Secure");
     expect(cookies.getCookie("auth-token")).toBe("session-token");
   });
@@ -20,7 +20,7 @@ describe("browser context helpers", () => {
   it("omits cookie domains for localhost", () => {
     const document = { cookie: "" };
     const cookies = createCookieUtilities({
-      baseDomain: "vmsfront.to",
+      baseDomain: "enfold.to",
       document,
       location: { hostname: "acme.localhost", protocol: "http:" },
     });
@@ -31,17 +31,17 @@ describe("browser context helpers", () => {
 
   it("recognizes tenant and base hosts without leaking ports", () => {
     const tenant = createSubdomainUtilities({
-      baseDomain: "vmsfront.to",
+      baseDomain: "enfold.to",
       location: {
-        hostname: "acme.vmsfront.to",
+        hostname: "acme.enfold.to",
         protocol: "https:",
         port: "",
       },
     });
     const base = createSubdomainUtilities({
-      baseDomain: "vmsfront.to",
+      baseDomain: "enfold.to",
       location: {
-        hostname: "vmsfront.to",
+        hostname: "enfold.to",
         protocol: "https:",
         port: "",
       },
@@ -49,7 +49,7 @@ describe("browser context helpers", () => {
 
     expect(tenant.getSubdomain()).toBe("acme");
     expect(tenant.buildSubdomainUrl("north", "/admin")).toBe(
-      "https://north.vmsfront.to/admin",
+      "https://north.enfold.to/admin",
     );
     expect(base.getSubdomain()).toBeNull();
     expect(base.buildSubdomainUrl("admin", "/admin")).toBe("/admin");
@@ -57,22 +57,22 @@ describe("browser context helpers", () => {
 
   it("drops a leaked dev port from public tenant URLs", () => {
     const tenant = createSubdomainUtilities({
-      baseDomain: "vmsfront.to",
+      baseDomain: "enfold.to",
       location: {
-        hostname: "vmsfront.to",
+        hostname: "enfold.to",
         protocol: "https:",
         port: "3000",
       },
     });
 
     expect(tenant.buildSubdomainUrl("north", "/organization")).toBe(
-      "https://north.vmsfront.to/organization",
+      "https://north.enfold.to/organization",
     );
   });
 
   it("keeps the local development port", () => {
     const local = createSubdomainUtilities({
-      baseDomain: "vmsfront.to",
+      baseDomain: "enfold.to",
       location: {
         hostname: "localhost",
         protocol: "http:",

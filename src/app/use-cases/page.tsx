@@ -5,12 +5,12 @@ import { Eyebrow, MarketingFrame } from "@/components/marketing/MarketingFrame";
 import { MarketingPageIllustration } from "@/components/marketing/MarketingPageIllustration";
 
 export const metadata: Metadata = {
-  title: "Property Operations Use Cases | VMS Core",
+  title: "Property Operations Use Cases | Enfold",
   description:
-    "Explore how estate associations, property managers, commercial operators and hospitality teams use VMS Core workflows.",
+    "Explore how estate associations, property managers, commercial operators and hospitality teams use Enfold workflows.",
   alternates: { canonical: "/use-cases/" },
   openGraph: {
-    title: "VMS Core Property Operations Use Cases",
+    title: "Enfold Property Operations Use Cases",
     description: "Explore property workflows by organization and site type.",
     url: "/use-cases/",
     type: "website",
@@ -148,7 +148,7 @@ export default function UseCasesPage() {
             <h2>Talk through your sites and operating requirements.</h2>
             <p>
               Share your property types, teams and integration needs with the
-              VMS Core team.
+              Enfold team.
             </p>
           </div>
           <div className="mk-hero-actions">

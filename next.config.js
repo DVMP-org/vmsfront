@@ -9,13 +9,13 @@ const nextConfig = {
     domains: [
       "localhost",
       "storage.googleapis.com",
-      "vmscore.to",
+      "enfoldapi.to",
       "vmscore.vercel.app",
     ],
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "vmscore.to",
+        hostname: "enfoldapi.to",
         port: "",
         pathname: "/**",
       },
@@ -35,8 +35,8 @@ const nextConfig = {
     "*.localhost",
     localBaseDomain,
     `*.${localBaseDomain}`,
-    "vmsfront.to",
-    "*.vmscore.to",
+    "enfold.to",
+    "*.enfoldapi.to",
   ],
   logging: {
     fetches: {
@@ -53,7 +53,7 @@ const nextConfig = {
     ],
   },
   async rewrites() {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "https://vmscore.to";
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "https://enfoldapi.to";
     return [
       {
         source: "/api/:path*",
