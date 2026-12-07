@@ -19,11 +19,11 @@ export async function generateMetadata({
   const data = platform[slug];
   if (!data) return {};
   return {
-    title: `${data.title} | VMS Core`,
+    title: `${data.title} | Enfold`,
     description: data.description,
     alternates: { canonical: `/platform/${slug}/` },
     openGraph: {
-      title: `${data.title} | VMS Core`,
+      title: `${data.title} | Enfold`,
       description: data.description,
       url: `/platform/${slug}/`,
       type: "article",

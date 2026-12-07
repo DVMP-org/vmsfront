@@ -30,7 +30,7 @@ export function RouteGuard({ children }: RouteGuardProps) {
   // shared cookie have reconciled. Page and workspace skeletons can then take
   // over without appearing before the app's preloader on a hard reload.
   if (!_hasHydrated) {
-    return <BootSkeleton label="Loading VMS Core" />;
+    return <BootSkeleton label="Loading Enfold" />;
   }
 
   // Middleware is the authoritative server-side gate. Route-level loading

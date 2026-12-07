@@ -97,7 +97,7 @@ describe("command navigation", () => {
         navigate={navigate}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: /Search VMS Core/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Search Enfold/ }));
     fireEvent.change(screen.getByRole("combobox"), {
       target: { value: "no match" },
     });
@@ -128,7 +128,7 @@ it("invalidates open navigation on tenant and permission changes and restores fo
       navigate={vi.fn()}
     />,
   );
-  const trigger = screen.getByRole("button", { name: /Search VMS Core/ });
+  const trigger = screen.getByRole("button", { name: /Search Enfold/ });
   trigger.focus();
   fireEvent.click(trigger);
   expect(screen.getByRole("combobox")).toHaveFocus();
@@ -174,7 +174,7 @@ it("opens one shortcut dialog when existing layouts mount multiple headers", () 
   expect(new Set(ids).size).toBe(ids.length);
   fireEvent.keyDown(window, { key: "k", ctrlKey: true });
   fireEvent.click(
-    screen.getAllByRole("button", { name: /Search VMS Core/ })[1],
+    screen.getAllByRole("button", { name: /Search Enfold/ })[1],
   );
   fireEvent.keyDown(window, { key: "k", ctrlKey: true });
   expect(document.querySelectorAll("dialog[open]")).toHaveLength(0);

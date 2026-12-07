@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Page not found | VMS Core",
+  title: "Page not found | Enfold",
   robots: { index: false, follow: true },
 };
 
@@ -30,7 +30,7 @@ export default function NotFound() {
           This page isn’t here.
         </h1>
         <p className="mk-lead" style={{ margin: "20px auto" }}>
-          The link may have moved. Return to VMS Core and continue from the
+          The link may have moved. Return to Enfold and continue from the
           platform overview.
         </p>
         <Link

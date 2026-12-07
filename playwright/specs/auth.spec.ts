@@ -26,7 +26,7 @@ test.describe("@canonical authentication", () => {
   test("invalid credentials stay on login and expose the API error", async ({
     page,
   }) => {
-    await page.route("https://vmscore.to/auth/login", (route) =>
+    await page.route("https://enfoldapi.to/auth/login", (route) =>
       route.fulfill({
         status: 401,
         contentType: "application/json",

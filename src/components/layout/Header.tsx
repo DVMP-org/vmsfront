@@ -21,7 +21,7 @@ import { useAuth, useProfile } from "@/hooks/use-auth";
 import { useAppStore } from "@/store/app-store";
 import { Button } from "../ui/Button";
 import { cn, getFullName } from "@/lib/utils";
-import { VmsWordmark } from "../brand/VmsBrand";
+import { EnfoldWordmark } from "../brand/EnfoldBrand";
 import { Avatar } from "../ui/Avatar";
 import { useQuery } from "@tanstack/react-query";
 import { adminService } from "@/services/admin-service";
@@ -158,14 +158,23 @@ export const Header = memo(function Header({
 
           <Link
             href="/organizations"
-            aria-label="VMSCore organizations"
+            aria-label="Enfold organizations"
             className="shrink-0 items-center"
             // Keep these stable when a host editor annotates navigation links.
             contentEditable={false}
             style={{ cursor: "pointer" }}
           >
-            <VmsWordmark compact size="md" className="sm:hidden" />
-            <VmsWordmark size="md" className="hidden sm:inline-flex" />
+            <EnfoldWordmark
+              compact
+              size="md"
+              variant="reverse"
+              className="sm:hidden"
+            />
+            <EnfoldWordmark
+              size="md"
+              variant="reverse"
+              className="hidden sm:inline-flex"
+            />
           </Link>
           {currentUser && !isOrganizationsIndex && !isOrganizationRoute ? (
             <div className="hidden min-w-0 md:block">
@@ -197,7 +206,7 @@ export const Header = memo(function Header({
                 searchLabel={
                   isOrganizationRoute
                     ? "Search organization pages"
-                    : "Search VMS Core"
+                    : "Search Enfold"
                 }
                 canManage={
                   !!workspaceContext.data?.management?.is_administrator
@@ -326,7 +335,7 @@ export const Header = memo(function Header({
                     icon={CircleHelp}
                     label="Help & support"
                     onClick={() => {
-                      window.location.href = "mailto:support@vmscore.to";
+                      window.location.href = "mailto:support@enfoldapi.to";
                       setMenuOpen(false);
                     }}
                     description="Get help with your workspace"

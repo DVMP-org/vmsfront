@@ -13,21 +13,31 @@ import { BootSkeleton } from "@/components/ui/Skeleton";
 
 export const metadata: Metadata = {
   metadataBase: new URL(marketingSiteUrl),
-  title: "VMS Core — Property Operations",
+  title: "Enfold — Property Operations",
   description: "Property operations, access and administration in context",
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
       { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
       { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+      { url: "/favicon.svg", type: "image/svg+xml" },
     ],
-    shortcut: "/icon-192.png",
-    apple: "/icon-192.png",
+    shortcut: "/favicon.ico",
+    apple: "/apple-touch-icon.png",
+  },
+  openGraph: {
+    type: "website",
+    siteName: "Enfold",
+    images: ["/opengraph-image.png"],
+  },
+  twitter: {
+    card: "summary_large_image",
+    images: ["/opengraph-image.png"],
   },
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "VMS Core",
+    title: "Enfold",
   },
   other: {
     "mobile-web-app-capable": "yes",
@@ -92,7 +102,7 @@ export default function RootLayout({
             `,
           }}
         />
-        <Suspense fallback={<BootSkeleton label="Loading VMS Core" />}>
+        <Suspense fallback={<BootSkeleton label="Loading Enfold" />}>
           <Providers>{children}</Providers>
         </Suspense>
       </body>

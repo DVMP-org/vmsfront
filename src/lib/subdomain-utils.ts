@@ -4,7 +4,7 @@ import {
 } from "@dvmp-org/api-client/subdomain-utils";
 
 const subdomains = createSubdomainUtilities({
-  baseDomain: process.env.NEXT_PUBLIC_BASE_DOMAIN || "vmsfront.to",
+  baseDomain: process.env.NEXT_PUBLIC_BASE_DOMAIN || "enfold.to",
 });
 
 export { RESERVED_SUBDOMAINS };

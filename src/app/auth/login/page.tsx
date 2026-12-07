@@ -13,10 +13,10 @@ import { useAuth } from "@/hooks/use-auth";
 
 export default function LoginPage() {
   const [email, setEmail] = useState(
-    process.env.NODE_ENV === "production" ? "" : "admin@admin.com",
+    process.env.NODE_ENV === "production" ? "" : "meby@mailinator.com",
   );
   const [password, setPassword] = useState(
-    process.env.NODE_ENV === "production" ? "" : "password",
+    process.env.NODE_ENV === "production" ? "" : "Pa$$w0rd",
   );
   const [errors, setErrors] = useState<{ email?: string; password?: string }>(
     {},
@@ -110,7 +110,7 @@ export default function LoginPage() {
         </Button>
 
         <p className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] px-3.5 py-3 text-center text-xs leading-5 text-[var(--vms-ink-muted)]">
-          New to VMS Core?{" "}
+          New to Enfold?{" "}
           <Link
             href="/auth/register"
             suppressHydrationWarning

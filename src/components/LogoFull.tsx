@@ -1,22 +1,22 @@
-import { VmsWordmark } from "@/components/brand/VmsBrand";
+import { EnfoldWordmark } from "@/components/brand/EnfoldBrand";
 
 interface LogoProps {
   width?: number;
   height?: number;
-  color?: string;
   className?: string;
 }
 
 /**
  * Compatibility facade for existing brand placements. New UI should use
- * VmsWordmark directly so the mark and label stay in one atomic component.
+ * EnfoldWordmark directly so the mark and label stay in one atomic component.
  */
-export function LogoFull({ height = 32, color, className }: LogoProps) {
+export function LogoFull({ width, height = 40, className }: LogoProps) {
   return (
-    <VmsWordmark
-      color={color}
+    <EnfoldWordmark
       className={className}
-      size={height >= 40 ? "lg" : height <= 28 ? "sm" : "md"}
+      size={height >= 48 ? "lg" : height <= 32 ? "sm" : "md"}
+      width={width}
+      alt="Enfold"
     />
   );
 }

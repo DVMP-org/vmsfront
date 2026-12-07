@@ -32,7 +32,7 @@ vi.mock("@/hooks/use-organization", () => ({
 
 vi.mock("@/lib/subdomain-utils", () => ({
   buildSubdomainUrl: (slug: string, path: string) =>
-    `https://${slug}.vmsfront.to${path}`,
+    `https://${slug}.enfold.to${path}`,
 }));
 
 describe("OrganizationSwitcher", () => {

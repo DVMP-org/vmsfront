@@ -4,7 +4,7 @@ const webBaseURL =
   process.env.VMS_BASE_URL || `http://${baseDomain}:${webPort}`;
 
 export const vmsConfig = {
-  apiOrigin: process.env.API_BASE_URL || "https://vmscore.to",
+  apiOrigin: process.env.API_BASE_URL || "https://enfoldapi.to",
   webBaseURL,
   webPort,
   baseDomain,

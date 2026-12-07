@@ -167,7 +167,7 @@ test.describe("@canonical @collections collection behavior", () => {
     await installCanonicalApi(page, { places: makePlaces(2) });
     const tenant = await seedSession(context);
     let failed = false;
-    await page.route("https://vmscore.to/admin/places*", async (route) => {
+    await page.route("https://enfoldapi.to/admin/places*", async (route) => {
       const path = new URL(route.request().url()).pathname;
       if (path !== "/admin/places") return route.fallback();
       if (failed) {

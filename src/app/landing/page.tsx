@@ -27,30 +27,30 @@ import { HierarchyDiagram } from "@/components/marketing/HierarchyDiagram";
 import { marketingSiteUrl } from "@/components/marketing/seo";
 
 export const metadata: Metadata = {
-  title: "VMS Core | Property & Estate Management Software in Nigeria",
+  title: "Enfold | Property & Estate Management Software in Nigeria",
   description:
-    "Manage estates, sites, residents, visitor access, service charges and property operations with VMS Core, a flexible platform for Nigerian property operators.",
+    "Manage estates, sites, residents, visitor access, service charges and property operations with Enfold, a flexible platform for Nigerian property operators.",
   alternates: { canonical: "/" },
   openGraph: {
-    title: "VMS Core | Property operations for every site",
+    title: "Enfold | Property operations for every site",
     description: "One platform for your properties, people and operations.",
     url: "/",
-    siteName: "VMS Core",
+    siteName: "Enfold",
     type: "website",
     images: [
       {
-        url: "/opengraph-image",
+        url: "/opengraph-image.png",
         width: 1200,
         height: 630,
-        alt: "VMS Core property operations platform",
+        alt: "Enfold property operations platform",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "VMS Core | Property operations for every site",
+    title: "Enfold | Property operations for every site",
     description: "One platform for your properties, people and operations.",
-    images: ["/opengraph-image"],
+    images: ["/opengraph-image.png"],
   },
 };
 
@@ -125,20 +125,20 @@ function Schema() {
     {
       "@context": "https://schema.org",
       "@type": "Organization",
-      name: "VMS Core",
+      name: "Enfold",
       url: site,
       logo: `${site}/icon.svg`,
     },
     {
       "@context": "https://schema.org",
       "@type": "WebSite",
-      name: "VMS Core",
+      name: "Enfold",
       url: site,
     },
     {
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",
-      name: "VMS Core",
+      name: "Enfold",
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
       description:
@@ -166,7 +166,7 @@ export default function LandingPage() {
             <h1>One platform for your properties, people and operations.</h1>
             <p className="mk-lead">
               Manage sites, occupants, visitor access, service charges and daily
-              property operations with VMS Core. Connect supported services as
+              property operations with Enfold. Connect supported services as
               your organization grows.
             </p>
             <div className="mk-hero-actions">
@@ -213,7 +213,7 @@ export default function LandingPage() {
             <p>
               Visitor records, occupancy, charges and maintenance can end up
               across spreadsheets, paper registers and disconnected
-              conversations. VMS Core brings these workflows into context.
+              conversations. Enfold brings these workflows into context.
             </p>
           </div>
           <div className="mk-work-grid">
@@ -334,11 +334,11 @@ export default function LandingPage() {
             </div>
             <div
               className="mk-connection-graphic"
-              aria-label="VMS Core connected to payment, communication, access and plugin capabilities"
+              aria-label="Enfold connected to payment, communication, access and plugin capabilities"
             >
               <div className="mk-connection-center">
                 <Layers3 size={24} />
-                <b>VMS Core</b>
+                <b>Enfold</b>
                 <small>Organization</small>
               </div>
               <div className="mk-connection-node mk-node-pay">
@@ -372,7 +372,7 @@ export default function LandingPage() {
             <Eyebrow>Payments on your terms</Eyebrow>
             <h2>Your collections. Your payment provider.</h2>
             <p>
-              VMS Core manages charge definitions, assignments, schedules and
+              Enfold manages charge definitions, assignments, schedules and
               payment records. A configured payment provider handles transaction
               processing and settlement under its arrangement with your
               organization.
@@ -391,7 +391,7 @@ export default function LandingPage() {
               <span>01</span>
               <CreditCard />
               <b>Organization charge</b>
-              <small>Defined and assigned in VMS Core</small>
+              <small>Defined and assigned in Enfold</small>
             </div>
             <div className="mk-payment-line" />
             <div className="mk-payment-step mk-payment-provider">
@@ -419,7 +419,7 @@ export default function LandingPage() {
             <Eyebrow>Communication configuration</Eyebrow>
             <h2>Configure email delivery for your organization.</h2>
             <p>
-              Email delivery settings are available in VMS Core. Event-based
+              Email delivery settings are available in Enfold. Event-based
               routing and WhatsApp or SMS channels depend on current provider
               and product support.
             </p>
@@ -434,7 +434,7 @@ export default function LandingPage() {
             <h2>The right workspace for every responsibility.</h2>
             <p className="mk-body">
               Organization owners, site administrators, occupants and access
-              teams work with different information. VMS Core separates those
+              teams work with different information. Enfold separates those
               responsibilities through role-based workspaces.
             </p>
             <Link
@@ -539,7 +539,7 @@ export default function LandingPage() {
               Bringing digital workflows closer to compatible access systems.
             </h2>
             <p>
-              VMS Core is developing an edge-device approach intended to improve
+              Enfold is developing an edge-device approach intended to improve
               communication with compatible on-site access systems. This
               hardware is not currently available.
             </p>
@@ -565,7 +565,7 @@ export default function LandingPage() {
             <Eyebrow>Future deployment flexibility</Eyebrow>
             <h2>More deployment choice is a future direction.</h2>
             <p>
-              A self-hosted VMS Core edition is planned. It is not currently
+              A self-hosted Enfold edition is planned. It is not currently
               available, so deployment, hosting and data-governance requirements
               should be confirmed with the team before a decision.
             </p>
@@ -581,7 +581,7 @@ export default function LandingPage() {
             <Eyebrow>Product availability</Eyebrow>
             <h2>Know what is available today.</h2>
             <p>
-              Evaluate VMS Core using the capabilities already present in the
+              Evaluate Enfold using the capabilities already present in the
               product and confirm provider-specific configuration for your
               setup.
             </p>
@@ -631,7 +631,7 @@ export default function LandingPage() {
               [
                 "01",
                 "Create an account",
-                "Register through the VMS Core base-domain flow.",
+                "Register through the Enfold base-domain flow.",
               ],
               [
                 "02",
@@ -670,7 +670,7 @@ export default function LandingPage() {
             <Eyebrow>Pricing and plans</Eyebrow>
             <h2>Review current plans during organization setup.</h2>
             <p>
-              Plan availability and included capabilities may vary. VMS Core
+              Plan availability and included capabilities may vary. Enfold
               shows the subscription options currently available in the
               organization setup flow.
             </p>
@@ -687,10 +687,10 @@ export default function LandingPage() {
           <div className="mk-home-faq-list">
             <details>
               <summary>
-                What does VMS Core help property operators manage?
+                What does Enfold help property operators manage?
               </summary>
               <p>
-                VMS Core connects organizations, sites, places and people with
+                Enfold connects organizations, sites, places and people with
                 workflows for visitor access, charges, payments, maintenance and
                 day-to-day operations.
               </p>
@@ -713,7 +713,7 @@ export default function LandingPage() {
               </p>
             </details>
             <details>
-              <summary>Can our team customize VMS Core branding?</summary>
+              <summary>Can our team customize Enfold branding?</summary>
               <p>
                 Organization branding themes support color and image assets in
                 the product. Custom domains and branding across every surface
@@ -722,7 +722,7 @@ export default function LandingPage() {
             </details>
             <details>
               <summary>
-                Does VMS Core connect to access-control hardware?
+                Does Enfold connect to access-control hardware?
               </summary>
               <p>
                 Digital visitor and checkpoint workflows are available. Physical
@@ -740,7 +740,7 @@ export default function LandingPage() {
           <Eyebrow>Start with the organization you run</Eyebrow>
           <h2>Bring your property operations together.</h2>
           <p>
-            Organize your sites, people and everyday workflows with VMS Core.
+            Organize your sites, people and everyday workflows with Enfold.
           </p>
           <div>
             <CTA>Get started</CTA>

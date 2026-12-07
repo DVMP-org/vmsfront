@@ -22,11 +22,11 @@ export async function generateMetadata({
   const guide = getGuide(slug);
   if (!guide) return {};
   return {
-    title: `${guide.title} | VMS Core Guides`,
+    title: `${guide.title} | Enfold Guides`,
     description: guide.description,
     alternates: { canonical: `/resources/guides/${slug}/` },
     openGraph: {
-      title: `${guide.title} | VMS Core Guides`,
+      title: `${guide.title} | Enfold Guides`,
       description: guide.description,
       url: `/resources/guides/${slug}/`,
       type: "article",
@@ -113,7 +113,7 @@ export default async function GuidePage({
         <section className="mk-guide-cta">
           <div>
             <Eyebrow>Put the workflow in context</Eyebrow>
-            <h2>See how VMS Core fits your property operation.</h2>
+            <h2>See how Enfold fits your property operation.</h2>
             <p>
               Review the relevant product capabilities or share your operating
               requirements with the team.

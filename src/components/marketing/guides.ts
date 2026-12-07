@@ -16,14 +16,14 @@ export const guides: GuideContent[] = [
     title: "How to model a property portfolio",
     category: "Platform guide",
     description:
-      "Learn how VMS Core represents organizations, sites, places and role-based workspaces.",
+      "Learn how Enfold represents organizations, sites, places and role-based workspaces.",
     intro:
-      "A clear property model starts by separating who manages a portfolio, which locations they operate and the spaces people use. This guide explains how to map that structure into VMS Core.",
+      "A clear property model starts by separating who manages a portfolio, which locations they operate and the spaces people use. This guide explains how to map that structure into Enfold.",
     illustration: "property-hierarchy",
     sections: [
       {
         heading: "Start with the organization",
-        body: "The organization represents the operator or association responsible for the portfolio. It is the shared administrative context for the sites managed through VMS Core.",
+        body: "The organization represents the operator or association responsible for the portfolio. It is the shared administrative context for the sites managed through Enfold.",
       },
       {
         heading: "Represent each managed site",
@@ -63,7 +63,7 @@ export const guides: GuideContent[] = [
     title: "From visitor invitation to checkpoint record",
     category: "Operations guide",
     description:
-      "Understand how VMS Core connects visitor authorization, checkpoint validation and movement history.",
+      "Understand how Enfold connects visitor authorization, checkpoint validation and movement history.",
     intro:
       "A visitor workflow spans the person inviting a guest, the credential presented at the site and the record of what happened at the checkpoint. This guide helps teams map each step and responsibility.",
     illustration: "visitor-flow",
@@ -119,7 +119,7 @@ export const guides: GuideContent[] = [
       },
       {
         heading: "Understand account ownership and money movement",
-        body: "For payments, confirm which organization account is configured, who processes the transaction, how fees apply and how settlement occurs. VMS Core organizes billing records; the configured provider controls transaction processing under its terms.",
+        body: "For payments, confirm which organization account is configured, who processes the transaction, how fees apply and how settlement occurs. Enfold organizes billing records; the configured provider controls transaction processing under its terms.",
       },
       {
         heading: "Plan for credentials and operational ownership",
@@ -139,7 +139,7 @@ export const guides: GuideContent[] = [
     related: [
       { label: "Integrations", href: "/platform/integrations" },
       { label: "Charges and payments", href: "/features/estate-billing" },
-      { label: "Talk to the VMS Core team", href: "/contact" },
+      { label: "Talk to the Enfold team", href: "/contact" },
     ],
   },
 ];

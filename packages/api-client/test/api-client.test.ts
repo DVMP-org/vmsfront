@@ -100,8 +100,8 @@ describe("@dvmp-org/api-client", () => {
       onUnauthorized,
       navigate,
       getLocation: () => ({
-        href: "https://acme.vmsfront.to/admin/properties?view=active",
-        origin: "https://acme.vmsfront.to",
+        href: "https://acme.enfold.to/admin/properties?view=active",
+        origin: "https://acme.enfold.to",
         pathname: "/admin/properties",
         search: "?view=active",
         hash: "",
@@ -113,7 +113,7 @@ describe("@dvmp-org/api-client", () => {
     );
     expect(onUnauthorized).toHaveBeenCalledOnce();
     expect(navigate).toHaveBeenCalledWith(
-      "https://acme.vmsfront.to/auth/login?redirect_to=%2Fadmin%2Fproperties%3Fview%3Dactive",
+      "https://acme.enfold.to/auth/login?redirect_to=%2Fadmin%2Fproperties%3Fview%3Dactive",
     );
   });
 

@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { Building2 } from "lucide-react";
 import { describe, expect, it } from "vitest";
 
-import { VmsWordmark } from "@/components/brand/VmsBrand";
+import { EnfoldWordmark } from "@/components/brand/EnfoldBrand";
 import { OperationsIllustration } from "@/components/illustrations/OperationsIllustration";
 import { ActionCard } from "./ActionCard";
 import { Avatar } from "./Avatar";
@@ -13,15 +13,15 @@ import { StatusBadge } from "./StatusBadge";
 import { WorkflowTimeline } from "./WorkflowTimeline";
 
 describe("UI visual system", () => {
-  it("renders the VMS Core wordmark and accessible property illustration", () => {
+  it("renders the Enfold wordmark and accessible property illustration", () => {
     render(
       <>
-        <VmsWordmark />
+        <EnfoldWordmark alt="Enfold" />
         <OperationsIllustration variant="property" />
       </>,
     );
 
-    expect(screen.getByText(/VMS/i)).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Enfold" })).toBeInTheDocument();
     expect(
       screen.getByRole("img", { name: /property and place illustration/i }),
     ).toBeInTheDocument();

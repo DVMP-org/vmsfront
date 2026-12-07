@@ -128,7 +128,7 @@ export function DetailPage({
         <section className="mk-related">
           <div>
             <Eyebrow>Continue exploring</Eyebrow>
-            <h2>Related VMS Core pages</h2>
+            <h2>Related Enfold pages</h2>
           </div>
           <div>
             {related.map(({ label, href }) => (

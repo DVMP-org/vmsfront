@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="7" fill="#e85d3f"/>
-  <path d="M8 9.5 15.9 24 23.8 9.5" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M12 9.5h7.7" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.7" stroke-linecap="round"/>
-  <circle cx="24.2" cy="8.4" r="2.2" fill="#fff"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img"><title>Enfold browser icon</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#1F2933" stroke="none"/><g transform="translate(3.2 3.2) scale(0.9)"><path d="M7 25 29 12v11l-11 7v14L7 38Z" fill="#FFFFFF"/><path d="M57 39 35 52V41l11-7V20l11 6Z" fill="#FFFFFF"/><path d="M32 25 42 32 32 39 22 32Z" fill="#E85D3F"/></g></svg>

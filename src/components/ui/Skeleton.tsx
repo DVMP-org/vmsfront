@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 import { LoaderCircle } from "lucide-react";
-import { VmsMark } from "@/components/brand/VmsBrand";
+import { EnfoldMark } from "@/components/brand/EnfoldBrand";
 
 export function Skeleton({
   className,
@@ -161,7 +161,7 @@ export function BootSkeleton({ label = "Loading" }: { label?: string }) {
       className="flex min-h-screen items-center justify-center bg-[var(--vms-canvas)] text-[var(--vms-ink)]"
     >
       <div className="flex items-center gap-3 rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] px-4 py-3">
-        <VmsMark size={28} />
+        <EnfoldMark size={28} variant="brand" />
         <span className="text-sm font-medium text-[var(--vms-ink-muted)]">
           {label}
         </span>

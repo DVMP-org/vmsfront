@@ -51,7 +51,7 @@ test.describe("@canonical @permissions management and tenant boundaries", () => 
   }) => {
     await installCanonicalApi(page, { slug: "foreign" });
     const tenant = await seedSession(context, { slug: "foreign" });
-    await page.route("https://vmscore.to/organizations/foreign", (route) =>
+    await page.route("https://enfoldapi.to/organizations/foreign", (route) =>
       route.fulfill({
         status: 403,
         contentType: "application/json",
@@ -76,7 +76,7 @@ test.describe("@canonical @permissions management and tenant boundaries", () => 
   }) => {
     await installCanonicalApi(page);
     const tenant = await seedSession(context);
-    await page.route("https://vmscore.to/organizations/me", (route) =>
+    await page.route("https://enfoldapi.to/organizations/me", (route) =>
       route.fulfill({
         status: 200,
         contentType: "application/json",

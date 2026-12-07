@@ -12,7 +12,7 @@ function getBrowserLocation(options) {
     return typeof window === "undefined" ? null : window.location;
 }
 export function createSubdomainUtilities(options = {}) {
-    const baseDomain = (options.baseDomain || "vmsfront.to").replace(/^\.+/, "");
+    const baseDomain = (options.baseDomain || "enfold.to").replace(/^\.+/, "");
     const reservedSubdomains = options.reservedSubdomains ?? RESERVED_SUBDOMAINS;
     const getSubdomain = () => {
         const location = getBrowserLocation(options);
@@ -29,7 +29,7 @@ export function createSubdomainUtilities(options = {}) {
         const baseSuffix = `.${baseDomain}`;
         // A host outside the configured base domain is not one of this app's
         // tenants. Treating its first label as a slug (for example
-        // `dashboard.vmscore.to` -> `dashboard`) sends an X-Organization header
+        // `dashboard.enfoldapi.to` -> `dashboard`) sends an X-Organization header
         // for an organization that does not exist, so every API call 404s.
         if (hostname !== baseDomain && !hostname.endsWith(baseSuffix)) {
             return null;
@@ -68,7 +68,7 @@ export function createSubdomainUtilities(options = {}) {
             return `${location.protocol}//${slug}.${suffix}${port}${path}`;
         }
         // Public hosts never carry the dev/container port. Proxies forward the
-        // internal 3000 port, which otherwise yields `tenant.vmsfront.to:3000`.
+        // internal 3000 port, which otherwise yields `tenant.enfold.to:3000`.
         const [baseHost, basePort = ""] = baseDomain.split(":");
         const port = basePort ? `:${basePort}` : "";
         return `${location.protocol}//${slug}.${baseHost}${port}${path}`;

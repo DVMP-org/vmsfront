@@ -37,7 +37,7 @@ describe("Header hydration", () => {
     container.innerHTML = renderToString(tree);
     document.body.appendChild(container);
     const logo = container.querySelector<HTMLAnchorElement>(
-      'a[aria-label="VMSCore organizations"]',
+      'a[aria-label="Enfold organizations"]',
     )!;
     // Reproduce the exact DOM annotations shown in the hydration report.
     logo.setAttribute("contenteditable", "false");
@@ -56,7 +56,7 @@ describe("Header hydration", () => {
       expect(recoverableError).not.toHaveBeenCalled();
       expect(consoleError).not.toHaveBeenCalled();
       expect(
-        container.querySelector('a[aria-label="VMSCore organizations"]'),
+        container.querySelector('a[aria-label="Enfold organizations"]'),
       ).toBe(logo);
       expect(logo.getAttribute("href")).toMatch(/^\/organizations\/?$/);
     } finally {

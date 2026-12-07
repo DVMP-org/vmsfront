@@ -14,13 +14,13 @@ jobs:
     permissions:
       contents: read
     env:
-      NEXT_PUBLIC_API_URL: https://vmscore.to
+      NEXT_PUBLIC_API_URL: https://enfoldapi.to
       NEXT_PUBLIC_APP_NAME: VMSCORE
-      NEXT_PUBLIC_WS_URL: wss://vmscore.to
+      NEXT_PUBLIC_WS_URL: wss://enfoldapi.to
       NEXT_VISIT_SUBDOMAIN: visit
-      NEXT_PUBLIC_BASE_DOMAIN: vmsfront.to
+      NEXT_PUBLIC_BASE_DOMAIN: enfold.to
       NEXT_PUBLIC_ENFORCE_SUBSCRIPTIONS: false
-      NEXT_APP_DOMAIN: vmsfront.to
+      NEXT_APP_DOMAIN: enfold.to
     steps:
       - uses: actions/checkout@v4
       - name: Install pnpm

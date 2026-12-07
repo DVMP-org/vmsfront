@@ -14,12 +14,12 @@ import { Eyebrow, MarketingFrame } from "@/components/marketing/MarketingFrame";
 import { features } from "@/components/marketing/content";
 
 export const metadata: Metadata = {
-  title: "VMS Core Property Operations Features",
+  title: "Enfold Property Operations Features",
   description:
-    "Explore VMS Core visitor management, property charges, occupancy, maintenance and access operations.",
+    "Explore Enfold visitor management, property charges, occupancy, maintenance and access operations.",
   alternates: { canonical: "/features/" },
   openGraph: {
-    title: "VMS Core Features",
+    title: "Enfold Features",
     description:
       "Explore property operations workflows for sites, people and access.",
     url: "/features/",
@@ -43,7 +43,7 @@ export default function FeaturesPage() {
           <Eyebrow>Product features</Eyebrow>
           <h1>Everyday property workflows, brought together.</h1>
           <p className="mk-lead">
-            Explore how VMS Core helps teams keep site, people, access, charge
+            Explore how Enfold helps teams keep site, people, access, charge
             and maintenance work in context.
           </p>
         </section>

@@ -48,7 +48,7 @@ export function CommandNavigation({
   canManage = false,
   useCase,
   routes,
-  searchLabel = "Search VMS Core",
+  searchLabel = "Search Enfold",
 }: {
   role?: Admin | null;
   modules?: readonly string[];

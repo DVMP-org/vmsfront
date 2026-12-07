@@ -8,14 +8,14 @@ import {
 } from "@/components/marketing/MarketingFrame";
 
 export const metadata: Metadata = {
-  title: "Contact VMS Core",
+  title: "Contact Enfold",
   description:
-    "Talk with the VMS Core team about multi-site operations, provider configuration and enterprise requirements.",
+    "Talk with the Enfold team about multi-site operations, provider configuration and enterprise requirements.",
   alternates: { canonical: "/contact/" },
   openGraph: {
-    title: "Contact VMS Core",
+    title: "Contact Enfold",
     description:
-      "Discuss your property operations and enterprise requirements with the VMS Core team.",
+      "Discuss your property operations and enterprise requirements with the Enfold team.",
     url: "/contact/",
     type: "website",
   },
@@ -30,21 +30,21 @@ export default function ContactPage() {
           <h1>Let’s talk about the way your properties operate.</h1>
           <p className="mk-lead">
             Share your locations, workflows and integration requirements with
-            the VMS Core team. We’ll use that context to discuss product fit and
+            the Enfold team. We’ll use that context to discuss product fit and
             current availability.
           </p>
           <div className="mk-hero-actions">
             <a
               className="mk-button mk-button-dark"
-              href="mailto:support@vmscore.to?subject=VMS%20Core%20enterprise%20enquiry"
+              href="mailto:support@enfoldapi.to?subject=Enfold%20enterprise%20enquiry"
             >
-              Email the VMS Core team <ArrowUpRight size={16} />
+              Email the Enfold team <ArrowUpRight size={16} />
             </a>
             <CTA>Get started</CTA>
           </div>
           <p className="mk-status-note">
             <Check size={15} /> Use the email link to open a message to
-            support@vmscore.to.
+            support@enfoldapi.to.
           </p>
         </section>
         <section className="mk-contact-body">

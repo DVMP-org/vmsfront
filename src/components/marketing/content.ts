@@ -14,7 +14,7 @@ export const solutions: Record<string, MarketingContent> = {
   residential: {
     title: "Residential Estate Operations",
     description:
-      "Coordinate places, occupants, visitor access, service charges and maintenance for residential estates with VMS Core.",
+      "Coordinate places, occupants, visitor access, service charges and maintenance for residential estates with Enfold.",
     eyebrow: "Residential",
     heading: "Run a more organized estate.",
     intro:
@@ -32,7 +32,7 @@ export const solutions: Record<string, MarketingContent> = {
   commercial: {
     title: "Commercial Property Operations",
     description:
-      "Manage commercial occupants, leases, charges, visitor access and facilities by site with VMS Core.",
+      "Manage commercial occupants, leases, charges, visitor access and facilities by site with Enfold.",
     eyebrow: "Commercial",
     heading: "Keep commercial spaces and tenants organized.",
     intro:
@@ -50,7 +50,7 @@ export const solutions: Record<string, MarketingContent> = {
   hospitality: {
     title: "Hospitality Property Operations",
     description:
-      "Coordinate rooms, reservations, guest stays and daily property operations with VMS Core hospitality workflows.",
+      "Coordinate rooms, reservations, guest stays and daily property operations with Enfold hospitality workflows.",
     eyebrow: "Hospitality",
     heading: "Coordinate rooms, guests and daily operations.",
     intro:
@@ -63,12 +63,12 @@ export const solutions: Record<string, MarketingContent> = {
     ],
     sectionHeading: "Built around a property's daily rhythm",
     sectionText:
-      "Hospitality workflows have distinct needs. VMS Core provides a domain-aware site workspace while keeping the location within the wider organization.",
+      "Hospitality workflows have distinct needs. Enfold provides a domain-aware site workspace while keeping the location within the wider organization.",
   },
   "mixed-use": {
     title: "Mixed-Use Property Operations",
     description:
-      "Coordinate varied spaces, occupants, charges and shared facilities across mixed-use developments with VMS Core.",
+      "Coordinate varied spaces, occupants, charges and shared facilities across mixed-use developments with Enfold.",
     eyebrow: "Mixed-use",
     heading: "One coordinated experience for complex developments.",
     intro:
@@ -81,7 +81,7 @@ export const solutions: Record<string, MarketingContent> = {
     ],
     sectionHeading: "Keep the parts connected",
     sectionText:
-      "A mixed-use development can include residential, commercial and hospitality activity. VMS Core keeps their operating context visible under one organization.",
+      "A mixed-use development can include residential, commercial and hospitality activity. Enfold keeps their operating context visible under one organization.",
   },
   "estate-associations": {
     title: "Estate Association Operations",
@@ -107,7 +107,7 @@ export const features: Record<string, MarketingContent> = {
   "visitor-management": {
     title: "Visitor Management",
     description:
-      "Manage visitor invitations, checkpoint validation and movement history with VMS Core visitor operations.",
+      "Manage visitor invitations, checkpoint validation and movement history with Enfold visitor operations.",
     eyebrow: "Visitor management",
     heading: "Keep invitations and entry records connected.",
     intro:
@@ -125,7 +125,7 @@ export const features: Record<string, MarketingContent> = {
   "estate-billing": {
     title: "Property Charges and Payments",
     description:
-      "Define charges, assign responsibility, schedule billing and review payments and outstanding balances in VMS Core.",
+      "Define charges, assign responsibility, schedule billing and review payments and outstanding balances in Enfold.",
     eyebrow: "Charges and payments",
     heading: "Make property charges easier to follow.",
     intro:
@@ -138,7 +138,7 @@ export const features: Record<string, MarketingContent> = {
     ],
     sectionHeading: "Billing workflow with provider-specific settlement",
     sectionText:
-      "VMS Core organizes billing records. The configured payment provider processes transactions and settlement under its own arrangement with the organization; provider fees and terms apply.",
+      "Enfold organizes billing records. The configured payment provider processes transactions and settlement under its own arrangement with the organization; provider fees and terms apply.",
   },
   "occupancy-management": {
     title: "Occupancy Management",
@@ -161,7 +161,7 @@ export const features: Record<string, MarketingContent> = {
   "maintenance-management": {
     title: "Property Maintenance Management",
     description:
-      "Record maintenance requests, assignments and resolution in the relevant VMS Core property workspace.",
+      "Record maintenance requests, assignments and resolution in the relevant Enfold property workspace.",
     eyebrow: "Maintenance",
     heading: "Keep service work close to the place it affects.",
     intro:
@@ -179,7 +179,7 @@ export const features: Record<string, MarketingContent> = {
   "access-operations": {
     title: "Access Operations",
     description:
-      "Coordinate visitor invitations, checkpoint policies, credential validation and movement records with VMS Core.",
+      "Coordinate visitor invitations, checkpoint policies, credential validation and movement records with Enfold.",
     eyebrow: "Digital and physical access",
     heading: "Bring visitor management closer to your gates.",
     intro:
@@ -192,7 +192,7 @@ export const features: Record<string, MarketingContent> = {
     ],
     sectionHeading: "Connected infrastructure, with clear availability",
     sectionText:
-      "VMS Core supports digital access workflows. Physical controller compatibility depends on the device and available integration. An on-site edge-device approach remains in development.",
+      "Enfold supports digital access workflows. Physical controller compatibility depends on the device and available integration. An on-site edge-device approach remains in development.",
   },
 };
 
@@ -200,7 +200,7 @@ export const platform: Record<string, MarketingContent> = {
   "multi-site-management": {
     title: "Multi-Site Property Management",
     description:
-      "Manage multiple estates, buildings and facilities through one VMS Core organization with dedicated site workspaces.",
+      "Manage multiple estates, buildings and facilities through one Enfold organization with dedicated site workspaces.",
     eyebrow: "Centralized operations",
     heading: "Every site. One operating platform.",
     intro:
@@ -216,13 +216,13 @@ export const platform: Record<string, MarketingContent> = {
       "A property operator can manage a residential estate, commercial building and hospitality property under one organization without flattening them into one place list.",
   },
   integrations: {
-    title: "VMS Core Integrations",
+    title: "Enfold Integrations",
     description:
-      "Configure supported payment, email and plugin capabilities for your VMS Core organization and property operations.",
+      "Configure supported payment, email and plugin capabilities for your Enfold organization and property operations.",
     eyebrow: "Extensible platform",
     heading: "Connect the services your operations use.",
     intro:
-      "VMS Core supports configurable integration points for payment processing, email delivery and enabled plugins. Availability depends on the provider and the product setup.",
+      "Enfold supports configurable integration points for payment processing, email delivery and enabled plugins. Availability depends on the provider and the product setup.",
     points: [
       "Configure supported payment gateway credentials",
       "Set organization email delivery through SMTP settings",
@@ -236,11 +236,11 @@ export const platform: Record<string, MarketingContent> = {
   "white-label": {
     title: "Organization Branding",
     description:
-      "Create and apply VMS Core branding themes with organization names, colours and logo assets.",
+      "Create and apply Enfold branding themes with organization names, colours and logo assets.",
     eyebrow: "Your organization, your identity",
     heading: "Make the workspace feel more familiar.",
     intro:
-      "Create organization branding themes to align supported VMS Core application surfaces with your identity.",
+      "Create organization branding themes to align supported Enfold application surfaces with your identity.",
     points: [
       "Create and manage branding themes",
       "Set primary and secondary colors",
@@ -254,11 +254,11 @@ export const platform: Record<string, MarketingContent> = {
   "connected-infrastructure": {
     title: "Connected Property Infrastructure",
     description:
-      "Understand VMS Core digital access workflows and the status of planned physical infrastructure integrations.",
+      "Understand Enfold digital access workflows and the status of planned physical infrastructure integrations.",
     eyebrow: "Connected infrastructure",
     heading: "Connect operational records with on-site work.",
     intro:
-      "VMS Core connects visitor authorization and checkpoint activity in software. Physical access integration depends on compatible devices and supported connections.",
+      "Enfold connects visitor authorization and checkpoint activity in software. Physical access integration depends on compatible devices and supported connections.",
     points: [
       "Coordinate visitor invitations and checkpoint policies",
       "Keep passage activity in a site context",

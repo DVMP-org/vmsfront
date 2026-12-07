@@ -15,7 +15,7 @@ export const solutionDetails: Record<string, MarketingEnrichment> = {
     illustration: "residential",
     overviewHeading: "From unit records to gate activity",
     overview:
-      "Residential teams need a reliable view of places, who is connected to them, what is due and what is happening at the gate. VMS Core keeps these workflows associated with the same site and place model.",
+      "Residential teams need a reliable view of places, who is connected to them, what is due and what is happening at the gate. Enfold keeps these workflows associated with the same site and place model.",
     capabilities: [
       {
         title: "Units and occupancy",
@@ -70,7 +70,7 @@ export const solutionDetails: Record<string, MarketingEnrichment> = {
     illustration: "commercial",
     overviewHeading: "Spaces, tenants and facility work in one site context",
     overview:
-      "Commercial operators coordinate businesses, assignable spaces, leases and shared building operations. VMS Core connects those records to the site and the teams responsible for the property.",
+      "Commercial operators coordinate businesses, assignable spaces, leases and shared building operations. Enfold connects those records to the site and the teams responsible for the property.",
     capabilities: [
       {
         title: "Business occupants and spaces",
@@ -128,7 +128,7 @@ export const solutionDetails: Record<string, MarketingEnrichment> = {
     illustration: "hospitality",
     overviewHeading: "Room inventory and guest workflows",
     overview:
-      "Hospitality operations depend on room context and the timing of each stay. VMS Core includes room and room-category management, reservation and booking workflows, guest records, housekeeping and maintenance operations.",
+      "Hospitality operations depend on room context and the timing of each stay. Enfold includes room and room-category management, reservation and booking workflows, guest records, housekeeping and maintenance operations.",
     capabilities: [
       {
         title: "Rooms and categories",
@@ -185,7 +185,7 @@ export const solutionDetails: Record<string, MarketingEnrichment> = {
     illustration: "mixed-use",
     overviewHeading: "Different property types, connected operations",
     overview:
-      "A mixed-use development can contain residential, commercial and hospitality activity. VMS Core lets an organization represent its sites and places while using domain-aware workflows at each location.",
+      "A mixed-use development can contain residential, commercial and hospitality activity. Enfold lets an organization represent its sites and places while using domain-aware workflows at each location.",
     capabilities: [
       {
         title: "Varied place types",
@@ -243,7 +243,7 @@ export const solutionDetails: Record<string, MarketingEnrichment> = {
     illustration: "estate-associations",
     overviewHeading: "Make shared responsibilities easier to follow",
     overview:
-      "Estate associations often coordinate resident records, visitor access, dues and maintenance across elected leaders, facility staff and security teams. VMS Core provides a shared site context for those operating records.",
+      "Estate associations often coordinate resident records, visitor access, dues and maintenance across elected leaders, facility staff and security teams. Enfold provides a shared site context for those operating records.",
     capabilities: [
       {
         title: "People and place records",
@@ -415,7 +415,7 @@ export const platformDetails: Record<string, MarketingEnrichment> = {
     illustration: "white-label",
     overviewHeading: "Branding settings for the organization",
     overview:
-      "VMS Core includes branding themes that can set organization identity elements such as colors and image assets. This helps teams make supported application surfaces more recognizable without implying a custom domain or that every email and visitor page is branded.",
+      "Enfold includes branding themes that can set organization identity elements such as colors and image assets. This helps teams make supported application surfaces more recognizable without implying a custom domain or that every email and visitor page is branded.",
     capabilities: [
       {
         title: "Theme management",
@@ -434,7 +434,7 @@ export const platformDetails: Record<string, MarketingEnrichment> = {
       {
         title: "Applied appearance",
         description:
-          "Activate a theme and apply it to the VMS Core application experience where supported.",
+          "Activate a theme and apply it to the Enfold application experience where supported.",
       },
     ],
     workflow: [
@@ -472,7 +472,7 @@ export const platformDetails: Record<string, MarketingEnrichment> = {
     overviewHeading:
       "Digital access records, with hardware compatibility stated plainly",
     overview:
-      "VMS Core provides visitor authorization and checkpoint operations in software. A physical gate, barrier or controller only joins that workflow when a compatible, supported integration is available.",
+      "Enfold provides visitor authorization and checkpoint operations in software. A physical gate, barrier or controller only joins that workflow when a compatible, supported integration is available.",
     capabilities: [
       {
         title: "Visitor authorizations",
@@ -713,7 +713,7 @@ export const featureDetails: Record<string, MarketingEnrichment> = {
     overviewHeading:
       "Give each maintenance request a traceable operating context",
     overview:
-      "A maintenance request is easier to coordinate when the affected site or place, the assigned team and the latest status stay with the record. VMS Core gives teams a shared request workflow for follow-up.",
+      "A maintenance request is easier to coordinate when the affected site or place, the assigned team and the latest status stay with the record. Enfold gives teams a shared request workflow for follow-up.",
     capabilities: [
       {
         title: "Request intake",
@@ -768,7 +768,7 @@ export const featureDetails: Record<string, MarketingEnrichment> = {
     overviewHeading:
       "Digital checkpoint workflows with a clear integration boundary",
     overview:
-      "VMS Core provides software workflows for visit authorization, checkpoint validation and movement history. Physical barriers and controllers require a compatible, supported integration and are not implied by the digital workflow.",
+      "Enfold provides software workflows for visit authorization, checkpoint validation and movement history. Physical barriers and controllers require a compatible, supported integration and are not implied by the digital workflow.",
     capabilities: [
       {
         title: "Checkpoint setup",

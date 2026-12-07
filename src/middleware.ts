@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { RESERVED_SUBDOMAINS } from "@/lib/subdomain-utils";
 
-const BASE_DOMAIN = process.env.NEXT_PUBLIC_BASE_DOMAIN || "vmsfront.to";
+const BASE_DOMAIN = process.env.NEXT_PUBLIC_BASE_DOMAIN || "enfold.to";
 const PROTOCOL = process.env.NODE_ENV === "production" ? "https" : "http";
 const DEFAULT_ORGANIZATION_SLUG =
   process.env.NEXT_PUBLIC_DEFAULT_ORGANIZATION_SLUG || "";
@@ -11,7 +11,7 @@ const DEFAULT_ORGANIZATION_SLUG =
  *
  * Public hosts must never inherit the request/forwarded port: Valet and
  * container proxies forward the internal dev port (3000), which previously
- * produced redirects such as `https://vmsfront.to:3000/organizations`.
+ * produced redirects such as `https://enfold.to:3000/organizations`.
  * Only local development hosts keep their port so `localhost:3000` and
  * `lvh.me:3116` continue to work.
  */

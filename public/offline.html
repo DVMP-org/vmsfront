@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#f5f7f8" />
-    <title>You're offline · VMS Core</title>
+    <title>You're offline · Enfold</title>
     <style>
       :root {
         color-scheme: light;
@@ -65,7 +65,7 @@
     <main>
       <img src="/icon-192.png" alt="" />
       <h1>You're offline</h1>
-      <p>VMS Core could not reach the server. Reconnect to load this page and refresh your workspace data.</p>
+      <p>Enfold could not reach the server. Reconnect to load this page and refresh your workspace data.</p>
       <button type="button" onclick="window.location.reload()">Try again</button>
       <nav id="saved-page-nav" class="saved-pages" aria-label="Pages saved on this device" hidden>
         <h2>Pages saved on this device</h2>
@@ -78,7 +78,7 @@
         const nav = document.getElementById("saved-page-nav");
         if (!list || !("caches" in window)) return;
         try {
-          const cache = await caches.open("vmsfront-pwa-pages-v1");
+          const cache = await caches.open("enfold-pwa-pages-v1");
           const requests = await cache.keys();
           const routes = new Map();
           for (const request of requests) {

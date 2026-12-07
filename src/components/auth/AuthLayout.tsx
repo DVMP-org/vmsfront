@@ -10,7 +10,7 @@ import {
   Sparkles,
 } from "lucide-react";
 
-import { VmsWordmark } from "@/components/brand/VmsBrand";
+import { EnfoldWordmark } from "@/components/brand/EnfoldBrand";
 import { OperationsIllustration } from "@/components/illustrations/OperationsIllustration";
 
 interface AuthLayoutProps {
@@ -38,10 +38,10 @@ export function AuthLayout({ children, title, description }: AuthLayoutProps) {
       <header className="mx-auto flex h-16 w-full max-w-[1440px] items-center justify-between px-4 sm:px-8">
         <Link
           href="/landing"
-          aria-label="VMS Core product home"
+          aria-label="Enfold product home"
           suppressHydrationWarning
         >
-          <VmsWordmark size="md" />
+          <EnfoldWordmark size="md" />
         </Link>
         <div className="flex items-center gap-1 sm:gap-2">
           <Link
@@ -138,7 +138,7 @@ export function AuthLayout({ children, title, description }: AuthLayoutProps) {
             </div>
             {children}
             <p className="mt-9 border-t border-[var(--vms-line)] pt-5 text-center text-[11px] leading-5 text-[var(--vms-ink-muted)]">
-              &copy; {new Date().getFullYear()} VMS Core. Property operations,
+              &copy; {new Date().getFullYear()} Enfold. Property operations,
               kept in context.
             </p>
           </div>
