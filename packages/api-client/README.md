@@ -3,6 +3,10 @@
 The shared HTTP and browser utility package used by VMS web and mobile clients.
 The package is published privately to GitHub Packages.
 
+When a caller does not pass `baseURL`, the client reads
+`NEXT_PUBLIC_API_URL` (web) or `EXPO_PUBLIC_API_URL` (Expo) before using the
+legacy `https://enfoldapi.to` fallback.
+
 ## Private packages
 
 The initial `0.1.0` releases of `api-client`, `config`, `domain`, `plugin-sdk`,

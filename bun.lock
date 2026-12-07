@@ -128,7 +128,7 @@
     },
     "packages/api-client": {
       "name": "@dvmp-org/api-client",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dependencies": {
         "axios": "^1.6.8",
       },

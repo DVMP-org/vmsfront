@@ -2,7 +2,10 @@ import axios, { AxiosError, AxiosInstance, AxiosRequestConfig } from "axios";
 
 import { createCookieUtilities } from "./cookies";
 
-const DEFAULT_API_URL = "https://enfoldapi.to";
+const DEFAULT_API_URL =
+  process.env.NEXT_PUBLIC_API_URL ||
+  process.env.EXPO_PUBLIC_API_URL ||
+  "https://enfoldapi.to";
 
 export interface ApiBrowserLocation {
   href: string;

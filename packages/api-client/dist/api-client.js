@@ -1,6 +1,8 @@
 import axios from "axios";
 import { createCookieUtilities } from "./cookies";
-const DEFAULT_API_URL = "https://enfoldapi.to";
+const DEFAULT_API_URL = process.env.NEXT_PUBLIC_API_URL ||
+    process.env.EXPO_PUBLIC_API_URL ||
+    "https://enfoldapi.to";
 function getBrowserStorage() {
     if (typeof window === "undefined")
         return null;
