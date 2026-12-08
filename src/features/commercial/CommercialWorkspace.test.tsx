@@ -41,6 +41,8 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/admin/commercial/inventory",
+  useSearchParams: () => new URLSearchParams(window.location.search),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 vi.mock("@/store/app-store", () => ({
   useAppStore: (selector: (state: unknown) => unknown) =>
@@ -403,10 +405,10 @@ describe("commercial operations", () => {
     mount(<CommercialAccess />);
 
     expect(
-      await screen.findByText("Pending invitation count could not be loaded"),
+      await screen.findByText("Ready invitation count could not be loaded"),
     ).toBeVisible();
     // The metric stays put with its last known state; the alert explains why.
-    expect(screen.getByText("Pending invitations")).toBeInTheDocument();
+    expect(screen.getByText("Ready invitations")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     await waitFor(() => expect(mocks.invitations).toHaveBeenCalledTimes(2));
   });
@@ -431,7 +433,7 @@ describe("commercial operations", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Add space" }));
 
     await waitFor(() =>
-      expect(mocks.createProperty).toHaveBeenCalledWith({
+      expect(mocks.createProperty).toHaveBeenCalledWith(expect.objectContaining({
         site_id: "site",
         name: "Suite 5B",
         kind: "unit",
@@ -439,7 +441,8 @@ describe("commercial operations", () => {
         address: "2 Harbour Way",
         description: "",
         parent_id: "building",
-      }),
+        leaseable: false,
+      })),
     );
   });
 

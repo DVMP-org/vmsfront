@@ -56,6 +56,7 @@ import {
 import {
   DOCUMENT_CATEGORIES,
   type DocumentCategory,
+  type DocumentPage,
   type LibraryDocument,
 } from "./types";
 import { DocumentDropTarget } from "./DocumentDropTarget";
@@ -154,9 +155,11 @@ function SiteDocumentLibrary({
     !activeFolderId,
     librarySearch.trim(),
   );
-  const documentPage = documents.data ?? {
+  const documentPage: DocumentPage = documents.data ?? {
     items: [],
     total: 0,
+    page: 1,
+    page_size: 50,
     total_pages: 1,
   };
   const visibleDocumentIds = documentPage.items.map((document) => document.id);
@@ -1229,6 +1232,11 @@ function SiteDocumentLibrary({
                                         {titleCase(document.category)} ·{" "}
                                         {formatDate(document.updated_at)}
                                       </span>
+                                      {document.expires_on ? (
+                                        <span className="mt-1 block truncate text-[11px] font-medium text-[var(--vms-ink-muted)]">
+                                          Expires {formatCalendarDate(document.expires_on)}
+                                        </span>
+                                      ) : null}
                                       {document.requires_acknowledgement ? (
                                         <span className="mt-1 flex items-center gap-1 text-[10px] font-medium text-[var(--vms-warning)]">
                                           <CheckCircle2

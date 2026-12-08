@@ -122,7 +122,7 @@ describe("workspace context", () => {
     expect(mocks.workspace).toHaveBeenCalledWith("linked-site");
   });
 
-  it("restores a cookie Site before workspace validation when memory has no selection", async () => {
+  it("does not use a stale Site cookie as workspace authority", async () => {
     mocks.property = null;
     document.cookie = "selected-site=cookie-site; path=/";
     document.cookie = "selected-site-organization=acme; path=/";
@@ -130,9 +130,9 @@ describe("workspace context", () => {
       management: { selected_site: { id: "cookie-site", name: "Cookie Site" } },
     });
     mountContext();
-    await waitFor(() =>
-      expect(mocks.workspace).toHaveBeenCalledWith("cookie-site"),
-    );
+    await waitFor(() => expect(mocks.workspace).toHaveBeenCalled());
+    expect(mocks.workspace).toHaveBeenCalledWith(undefined);
+    expect(mocks.workspace).not.toHaveBeenCalledWith("cookie-site");
   });
 
   it("does not replace the selected child Site with its management authority", async () => {

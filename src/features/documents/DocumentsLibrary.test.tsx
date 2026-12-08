@@ -4,9 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiClient } from "@/lib/api-client";
 
+import { documentsApi } from "./api";
 import { DocumentsLibrary } from "./DocumentsLibrary";
 import { PlaceDocumentsSection } from "./PlaceDocumentsSection";
 import type { LibraryDocument } from "./types";
+
+const siteDocuments = "/admin/sites/site-1/documents";
 
 const navigationMocks = vi.hoisted(() => ({ replace: vi.fn() }));
 vi.mock("next/navigation", () => ({
@@ -15,6 +18,20 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 vi.mock("@/lib/api-client", () => ({ apiClient: { get: vi.fn(), post: vi.fn() } }));
+vi.mock("./api", async () => {
+  const actual = await vi.importActual<typeof import("./api")>("./api");
+  return {
+    ...actual,
+    documentsApi: {
+      ...actual.documentsApi,
+      listSite: vi.fn(),
+      listPlace: vi.fn(),
+      listFolders: vi.fn(),
+      listTemplates: vi.fn(),
+      acknowledgements: vi.fn(),
+    },
+  };
+});
 vi.mock("@/features/context/use-site-access", () => ({
   useSiteAccess: () => ({ workspace: { isPending: false }, allowed: () => true }),
 }));
@@ -43,13 +60,13 @@ vi.mock("@/features/files/components/FileUploader", () => ({
   ),
 }));
 
-const siteDocuments = "/admin/sites/site-1/documents";
 const expired = {
   id: "rules",
   title: "House rules",
   category: "policy",
   description: null,
   original_name: "House rules.pdf",
+  mime_type: "application/pdf",
   size_bytes: 100,
   url: "https://files.example/rules",
   expires_on: "2026-12-01",
@@ -71,6 +88,14 @@ describe("Document library", () => {
   beforeEach(() => {
     vi.mocked(apiClient.get).mockReset();
     vi.mocked(apiClient.post).mockReset();
+    vi.mocked(documentsApi.listFolders).mockResolvedValue([]);
+    vi.mocked(documentsApi.listTemplates).mockResolvedValue([]);
+    vi.mocked(documentsApi.listPlace).mockResolvedValue({
+      items: [expired as LibraryDocument], page: 1, total: 1, page_size: 50, total_pages: 1,
+    });
+    vi.mocked(documentsApi.acknowledgements).mockResolvedValue({
+      items: [], page: 1, total: 0, page_size: 100, total_pages: 1,
+    });
   });
 
   afterEach(() => vi.unstubAllEnvs());
@@ -78,8 +103,12 @@ describe("Document library", () => {
   it("preserves date-only expiries on both the Site and Place views west of UTC", async () => {
     vi.stubEnv("TZ", "America/Los_Angeles");
     expect(new Date("2026-12-01T00:00:00Z").getDate()).toBe(30);
-    vi.mocked(apiClient.get).mockResolvedValue(paginated([expired]));
+    vi.mocked(documentsApi.listSite).mockResolvedValue({
+      items: [expired as LibraryDocument], page: 1, total: 1, page_size: 50, total_pages: 1,
+    });
     renderWithQueries(<><DocumentsLibrary /><PlaceDocumentsSection placeId="place-1" /></>);
+
+    await waitFor(() => expect(documentsApi.listSite).toHaveBeenCalled());
 
     const expected = new Date(2026, 11, 1).toLocaleDateString(undefined, {
       day: "numeric", month: "short", year: "numeric",
@@ -88,18 +117,23 @@ describe("Document library", () => {
   });
 
   it("offers templates from later library pages and submits the chosen template", async () => {
-    vi.mocked(apiClient.get).mockImplementation(async (_url, config) => (
-      config?.params.page === 1
-        ? paginated([expired], 1, 2, 51)
-        : paginated([{ ...expired, id: "template-1", title: "Estate agreement", is_template: true }], 2, 2, 51)
-    ) as never,
-    );
+    vi.mocked(documentsApi.listSite).mockResolvedValue({
+      items: [expired as LibraryDocument], page: 1, total: 51, page_size: 50, total_pages: 2,
+    });
+    vi.mocked(documentsApi.listTemplates).mockResolvedValue([
+      { id: "template-1", title: "Estate agreement" },
+    ]);
     vi.mocked(apiClient.post).mockResolvedValue({ data: expired });
     renderWithQueries(<DocumentsLibrary />);
 
-    expect(await screen.findByRole("heading", { name: "House rules" })).toBeInTheDocument();
-    expect(apiClient.get).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole("button", { name: "Choose file" }));
+    expect(await screen.findByRole("button", { name: "Preview House rules" })).toBeInTheDocument();
+    expect(documentsApi.listSite).toHaveBeenCalledWith(
+      "site-1",
+      expect.objectContaining({ page: 1, page_size: 50 }),
+      expect.anything(),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Add or upload" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Choose file" }));
     const picker = await screen.findByRole("combobox", { name: "Based on template" });
     expect(await within(picker).findByRole("option", { name: "Estate agreement" })).toBeInTheDocument();
     expect(within(picker).queryByRole("option", { name: "House rules" })).not.toBeInTheDocument();
@@ -114,22 +148,27 @@ describe("Document library", () => {
   });
 
   it("navigates acknowledgement pages and resets to page one for another document", async () => {
-    vi.mocked(apiClient.get).mockImplementation(async (url, config) => {
-      const page = config?.params.page;
-      if (url === siteDocuments) {
-        return paginated([expired, { ...expired, id: "notice", title: "Estate notice", acknowledgement_count: 1 }]) as never;
-      }
-      const party = url.endsWith("/notice/acknowledgements")
+    vi.mocked(documentsApi.listSite).mockResolvedValue({
+      items: [expired as LibraryDocument, { ...expired, id: "notice", title: "Estate notice", acknowledgement_count: 1 } as LibraryDocument],
+      page: 1, total: 2, page_size: 50, total_pages: 1,
+    });
+    vi.mocked(documentsApi.acknowledgements).mockImplementation(async (_siteId, documentId, params) => {
+      const party = documentId === "notice"
         ? "Notice resident"
-        : page === 1 ? "First-page resident" : "101st resident";
-      return paginated(
-        [{ id: party, party_name: party, acknowledged_at: "2026-12-01T00:00:00Z" }],
-        page, party === "Notice resident" ? 1 : 2, party === "Notice resident" ? 1 : 101, 100,
-      ) as never;
+        : params.page === 1 ? "First-page resident" : "101st resident";
+      return {
+        items: [{ id: party, party_name: party, acknowledged_at: "2026-12-01T00:00:00Z" }],
+        page: params.page,
+        total: party === "Notice resident" ? 1 : 101,
+        page_size: 100,
+        total_pages: party === "Notice resident" ? 1 : 2,
+      };
     });
     renderWithQueries(<DocumentsLibrary />);
 
-    fireEvent.click(await screen.findByRole("button", { name: "101 acknowledged" }));
+    const rulesPreview = await screen.findByRole("button", { name: "Preview House rules" });
+    fireEvent.click(rulesPreview.closest("article")?.querySelector("summary")!);
+    fireEvent.click(await screen.findByRole("button", { name: "Acknowledgements (101)" }));
     const panel = within(screen.getByRole("region", { name: "Document acknowledgements" }));
     expect(await panel.findByText("First-page resident")).toBeInTheDocument();
     expect(panel.getByRole("button", { name: "Previous" })).toBeDisabled();
@@ -143,13 +182,13 @@ describe("Document library", () => {
     fireEvent.click(panel.getByRole("button", { name: "Next" }));
     await panel.findByText("101st resident");
 
-    fireEvent.click(screen.getByRole("button", { name: "1 acknowledged" }));
+    fireEvent.click(screen.getByRole("button", { name: "Preview Estate notice" }).closest("article")?.querySelector("summary")!);
+    fireEvent.click(screen.getByRole("button", { name: "Acknowledgements (1)" }));
     const nextPanel = within(screen.getByRole("region", { name: "Document acknowledgements" }));
     expect(await nextPanel.findByText("Notice resident")).toBeInTheDocument();
     expect(nextPanel.queryByText("101st resident")).not.toBeInTheDocument();
-    expect(apiClient.get).toHaveBeenCalledWith(
-      `${siteDocuments}/notice/acknowledgements`,
-      { params: { page: 1, page_size: 100 } },
+    expect(documentsApi.acknowledgements).toHaveBeenCalledWith(
+      "site-1", "notice", { page: 1, page_size: 100 },
     );
   });
 });

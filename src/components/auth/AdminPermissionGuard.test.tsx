@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({
   usePathname: () => mocks.pathname,
   useRouter: () => ({ replace: mocks.replace }),
+  useSearchParams: () => new URLSearchParams("site_id=site-1"),
 }));
 
 vi.mock("@/hooks/use-admin", () => ({

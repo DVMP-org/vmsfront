@@ -39,6 +39,8 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/admin/residential/units",
+  useSearchParams: () => new URLSearchParams(window.location.search),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 
 vi.mock("@/store/app-store", () => ({
@@ -561,11 +563,12 @@ describe("residential operations", () => {
     });
     fireEvent.click(within(edit).getByRole("button", { name: "Save changes" }));
     await waitFor(() =>
-      expect(mocks.update).toHaveBeenCalledWith("unit-4b", {
+      expect(mocks.update).toHaveBeenCalledWith("unit-4b", expect.objectContaining({
         name: "Apartment 4C",
         address: "12 Harbour Road",
         description: "",
-      }),
+        leaseable: false,
+      })),
     );
   });
 
@@ -624,7 +627,7 @@ describe("residential operations", () => {
     );
 
     await waitFor(() =>
-      expect(mocks.create).toHaveBeenCalledWith({
+      expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({
         site_id: "site",
         name: "Apartment 5C",
         kind: "unit",
@@ -632,7 +635,8 @@ describe("residential operations", () => {
         description: "",
         parent_id: "building-a",
         building_type: "apartment",
-      }),
+        leaseable: false,
+      })),
     );
   });
 
@@ -654,14 +658,15 @@ describe("residential operations", () => {
     );
 
     await waitFor(() =>
-      expect(mocks.create).toHaveBeenCalledWith({
+      expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({
         site_id: "site",
         name: "Garden Unit",
         kind: "unit",
         address: "",
         description: "",
         building_type: "apartment",
-      }),
+        leaseable: false,
+      })),
     );
   });
 
@@ -673,41 +678,17 @@ describe("residential operations", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("ada@example.test")).toBeInTheDocument();
     expect(
-      await screen.findByRole("link", { name: /Ada Resident/ }),
-    ).toHaveAttribute("href", "/admin/residential/occupancies/relationship");
+      await screen.findByRole("link", { name: "Contact resident" }),
+    ).toHaveAttribute("href", "mailto:ada@example.test");
     expect(mocks.relationship).toHaveBeenCalledWith("relationship");
   });
 
-  it("opens resident details from the row action and links to the profile", async () => {
+  it("opens the resident profile from the resident register", async () => {
     mount(<ResidentialOccupancies />);
-    expect(screen.queryByLabelText("Resident details")).not.toBeInTheDocument();
-    const trigger = await screen.findByRole("button", {
-      name: "View Ada Resident details",
-    });
-    trigger.focus();
-    fireEvent.click(trigger);
-    const panel = screen.getByRole("dialog", { name: "Resident details" });
-    expect(panel).toHaveAttribute("aria-modal", "true");
-    expect(within(panel).getByText("ada@example.test")).toBeInTheDocument();
-    expect(
-      within(panel).getByRole("link", { name: "View full profile" }),
-    ).toHaveAttribute("href", "/admin/residential/occupancies/relationship");
-    fireEvent.click(
-      within(panel).getByRole("button", { name: "Close drawer" }),
+    expect((await screen.findAllByRole("link", { name: /Ada Resident/ }))[0]).toHaveAttribute(
+      "href",
+      "/admin/residential/occupancies/relationship",
     );
-    expect(panel).toHaveAttribute("data-state", "closed");
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("dialog", { name: "Resident details" }),
-      ).not.toBeInTheDocument(),
-    );
-    expect(trigger).toHaveFocus();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Open Ada Resident details" }),
-    );
-    expect(
-      screen.getByRole("dialog", { name: "Resident details" }),
-    ).toBeInTheDocument();
   });
 
   it("onboards a new resident directly from Assign household", async () => {

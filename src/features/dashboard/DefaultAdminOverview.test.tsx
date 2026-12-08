@@ -38,6 +38,7 @@ vi.mock("@/store/app-store", () => ({
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mocks.push, replace: mocks.replace }),
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 
 const dashboard = {
@@ -286,7 +287,7 @@ describe("operating dashboard", () => {
       refetch: mocks.refetch,
     });
     render(<AdminDashboardPage />);
-    expect(screen.getByRole("alert")).toHaveTextContent(
+    expect(screen.getByRole("status")).toHaveTextContent(
       "The latest dashboard snapshot could not be loaded",
     );
     expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled();

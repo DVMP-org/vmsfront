@@ -15,6 +15,8 @@ vi.mock("./queries", () => ({
     mutate: mocks.accept,
     isPending: false,
   }),
+  useActivateLease: () => ({ mutate: vi.fn(), isPending: false }),
+  useAcknowledgeLeaseDocument: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
 function lease(overrides: Partial<LeaseAgreement> = {}): LeaseAgreement {
