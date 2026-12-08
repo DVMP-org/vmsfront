@@ -6,6 +6,7 @@ import "@dvmp-org/ui/tokens.css";
 import "react-datepicker/dist/react-datepicker.css";
 import "./globals.css";
 import "./marketing.css";
+import "./marketing-expanded.css";
 import { marketingSiteUrl } from "@/components/marketing/seo";
 import { Providers } from "./providers";
 import { Suspense } from "react";

@@ -1848,3 +1848,88 @@ main[class^="mk-"] .mk-lead {
     transition: none;
   }
 }
+
+/* Public marketing pages share a readable type scale and stable tablet layout. */
+main[class^="mk-"]
+  p:not(.mk-eyebrow):not(.mk-ill-focus-copy):not(.mk-status-note),
+main[class^="mk-"] li {
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+main[class^="mk-"] .mk-eyebrow {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+main[class^="mk-"] :is(button, .mk-button, .mk-inline-link) {
+  font-size: 14px;
+}
+
+main[class^="mk-"] :is(.mk-use-case-chips span, .mk-guide-section-number) {
+  font-size: 12px;
+}
+
+.mk-use-case-copy > h2 {
+  margin-bottom: 12px;
+}
+
+.mk-use-case-copy > p {
+  margin: 0;
+}
+
+main[class^="mk-"] :is(
+    .mk-product-role-list small,
+    .mk-product-model article > small,
+    .mk-guide-aside li,
+    .mk-guide-aside > a,
+    .mk-guide-aside > b,
+    .mk-resource-grid small,
+    .mk-feature-index-grid small,
+    .mk-contact-body small
+  ) {
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* Small labels inside product diagrams represent miniature interface chrome. */
+.mk-illustration :is(p, li, small, button, label, .mk-ill-label) {
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.mk-illustration :is(.mk-ill-chrome > i, .mk-ill-head small) {
+  font-size: 10px;
+}
+
+@media (max-width: 1100px) {
+  .mk-detail-hero-grid,
+  .mk-product-hero-grid,
+  .mk-guide-hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 30px;
+  }
+
+  .mk-detail-hero-grid .mk-illustration,
+  .mk-product-hero-grid .mk-illustration,
+  .mk-guide-hero .mk-illustration {
+    width: min(100%, 760px);
+    min-width: 0;
+    justify-self: center;
+  }
+
+  .mk-guide-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 30px;
+  }
+
+  .mk-guide-aside {
+    position: static;
+  }
+}
+
+@media (max-width: 900px) {
+  .mk-use-case-list > article {
+    gap: 32px;
+  }
+}
