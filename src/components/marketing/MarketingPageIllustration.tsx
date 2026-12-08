@@ -836,7 +836,7 @@ export function MarketingPageIllustration({
         <span />
         <span />
         <span />
-        <i>VMS CORE / OPERATING MODEL</i>
+        <i>ENFOLD / OPERATING MODEL</i>
       </div>
       <div className="mk-ill-scene" data-focus={focus} aria-hidden="true">
         {diagram}
@@ -862,8 +862,8 @@ export function MarketingPageIllustration({
             ))}
           </div>
           <p key={focus} className="mk-ill-focus-copy">
-            <b>{points[focus][0]}</b>
-            {points[focus][1]}
+            <b>{points[focus][0]}.</b>
+            <span>{points[focus][1]}</span>
           </p>
         </figcaption>
       )}

@@ -552,6 +552,47 @@
 .mk-art-mixed {
   background: #e6ebed;
 }
+.mk-solution-art svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.mk-scene-ground,
+.mk-scene-detail {
+  fill: none;
+  stroke: #aebbb1;
+  stroke-width: 2;
+}
+.mk-scene-building,
+.mk-scene-wing {
+  fill: #f8faf7;
+  stroke: #75847a;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.mk-scene-window {
+  fill: #e4ebe4;
+  stroke: #9eada2;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.mk-scene-card {
+  fill: #fff;
+  stroke: #d6ded7;
+  stroke-width: 1.5;
+}
+.mk-scene-dot {
+  fill: #a6533b;
+}
+.mk-scene-line {
+  fill: none;
+  stroke: #aab5ac;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.mk-scene-icon {
+  color: #a6533b;
+}
 .mk-building-shape {
   z-index: 1;
   width: 74px;
@@ -1202,8 +1243,8 @@
 .mk-product-hero,
 .mk-pricing-hero,
 .mk-resource-hero {
-  padding-top: 95px;
-  padding-bottom: 80px;
+  padding-top: 76px;
+  padding-bottom: 60px;
 }
 .mk-product-hero h1,
 .mk-pricing-hero h1,
@@ -1228,7 +1269,7 @@
 .mk-product-modules {
   max-width: 1320px;
   margin: auto;
-  padding: 85px 36px;
+  padding: 70px 36px;
 }
 .mk-product-modules > h2 {
   max-width: 620px;
@@ -1255,7 +1296,7 @@
   min-height: 39px;
   margin: 0;
   color: #68736d;
-  font-size: 10px;
+  font-size: 13px;
   line-height: 1.7;
 }
 .mk-product-modules span {
@@ -1264,7 +1305,7 @@
   gap: 5px;
   margin-top: 17px;
   color: #924a35;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
 }
 .mk-pricing-hero {
@@ -1447,6 +1488,15 @@
   max-width: 600px;
 }
 @media (max-width: 1050px) {
+  .mk-detail-hero-grid,
+  .mk-product-hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 34px;
+  }
+  .mk-product-hero-grid .mk-illustration {
+    width: min(100%, 760px);
+    justify-self: center;
+  }
   .mk-nav {
     padding: 0 25px;
   }
@@ -1812,7 +1862,7 @@
     font-size: 13px;
   }
   .mk-product-modules p {
-    font-size: 9px;
+    font-size: 13px;
   }
   .mk-pricing-hero {
     padding-top: 65px;
@@ -2371,6 +2421,7 @@
   position: relative;
   width: 100%;
   min-height: 290px;
+  margin: 0;
   padding: 23px;
   border: 1px solid #dfe3dd;
   border-radius: 13px;
@@ -2378,6 +2429,101 @@
   color: #202a25;
   box-shadow: 0 18px 44px #1c28200d;
   overflow: hidden;
+}
+.mk-ill-chrome {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 25px;
+  margin-bottom: 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e0e4df;
+  color: #59665e;
+}
+.mk-ill-chrome > span {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border: 1px solid #aeb9b0;
+  border-radius: 50%;
+  background: #fff;
+}
+.mk-ill-chrome > i {
+  margin-left: auto;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+}
+.mk-ill-scene {
+  flex: 1 0 auto;
+  min-width: 0;
+}
+.mk-ill-interaction {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #e0e4df;
+}
+.mk-ill-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+.mk-ill-tabs button {
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  border: 1px solid #d8ded8;
+  border-radius: 999px;
+  background: #fff;
+  color: #536057;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+.mk-ill-tabs button:hover {
+  border-color: #9aa89c;
+}
+.mk-ill-tabs button:focus-visible {
+  outline: 2px solid #46584b;
+  outline-offset: 2px;
+}
+.mk-ill-tabs button.is-active {
+  border-color: #27332b;
+  background: #27332b;
+  color: #fff;
+}
+.mk-ill-tabs button > span {
+  color: #8b978e;
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+.mk-ill-tabs button.is-active > span {
+  color: #d5ded6;
+}
+.mk-ill-focus-copy {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 9px;
+  align-items: baseline;
+  min-height: 38px;
+  margin: 11px 0 0;
+  color: #68746b;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.mk-ill-focus-copy b {
+  color: #263129;
+  font-size: 12px;
+  font-weight: 700;
 }
 .mk-ill-head {
   display: flex;
@@ -2398,12 +2544,12 @@
   display: block;
 }
 .mk-ill-head b {
-  font-size: 11px;
+  font-size: 14px;
 }
 .mk-ill-head small {
   margin-top: 4px;
   color: #7c8680;
-  font-size: 8px;
+  font-size: 11px;
 }
 .mk-ill-label {
   margin-left: auto;
@@ -2411,7 +2557,7 @@
   border: 1px solid #dce2dc;
   border-radius: 99px;
   color: #748078;
-  font-size: 7px;
+  font-size: 10px;
   white-space: nowrap;
 }
 .mk-ill-note {
@@ -2419,7 +2565,7 @@
   padding-top: 11px;
   border-top: 1px solid #e1e5df;
   color: #727c76;
-  font-size: 8px;
+  font-size: 11px;
   line-height: 1.65;
 }
 .mk-ill-footer {
@@ -2429,7 +2575,7 @@
   gap: 8px;
   margin-top: 17px;
   color: #5f6b63;
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 650;
 }
 .mk-ill-footer svg {
@@ -2457,12 +2603,12 @@
   color: #a5523a;
 }
 .mk-ill-node b {
-  font-size: 8px;
+  font-size: 11px;
 }
 .mk-ill-node small {
   margin-top: 3px;
   color: #7c8680;
-  font-size: 7px;
+  font-size: 10px;
 }
 .mk-res-grid {
   display: grid;
@@ -2479,7 +2625,7 @@
   border-radius: 7px;
   background: #fff;
   color: #536058;
-  font-size: 8px;
+  font-size: 11px;
 }
 .mk-res-grid > div > svg:first-child {
   width: 14px;
@@ -2511,7 +2657,7 @@
   border-radius: 6px;
   background: #fff;
   color: #4e5a52;
-  font-size: 8px;
+  font-size: 11px;
 }
 .mk-floor-stack > div > span {
   width: 20px;
@@ -2582,11 +2728,11 @@
 }
 .mk-mixed-center b {
   margin-top: 4px;
-  font-size: 9px;
+  font-size: 12px;
 }
 .mk-mixed-center small {
   color: #7c8680;
-  font-size: 7px;
+  font-size: 10px;
 }
 .mk-mixed-branch {
   grid-column: span 2;
@@ -2609,12 +2755,12 @@
 }
 .mk-mixed-branch b {
   margin-top: 5px;
-  font-size: 8px;
+  font-size: 11px;
 }
 .mk-mixed-branch small {
   margin-top: 4px;
   color: #78827c;
-  font-size: 7px;
+  font-size: 10px;
 }
 .mk-association-web {
   display: grid;
@@ -2638,12 +2784,12 @@
 }
 .mk-association-center b {
   margin-top: 9px;
-  font-size: 9px;
+  font-size: 12px;
 }
 .mk-association-center small {
   margin-top: 4px;
   color: #7c8680;
-  font-size: 7px;
+  font-size: 10px;
 }
 .mk-association-side {
   display: grid;
@@ -2685,19 +2831,19 @@
 }
 .mk-portfolio-sites b {
   margin-top: 11px;
-  font-size: 8px;
+  font-size: 11px;
 }
 .mk-portfolio-sites small {
   min-height: 22px;
   margin-top: 4px;
   color: #7a847e;
-  font-size: 7px;
+  font-size: 10px;
   line-height: 1.5;
 }
 .mk-portfolio-sites i {
   margin-top: 8px;
   color: #a6533b;
-  font-size: 6px;
+  font-size: 9px;
   font-style: normal;
   font-weight: 700;
 }
@@ -2717,12 +2863,12 @@
   background: #fff;
 }
 .mk-integrations-core b {
-  font-size: 10px;
+  font-size: 13px;
 }
 .mk-integrations-core small {
   margin-top: 5px;
   color: #7a847e;
-  font-size: 7px;
+  font-size: 10px;
   text-align: center;
 }
 .mk-integrations-list {
@@ -2764,18 +2910,18 @@
   border-radius: 5px;
   background: #34513e;
   color: #fff;
-  font-size: 8px;
+  font-size: 11px;
 }
 .mk-theme-examples .mk-theme-coral > div > span {
   background: #be6248;
 }
 .mk-theme-examples b {
-  font-size: 8px;
+  font-size: 11px;
 }
 .mk-theme-examples strong {
   display: block;
   margin-top: 14px;
-  font-size: 8px;
+  font-size: 11px;
 }
 .mk-theme-examples i {
   display: block;
@@ -2795,7 +2941,7 @@
   display: block;
   margin-top: 9px;
   color: #808a83;
-  font-size: 6px;
+  font-size: 9px;
 }
 .mk-edge-status {
   display: grid;
@@ -2808,12 +2954,12 @@
 }
 .mk-edge-status span {
   color: #966b44;
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 700;
 }
 .mk-edge-status small {
   color: #877d70;
-  font-size: 7px;
+  font-size: 10px;
 }
 .mk-occupancy-grid {
   display: grid;
@@ -2836,12 +2982,12 @@
 }
 .mk-occupancy-grid > div b {
   margin-top: 7px;
-  font-size: 8px;
+  font-size: 11px;
 }
 .mk-occupancy-grid > div small {
   margin-top: 4px;
   color: #7a847e;
-  font-size: 6px;
+  font-size: 9px;
 }
 .mk-occupancy-grid > svg {
   width: 14px;
@@ -2865,17 +3011,17 @@
 }
 .mk-maintenance-board article > small {
   color: #9a6047;
-  font-size: 6px;
+  font-size: 9px;
   font-weight: 750;
   letter-spacing: 0.08em;
 }
 .mk-maintenance-board article > b {
-  font-size: 8px;
+  font-size: 11px;
   line-height: 1.4;
 }
 .mk-maintenance-board article > span {
   color: #78827c;
-  font-size: 6px;
+  font-size: 9px;
   line-height: 1.45;
 }
 .mk-maintenance-board > svg {
@@ -2907,12 +3053,12 @@
 }
 .mk-access-pass b,
 .mk-access-log b {
-  font-size: 8px;
+  font-size: 11px;
 }
 .mk-access-pass small,
 .mk-access-log small {
   color: #7b857f;
-  font-size: 7px;
+  font-size: 10px;
   text-align: center;
 }
 .mk-access-gate {
@@ -2948,7 +3094,7 @@
   border: 1px solid #dfe4dd;
   border-radius: 7px;
   background: #fff;
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 650;
 }
 .mk-guide-hierarchy > svg {
@@ -2973,7 +3119,7 @@
   border-radius: 7px;
   background: #fff;
   color: #5a655d;
-  font-size: 8px;
+  font-size: 11px;
 }
 .mk-readiness-list svg {
   width: 13px;
@@ -2998,17 +3144,17 @@
   padding-bottom: 10px;
 }
 .mk-resource-grid .mk-ill-head b {
-  font-size: 8px;
+  font-size: 9px;
 }
 .mk-resource-grid .mk-ill-head small,
 .mk-resource-grid .mk-ill-label {
-  font-size: 6px;
+  font-size: 8px;
 }
 .mk-resource-grid .mk-ill-node {
   padding: 5px;
 }
 .mk-resource-grid .mk-ill-note {
-  font-size: 6px;
+  font-size: 8px;
 }
 .mk-detail-body {
   grid-template-columns: minmax(0, 1fr) 300px;
@@ -3138,7 +3284,7 @@
   max-width: 1320px;
 }
 .mk-product-hero-grid .mk-illustration {
-  min-height: 330px;
+  min-height: 370px;
 }
 .mk-product-structure .mk-product-model {
   display: grid;
@@ -3193,7 +3339,7 @@
 .mk-product-roles > div:first-child > p:not(.mk-eyebrow),
 .mk-product-integrations > div:first-child > p:not(.mk-eyebrow) {
   color: #6b7570;
-  font-size: 11px;
+  font-size: 14px;
   line-height: 1.8;
 }
 .mk-product-role-list {
@@ -3223,12 +3369,12 @@
   display: block;
 }
 .mk-product-role-list b {
-  font-size: 9px;
+  font-size: 13px;
 }
 .mk-product-role-list small {
   margin-top: 4px;
   color: #79827d;
-  font-size: 8px;
+  font-size: 12px;
 }
 .mk-product-integrations {
   background: #fff;

@@ -13,7 +13,7 @@ export function MarketingFrame({ children }: { children: React.ReactNode }) {
             <Link href="/">
               <EnfoldWordmark size="md" />
             </Link>
-            <p>One platform for your properties, people and operations.</p>
+            <p>Software for property and facilities operations.</p>
           </div>
           <div className="mk-footer-links">
             <section>

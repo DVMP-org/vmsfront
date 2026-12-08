@@ -22,11 +22,11 @@ import { MarketingPageIllustration } from "@/components/marketing/MarketingPageI
 export const metadata: Metadata = {
   title: "Enfold Product Overview",
   description:
-    "See how Enfold connects organizations, sites, places, people and property operations.",
+    "See how Enfold software connects organizations, sites, places, people and property operations.",
   alternates: { canonical: "/product/" },
   openGraph: {
     title: "Enfold Product Overview",
-    description: "One platform for your properties, people and operations.",
+    description: "Software for the work behind property operations.",
     url: "/product/",
     type: "website",
   },
@@ -78,10 +78,10 @@ export default function ProductPage() {
         <section className="mk-product-hero mk-product-hero-grid">
           <div>
             <Eyebrow>Product overview</Eyebrow>
-            <h1>One operating platform for property work.</h1>
+            <h1>Software for the work behind every property.</h1>
             <p className="mk-lead">
-              Enfold connects the organization, each managed site, the people
-              who use its places and the teams responsible for daily operations.
+              Enfold connects organization, site, place and people records to
+              the workflows teams use for access, charges and maintenance.
             </p>
             <div className="mk-hero-actions">
               <CTA>Get started</CTA>
@@ -94,46 +94,6 @@ export default function ProductPage() {
             variant="product-overview"
             title="Enfold property operations overview"
           />
-        </section>
-        <section className="mk-product-structure">
-          <div>
-            <Eyebrow>A structure that follows the property</Eyebrow>
-            <h2>Organization → Sites → Places → Workspaces</h2>
-            <p className="mk-body">
-              An organization can represent the operator or association. Sites
-              represent the managed locations. Places represent the apartments,
-              offices, rooms or other spaces within them. Workspace access
-              follows a person’s role and relationship.
-            </p>
-            <Link
-              className="mk-inline-link"
-              href="/platform/multi-site-management"
-            >
-              Learn about multi-site management <ArrowUpRight size={15} />
-            </Link>
-          </div>
-          <div className="mk-product-model">
-            <article>
-              <span>01</span>
-              <b>Organization</b>
-              <small>Portfolio and shared settings</small>
-            </article>
-            <article>
-              <span>02</span>
-              <b>Site</b>
-              <small>Location and operating team</small>
-            </article>
-            <article>
-              <span>03</span>
-              <b>Place</b>
-              <small>Unit, office, room or space</small>
-            </article>
-            <article>
-              <span>04</span>
-              <b>Workspace</b>
-              <small>Tools based on role and access</small>
-            </article>
-          </div>
         </section>
         <section className="mk-product-modules">
           <Eyebrow>Core operating workflows</Eyebrow>
@@ -222,7 +182,7 @@ export default function ProductPage() {
           />
         </section>
         <section className="mk-small-cta">
-          <h2>Start with the sites you manage.</h2>
+          <h2>Build your operating setup.</h2>
           <p>
             Set up an organization and review the workflows and subscription
             options available for your operation.
