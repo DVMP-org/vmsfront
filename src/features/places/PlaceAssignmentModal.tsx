@@ -9,6 +9,7 @@ import { FacetPicker, type FacetItem } from "@/components/facets/FacetPicker";
 import { Button } from "@/components/ui/Button";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Modal } from "@/components/ui/Modal";
 import { parseApiError } from "@/lib/error-utils";
 import { formatMoneyWithCode } from "@/lib/currency";
@@ -92,6 +93,9 @@ export function PlaceAssignmentModal({
       return next;
     });
   }
+  const fieldErrors = Object.fromEntries(
+    Object.entries(errors).filter(([field]) => field !== "form"),
+  );
   const save = useMutation({
     mutationFn: async () => {
       const effective = {
@@ -149,7 +153,7 @@ export function PlaceAssignmentModal({
     const next: Record<string, string> = {};
     if (!placeId) next["household-unit"] = "Choose a place.";
     if (personMode === "existing" && !party) {
-      next.party = `Choose the ${labels.partyLabel.toLowerCase()} joining this place.`;
+      next["place-assignment-party"] = `Choose the ${labels.partyLabel.toLowerCase()} joining this place.`;
     }
     if (personMode === "new" && !displayName.trim()) {
       next["resident-name"] = "Enter the party's name.";
@@ -161,7 +165,7 @@ export function PlaceAssignmentModal({
       next["resident-email"] = "Enter a valid email address.";
     }
     if (effectiveFrom && effectiveTo && effectiveTo <= effectiveFrom) {
-      next.effective_to = "The end date must be after the start date.";
+      next["effective-to"] = "The end date must be after the start date.";
     }
     setErrors(next);
     if (Object.keys(next).length) return;
@@ -212,7 +216,12 @@ export function PlaceAssignmentModal({
             </Button>
           </div>
         ) : null}
-        <FormErrorSummary errors={errors} />
+        <FormErrorSummary errors={fieldErrors} />
+        {errors.form ? (
+          <InlineAlert tone="danger" title="Could not add this party">
+            {errors.form}
+          </InlineAlert>
+        ) : null}
         {closedPlaceName && places.length === 1 ? (
           <div className="rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] px-3 py-2">
             <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--vms-ink-muted)]">
@@ -281,12 +290,13 @@ export function PlaceAssignmentModal({
             facet="parties"
             label={labels.partyLabel}
             value={party}
+            id="place-assignment-party"
             onChange={(value) => {
               setParty(value);
-              clearFieldError("party");
+              clearFieldError("place-assignment-party");
             }}
             contextKey={contextKey}
-            error={errors.party}
+            error={errors["place-assignment-party"]}
           />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2">
@@ -377,7 +387,7 @@ export function PlaceAssignmentModal({
                 value={effectiveFrom}
                 onChange={(event) => {
                   setEffectiveFrom(event.target.value);
-                  clearFieldError("effective_to");
+                  clearFieldError("effective-to");
                 }}
               />
             )}
@@ -385,7 +395,7 @@ export function PlaceAssignmentModal({
           <Field
             id="effective-to"
             label="Relationship ends"
-            error={errors.effective_to}
+            error={errors["effective-to"]}
             description="Leave blank when the relationship has no planned end date. Lease dates are managed with the agreement."
           >
             {(control) => (
@@ -396,7 +406,7 @@ export function PlaceAssignmentModal({
                 value={effectiveTo}
                 onChange={(event) => {
                   setEffectiveTo(event.target.value);
-                  clearFieldError("effective_to");
+                  clearFieldError("effective-to");
                 }}
               />
             )}
