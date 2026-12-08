@@ -25,7 +25,7 @@ import {
   Eyebrow,
   MarketingFrame,
 } from "@/components/marketing/MarketingFrame";
-import { HomeOperationsIllustration } from "@/components/marketing/HomeOperationsIllustration";
+import { SiteOperationsStory } from "@/components/marketing/SiteOperationsStory";
 import { marketingSiteUrl } from "@/components/marketing/seo";
 
 export const metadata: Metadata = {
@@ -185,16 +185,8 @@ export default function LandingPage() {
               mixed-use properties
             </p>
           </div>
-          <div className="mk-hero-visual">
-            <div className="mk-visual-caption">
-              <span className="mk-status-dot" /> Organization structure
-            </div>
-            <HomeOperationsIllustration />
-            <div className="mk-visual-foot">
-              <span>One organization</span>
-              <ArrowUpRight size={15} />
-              <span>Distinct site workspaces</span>
-            </div>
+          <div className="mk-hero-visual mk-hero-visual-story">
+            <SiteOperationsStory />
           </div>
         </section>
         <section className="mk-section mk-problem">

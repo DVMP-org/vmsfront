@@ -1,9 +1,19 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Check, ChevronRight } from "lucide-react";
+import { ArrowRight, ChevronRight } from "lucide-react";
 import type { MarketingContent } from "./content";
 import { CTA, Eyebrow, MarketingFrame } from "./MarketingFrame";
 import type { MarketingEnrichment } from "./page-details";
 import { MarketingPageIllustration } from "./MarketingPageIllustration";
+import { MarketingPropertyImage, type PropertyImageKind } from "./MarketingPropertyImage";
+
+function solutionImage(eyebrow: string): PropertyImageKind | null {
+  const label = eyebrow.toLowerCase();
+  if (label.includes("residential") || label.includes("estate association")) return "residential";
+  if (label.includes("commercial")) return "commercial";
+  if (label.includes("hospitality")) return "hospitality";
+  if (label.includes("mixed-use")) return "mixed-use";
+  return null;
+}
 
 export function DetailPage({
   data,
@@ -19,6 +29,7 @@ export function DetailPage({
         { label: "Integrations", href: "/platform/integrations" },
         { label: "Pricing", href: "/pricing" },
       ];
+  const propertyImage = kind === "solution" ? solutionImage(data.eyebrow) : null;
   return (
     <MarketingFrame>
       <main className="mk-detail">
@@ -39,10 +50,18 @@ export function DetailPage({
               </CTA>
             </div>
           </div>
-          <MarketingPageIllustration
-            variant={data.illustration}
-            title={data.title}
-          />
+          {propertyImage ? (
+            <MarketingPropertyImage
+              kind={propertyImage}
+              priority
+              className="mk-detail-property-image"
+            />
+          ) : (
+            <MarketingPageIllustration
+              variant={data.illustration}
+              title={data.title}
+            />
+          )}
         </section>
         <section className="mk-detail-body">
           <div className="mk-detail-main">
@@ -70,45 +89,13 @@ export function DetailPage({
                 </article>
               ))}
             </div>
-            <div className="mk-example-scenario">
-              <span>Example operating scenario</span>
-              <p>{data.scenario || data.sectionText}</p>
-            </div>
-            <div className="mk-availability">
-              <b>Availability and fit</b>
-              <p>
-                Configuration can vary by organization, provider and enabled
-                modules. Confirm provider-specific requirements and supported
-                connections with your team before rollout.
-              </p>
-            </div>
           </div>
-          <aside className="mk-detail-aside">
-            <Eyebrow>Typical workflow</Eyebrow>
-            <h3>{data.sectionHeading}</h3>
-            <p>{data.sectionText}</p>
-            <div className="mk-detail-points">
-              {data.points.map((point, i) => (
-                <div key={point}>
-                  <span>0{i + 1}</span>
-                  <Check size={17} />
-                  <p>{point}</p>
-                </div>
-              ))}
-            </div>
-            <Link href="/product">
-              Explore the product <ArrowUpRight size={15} />
-            </Link>
-          </aside>
         </section>
         <section className="mk-workflow-section">
           <div>
-            <Eyebrow>How the work moves</Eyebrow>
-            <h2>One step leads into the next.</h2>
-            <p>
-              Keep records and responsibilities connected as the work moves
-              between people and teams.
-            </p>
+            <Eyebrow>Operating workflow</Eyebrow>
+            <h2>{data.sectionHeading}</h2>
+            <p>{data.sectionText}</p>
           </div>
           <div className="mk-workflow-steps">
             {data.workflow.map(({ step, title, description }, i) => (
