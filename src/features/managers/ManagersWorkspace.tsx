@@ -484,6 +484,7 @@ function AddManagerModal({
               {...control}
               ref={nameRef}
               className={fieldControlClassName}
+              maxLength={255}
               value={displayName}
               onChange={(event) => {
                 setDisplayName(event.target.value);
@@ -507,6 +508,7 @@ function AddManagerModal({
               ref={emailRef}
               className={fieldControlClassName}
               type="email"
+              maxLength={255}
               value={email}
               onChange={(event) => {
                 setEmail(event.target.value);
