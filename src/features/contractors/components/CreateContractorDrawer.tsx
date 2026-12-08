@@ -7,6 +7,7 @@ import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormDrawer, FormHint } from "@/components/ui/form/FormDrawer";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { FormSection } from "@/components/ui/form/FormSection";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Switch } from "@/components/ui/Switch";
 import { DocumentAssignmentPicker } from "@/features/documents/DocumentAssignmentPicker";
 import {
@@ -14,6 +15,7 @@ import {
   fromZonedDateTimeInputValue,
 } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 
 import { useCreateContractor } from "../queries";
 import { contractorDefaultAccessWindow } from "../lib";
@@ -48,6 +50,18 @@ function defaultDraft(timeZone?: string | null): Draft {
     folderIds: [],
   };
 }
+
+const FIELD_IDS = {
+  contact_name: "contractor-name",
+  email: "contractor-email",
+  company_name: "contractor-company",
+  phone: "contractor-phone",
+  purpose: "contractor-purpose",
+  access_from: "contractor-access-from",
+  access_to: "contractor-access-to",
+  permit_expires_at: "contractor-permit-expiry",
+  notes: "contractor-notes",
+} as const;
 
 /**
  * Contractors are Site records, not Party records: registering one invites an
@@ -87,9 +101,18 @@ export function CreateContractorDrawer({
   function update<Key extends keyof Draft>(key: Key, value: Draft[Key]) {
     setDraft((current) => ({ ...current, [key]: value }));
     setErrors((current) => {
-      if (!current[key]) return current;
+      const fieldId = FIELD_IDS[key as keyof typeof FIELD_IDS];
+      if (
+        !current[key] &&
+        (!fieldId || !current[fieldId]) &&
+        !current.form
+      ) {
+        return current;
+      }
       const next = { ...current };
       delete next[key];
+      if (fieldId) delete next[fieldId];
+      delete next.form;
       return next;
     });
   }
@@ -98,17 +121,19 @@ export function CreateContractorDrawer({
     event.preventDefault();
     const next: Record<string, string> = {};
     if (draft.contact_name.trim().length < 2) {
-      next.contact_name = "Enter the contractor's name.";
+      next[FIELD_IDS.contact_name] = "Enter the contractor's name.";
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email.trim())) {
-      next.email = "Enter a valid email address.";
+      next[FIELD_IDS.email] = "Enter a valid email address.";
     }
     let accessFrom: Date | null = null;
     let accessTo: Date | null = null;
     if (!siteTimezone) {
-      next.access_from = "Wait for the Site time zone before setting access.";
+      next[FIELD_IDS.access_from] =
+        "Wait for the Site time zone before setting access.";
     } else if (!draft.access_from) {
-      next.access_from = "Set when the contractor may start on Site.";
+      next[FIELD_IDS.access_from] =
+        "Set when the contractor may start on Site.";
     } else {
       try {
         accessFrom = fromZonedDateTimeInputValue(
@@ -116,28 +141,30 @@ export function CreateContractorDrawer({
           siteTimezone,
         );
       } catch (error) {
-        next.access_from =
+        next[FIELD_IDS.access_from] =
           error instanceof Error ? error.message : "Enter a valid Site time.";
       }
     }
     if (!siteTimezone) {
-      next.access_to = "Wait for the Site time zone before setting access.";
+      next[FIELD_IDS.access_to] =
+        "Wait for the Site time zone before setting access.";
     } else if (!draft.access_to) {
-      next.access_to = "Set when the contractor must leave the Site.";
+      next[FIELD_IDS.access_to] =
+        "Set when the contractor must leave the Site.";
     } else {
       try {
         accessTo = fromZonedDateTimeInputValue(draft.access_to, siteTimezone);
       } catch (error) {
-        next.access_to =
+        next[FIELD_IDS.access_to] =
           error instanceof Error ? error.message : "Enter a valid Site time.";
       }
       if (accessFrom && accessTo && accessTo <= accessFrom) {
-        next.access_to = "Access must end after it starts.";
+        next[FIELD_IDS.access_to] = "Access must end after it starts.";
       }
     }
     if (draft.requires_permit) {
       if (!fromDateInputValue(draft.permit_expires_at)) {
-        next.permit_expires_at = "Record when the permit expires.";
+        next[FIELD_IDS.permit_expires_at] = "Record when the permit expires.";
       }
     }
     if (Object.keys(next).length || !accessFrom || !accessTo) {
@@ -164,13 +191,25 @@ export function CreateContractorDrawer({
         document_ids: draft.documentIds,
         folder_ids: draft.folderIds,
       },
-      { onSuccess: onClose },
+      {
+        onSuccess: onClose,
+        onError: (cause) => {
+          const parsed = parseApiError(cause);
+          const mapped = mapApiFieldErrors(parsed.fieldErrors, FIELD_IDS);
+          setErrors({
+            ...mapped.errors,
+            ...(mapped.hasUnmappedErrors || !Object.keys(mapped.errors).length
+              ? { form: parsed.message }
+              : {}),
+          });
+        },
+      },
     );
   }
 
-  const serverError = mutation.error
-    ? parseApiError(mutation.error).message
-    : null;
+  const fieldErrors = Object.fromEntries(
+    Object.entries(errors).filter(([field]) => field !== "form"),
+  );
 
   return (
     <FormDrawer
@@ -182,11 +221,15 @@ export function CreateContractorDrawer({
       submitLabel="Register contractor"
       isSubmitting={mutation.isPending || pendingUploads > 0}
       canSubmit={Boolean(siteId && siteTimezone) && pendingUploads === 0}
-      error={serverError}
       footerNote="Contractors never appear in the tenant or employee directories."
       size="lg"
     >
-      <FormErrorSummary errors={errors} />
+      <FormErrorSummary errors={fieldErrors} />
+      {errors.form ? (
+        <InlineAlert tone="danger" title="Could not register contractor">
+          {errors.form}
+        </InlineAlert>
+      ) : null}
 
       <FormSection
         title="Contractor"
@@ -197,7 +240,7 @@ export function CreateContractorDrawer({
           id="contractor-name"
           label="Contact name"
           required
-          error={errors.contact_name}
+          error={errors[FIELD_IDS.contact_name]}
         >
           {(control) => (
             <input
@@ -215,7 +258,7 @@ export function CreateContractorDrawer({
             id="contractor-email"
             label="Email"
             required
-            error={errors.email}
+            error={errors[FIELD_IDS.email]}
           >
             {(control) => (
               <input
@@ -230,7 +273,11 @@ export function CreateContractorDrawer({
               />
             )}
           </Field>
-          <Field id="contractor-phone" label="Phone">
+          <Field
+            id="contractor-phone"
+            label="Phone"
+            error={errors[FIELD_IDS.phone]}
+          >
             {(control) => (
               <input
                 {...control}
@@ -245,7 +292,11 @@ export function CreateContractorDrawer({
           </Field>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field id="contractor-company" label="Company">
+          <Field
+            id="contractor-company"
+            label="Company"
+            error={errors[FIELD_IDS.company_name]}
+          >
             {(control) => (
               <input
                 {...control}
@@ -257,7 +308,11 @@ export function CreateContractorDrawer({
               />
             )}
           </Field>
-          <Field id="contractor-purpose" label="Purpose">
+          <Field
+            id="contractor-purpose"
+            label="Purpose"
+            error={errors[FIELD_IDS.purpose]}
+          >
             {(control) => (
               <input
                 {...control}
@@ -285,7 +340,7 @@ export function CreateContractorDrawer({
             id="contractor-access-from"
             label="Allowed from"
             required
-            error={errors.access_from}
+            error={errors[FIELD_IDS.access_from]}
           >
             {(control) => (
               <input
@@ -302,7 +357,7 @@ export function CreateContractorDrawer({
             id="contractor-access-to"
             label="Allowed until"
             required
-            error={errors.access_to}
+            error={errors[FIELD_IDS.access_to]}
           >
             {(control) => (
               <input
@@ -335,7 +390,7 @@ export function CreateContractorDrawer({
               id="contractor-permit-expiry"
               label="Permit expires"
               required
-              error={errors.permit_expires_at}
+              error={errors[FIELD_IDS.permit_expires_at]}
             >
               {(control) => (
                 <input
@@ -382,7 +437,11 @@ export function CreateContractorDrawer({
         title="Notes"
         description="Internal context for the site team."
       >
-        <Field id="contractor-notes" label="Notes">
+        <Field
+          id="contractor-notes"
+          label="Notes"
+          error={errors[FIELD_IDS.notes]}
+        >
           {(control) => (
             <textarea
               {...control}
