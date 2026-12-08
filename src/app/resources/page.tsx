@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { Eyebrow, MarketingFrame } from "@/components/marketing/MarketingFrame";
-import { MarketingPageIllustration } from "@/components/marketing/MarketingPageIllustration";
 import { guides } from "@/components/marketing/guides";
 
 export const metadata: Metadata = {
@@ -32,11 +31,6 @@ export default function ResourcesPage() {
         <section className="mk-resource-grid">
           {guides.map((guide) => (
             <Link href={`/resources/guides/${guide.slug}`} key={guide.slug}>
-              <MarketingPageIllustration
-                variant={guide.illustration}
-                title={guide.title}
-                interactive={false}
-              />
               <small>{guide.category}</small>
               <h2>{guide.title}</h2>
               <p>{guide.description}</p>

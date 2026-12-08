@@ -365,7 +365,7 @@ export function MaintenanceWorkspace({ domain }: { domain: DomainUseCase }) {
           }
           isStale={query.isError && Boolean(query.data)}
           onRetry={() => query.refetch()}
-          emptyMessage="No maintenance requests have been reported for this Site yet."
+          emptyMessage={`No maintenance requests have been reported for this ${experience.label} Site yet. Requests appear here when work is reported against a Place.`}
           emptyAction={
             canCreate ? (
               <Button size="sm" onClick={() => setFormOpen(true)}>

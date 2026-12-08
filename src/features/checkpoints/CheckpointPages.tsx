@@ -1772,7 +1772,15 @@ function Console({
                 ))
               ) : (
                 <tr>
-                  <td colSpan={5}>No checkpoint scans recorded yet.</td>
+                  <td colSpan={5}>
+                    <strong className="block font-medium text-[var(--vms-ink)]">
+                      No checkpoint activity yet
+                    </strong>
+                    <span className="mt-1 block text-[var(--vms-ink-muted)]">
+                      Scan decisions appear here after a credential is checked
+                      at this gate.
+                    </span>
+                  </td>
                 </tr>
               )}
             </tbody>

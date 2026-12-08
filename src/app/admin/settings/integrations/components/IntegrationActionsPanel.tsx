@@ -1,22 +1,15 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
-import { ListRestart, Settings2, WandSparkles } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Settings2 } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
-import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { parseApiError } from "@/lib/error-utils";
-import {
-  useIntegrationAdminActions,
-  useRunIntegrationAdminAction,
-} from "@/hooks/use-integrations";
-import type {
-  IntegrationAdminAction,
-  IntegrationAdminActionField,
-  IntegrationAdminActionResult,
-} from "@/types/integration";
+import { useIntegrationAdminActions } from "@/hooks/use-integrations";
+import { IntegrationActionCard } from "./IntegrationActionCard";
+import { WhatsAppTemplatesPanel } from "./WhatsAppTemplatesPanel";
 
 interface IntegrationActionsPanelProps {
   integrationId: string;
@@ -25,254 +18,6 @@ interface IntegrationActionsPanelProps {
   verificationPending: boolean;
   onVerifySavedCredentials: () => Promise<boolean>;
   onCredentialUpdate: (key: string, value: string) => void;
-}
-
-function isSuccessful(result: Record<string, unknown> | undefined) {
-  return result?.success === true;
-}
-
-function ActionCard({
-  action,
-  integrationId,
-  disabled,
-  onCredentialUpdate,
-  onBindingsApplied,
-}: {
-  action: IntegrationAdminAction;
-  integrationId: string;
-  disabled: boolean;
-  onCredentialUpdate: (key: string, value: string) => void;
-  onBindingsApplied: () => void;
-}) {
-  const runAction = useRunIntegrationAdminAction(integrationId);
-  const [values, setValues] = useState<Record<string, string>>(() =>
-    Object.fromEntries(
-      action.fields.flatMap((field) =>
-        field.default_value ? [[field.key, field.default_value]] : [],
-      ),
-    ),
-  );
-  const [fieldOptions, setFieldOptions] = useState<
-    Record<string, Array<{ label: string; value: string; disabled: boolean }>>
-  >({});
-  const [result, setResult] = useState<IntegrationAdminActionResult | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
-
-  const loadOptions = async (field: IntegrationAdminActionField) => {
-    if (!field.options_action) return;
-    setFormError(null);
-    try {
-      const response = await runAction.mutateAsync({
-        actionKey: field.options_action,
-        input: {},
-      });
-      const rows = response.result.templates;
-      if (!Array.isArray(rows)) {
-        setFormError("The provider did not return a template list.");
-        return;
-      }
-      setFieldOptions((current) => ({
-        ...current,
-        [field.key]: rows.flatMap((row) => {
-          if (!row || typeof row !== "object") return [];
-          const value = (row as Record<string, unknown>)[field.option_value_key ?? "id"];
-          const label = (row as Record<string, unknown>)[field.option_label_key ?? "label"];
-          if (typeof value !== "string" || typeof label !== "string") return [];
-          const disabledKey = field.option_disabled_key;
-          return [
-            {
-              label,
-              value,
-              disabled: Boolean(
-                disabledKey && (row as Record<string, unknown>)[disabledKey],
-              ),
-            },
-          ];
-        }),
-      }));
-    } catch (error) {
-      setFormError(parseApiError(error).message);
-    }
-  };
-
-  const execute = async () => {
-    setFormError(null);
-    setResult(null);
-    try {
-      const response = await runAction.mutateAsync({
-        actionKey: action.key,
-        input: values,
-      });
-      setResult(response);
-      if (isSuccessful(response.result) && action.credential_bindings.length) {
-        const updates = response.result.credential_updates;
-        if (updates && typeof updates === "object") {
-          for (const key of action.credential_bindings) {
-            const value = (updates as Record<string, unknown>)[key];
-            if (typeof value === "string") onCredentialUpdate(key, value);
-          }
-          onBindingsApplied();
-        }
-      }
-    } catch (error) {
-      setFormError(parseApiError(error).message);
-    }
-  };
-
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    void execute();
-  };
-
-  const hasFields = action.fields.length > 0;
-  return (
-    <section className="rounded-md border border-[var(--vms-line)] p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="text-sm font-semibold text-[var(--vms-ink)]">{action.label}</h3>
-          <p className="mt-1 text-xs leading-5 text-[var(--vms-ink-muted)]">{action.description}</p>
-        </div>
-        {!hasFields ? (
-          <Button
-            type="button"
-            variant="secondary"
-            className="min-h-11"
-            disabled={disabled || runAction.isPending}
-            onClick={() => void execute()}
-            leftNode={<ListRestart className="h-4 w-4" aria-hidden="true" />}
-          >
-            {runAction.isPending ? "Loading…" : action.label}
-          </Button>
-        ) : null}
-      </div>
-
-      {hasFields ? (
-        <form onSubmit={submit} className="mt-4 space-y-4">
-          {action.fields.map((field) => {
-            const value = values[field.key] ?? "";
-            const options =
-              field.type === "remote_select"
-                ? fieldOptions[field.key] ?? []
-                : field.options;
-            return (
-              <div key={field.key} className="space-y-1.5">
-                {field.type === "text" ? (
-                  <Input
-                    label={field.label}
-                    value={value}
-                    required={field.required}
-                    description={field.description ?? undefined}
-                    onChange={(inputEvent) =>
-                      setValues((current) => ({
-                        ...current,
-                        [field.key]: inputEvent.target.value,
-                      }))
-                    }
-                    disabled={disabled || runAction.isPending}
-                  />
-                ) : (
-                  <label className="block space-y-1.5 text-sm font-medium text-[var(--vms-ink)]">
-                    <span>{field.label}{field.required ? <span className="ml-1 text-[var(--vms-danger)]">*</span> : null}</span>
-                    {field.type === "textarea" ? (
-                      <textarea
-                        value={value}
-                        required={field.required}
-                        rows={4}
-                        disabled={disabled || runAction.isPending}
-                        onChange={(inputEvent) =>
-                          setValues((current) => ({
-                            ...current,
-                            [field.key]: inputEvent.target.value,
-                          }))
-                        }
-                        className="min-h-28 w-full rounded-md border border-[var(--vms-line)] bg-[var(--vms-surface)] px-3 py-2 text-sm text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] disabled:opacity-60"
-                      />
-                    ) : (
-                      <select
-                        value={value}
-                        required={field.required}
-                        disabled={disabled || runAction.isPending || (field.type === "remote_select" && options.length === 0)}
-                        onChange={(inputEvent) =>
-                          setValues((current) => ({
-                            ...current,
-                            [field.key]: inputEvent.target.value,
-                          }))
-                        }
-                        className="min-h-11 w-full rounded-md border border-[var(--vms-line)] bg-[var(--vms-surface)] px-3 text-sm text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] disabled:opacity-60"
-                      >
-                        <option value="">Select {field.label.toLowerCase()}</option>
-                        {options.map((option) => (
-                          <option
-                            key={option.value}
-                            value={option.value}
-                            disabled={Boolean(
-                              "disabled" in option && option.disabled,
-                            )}
-                          >
-                            {option.label}
-                          </option>
-                        ))}
-                      </select>
-                    )}
-                    {field.description ? (
-                      <span className="block text-xs leading-5 text-[var(--vms-ink-muted)]">{field.description}</span>
-                    ) : null}
-                  </label>
-                )}
-                {field.type === "remote_select" ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    className="min-h-11"
-                    disabled={disabled || runAction.isPending}
-                    onClick={() => void loadOptions(field)}
-                    leftNode={<ListRestart className="h-4 w-4" aria-hidden="true" />}
-                  >
-                    Refresh options
-                  </Button>
-                ) : null}
-              </div>
-            );
-          })}
-          <Button
-            type="submit"
-            className="min-h-11"
-            disabled={disabled || runAction.isPending}
-            leftNode={<WandSparkles className="h-4 w-4" aria-hidden="true" />}
-          >
-            {runAction.isPending ? "Working…" : action.label}
-          </Button>
-        </form>
-      ) : null}
-
-      {formError ? (
-        <InlineAlert tone="danger" title="Action could not be completed">
-          {formError}
-        </InlineAlert>
-      ) : null}
-      {result ? (
-        <div className="mt-4" role="status">
-          <InlineAlert
-            tone={isSuccessful(result.result) ? "success" : "warning"}
-            title={isSuccessful(result.result) ? "Action completed" : "Provider response"}
-          >
-            {typeof result.result.message === "string"
-              ? result.result.message
-              : isSuccessful(result.result)
-                ? "The provider returned a successful response."
-                : typeof result.result.error === "string"
-                  ? result.result.error
-                  : "The provider did not complete the action."}
-          </InlineAlert>
-          {isSuccessful(result.result) && action.credential_bindings.length ? (
-            <p className="mt-2 text-xs text-[var(--vms-ink-muted)]">
-              The selected values are in the credential form. Save credentials to apply them.
-            </p>
-          ) : null}
-        </div>
-      ) : null}
-    </section>
-  );
 }
 
 export function IntegrationActionsPanel({
@@ -312,6 +57,9 @@ export function IntegrationActionsPanel({
   };
 
   const activeAction = actions.data?.find((action) => action.key === activeActionKey);
+  const isWhatsApp = Boolean(
+    actions.data?.some((action) => action.key.startsWith("whatsapp.templates.")),
+  );
   const closeActions = () => {
     setIsOpen(false);
     setCredentialsValid(false);
@@ -341,9 +89,13 @@ export function IntegrationActionsPanel({
       <Modal
         isOpen={isOpen}
         onClose={closeActions}
-        title="Provider setup actions"
-        description="Choose an action to manage this integration with its provider."
-        size="lg"
+        title={isWhatsApp ? "WhatsApp templates" : "Provider setup actions"}
+        description={
+          isWhatsApp
+            ? "Review template content and status, or create a template for Meta review."
+            : "Choose an action to manage this integration with its provider."
+        }
+        size="xl"
       >
         {actions.isPending ? (
           <p className="text-sm text-[var(--vms-ink-muted)]" role="status">
@@ -390,13 +142,20 @@ export function IntegrationActionsPanel({
                 id={`integration-action-panel-${activeAction.key}`}
                 aria-labelledby={`integration-action-tab-${activeAction.key}`}
               >
-                <ActionCard
-                  action={activeAction}
-                  integrationId={integrationId}
-                  disabled={!enabled || !configured || !credentialsValid}
-                  onCredentialUpdate={onCredentialUpdate}
-                  onBindingsApplied={closeActions}
-                />
+                {activeAction.key === "whatsapp.templates.list" ? (
+                  <WhatsAppTemplatesPanel
+                    integrationId={integrationId}
+                    disabled={!enabled || !configured || !credentialsValid}
+                  />
+                ) : (
+                  <IntegrationActionCard
+                    action={activeAction}
+                    integrationId={integrationId}
+                    disabled={!enabled || !configured || !credentialsValid}
+                    onCredentialUpdate={onCredentialUpdate}
+                    onBindingsApplied={closeActions}
+                  />
+                )}
               </div>
             ) : null}
           </>

@@ -61,9 +61,9 @@ export const solutions: Record<string, MarketingContent> = {
       "Coordinate guest access and stay records",
       "Keep operational and maintenance work close to the property",
     ],
-    sectionHeading: "Built around a property's daily rhythm",
+    sectionHeading: "From room inventory to guest stay",
     sectionText:
-      "Hospitality workflows have distinct needs. Enfold provides a domain-aware site workspace while keeping the location within the wider organization.",
+      "Configure room categories, review reservations and assign rooms, then coordinate each guest stay with housekeeping and maintenance. Availability and booking policies remain specific to each property.",
   },
   "mixed-use": {
     title: "Mixed-Use Property Operations",
