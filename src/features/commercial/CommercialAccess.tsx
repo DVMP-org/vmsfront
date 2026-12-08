@@ -503,6 +503,17 @@ function AssignAccessModal({
   );
   const [ends, setEnds] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const clearErrors = (...fields: string[]) => {
+    setErrors((current) => {
+      const next = { ...current };
+      delete next.form;
+      fields.forEach((field) => delete next[field]);
+      return next;
+    });
+  };
+  const fieldErrors = Object.fromEntries(
+    Object.entries(errors).filter(([field]) => field !== "form"),
+  );
   const save = useMutation({
     mutationFn: () =>
       commercialApi.createRelationship({
@@ -527,10 +538,10 @@ function AssignAccessModal({
   function submit(event: FormEvent) {
     event.preventDefault();
     const next: Record<string, string> = {};
-    if (!spaceId) next.space = "Choose a commercial space.";
-    if (!person) next.person = "Choose the person receiving access.";
+    if (!spaceId) next["access-space"] = "Choose a commercial space.";
+    if (!person) next["access-person"] = "Choose the person receiving access.";
     if (ends && starts && new Date(ends) <= new Date(starts)) {
-      next.ends = "Access end must follow the start date.";
+      next["access-end"] = "Access end must follow the start date.";
     }
     setErrors(next);
     if (Object.keys(next).length) return;
@@ -546,19 +557,27 @@ function AssignAccessModal({
       size="md"
     >
       <form className="space-y-4" onSubmit={submit} noValidate>
-        <FormErrorSummary errors={errors} />
+        <FormErrorSummary errors={fieldErrors} />
+        {errors.form ? (
+          <InlineAlert tone="danger" title="Could not assign access">
+            {errors.form}
+          </InlineAlert>
+        ) : null}
         <Field
           id="access-space"
           label="Commercial space"
           required
-          error={errors.space}
+          error={errors["access-space"]}
         >
           {(control) => (
             <select
               {...control}
               className={fieldControlClassName}
               value={spaceId}
-              onChange={(event) => setSpaceId(event.target.value)}
+              onChange={(event) => {
+                setSpaceId(event.target.value);
+                clearErrors("access-space");
+              }}
             >
               {spaces.map((space) => (
                 <option key={space.id} value={space.id}>
@@ -573,8 +592,12 @@ function AssignAccessModal({
           label="Person"
           value={person}
           contextKey={contextKey}
-          onChange={setPerson}
-          error={errors.person}
+          id="access-person"
+          onChange={(value) => {
+            setPerson(value);
+            clearErrors("access-person");
+          }}
+          error={errors["access-person"]}
         />
         <div className="grid gap-4 sm:grid-cols-3">
           <Field id="access-role" label="Role">
@@ -583,7 +606,10 @@ function AssignAccessModal({
                 {...control}
                 className={fieldControlClassName}
                 value={role}
-                onChange={(event) => setRole(event.target.value)}
+                onChange={(event) => {
+                  setRole(event.target.value);
+                  clearErrors();
+                }}
               >
                 {accessRoles.map((option) => (
                   <option key={option} value={option}>
@@ -600,11 +626,14 @@ function AssignAccessModal({
                 type="date"
                 className={fieldControlClassName}
                 value={starts}
-                onChange={(event) => setStarts(event.target.value)}
+                onChange={(event) => {
+                  setStarts(event.target.value);
+                  clearErrors("access-start", "access-end");
+                }}
               />
             )}
           </Field>
-          <Field id="access-end" label="End" error={errors.ends}>
+          <Field id="access-end" label="End" error={errors["access-end"]}>
             {(control) => (
               <input
                 {...control}
@@ -612,7 +641,10 @@ function AssignAccessModal({
                 className={fieldControlClassName}
                 value={ends}
                 min={starts}
-                onChange={(event) => setEnds(event.target.value)}
+                onChange={(event) => {
+                  setEnds(event.target.value);
+                  clearErrors("access-end");
+                }}
               />
             )}
           </Field>
