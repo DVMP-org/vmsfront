@@ -6,6 +6,7 @@ import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { DataTable, type Column } from "@/components/ui/DataTable";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
+import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Modal } from "@/components/ui/Modal";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -15,6 +16,7 @@ import { contextApi, type UseCase } from "@/features/context/api";
 import { useSiteAccess } from "@/features/context/use-site-access";
 import { useAppStore } from "@/store/app-store";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { humanize } from "@/lib/strings";
 import { attachmentUrl } from "@/features/files/api";
 import { useAttachmentSummaries } from "@/features/files/queries";
@@ -26,7 +28,10 @@ import {
   type PlaceKind,
   type PlaceTreeNode,
 } from "./api";
-import { PlaceLeaseOfferFields } from "./PlaceLeaseOfferFields";
+import {
+  PlaceLeaseOfferFields,
+  placeLeaseFieldControlIds,
+} from "./PlaceLeaseOfferFields";
 
 type BuildingOption = { id: string; label: string };
 
@@ -217,11 +222,14 @@ export function PlaceDirectory() {
           <span className="text-sm">
             <StatusBadge tone="info">Leaseable</StatusBadge>
             <span className="mt-1 block text-xs text-[var(--vms-ink-muted)]">
-              {place.lease_currency} {place.lease_rent_amount} · {place.lease_rent_cadence}
+              {place.lease_currency} {place.lease_rent_amount} ·{" "}
+              {place.lease_rent_cadence}
             </span>
           </span>
         ) : (
-          <span className="text-sm text-[var(--vms-ink-muted)]">Not leaseable</span>
+          <span className="text-sm text-[var(--vms-ink-muted)]">
+            Not leaseable
+          </span>
         ),
     },
     {
@@ -268,9 +276,7 @@ export function PlaceDirectory() {
     <main className="space-y-5">
       <PageHeader
         title="Places"
-        description={
-          `${guidance.description} at ${site.name}.`
-        }
+        description={`${guidance.description} at ${site.name}.`}
         primaryAction={
           canCreate && !firstUse ? (
             <Button onClick={() => setCreateOpen(true)}>
@@ -501,6 +507,15 @@ function CreatePlaceModal({
   const [leaseTermMonths, setLeaseTermMonths] = useState("");
   const [leaseDocumentIds, setLeaseDocumentIds] = useState<string[]>([]);
   const [leaseFolderIds, setLeaseFolderIds] = useState<string[]>([]);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  function clearFieldErrors(...fields: string[]) {
+    setErrors((current) => {
+      const next = { ...current };
+      fields.forEach((field) => delete next[field]);
+      delete next.form;
+      return next;
+    });
+  }
   const catalog = useQuery({
     queryKey: ["context-catalog", contextKey],
     queryFn: contextApi.catalog,
@@ -528,6 +543,24 @@ function CreatePlaceModal({
         lease_folder_ids: leaseable ? leaseFolderIds : [],
       }),
     onSuccess: onSaved,
+    onError: (error) => {
+      const parsed = parseApiError(error);
+      const mapped = mapApiFieldErrors(parsed.fieldErrors, {
+        name: "directory-place-name",
+        kind: "directory-place-kind",
+        parent_id: "directory-place-parent",
+        building_type: "directory-place-type",
+        address: "directory-place-address",
+        description: "directory-place-description",
+        ...placeLeaseFieldControlIds,
+      });
+      setErrors({
+        ...mapped.errors,
+        ...(mapped.hasUnmappedErrors || !Object.keys(mapped.errors).length
+          ? { form: parsed.message }
+          : {}),
+      });
+    },
   });
 
   return (
@@ -542,16 +575,39 @@ function CreatePlaceModal({
         className="space-y-4"
         onSubmit={(event) => {
           event.preventDefault();
-          if (name.trim()) create.mutate();
+          clearFieldErrors("directory-place-name");
+          if (!name.trim()) {
+            setErrors({ "directory-place-name": "Enter a Place name." });
+            return;
+          }
+          create.mutate();
         }}
       >
-        <Field id="directory-place-name" label="Place name" required>
+        <FormErrorSummary
+          errors={Object.fromEntries(
+            Object.entries(errors).filter(([field]) => field !== "form"),
+          )}
+        />
+        {errors.form ? (
+          <p role="alert" className="text-sm text-[var(--vms-danger)]">
+            {errors.form}
+          </p>
+        ) : null}
+        <Field
+          id="directory-place-name"
+          label="Place name"
+          required
+          error={errors["directory-place-name"]}
+        >
           {(control) => (
             <input
               {...control}
               className={fieldControlClassName}
               value={name}
-              onChange={(event) => setName(event.target.value)}
+              onChange={(event) => {
+                clearFieldErrors("directory-place-name");
+                setName(event.target.value);
+              }}
             />
           )}
         </Field>
@@ -559,6 +615,7 @@ function CreatePlaceModal({
           id="directory-place-kind"
           label="Structure"
           required
+          error={errors["directory-place-kind"]}
           description="Choose the physical space type. You can add its address and operational details later."
         >
           {(control) => (
@@ -567,6 +624,7 @@ function CreatePlaceModal({
               className={fieldControlClassName}
               value={kind}
               onChange={(event) => {
+                clearFieldErrors("directory-place-kind");
                 setKind(event.target.value as PlaceKind);
                 setBuildingType("");
               }}
@@ -581,6 +639,7 @@ function CreatePlaceModal({
         <Field
           id="directory-place-parent"
           label="Within a building"
+          error={errors["directory-place-parent"]}
           description="Optional. Only buildings can contain other Places; leave this blank for a Site-level Place."
         >
           {(control) => (
@@ -588,7 +647,10 @@ function CreatePlaceModal({
               {...control}
               className={fieldControlClassName}
               value={parentId}
-              onChange={(event) => setParentId(event.target.value)}
+              onChange={(event) => {
+                clearFieldErrors("directory-place-parent");
+                setParentId(event.target.value);
+              }}
               disabled={hierarchyLoading || hierarchyError}
             >
               <option value="">Site level</option>
@@ -622,6 +684,7 @@ function CreatePlaceModal({
         <Field
           id="directory-place-type"
           label="Place category"
+          error={errors["directory-place-type"]}
           description="Optional physical classification. The Site's operating type controls which modules are available."
         >
           {(control) => (
@@ -629,7 +692,10 @@ function CreatePlaceModal({
               {...control}
               className={fieldControlClassName}
               value={buildingType}
-              onChange={(event) => setBuildingType(event.target.value)}
+              onChange={(event) => {
+                clearFieldErrors("directory-place-type");
+                setBuildingType(event.target.value);
+              }}
               disabled={catalog.isPending}
             >
               <option value="">Not specified</option>
@@ -661,24 +727,38 @@ function CreatePlaceModal({
             You can create the Place without a category and add one later.
           </InlineAlert>
         ) : null}
-        <Field id="directory-place-address" label="Address">
+        <Field
+          id="directory-place-address"
+          label="Address"
+          error={errors["directory-place-address"]}
+        >
           {(control) => (
             <input
               {...control}
               className={fieldControlClassName}
               value={address}
-              onChange={(event) => setAddress(event.target.value)}
+              onChange={(event) => {
+                clearFieldErrors("directory-place-address");
+                setAddress(event.target.value);
+              }}
             />
           )}
         </Field>
-        <Field id="directory-place-description" label="Description">
+        <Field
+          id="directory-place-description"
+          label="Description"
+          error={errors["directory-place-description"]}
+        >
           {(control) => (
             <textarea
               {...control}
               className={fieldControlClassName}
               rows={3}
               value={description}
-              onChange={(event) => setDescription(event.target.value)}
+              onChange={(event) => {
+                clearFieldErrors("directory-place-description");
+                setDescription(event.target.value);
+              }}
             />
           )}
         </Field>
@@ -705,12 +785,9 @@ function CreatePlaceModal({
           onTermMonthsChange={setLeaseTermMonths}
           onDocumentIdsChange={setLeaseDocumentIds}
           onFolderIdsChange={setLeaseFolderIds}
+          errors={errors}
+          onClearErrors={clearFieldErrors}
         />
-        {create.isError ? (
-          <InlineAlert tone="danger" title="Place could not be created">
-            {parseApiError(create.error).message}
-          </InlineAlert>
-        ) : null}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={onClose}>
             Cancel

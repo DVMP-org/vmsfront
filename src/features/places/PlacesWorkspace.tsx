@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/DataTable";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormSection } from "@/components/ui/form/FormSection";
+import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Modal } from "@/components/ui/Modal";
 import { useAdminProfile } from "@/hooks/use-admin";
@@ -36,12 +37,16 @@ import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 import { hasAdminPermission } from "@/lib/permissions";
 import { queryKeys } from "@/lib/query-keys";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { humanize } from "@/lib/strings";
 import { useAppStore } from "@/store/app-store";
 import { useAuthStore } from "@/store/auth-store";
 import { contextApi } from "@/features/context/api";
 import { type Place, type PlaceInput, placeKinds } from "@/features/places/api";
-import { PlaceLeaseOfferFields } from "@/features/places/PlaceLeaseOfferFields";
+import {
+  PlaceLeaseOfferFields,
+  placeLeaseFieldControlIds,
+} from "@/features/places/PlaceLeaseOfferFields";
 import {
   type Site,
   type SiteDetail,
@@ -279,11 +284,12 @@ function SitesWorkspace({
       },
     },
   ];
-  if (profile.isPending) return (
-    <main className="mx-auto w-full max-w-[1440px] pb-10 pt-3 text-[var(--vms-ink)]">
-      <PageLoader message="Loading Site permissions…" />
-    </main>
-  );
+  if (profile.isPending)
+    return (
+      <main className="mx-auto w-full max-w-[1440px] pb-10 pt-3 text-[var(--vms-ink)]">
+        <PageLoader message="Loading Site permissions…" />
+      </main>
+    );
   if (profile.isError) {
     return (
       <InlineAlert
@@ -309,15 +315,22 @@ function SitesWorkspace({
   return (
     <main className="place-workspace">
       <PageHeader
-        eyebrow={<span className="inline-flex items-center gap-2"><Building2 className="h-3.5 w-3.5" aria-hidden="true" />{organizationName} / Organization</span>}
+        eyebrow={
+          <span className="inline-flex items-center gap-2">
+            <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
+            {organizationName} / Organization
+          </span>
+        }
         title="Sites"
         description="Sites are organization-owned management boundaries. Each Site owns its child Sites and the buildings, units, rooms and spaces beneath them."
-        primaryAction={allowed("create") ? (
-          <Button onClick={() => router.push(`${basePath}/new`)}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            New Site
-          </Button>
-        ) : undefined}
+        primaryAction={
+          allowed("create") ? (
+            <Button onClick={() => router.push(`${basePath}/new`)}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              New Site
+            </Button>
+          ) : undefined
+        }
       />
       {notice ? (
         <InlineAlert tone="success" title="Places updated">
@@ -719,8 +732,7 @@ function SiteDetails({
               </p>
               <h2 className="mt-1 text-2xl font-semibold">{site.name}</h2>
               <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
-                {humanize(site.use_case)} ·{" "}
-                {site.address || "No address"}
+                {humanize(site.use_case)} · {site.address || "No address"}
               </p>
             </div>
             <Badge variant={site.is_active ? "success" : "neutral"}>
@@ -1119,6 +1131,15 @@ function AddPlaceModal({
   const [leaseTermMonths, setLeaseTermMonths] = useState("");
   const [leaseDocumentIds, setLeaseDocumentIds] = useState<string[]>([]);
   const [leaseFolderIds, setLeaseFolderIds] = useState<string[]>([]);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  function clearFieldErrors(...fields: string[]) {
+    setErrors((current) => {
+      const next = { ...current };
+      fields.forEach((field) => delete next[field]);
+      delete next.form;
+      return next;
+    });
+  }
   const mutation = useMutation({
     mutationFn: () =>
       sitesApi.createPlace(site.id, {
@@ -1140,6 +1161,23 @@ function AddPlaceModal({
         lease_folder_ids: leaseable ? leaseFolderIds : [],
       }),
     onSuccess: onSaved,
+    onError: (error) => {
+      const parsed = parseApiError(error);
+      const mapped = mapApiFieldErrors(parsed.fieldErrors, {
+        name: "place-name",
+        kind: "place-kind",
+        building_type: "place-type",
+        address: "place-address",
+        description: "place-description",
+        ...placeLeaseFieldControlIds,
+      });
+      setErrors({
+        ...mapped.errors,
+        ...(mapped.hasUnmappedErrors || !Object.keys(mapped.errors).length
+          ? { form: parsed.message }
+          : {}),
+      });
+    },
   });
   return (
     <Modal
@@ -1153,26 +1191,55 @@ function AddPlaceModal({
         className="space-y-4"
         onSubmit={(event) => {
           event.preventDefault();
-          if (name.trim()) mutation.mutate();
+          clearFieldErrors("place-name");
+          if (!name.trim()) {
+            setErrors({ "place-name": "Enter a Place name." });
+            return;
+          }
+          mutation.mutate();
         }}
       >
-        <Field id="place-name" label="Place name" required>
+        <FormErrorSummary
+          errors={Object.fromEntries(
+            Object.entries(errors).filter(([field]) => field !== "form"),
+          )}
+        />
+        {errors.form ? (
+          <p role="alert" className="text-sm text-[var(--vms-danger)]">
+            {errors.form}
+          </p>
+        ) : null}
+        <Field
+          id="place-name"
+          label="Place name"
+          required
+          error={errors["place-name"]}
+        >
           {(control) => (
             <input
               {...control}
               className={fieldControlClassName}
               value={name}
-              onChange={(event) => setName(event.target.value)}
+              onChange={(event) => {
+                clearFieldErrors("place-name");
+                setName(event.target.value);
+              }}
             />
           )}
         </Field>
-        <Field id="place-kind" label="Structure" required>
+        <Field
+          id="place-kind"
+          label="Structure"
+          required
+          error={errors["place-kind"]}
+        >
           {(control) => (
             <select
               {...control}
               className={fieldControlClassName}
               value={kind}
               onChange={(event) => {
+                clearFieldErrors("place-kind", "place-type");
                 setKind(event.target.value as PlaceInput["kind"]);
                 setBuildingType("");
               }}
@@ -1184,13 +1251,16 @@ function AddPlaceModal({
             </select>
           )}
         </Field>
-        <Field id="place-type" label="Place type">
+        <Field id="place-type" label="Place type" error={errors["place-type"]}>
           {(control) => (
             <select
               {...control}
               className={fieldControlClassName}
               value={buildingType}
-              onChange={(event) => setBuildingType(event.target.value)}
+              onChange={(event) => {
+                clearFieldErrors("place-type");
+                setBuildingType(event.target.value);
+              }}
             >
               <option value="">Not specified</option>
               {catalog.data?.building_types
@@ -1203,23 +1273,37 @@ function AddPlaceModal({
             </select>
           )}
         </Field>
-        <Field id="place-address" label="Address">
+        <Field
+          id="place-address"
+          label="Address"
+          error={errors["place-address"]}
+        >
           {(control) => (
             <input
               {...control}
               className={fieldControlClassName}
               value={address}
-              onChange={(event) => setAddress(event.target.value)}
+              onChange={(event) => {
+                clearFieldErrors("place-address");
+                setAddress(event.target.value);
+              }}
             />
           )}
         </Field>
-        <Field id="place-description" label="Description">
+        <Field
+          id="place-description"
+          label="Description"
+          error={errors["place-description"]}
+        >
           {(control) => (
             <textarea
               {...control}
               className={fieldControlClassName}
               value={description}
-              onChange={(event) => setDescription(event.target.value)}
+              onChange={(event) => {
+                clearFieldErrors("place-description");
+                setDescription(event.target.value);
+              }}
               rows={3}
             />
           )}
@@ -1247,12 +1331,9 @@ function AddPlaceModal({
           onTermMonthsChange={setLeaseTermMonths}
           onDocumentIdsChange={setLeaseDocumentIds}
           onFolderIdsChange={setLeaseFolderIds}
+          errors={errors}
+          onClearErrors={clearFieldErrors}
         />
-        {mutation.isError ? (
-          <InlineAlert tone="danger" title="Place could not be created">
-            {parseApiError(mutation.error).message}
-          </InlineAlert>
-        ) : null}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={onClose}>
             Cancel

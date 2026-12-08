@@ -9,9 +9,13 @@ import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { Modal } from "@/components/ui/Modal";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { useAppStore } from "@/store/app-store";
 import { placesApi, type PlaceTreeNode } from "@/features/places/api";
-import { PlaceLeaseOfferFields } from "@/features/places/PlaceLeaseOfferFields";
+import {
+  PlaceLeaseOfferFields,
+  placeLeaseFieldControlIds,
+} from "@/features/places/PlaceLeaseOfferFields";
 import type { PlaceInput } from "@/features/places/api";
 
 import { commercialSpaceKind, commercialSpaceTypes } from "../contracts";
@@ -67,6 +71,14 @@ export function CommercialSpaceModal({
     space?.lease_folder_ids ?? [],
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
+  function clearFieldErrors(...fields: string[]) {
+    setErrors((current) => {
+      const next = { ...current };
+      fields.forEach((field) => delete next[field]);
+      delete next.form;
+      return next;
+    });
+  }
   const leaseTerms = {
     leaseable,
     lease_rent_amount: leaseable ? leaseRentAmount || null : null,
@@ -116,16 +128,38 @@ export function CommercialSpaceModal({
       );
       await onSaved();
     },
-    onError: (error) => setErrors({ form: parseApiError(error).message }),
+    onError: (error) => {
+      const parsed = parseApiError(error);
+      const mapped = mapApiFieldErrors(parsed.fieldErrors, {
+        name: "commercial-name",
+        building_type: "commercial-type",
+        parent_id: "commercial-parent",
+        address: "commercial-address",
+        description: "commercial-description",
+        ...placeLeaseFieldControlIds,
+      });
+      setErrors({
+        ...mapped.errors,
+        ...(mapped.hasUnmappedErrors || !Object.keys(mapped.errors).length
+          ? { form: parsed.message }
+          : {}),
+      });
+    },
   });
 
   function submit(event: FormEvent) {
     event.preventDefault();
     const next: Record<string, string> = {};
-    if (name.trim().length < 2) next.name = "Enter a space name.";
+    if (name.trim().length < 2) next["commercial-name"] = "Enter a space name.";
     if (leaseable && (!(Number(leaseRentAmount) > 0) || !leaseRentCadence)) {
-      next.form =
-        "Set a positive rent amount and cadence before saving a leaseable space.";
+      if (!(Number(leaseRentAmount) > 0)) {
+        next[placeLeaseFieldControlIds.lease_rent_amount] =
+          "Enter a rent amount greater than zero.";
+      }
+      if (!leaseRentCadence) {
+        next[placeLeaseFieldControlIds.lease_rent_cadence] =
+          "Choose a rent cadence.";
+      }
     }
     setErrors(next);
     if (Object.keys(next).length) return;
@@ -140,19 +174,31 @@ export function CommercialSpaceModal({
       description="Commercial inventory uses canonical Places; rent, tenants and access attach to the same space."
     >
       <form className="space-y-4" onSubmit={submit} noValidate>
-        <FormErrorSummary errors={errors} />
+        <FormErrorSummary
+          errors={Object.fromEntries(
+            Object.entries(errors).filter(([field]) => field !== "form"),
+          )}
+        />
+        {errors.form ? (
+          <p role="alert" className="text-sm text-[var(--vms-danger)]">
+            {errors.form}
+          </p>
+        ) : null}
         <Field
           id="commercial-name"
           label="Space name"
           required
-          error={errors.name}
+          error={errors["commercial-name"]}
         >
           {(control) => (
             <input
               {...control}
               className={fieldControlClassName}
               value={name}
-              onChange={(event) => setName(event.target.value)}
+              onChange={(event) => {
+                clearFieldErrors("commercial-name");
+                setName(event.target.value);
+              }}
               placeholder="Suite 4A · Harbour Offices"
             />
           )}
@@ -162,6 +208,7 @@ export function CommercialSpaceModal({
             id="commercial-type"
             label="Space type"
             required
+            error={errors["commercial-type"]}
             description={
               structuralKind === "building"
                 ? "Buildings can contain spaces and other buildings."
@@ -175,6 +222,7 @@ export function CommercialSpaceModal({
                 value={buildingType}
                 disabled={!!space}
                 onChange={(event) => {
+                  clearFieldErrors("commercial-type", "commercial-parent");
                   const nextType = event.target.value;
                   setBuildingType(nextType);
                   // A new building starts at the top level; a space defaults to
@@ -204,14 +252,17 @@ export function CommercialSpaceModal({
                   ? "Optional — nest this building inside another one, or leave it at the top level."
                   : "Optional — leave empty to create it at the top level of this Site. Only buildings can contain other places."
             }
-            error={errors.parent}
+            error={errors["commercial-parent"]}
           >
             {(control) => (
               <select
                 {...control}
                 className={fieldControlClassName}
                 value={parentId}
-                onChange={(event) => setParentId(event.target.value)}
+                onChange={(event) => {
+                  clearFieldErrors("commercial-parent");
+                  setParentId(event.target.value);
+                }}
               >
                 <option value="">
                   {structuralKind === "building"
@@ -229,23 +280,37 @@ export function CommercialSpaceModal({
             )}
           </Field>
         </div>
-        <Field id="commercial-address" label="Address">
+        <Field
+          id="commercial-address"
+          label="Address"
+          error={errors["commercial-address"]}
+        >
           {(control) => (
             <input
               {...control}
               className={fieldControlClassName}
               value={address}
-              onChange={(event) => setAddress(event.target.value)}
+              onChange={(event) => {
+                clearFieldErrors("commercial-address");
+                setAddress(event.target.value);
+              }}
             />
           )}
         </Field>
-        <Field id="commercial-description" label="Description">
+        <Field
+          id="commercial-description"
+          label="Description"
+          error={errors["commercial-description"]}
+        >
           {(control) => (
             <textarea
               {...control}
               className={`${fieldControlClassName} min-h-24 py-2`}
               value={description}
-              onChange={(event) => setDescription(event.target.value)}
+              onChange={(event) => {
+                clearFieldErrors("commercial-description");
+                setDescription(event.target.value);
+              }}
             />
           )}
         </Field>
@@ -280,6 +345,8 @@ export function CommercialSpaceModal({
             onTermMonthsChange={setLeaseTermMonths}
             onDocumentIdsChange={setLeaseDocumentIds}
             onFolderIdsChange={setLeaseFolderIds}
+            errors={errors}
+            onClearErrors={clearFieldErrors}
           />
         </section>
         <div className="flex flex-col-reverse gap-2 border-t border-[var(--vms-line)] pt-4 sm:flex-row sm:justify-end">
