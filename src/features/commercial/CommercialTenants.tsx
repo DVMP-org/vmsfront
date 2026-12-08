@@ -40,6 +40,7 @@ import {
   toZonedDateTimeInputValue,
 } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { titleCase } from "@/lib/strings";
 import type { WorkspaceRelationship } from "@/types";
 import { CommercialShell, useCommercialAccess } from "./CommercialShell";
@@ -541,7 +542,22 @@ function AssignTenantModal({
       toast.success("Business tenant relationship created.");
       await onSaved();
     },
-    onError: (error) => setErrors({ form: parseApiError(error).message }),
+    onError: (error) => {
+      const parsed = parseApiError(error);
+      const mapped = mapApiFieldErrors(parsed.fieldErrors, {
+        place_id: "tenant-space",
+        party_id: "tenant-party",
+        role: "tenant-role",
+        effective_from: "tenant-start",
+        effective_to: "tenant-end",
+      });
+      setErrors({
+        ...mapped.errors,
+        ...((mapped.hasUnmappedErrors || !Object.keys(mapped.errors).length)
+          ? { form: parsed.message }
+          : {}),
+      });
+    },
   });
 
   function submit(event: FormEvent) {

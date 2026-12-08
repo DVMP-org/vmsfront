@@ -37,6 +37,7 @@ import {
   toZonedDateTimeInputValue,
 } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { titleCase } from "@/lib/strings";
 import { invitationRegisterApi } from "@/features/invitation-register/api";
 import type { WorkspaceRelationship } from "@/types";
@@ -532,7 +533,22 @@ function AssignAccessModal({
       toast.success("Commercial access assigned.");
       await onSaved();
     },
-    onError: (error) => setErrors({ form: parseApiError(error).message }),
+    onError: (error) => {
+      const parsed = parseApiError(error);
+      const mapped = mapApiFieldErrors(parsed.fieldErrors, {
+        place_id: "access-space",
+        party_id: "access-person",
+        role: "access-role",
+        effective_from: "access-start",
+        effective_to: "access-end",
+      });
+      setErrors({
+        ...mapped.errors,
+        ...((mapped.hasUnmappedErrors || !Object.keys(mapped.errors).length)
+          ? { form: parsed.message }
+          : {}),
+      });
+    },
   });
 
   function submit(event: FormEvent) {

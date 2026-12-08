@@ -12,6 +12,7 @@ import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Modal } from "@/components/ui/Modal";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { formatMoneyWithCode } from "@/lib/currency";
 import { peopleApi } from "@/features/people/api";
 import { placeRelationshipsApi } from "./api";
@@ -145,7 +146,26 @@ export function PlaceAssignmentModal({
         void client.invalidateQueries({ queryKey });
       onSaved();
     },
-    onError: (error) => setErrors({ form: parseApiError(error).message }),
+    onError: (error) => {
+      const parsed = parseApiError(error);
+      const controlIds = {
+        place_id: "household-unit",
+        party_id: "place-assignment-party",
+        display_name: "resident-name",
+        email: "resident-email",
+        phone: "resident-phone",
+        role: "household-role",
+        effective_from: "effective-from",
+        effective_to: "effective-to",
+      };
+      const mapped = mapApiFieldErrors(parsed.fieldErrors, controlIds);
+      setErrors({
+        ...mapped.errors,
+        ...((mapped.hasUnmappedErrors || !Object.keys(mapped.errors).length)
+          ? { form: parsed.message }
+          : {}),
+      });
+    },
   });
 
   function submit(event: FormEvent) {
