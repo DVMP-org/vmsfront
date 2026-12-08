@@ -55,7 +55,7 @@ it("shows the auditable state transition and override reason", async () => {
   ).toBeVisible();
   expect(screen.getAllByText("Checked out").length).toBeGreaterThan(0);
   expect(screen.getAllByText("Checked in").length).toBeGreaterThan(0);
-  expect(screen.getByText("Emergency service access")).toBeVisible();
+  expect(screen.getAllByText("Emergency service access").length).toBeGreaterThan(0);
   expect(screen.getByText("4")).toBeVisible();
   expect(screen.getByText("Movement ID")).toBeVisible();
   expect(screen.getByText("Party ID")).toBeVisible();

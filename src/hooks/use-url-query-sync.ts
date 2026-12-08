@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
-import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 
 export interface UrlQueryConfig {
   [key: string]: {
@@ -38,9 +37,17 @@ export interface UseUrlQuerySyncOptions {
  * }, [page, search, status]);
  */
 export function useUrlQuerySync(options: UseUrlQuerySyncOptions) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams() || new URLSearchParams();
+  // Next's App Router integrates native history updates with usePathname and
+  // useSearchParams. Reading from the browser URL also keeps this utility
+  // usable in isolated components that do not mount an App Router provider.
+  const pathname =
+    typeof window === "undefined" ? "" : window.location.pathname;
+  const queryString =
+    typeof window === "undefined" ? "" : window.location.search.slice(1);
+  const searchParams = useMemo(
+    () => new URLSearchParams(queryString),
+    [queryString],
+  );
   const isInitialMount = useRef(true);
   const { config, skipInitialSync = false } = options;
 
@@ -92,7 +99,11 @@ export function useUrlQuerySync(options: UseUrlQuerySyncOptions) {
         return;
       }
 
-      const params = new URLSearchParams(searchParams?.toString());
+      const currentParams =
+        typeof window === "undefined"
+          ? searchParams
+          : new URLSearchParams(window.location.search);
+      const params = new URLSearchParams(currentParams.toString());
 
       Object.entries(updates).forEach(([key, value]) => {
         const paramConfig = config[key];
@@ -131,18 +142,21 @@ export function useUrlQuerySync(options: UseUrlQuerySyncOptions) {
       });
 
       const queryString = params.toString();
-      const currentQueryString = searchParams?.toString();
+      const currentQueryString = currentParams.toString();
 
       if (queryString === currentQueryString) {
         return;
       }
 
-      router.replace(
-        queryString ? `${pathname}?${queryString}` : pathname || "",
-        { scroll: false },
-      );
+      if (typeof window !== "undefined") {
+        window.history.replaceState(
+          window.history.state,
+          "",
+          queryString ? `${pathname}?${queryString}` : pathname || "",
+        );
+      }
     },
-    [config, pathname, router, searchParams, skipInitialSync],
+    [config, pathname, searchParams, skipInitialSync],
   );
 
   /**

@@ -97,6 +97,7 @@ function show(topicId?: string) {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.search = "";
+  window.history.replaceState({}, "", "/workspace/place/forums/topic");
   mocks.context.mockResolvedValue(context);
   mocks.topics.mockResolvedValue({
     items: [topic],
@@ -251,7 +252,7 @@ describe("shared Site community forum", () => {
 });
 
 it("opens reported contributions on their requested page", async () => {
-  mocks.search = "page=2";
+  window.history.replaceState({}, "", "/workspace/place/forums/topic?page=2");
   show("topic");
   await screen.findByRole("heading", { name: "A greener courtyard" });
   expect(mocks.thread).toHaveBeenCalledWith("topic", 2);

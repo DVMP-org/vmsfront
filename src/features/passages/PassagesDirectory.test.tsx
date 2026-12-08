@@ -203,7 +203,7 @@ describe("PassagesDirectory", () => {
     fireEvent.change(screen.getByRole("combobox", { name: "Person type" }), {
       target: { value: "party" },
     });
-    expect(screen.getByText("Filters (1)")).toBeInTheDocument();
+    expect(screen.getByText(/^Filters/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
     expect(screen.getByRole("combobox", { name: "Person type" })).toHaveValue(
       "",

@@ -56,6 +56,7 @@ import {
 import {
   DOCUMENT_CATEGORIES,
   type DocumentCategory,
+  type DocumentPage,
   type LibraryDocument,
 } from "./types";
 import { DocumentDropTarget } from "./DocumentDropTarget";
@@ -154,9 +155,11 @@ function SiteDocumentLibrary({
     !activeFolderId,
     librarySearch.trim(),
   );
-  const documentPage = documents.data ?? {
+  const documentPage: DocumentPage = documents.data ?? {
     items: [],
     total: 0,
+    page,
+    page_size: 50,
     total_pages: 1,
   };
   const visibleDocumentIds = documentPage.items.map((document) => document.id);
@@ -181,9 +184,10 @@ function SiteDocumentLibrary({
   const deleteDocuments = useDeleteDocuments(siteId ?? "");
   const updateFolder = useUpdateDocumentFolder(siteId ?? "");
   const deleteFolder = useDeleteDocumentFolder(siteId ?? "");
+  const folderList = Array.isArray(folders.data) ? folders.data : [];
   const activeFolder =
-    folders.data?.find((folder) => folder.id === activeFolderId) ?? null;
-  const visibleFolders = (folders.data ?? []).filter((folder) =>
+    folderList.find((folder) => folder.id === activeFolderId) ?? null;
+  const visibleFolders = folderList.filter((folder) =>
     activeFolderId
       ? activeFolder?.parent_folder_id
         ? false
@@ -204,6 +208,13 @@ function SiteDocumentLibrary({
     const attachment = await upload.mutateAsync({ file, onProgress });
     setUploaded(attachment);
     setTitle(file.name.replace(/\.[^.]+$/, ""));
+  }
+
+  function openAcknowledgements(documentId: string) {
+    if (acknowledgementDocument && acknowledgementDocument !== documentId) {
+      syncToUrl({ document_acknowledgements_page: 1 });
+    }
+    setAcknowledgementDocument(documentId);
   }
 
   async function uploadDroppedFiles(
@@ -380,7 +391,7 @@ function SiteDocumentLibrary({
                 <div className="rounded-lg bg-[var(--vms-surface-subtle)] px-3 py-2 text-sm text-[var(--vms-ink-muted)]">
                   Location:{" "}
                   {activeFolder
-                    ? `${activeFolder.parent_folder_id ? `${folders.data?.find((folder) => folder.id === activeFolder.parent_folder_id)?.name} / ` : ""}${activeFolder.name}`
+                    ? `${activeFolder.parent_folder_id ? `${folderList.find((folder) => folder.id === activeFolder.parent_folder_id)?.name} / ` : ""}${activeFolder.name}`
                     : "Site root"}
                 </div>
                 <Field label="Folder name">
@@ -601,10 +612,10 @@ function SiteDocumentLibrary({
                       onChange={(event) => setFolderId(event.target.value)}
                     >
                       <option value="root">Root (no folder)</option>
-                      {(folders.data ?? []).map((folder) => (
+                      {folderList.map((folder) => (
                         <option key={folder.id} value={folder.id}>
                           {folder.parent_folder_id
-                            ? `${folders.data?.find((parent) => parent.id === folder.parent_folder_id)?.name ?? ""} / `
+                            ? `${folderList.find((parent) => parent.id === folder.parent_folder_id)?.name ?? ""} / `
                             : ""}
                           {folder.name}
                         </option>
@@ -722,7 +733,7 @@ function SiteDocumentLibrary({
                       Folders
                     </p>
                     <nav className="space-y-0.5">
-                      {(folders.data ?? [])
+                      {folderList
                         .filter((folder) => !folder.parent_folder_id)
                         .map((folder) => (
                           <div key={folder.id}>
@@ -791,7 +802,7 @@ function SiteDocumentLibrary({
                                 </div>
                               ) : null}
                             </DocumentDropTarget>
-                            {(folders.data ?? [])
+                            {folderList
                               .filter(
                                 (child) => child.parent_folder_id === folder.id,
                               )
@@ -869,7 +880,7 @@ function SiteDocumentLibrary({
                               ))}
                           </div>
                         ))}
-                      {!folders.data?.length ? (
+                      {!folderList.length ? (
                         <p className="px-3 py-2 text-xs text-[var(--vms-ink-muted)]">
                           No folders yet
                         </p>
@@ -902,7 +913,7 @@ function SiteDocumentLibrary({
                                 setActiveFolderId(activeFolder.parent_folder_id)
                               }
                             >
-                              {folders.data?.find(
+                              {folderList.find(
                                 (folder) =>
                                   folder.id === activeFolder.parent_folder_id,
                               )?.name ?? "Parent"}
@@ -1026,7 +1037,7 @@ function SiteDocumentLibrary({
                           siteId={siteId}
                           document={editingDocument}
                           places={places.data ?? []}
-                          folders={folders.data ?? []}
+                          folders={folderList}
                           isSaving={updateDocument.isPending}
                           onClose={() => setEditingDocument(null)}
                           onSave={(id, body) =>
@@ -1038,7 +1049,7 @@ function SiteDocumentLibrary({
                         <BulkDocumentEditDialog
                           documents={selectedDocuments}
                           places={places.data ?? []}
-                          folders={folders.data ?? []}
+                          folders={folderList}
                           isSaving={updateDocuments.isPending}
                           onClose={() => setBulkEditOpen(false)}
                           onSave={(changes) =>
@@ -1229,6 +1240,11 @@ function SiteDocumentLibrary({
                                         {titleCase(document.category)} ·{" "}
                                         {formatDate(document.updated_at)}
                                       </span>
+                                      {document.expires_on ? (
+                                        <span className="mt-1 block truncate text-[10px] text-[var(--vms-ink-muted)]">
+                                          Expires {formatCalendarDate(document.expires_on)}
+                                        </span>
+                                      ) : null}
                                       {document.requires_acknowledgement ? (
                                         <span className="mt-1 flex items-center gap-1 text-[10px] font-medium text-[var(--vms-warning)]">
                                           <CheckCircle2
@@ -1281,9 +1297,7 @@ function SiteDocumentLibrary({
                                           type="button"
                                           className="flex w-full items-center gap-2 rounded px-2 py-2 text-left text-sm hover:bg-[var(--vms-surface-subtle)]"
                                           onClick={() =>
-                                            setAcknowledgementDocument(
-                                              document.id,
-                                            )
+                                            openAcknowledgements(document.id)
                                           }
                                         >
                                           <CheckCircle2

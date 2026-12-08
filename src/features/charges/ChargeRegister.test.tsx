@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -83,13 +83,17 @@ describe("charge register", () => {
       screen.getByRole("heading", { name: "Charge register" }),
     ).toBeVisible();
     expect(screen.getByText("Billed schedules")).toBeVisible();
-    expect(chargesApi.allSchedules).toHaveBeenCalledWith(1, undefined);
+    expect(chargesApi.allSchedules).toHaveBeenCalledWith(1, undefined, undefined);
 
-    fireEvent.change(screen.getByRole("combobox", { name: "Status" }), {
+    fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+    const filterDrawer = await screen.findByRole("dialog", {
+      name: "Charge schedules filters",
+    });
+    fireEvent.change(within(filterDrawer).getByRole("combobox", { name: "Filter by Status" }), {
       target: { value: "paid" },
     });
     await waitFor(() =>
-      expect(chargesApi.allSchedules).toHaveBeenCalledWith(1, "paid"),
+      expect(chargesApi.allSchedules).toHaveBeenCalledWith(1, "paid", undefined),
     );
   });
 });

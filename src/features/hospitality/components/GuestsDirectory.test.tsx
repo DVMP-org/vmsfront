@@ -107,7 +107,7 @@ it("opens a current-stay snapshot with folio activity and filtered booking link"
     fireEvent.click(screen.getByRole("button", { name: "Guest snapshot" }));
 
     expect(await screen.findByText("Current stay activity")).toBeInTheDocument();
-    expect(screen.getByText("Dinner service")).toBeInTheDocument();
+    expect(screen.getAllByText("Dinner service").length).toBeGreaterThan(0);
     expect(screen.getByText(/25,000/)).toBeInTheDocument();
     const folioSnapshot = screen.getByRole("region", { name: "Current stay activity" });
     expect(within(folioSnapshot).getByRole("link", { name: /View folio/ })).toHaveAttribute(

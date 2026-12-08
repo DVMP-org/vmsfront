@@ -434,9 +434,7 @@ it("lists charge definitions before opening the schedule ledger", async () => {
   expect(await screen.findByText("1 open / 4")).toBeVisible();
   expect(m.charges).not.toHaveBeenCalled();
 
-  fireEvent.click(
-    await screen.findByRole("button", { name: "Service charge" }),
-  );
+  fireEvent.click(await screen.findByText("Service charge"));
 
   await waitFor(() =>
     expect(m.charges).toHaveBeenCalledWith("unit", 1, "definition"),
@@ -505,9 +503,7 @@ it("shows next payment details and acknowledges a flexible frequency", async () 
   });
 
   mount("charges");
-  fireEvent.click(
-    await screen.findByRole("button", { name: "Service charge" }),
-  );
+  fireEvent.click(await screen.findByText("Service charge"));
 
   expect(await screen.findByText(/Next payment/)).toBeVisible();
   expect(await screen.findByText(/not acknowledged yet/i)).toBeVisible();
@@ -562,16 +558,17 @@ it("renders the shared profile inside the workspace shell", async () => {
 it("shows Place settings to a Place administrator", async () => {
   m.context.is_place_admin = true;
   mount("settings");
-  expect(
-    await screen.findByRole("button", { name: "Add household member" }),
-  ).toBeVisible();
-  expect(
-    screen.getByRole("heading", { name: "Notification preferences" }),
-  ).toBeVisible();
+  expect(await screen.findByRole("heading", { name: "Account notification preferences" })).toBeVisible();
+  expect(await screen.findByRole("link", { name: "Manage notification preferences" })).toHaveAttribute(
+    "href",
+    "/notifications/preferences",
+  );
+  fireEvent.click(screen.getByRole("tab", { name: "Household access" }));
+  expect(await screen.findByRole("button", { name: "Add household member" })).toBeVisible();
   await waitFor(() => expect(m.members).toHaveBeenCalledWith("unit"));
 });
 
-it("edits notification preferences and offers an explicit save", async () => {
+it("shows account notifications and the Place settings sections", async () => {
   m.context.is_place_admin = true;
   mount("settings");
 
@@ -583,16 +580,9 @@ it("edits notification preferences and offers an explicit save", async () => {
     within(tabs).getByRole("tab", { name: "Household access" }),
   ).toBeVisible();
 
-  const arrival = await screen.findByRole("switch", {
-    name: "New visitor arrival alert",
-  });
-  expect(arrival).toHaveAttribute("aria-checked", "true");
-  expect(screen.queryByText("Unsaved changes")).toBeNull();
-
-  fireEvent.click(arrival);
-
-  expect(arrival).toHaveAttribute("aria-checked", "false");
-  expect(await screen.findByText("Unsaved changes")).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-  await waitFor(() => expect(screen.queryByText("Unsaved changes")).toBeNull());
+  expect(
+    await screen.findByRole("link", { name: "Manage notification preferences" }),
+  ).toHaveAttribute("href", "/notifications/preferences");
+  fireEvent.click(within(tabs).getByRole("tab", { name: "Visitor preferences" }));
+  expect(await screen.findByText("Require visitor approval")).toBeVisible();
 });

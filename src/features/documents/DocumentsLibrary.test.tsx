@@ -52,6 +52,7 @@ const expired = {
   original_name: "House rules.pdf",
   size_bytes: 100,
   url: "https://files.example/rules",
+  mime_type: "application/pdf",
   expires_on: "2026-12-01",
   requires_acknowledgement: true,
   acknowledgement_count: 101,
@@ -97,8 +98,9 @@ describe("Document library", () => {
     vi.mocked(apiClient.post).mockResolvedValue({ data: expired });
     renderWithQueries(<DocumentsLibrary />);
 
-    expect(await screen.findByRole("heading", { name: "House rules" })).toBeInTheDocument();
-    expect(apiClient.get).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole("button", { name: /House rules/ })).toBeInTheDocument();
+    expect(apiClient.get).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole("button", { name: "Add document" }));
     fireEvent.click(screen.getByRole("button", { name: "Choose file" }));
     const picker = await screen.findByRole("combobox", { name: "Based on template" });
     expect(await within(picker).findByRole("option", { name: "Estate agreement" })).toBeInTheDocument();
@@ -129,7 +131,7 @@ describe("Document library", () => {
     });
     renderWithQueries(<DocumentsLibrary />);
 
-    fireEvent.click(await screen.findByRole("button", { name: "101 acknowledged" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Acknowledgements \(101\)/ }));
     const panel = within(screen.getByRole("region", { name: "Document acknowledgements" }));
     expect(await panel.findByText("First-page resident")).toBeInTheDocument();
     expect(panel.getByRole("button", { name: "Previous" })).toBeDisabled();
@@ -143,13 +145,13 @@ describe("Document library", () => {
     fireEvent.click(panel.getByRole("button", { name: "Next" }));
     await panel.findByText("101st resident");
 
-    fireEvent.click(screen.getByRole("button", { name: "1 acknowledged" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Acknowledgements \(1\)$/ }));
     const nextPanel = within(screen.getByRole("region", { name: "Document acknowledgements" }));
     expect(await nextPanel.findByText("Notice resident")).toBeInTheDocument();
     expect(nextPanel.queryByText("101st resident")).not.toBeInTheDocument();
     expect(apiClient.get).toHaveBeenCalledWith(
       `${siteDocuments}/notice/acknowledgements`,
-      { params: { page: 1, page_size: 100 } },
+      expect.objectContaining({ params: { page: 1, page_size: 100 } }),
     );
   });
 });

@@ -8,6 +8,7 @@ import { Header } from "./Header";
 vi.mock("next/navigation", () => ({
   usePathname: () => "/admin/",
   useRouter: () => ({ push: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 vi.mock("@/hooks/use-auth", () => ({
   useAuth: () => ({ user: null, logout: vi.fn() }),

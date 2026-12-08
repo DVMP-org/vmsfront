@@ -9,11 +9,13 @@ const mocks = vi.hoisted(() => ({
   isAdministrator: true,
   pending: false,
   error: false,
+  selectedSite: null as { id: string } | null,
 }));
 
 vi.mock("next/navigation", () => ({
   usePathname: () => mocks.pathname,
   useRouter: () => ({ replace: mocks.replace }),
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 
 vi.mock("@/hooks/use-admin", () => ({
@@ -45,6 +47,11 @@ vi.mock("@/store/auth-store", () => ({
     selector({ user: { id: "user" } }),
 }));
 
+vi.mock("@/store/app-store", () => ({
+  useAppStore: (selector: (state: { selectedSite: { id: string } | null }) => unknown) =>
+    selector({ selectedSite: mocks.selectedSite }),
+}));
+
 describe("AdminPermissionGuard management boundary", () => {
   beforeEach(() => {
     mocks.replace.mockReset();
@@ -53,6 +60,7 @@ describe("AdminPermissionGuard management boundary", () => {
     mocks.isAdministrator = true;
     mocks.pending = false;
     mocks.error = false;
+    mocks.selectedSite = null;
   });
 
   it("opens management only with authority for the selected place", () => {
@@ -114,6 +122,7 @@ describe("AdminPermissionGuard management boundary", () => {
 
   it("opens the configured Residential overview for a SiteAdmin wildcard", () => {
     mocks.pathname = "/admin/residential";
+    mocks.selectedSite = { id: "site-1" };
     render(
       <AdminPermissionGuard>
         <div>Residential operations</div>
@@ -121,6 +130,8 @@ describe("AdminPermissionGuard management boundary", () => {
     );
 
     expect(screen.getByText("Residential operations")).toBeInTheDocument();
-    expect(mocks.replace).not.toHaveBeenCalled();
+    expect(mocks.replace).toHaveBeenCalledWith(
+      "/admin/residential?site_id=site-1",
+    );
   });
 });

@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useAppStore } from "@/store/app-store";
 import { useAuthStore } from "@/store/auth-store";
 import { getSubdomain } from "@/lib/subdomain-utils";
+import { getCookie } from "@/lib/cookies";
 import { useSearchParams } from "next/navigation";
 import { contextApi } from "./api";
 
@@ -15,7 +16,13 @@ export function useWorkspaceContext() {
 
   const searchParams = useSearchParams();
   const urlSiteId = searchParams?.get("site_id") || searchParams?.get("site");
-  const effectiveSiteId = urlSiteId || site?.id;
+  const cookieSiteId = getCookie("selected-site");
+  const cookieOrganization = getCookie("selected-site-organization");
+  const matchingCookieSiteId =
+    !site?.id && cookieOrganization === organization?.slug
+      ? cookieSiteId
+      : null;
+  const effectiveSiteId = urlSiteId || site?.id || matchingCookieSiteId;
   const tenantSlug = getSubdomain();
 
   const query = useQuery({

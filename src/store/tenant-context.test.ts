@@ -44,7 +44,7 @@ describe("tenant session cleanup", () => {
       branding: null,
     });
     document.cookie = "selected-organization=acme; path=/";
-    localStorage.setItem("app-storage", '{"state":{"organization":{}}}');
+    sessionStorage.setItem("app-storage", '{"state":{"organization":{}}}');
     useAuthStore.setState({
       user: {
         id: "user-1",
@@ -61,7 +61,7 @@ describe("tenant session cleanup", () => {
     expect(getCookie("selected-organization")).toBeNull();
     expect(useAppStore.getState().organization).toBeNull();
     expect(
-      JSON.parse(localStorage.getItem("app-storage") || "{}"),
+      JSON.parse(sessionStorage.getItem("app-storage") || "{}"),
     ).toMatchObject({
       state: {
         organization: null,
