@@ -42,7 +42,15 @@ test("organization quick create opens the Site drawer", async ({
 
   await menu.getByRole("menuitem", { name: /Site Add/ }).click();
   await expect(page).toHaveURL(/\/organization\/sites\/?\?create=site$/);
-  await expect(page.getByRole("dialog", { name: "Create Site" })).toBeVisible();
+  const drawer = page.getByRole("dialog", { name: "Create Site" });
+  await expect(drawer).toBeVisible();
+  await expect(drawer.getByLabel("Street or landmark")).toBeVisible();
+  await drawer.getByLabel("Street or landmark").fill("12 Marina Road");
+  await drawer.getByLabel("City or locality").fill("Lagos");
+  await drawer.getByLabel("Country code").fill("NG");
+  await drawer.getByLabel("Latitude").fill("6.4541");
+  await drawer.getByLabel("Longitude").fill("3.3947");
+  await expect(drawer.getByLabel("City or locality")).toHaveValue("Lagos");
   await page.screenshot({
     path: testInfo.outputPath("organization-create-site-drawer.png"),
     fullPage: true,

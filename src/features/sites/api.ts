@@ -2,6 +2,7 @@ import { apiClient } from "@/lib/api-client";
 import type { ApiResponse, PaginatedResponse } from "@/types";
 import type { Place, PlaceInput } from "@/features/places/api";
 import type { UseCase } from "@/features/context/api";
+import type { LocationResponse, ManualLocationInput } from "@/features/location/location";
 
 export interface SiteNotificationSettings {
   maintenance_updates: boolean;
@@ -26,6 +27,7 @@ export interface Site {
   use_case: UseCase;
   description: string | null;
   address: string;
+  location?: LocationResponse | null;
   is_active: boolean;
   notification_settings: SiteNotificationSettings;
   credential_prefixes: SiteCredentialPrefixes;
@@ -48,6 +50,7 @@ export interface SiteInput {
   parent_site_id?: string | null;
   description?: string | null;
   address?: string;
+  location?: ManualLocationInput;
 }
 
 export interface SiteCreated extends Site {
@@ -85,7 +88,7 @@ export const sitesApi = {
     (await apiClient.post<ApiResponse<SiteCreated>>(base, body)).data,
   update: async (
     id: string,
-    body: Partial<Pick<SiteInput, "name" | "description" | "address">> & {
+    body: Partial<Pick<SiteInput, "name" | "description" | "address" | "location">> & {
       notification_settings?: SiteNotificationSettings;
       credential_prefixes?: SiteCredentialPrefixes;
     },

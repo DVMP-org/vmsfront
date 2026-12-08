@@ -219,7 +219,7 @@ describe("commercial inventory hierarchy", () => {
     expect(building).toMatchObject({
       is_container: true,
       occupancy: "container",
-      location: "Top level of this Site",
+      hierarchy_location: "Top level of this Site",
     });
 
     const suite = inventoryRows.find((row) => row.id === "suite-4a");
@@ -227,7 +227,7 @@ describe("commercial inventory hierarchy", () => {
       is_container: false,
       occupancy: "occupied",
       occupants: "Acme Studio",
-      location: "Harbour Tower",
+      hierarchy_location: "Harbour Tower",
     });
   });
 

@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api-client";
+import type { LocationResponse, ManualLocationInput } from "@/features/location/location";
 import type {
   ApiResponse,
   PaginatedResponse,
@@ -21,6 +22,7 @@ export interface Place {
   building_type?: string | null;
   description: string | null;
   address: string;
+  location?: LocationResponse | null;
   leaseable: boolean;
   lease_rent_amount: string | null;
   lease_currency: string;
@@ -47,6 +49,7 @@ export type PlaceInput = {
   kind: StructureKind;
   description: string;
   address: string;
+  location?: ManualLocationInput;
   parent_id?: string | null;
   building_type?: string | null;
   leaseable?: boolean;

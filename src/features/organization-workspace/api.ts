@@ -1,6 +1,7 @@
 import { apiClient } from "@/lib/api-client";
 import type { ApiResponse } from "@/types";
 import type { UseCase } from "@/features/context/api";
+import type { LocationResponse, ManualLocationInput } from "@/features/location/location";
 import type { Place } from "@/features/places/api";
 
 /** One Site in the organization portfolio directory. */
@@ -14,6 +15,7 @@ export interface OrganizationSiteSummary {
   use_case: UseCase;
   description: string | null;
   address: string;
+  location?: LocationResponse | null;
   timezone: string;
   is_active: boolean;
   place_count: number;
@@ -40,6 +42,7 @@ export interface OrganizationSite {
   use_case: UseCase;
   description: string | null;
   address: string;
+  location?: LocationResponse | null;
   timezone: string;
   is_active: boolean;
   notification_settings: OrganizationSiteNotificationSettings;
@@ -62,6 +65,7 @@ export interface CreateOrganizationSiteInput {
   use_case: UseCase;
   parent_site_id?: string | null;
   address?: string;
+  location?: ManualLocationInput;
   timezone?: string;
   description?: string | null;
   admin_user_id?: string | null;
@@ -76,6 +80,7 @@ export type UpdateOrganizationSiteInput = Partial<
     "name" | "use_case" | "description" | "address" | "timezone"
   >
 > & {
+  location?: ManualLocationInput;
   notification_settings?: OrganizationSiteNotificationSettings;
 };
 
