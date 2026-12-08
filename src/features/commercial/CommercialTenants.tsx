@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/DataTable";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Modal } from "@/components/ui/Modal";
 import { StatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
 import {
@@ -511,6 +512,17 @@ function AssignTenantModal({
   );
   const [ends, setEnds] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const clearErrors = (...fields: string[]) => {
+    setErrors((current) => {
+      const next = { ...current };
+      delete next.form;
+      fields.forEach((field) => delete next[field]);
+      return next;
+    });
+  };
+  const fieldErrors = Object.fromEntries(
+    Object.entries(errors).filter(([field]) => field !== "form"),
+  );
   const save = useMutation({
     mutationFn: () =>
       commercialApi.createRelationship({
@@ -535,10 +547,10 @@ function AssignTenantModal({
   function submit(event: FormEvent) {
     event.preventDefault();
     const next: Record<string, string> = {};
-    if (!spaceId) next.space = "Choose a commercial space.";
-    if (!party) next.party = "Choose the business organization or member.";
+    if (!spaceId) next["tenant-space"] = "Choose a commercial space.";
+    if (!party) next["tenant-party"] = "Choose the business organization or member.";
     if (ends && starts && new Date(ends) <= new Date(starts)) {
-      next.ends = "Lease end must follow the start date.";
+      next["tenant-end"] = "Lease end must follow the start date.";
     }
     setErrors(next);
     if (Object.keys(next).length) return;
@@ -554,7 +566,12 @@ function AssignTenantModal({
       size="md"
     >
       <form className="space-y-4" onSubmit={submit} noValidate>
-        <FormErrorSummary errors={errors} />
+        <FormErrorSummary errors={fieldErrors} />
+        {errors.form ? (
+          <InlineAlert tone="danger" title="Could not add party">
+            {errors.form}
+          </InlineAlert>
+        ) : null}
         <Field
           id="tenant-space"
           label="Commercial space"
@@ -564,14 +581,17 @@ function AssignTenantModal({
               ? undefined
               : "This Site has no commercial spaces yet. Add one from inventory first."
           }
-          error={errors.space}
+          error={errors["tenant-space"]}
         >
           {(control) => (
             <select
               {...control}
               className={fieldControlClassName}
               value={spaceId}
-              onChange={(event) => setSpaceId(event.target.value)}
+              onChange={(event) => {
+                setSpaceId(event.target.value);
+                clearErrors("tenant-space");
+              }}
             >
               {spaces.map((space) => (
                 <option key={space.id} value={space.id}>
@@ -586,9 +606,13 @@ function AssignTenantModal({
           label="Business party"
           value={party}
           contextKey={contextKey}
-          onChange={setParty}
-          error={errors.party}
+          id="tenant-party"
+          error={errors["tenant-party"]}
           description="Choose an active Party already visible in this tenant."
+          onChange={(value) => {
+            setParty(value);
+            clearErrors("tenant-party");
+          }}
         />
         <div className="grid gap-4 sm:grid-cols-3">
           <Field id="tenant-role" label="Role">
@@ -597,7 +621,10 @@ function AssignTenantModal({
                 {...control}
                 className={fieldControlClassName}
                 value={role}
-                onChange={(event) => setRole(event.target.value)}
+                onChange={(event) => {
+                  setRole(event.target.value);
+                  clearErrors();
+                }}
               >
                 {tenantRoles.map((option) => (
                   <option key={option} value={option}>
@@ -614,14 +641,17 @@ function AssignTenantModal({
                 type="date"
                 className={fieldControlClassName}
                 value={starts}
-                onChange={(event) => setStarts(event.target.value)}
+                onChange={(event) => {
+                  setStarts(event.target.value);
+                  clearErrors("tenant-start", "tenant-end");
+                }}
               />
             )}
           </Field>
           <Field
             id="tenant-end"
             label="Lease end"
-            error={errors.ends}
+            error={errors["tenant-end"]}
             description="Required for expiry tracking."
           >
             {(control) => (
@@ -631,7 +661,10 @@ function AssignTenantModal({
                 className={fieldControlClassName}
                 value={ends}
                 min={starts}
-                onChange={(event) => setEnds(event.target.value)}
+                onChange={(event) => {
+                  setEnds(event.target.value);
+                  clearErrors("tenant-end");
+                }}
               />
             )}
           </Field>
