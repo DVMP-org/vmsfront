@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowUpRight, ArrowRight } from "lucide-react";
 import { Eyebrow, MarketingFrame } from "@/components/marketing/MarketingFrame";
 import { MarketingPageIllustration } from "@/components/marketing/MarketingPageIllustration";
+import { MarketingPropertyImage, type PropertyImageKind } from "@/components/marketing/MarketingPropertyImage";
 
 export const metadata: Metadata = {
   title: "Property Operations Use Cases | Enfold",
@@ -26,6 +28,7 @@ const cases = [
     context:
       "A committee and facility team need a current view of place responsibilities and outstanding operational work, while checkpoint staff need a focused access workflow.",
     illustration: "estate-associations",
+    image: "residential",
     href: "/solutions/estate-associations",
     capabilities: [
       "Occupancy records",
@@ -42,6 +45,7 @@ const cases = [
     context:
       "A portfolio manager oversees different properties across cities and needs organization-level structure with site-specific workspaces.",
     illustration: "multi-site-management",
+    plan: true,
     href: "/platform/multi-site-management",
     capabilities: [
       "Multiple sites",
@@ -58,6 +62,7 @@ const cases = [
     context:
       "A commercial property team coordinates tenant spaces and shared building services, with operational records attached to the responsible site.",
     illustration: "commercial",
+    image: "commercial",
     href: "/solutions/commercial",
     capabilities: [
       "Business occupants",
@@ -74,6 +79,7 @@ const cases = [
     context:
       "A hospitality operator needs room assignments and guest context to stay connected as teams prepare rooms and coordinate a stay.",
     illustration: "hospitality",
+    image: "hospitality",
     href: "/solutions/hospitality",
     capabilities: [
       "Rooms and categories",
@@ -90,6 +96,7 @@ const cases = [
     context:
       "A development combines homes, retail, offices and guest rooms. Local teams work in the workflows relevant to their spaces while administrators manage the wider structure.",
     illustration: "mixed-use",
+    image: "mixed-use",
     href: "/solutions/mixed-use",
     capabilities: [
       "Different place types",
@@ -135,10 +142,26 @@ export default function UseCasesPage() {
                   Explore this workflow <ArrowUpRight size={15} />
                 </Link>
               </div>
-              <MarketingPageIllustration
-                variant={item.illustration}
-                title={`${item.label} use case`}
-              />
+              {item.image ? (
+                <MarketingPropertyImage
+                  kind={item.image as PropertyImageKind}
+                />
+              ) : item.plan ? (
+                <div className="mk-property-image mk-property-plan">
+                  <Image
+                    src="/images/marketing/site-operations-plan.webp"
+                    alt="Illustrated multi-site property plan with buildings, landscaped routes and marked paths"
+                    fill
+                    sizes="(max-width: 760px) 100vw, 50vw"
+                  />
+                  <span className="mk-property-image-caption">Portfolio operations</span>
+                </div>
+              ) : (
+                <MarketingPageIllustration
+                  variant={item.illustration}
+                  title={`${item.label} use case`}
+                />
+              )}
             </article>
           ))}
         </div>

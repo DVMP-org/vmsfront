@@ -6,7 +6,6 @@ export type MarketingEnrichment = {
   overview: string;
   capabilities: Capability[];
   workflow: WorkflowStep[];
-  scenario: string;
   related: { label: string; href: string }[];
 };
 
@@ -58,8 +57,6 @@ export const solutionDetails: Record<string, MarketingEnrichment> = {
           "Coordinate invitations, charges, maintenance and site updates.",
       },
     ],
-    scenario:
-      "Example: an estate administrator needs to confirm who is associated with a unit, check a visitor’s authorization at the gate and review an outstanding service charge. Each task starts from the same estate context, while access still follows the user’s role.",
     related: [
       { label: "Visitor management", href: "/features/visitor-management" },
       { label: "Estate billing", href: "/features/estate-billing" },
@@ -113,8 +110,6 @@ export const solutionDetails: Record<string, MarketingEnrichment> = {
           "Follow access activity and service work with the site team.",
       },
     ],
-    scenario:
-      "Example: a property manager reviewing a tenant’s lease obligations can move from the business occupant to its assigned place and charge records, while a facilities team follows a separate maintenance request at the same site.",
     related: [
       { label: "Occupancy management", href: "/features/occupancy-management" },
       { label: "Property charges", href: "/features/estate-billing" },
@@ -170,11 +165,9 @@ export const solutionDetails: Record<string, MarketingEnrichment> = {
           "Manage the assigned room, guest stay, housekeeping and maintenance context.",
       },
     ],
-    scenario:
-      "Example: a front-desk operator reviews a reservation, assigns an available room using the product workflow and coordinates the guest stay with the housekeeping team. Availability and booking policies remain property-specific.",
     related: [
       { label: "Hospitality workflows", href: "/use-cases" },
-      { label: "Bookings and reservations", href: "/solutions/hospitality" },
+      { label: "Guest and place records", href: "/features/occupancy-management" },
       {
         label: "Connected infrastructure",
         href: "/platform/connected-infrastructure",
@@ -228,8 +221,6 @@ export const solutionDetails: Record<string, MarketingEnrichment> = {
           "Keep facilities, access and charge activity connected to the responsible location.",
       },
     ],
-    scenario:
-      "Example: a mixed-use operator oversees apartments, retail units and serviced rooms. Site teams work in their domain context, while organization administrators retain a portfolio-level view of the structure.",
     related: [
       {
         label: "Multi-site management",
@@ -284,8 +275,6 @@ export const solutionDetails: Record<string, MarketingEnrichment> = {
           "Follow visitor access and maintenance in the estate workspace.",
       },
     ],
-    scenario:
-      "Example: an estate office checks an occupant’s place relationship, reviews a due charge and follows a maintenance request. Security staff use checkpoint workflows according to their granted responsibilities.",
     related: [
       { label: "Residential estates", href: "/solutions/residential" },
       { label: "Visitor management", href: "/features/visitor-management" },
@@ -340,8 +329,6 @@ export const platformDetails: Record<string, MarketingEnrichment> = {
           "Give administrators and site teams access for their responsibilities.",
       },
     ],
-    scenario:
-      "Example: a property manager operates a residential estate in Lagos and an office property in Abuja. Each site keeps its own place records and local workflows, while organization administrators can manage both locations through one organization.",
     related: [
       { label: "Residential solution", href: "/solutions/residential" },
       { label: "Commercial solution", href: "/solutions/commercial" },
@@ -397,8 +384,6 @@ export const platformDetails: Record<string, MarketingEnrichment> = {
           "Add the provider settings and confirm the expected processing or delivery path.",
       },
     ],
-    scenario:
-      "Example: before enabling online service-charge payments, an organization confirms that its preferred gateway is supported, configures its provider account and understands the provider’s processing, fees and settlement terms.",
     related: [
       { label: "Billing and payments", href: "/features/estate-billing" },
       {
@@ -456,8 +441,6 @@ export const platformDetails: Record<string, MarketingEnrichment> = {
           "Apply the theme and confirm the supported product surfaces.",
       },
     ],
-    scenario:
-      "Example: a property operator creates one theme for its organization, uses its logo and colors in supported workspaces, and checks which resident-facing or communication surfaces inherit those settings before rollout.",
     related: [
       {
         label: "Multi-site management",
@@ -515,8 +498,6 @@ export const platformDetails: Record<string, MarketingEnrichment> = {
           "The passage outcome is available in the site’s operational history.",
       },
     ],
-    scenario:
-      "Example: an estate is reviewing how its visitor invitation process could work with an existing gate. The digital authorization and checkpoint workflow can be evaluated today; barrier automation depends on confirming a supported controller connection.",
     related: [
       { label: "Visitor management", href: "/features/visitor-management" },
       { label: "Access operations", href: "/features/access-operations" },
@@ -575,8 +556,6 @@ export const featureDetails: Record<string, MarketingEnrichment> = {
         description: "Entry or exit activity appears in the movement record.",
       },
     ],
-    scenario:
-      "Example: a resident creates an invitation for a guest, then the gate operator validates the pass at the configured checkpoint and records the visitor’s arrival. The workflow maintains the authorization and passage history together.",
     related: [
       { label: "Access operations", href: "/features/access-operations" },
       { label: "Residential solution", href: "/solutions/residential" },
@@ -631,8 +610,6 @@ export const featureDetails: Record<string, MarketingEnrichment> = {
           "Use payment records to follow what has been paid and what remains due.",
       },
     ],
-    scenario:
-      "Example: a property manager defines a quarterly service charge, assigns it to the applicable places and reviews the resulting payment records. Transaction handling and settlement remain with the configured provider under its terms.",
     related: [
       {
         label: "Residential estate operations",
@@ -694,8 +671,6 @@ export const featureDetails: Record<string, MarketingEnrichment> = {
           "Support relevant access, billing and operational records with the place relationship.",
       },
     ],
-    scenario:
-      "Example: when a tenant changes, the site team can update the relationship for the place and review the operational records tied to that context, subject to the available workflow and permissions.",
     related: [
       {
         label: "Commercial property operations",
@@ -755,8 +730,6 @@ export const featureDetails: Record<string, MarketingEnrichment> = {
           "Record progress and resolution so the team can follow the outcome.",
       },
     ],
-    scenario:
-      "Example: an occupant reports a leaking tap in a unit. The site team records the request, assigns follow-up and updates the request status so the resident and operations team can refer to the same issue.",
     related: [
       { label: "Residential maintenance", href: "/solutions/residential" },
       { label: "Commercial facilities", href: "/solutions/commercial" },
@@ -808,8 +781,6 @@ export const featureDetails: Record<string, MarketingEnrichment> = {
         description: "Review the access event in the movement record.",
       },
     ],
-    scenario:
-      "Example: a gate operator validates a visitor pass and records the arrival. If the estate also expects a barrier to open automatically, confirm that the installed controller has a supported integration.",
     related: [
       { label: "Visitor management", href: "/features/visitor-management" },
       {
