@@ -9,6 +9,7 @@ import { FormDrawer, FormHint } from "@/components/ui/form/FormDrawer";
 import { AttachmentManager } from "@/features/files/components/AttachmentManager";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { FormSection } from "@/components/ui/form/FormSection";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Switch } from "@/components/ui/Switch";
 import {
   fromDateInputValue,
@@ -17,6 +18,7 @@ import {
   toZonedDateTimeInputValue,
 } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { DocumentAssignmentPicker } from "@/features/documents/DocumentAssignmentPicker";
 
 import type { Contractor, ContractorStatus } from "../api";
@@ -33,6 +35,15 @@ const MANAGEABLE_STATUSES: ContractorStatus[] = [
   "expired",
   "revoked",
 ];
+
+const FIELD_IDS = {
+  status: "contractor-edit-status",
+  access_from: "contractor-edit-from",
+  access_to: "contractor-edit-to",
+  permit_expires_at: "contractor-edit-permit-expiry",
+  purpose: "contractor-edit-purpose",
+  notes: "contractor-edit-notes",
+} as const;
 
 interface Draft {
   access_from: string;
@@ -114,9 +125,18 @@ export function EditContractorDrawer({
   function update<Key extends keyof Draft>(key: Key, value: Draft[Key]) {
     setDraft((current) => ({ ...current, [key]: value }));
     setErrors((current) => {
-      if (!current[key]) return current;
+      const fieldId = FIELD_IDS[key as keyof typeof FIELD_IDS];
+      if (
+        !current[key] &&
+        (!fieldId || !current[fieldId]) &&
+        !current.form
+      ) {
+        return current;
+      }
       const next = { ...current };
       delete next[key];
+      if (fieldId) delete next[fieldId];
+      delete next.form;
       return next;
     });
   }
@@ -127,9 +147,11 @@ export function EditContractorDrawer({
     let accessFrom: Date | null = null;
     let accessTo: Date | null = null;
     if (!siteTimezone) {
-      next.access_from = "Wait for the Site time zone before setting access.";
+      next[FIELD_IDS.access_from] =
+        "Wait for the Site time zone before setting access.";
     } else if (!draft.access_from) {
-      next.access_from = "Set when the contractor may start on Site.";
+      next[FIELD_IDS.access_from] =
+        "Set when the contractor may start on Site.";
     } else {
       try {
         accessFrom = fromZonedDateTimeInputValue(
@@ -137,28 +159,30 @@ export function EditContractorDrawer({
           siteTimezone,
         );
       } catch (error) {
-        next.access_from =
+        next[FIELD_IDS.access_from] =
           error instanceof Error ? error.message : "Enter a valid Site time.";
       }
     }
     if (!siteTimezone) {
-      next.access_to = "Wait for the Site time zone before setting access.";
+      next[FIELD_IDS.access_to] =
+        "Wait for the Site time zone before setting access.";
     } else if (!draft.access_to) {
-      next.access_to = "Set when the contractor must leave the Site.";
+      next[FIELD_IDS.access_to] =
+        "Set when the contractor must leave the Site.";
     } else {
       try {
         accessTo = fromZonedDateTimeInputValue(draft.access_to, siteTimezone);
       } catch (error) {
-        next.access_to =
+        next[FIELD_IDS.access_to] =
           error instanceof Error ? error.message : "Enter a valid Site time.";
       }
       if (accessFrom && accessTo && accessTo <= accessFrom) {
-        next.access_to = "Access must end after it starts.";
+        next[FIELD_IDS.access_to] = "Access must end after it starts.";
       }
     }
     if (draft.requires_permit) {
       if (!draft.permit_expires_at) {
-        next.permit_expires_at = "Record when the permit expires.";
+        next[FIELD_IDS.permit_expires_at] = "Record when the permit expires.";
       }
     }
     if (Object.keys(next).length || !accessFrom || !accessTo) {
@@ -183,13 +207,25 @@ export function EditContractorDrawer({
         document_ids: draft.documentIds,
         folder_ids: draft.folderIds,
       },
-      { onSuccess: onClose },
+      {
+        onSuccess: onClose,
+        onError: (cause) => {
+          const parsed = parseApiError(cause);
+          const mapped = mapApiFieldErrors(parsed.fieldErrors, FIELD_IDS);
+          setErrors({
+            ...mapped.errors,
+            ...(mapped.hasUnmappedErrors || !Object.keys(mapped.errors).length
+              ? { form: parsed.message }
+              : {}),
+          });
+        },
+      },
     );
   }
 
-  const serverError = mutation.error
-    ? parseApiError(mutation.error).message
-    : null;
+  const fieldErrors = Object.fromEntries(
+    Object.entries(errors).filter(([field]) => field !== "form"),
+  );
   const terminal = contractor.status === "revoked";
 
   return (
@@ -202,7 +238,6 @@ export function EditContractorDrawer({
       submitLabel="Save contractor"
       isSubmitting={mutation.isPending || pendingUploads > 0}
       canSubmit={!terminal && Boolean(siteTimezone) && pendingUploads === 0}
-      error={serverError}
       size="lg"
       footerNote={
         !siteTimezone
@@ -212,7 +247,12 @@ export function EditContractorDrawer({
             : "Changes apply to the next gate scan; the contractor is not re-invited."
       }
     >
-      <FormErrorSummary errors={errors} />
+      <FormErrorSummary errors={fieldErrors} />
+      {errors.form ? (
+        <InlineAlert tone="danger" title="Could not update contractor">
+          {errors.form}
+        </InlineAlert>
+      ) : null}
 
       <FormSection
         title="Contractor review link"
@@ -263,7 +303,7 @@ export function EditContractorDrawer({
             id="contractor-edit-from"
             label="Allowed from"
             required
-            error={errors.access_from}
+            error={errors[FIELD_IDS.access_from]}
           >
             {(control) => (
               <input
@@ -280,7 +320,7 @@ export function EditContractorDrawer({
             id="contractor-edit-to"
             label="Allowed until"
             required
-            error={errors.access_to}
+            error={errors[FIELD_IDS.access_to]}
           >
             {(control) => (
               <input
@@ -323,7 +363,11 @@ export function EditContractorDrawer({
         title="Status"
         description="Suspending stops new scans without deleting the record."
       >
-        <Field id="contractor-edit-status" label="Contractor status">
+        <Field
+          id="contractor-edit-status"
+          label="Contractor status"
+          error={errors[FIELD_IDS.status]}
+        >
           {(control) => (
             <select
               {...control}
@@ -373,7 +417,7 @@ export function EditContractorDrawer({
               id="contractor-edit-permit-expiry"
               label="Permit expires"
               required
-              error={errors.permit_expires_at}
+              error={errors[FIELD_IDS.permit_expires_at]}
             >
               {(control) => (
                 <input
@@ -444,7 +488,11 @@ export function EditContractorDrawer({
         title="Context"
         description="Internal notes for the site team."
       >
-        <Field id="contractor-edit-purpose" label="Purpose">
+        <Field
+          id="contractor-edit-purpose"
+          label="Purpose"
+          error={errors[FIELD_IDS.purpose]}
+        >
           {(control) => (
             <input
               {...control}
@@ -455,7 +503,11 @@ export function EditContractorDrawer({
             />
           )}
         </Field>
-        <Field id="contractor-edit-notes" label="Notes">
+        <Field
+          id="contractor-edit-notes"
+          label="Notes"
+          error={errors[FIELD_IDS.notes]}
+        >
           {(control) => (
             <textarea
               {...control}

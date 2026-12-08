@@ -24,6 +24,8 @@ import {
 } from "@/components/ui/DataTable";
 import { Drawer } from "@/components/ui/Drawer";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
+import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Modal } from "@/components/ui/Modal";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { MetricStrip } from "@/features/dashboard/MetricStrip";
@@ -33,6 +35,7 @@ import type { PlaceTreeNode } from "@/features/places/api";
 import { useAppStore } from "@/store/app-store";
 import { formatDateTime as formatTimestamp, toDateTimeInputValue as toDateTimeInput } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { humanize } from "@/lib/strings";
 import { MaintenanceAttachments } from "./MaintenanceAttachments";
 import { MaintenanceEvidence } from "./MaintenanceEvidence";
@@ -437,6 +440,7 @@ export function MaintenanceWorkspace({ domain }: { domain: DomainUseCase }) {
         siteId={selectedSite.id}
         spaces={spaces}
         pending={create.isPending}
+        serverError={create.error}
         onClose={() => setFormOpen(false)}
         onSubmit={(body) => create.mutate(body, { onSuccess: () => setFormOpen(false) })}
       />
@@ -445,6 +449,7 @@ export function MaintenanceWorkspace({ domain }: { domain: DomainUseCase }) {
         contextKey={selectedSite.id}
         workflow={experience.maintenance.workflow}
         pending={update.isPending}
+        serverError={update.error}
         canEdit={canEdit}
         timeZone={access.siteTimezone}
         onClose={() => setActiveRequest(null)}
@@ -487,6 +492,7 @@ function MaintenanceForm({
   siteId,
   spaces,
   pending,
+  serverError,
   onClose,
   onSubmit,
 }: {
@@ -495,6 +501,7 @@ function MaintenanceForm({
   siteId: string;
   spaces: PlaceTreeNode[];
   pending: boolean;
+  serverError: unknown;
   onClose: () => void;
   onSubmit: (body: MaintenanceCreateInput) => void;
 }) {
@@ -507,19 +514,56 @@ function MaintenanceForm({
     priority: "normal" as MaintenanceRequest["priority"],
     request_type: "request" as MaintenanceRequest["request_type"],
   });
-  const [error, setError] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (!serverError) return;
+    const parsed = parseApiError(serverError);
+    const mapped = mapApiFieldErrors(parsed.fieldErrors, {
+      place_id: "maintenance-space",
+      category: "maintenance-category",
+      title: "maintenance-title",
+      description: "maintenance-description",
+      priority: "maintenance-priority",
+    });
+    setErrors({
+      ...mapped.errors,
+      ...(mapped.hasUnmappedErrors || !Object.keys(mapped.errors).length
+        ? { form: parsed.message }
+        : {}),
+    });
+  }, [serverError]);
+
+  function update<Key extends keyof typeof values>(
+    key: Key,
+    value: (typeof values)[Key],
+    fieldId: string,
+  ) {
+    setValues((current) => ({ ...current, [key]: value }));
+    setErrors((current) => {
+      if (!current[fieldId] && !current.form) return current;
+      const next = { ...current };
+      delete next[fieldId];
+      delete next.form;
+      return next;
+    });
+  }
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (!values.place_id || values.title.trim().length < 3) {
-      setError("Choose a space and enter a request title.");
-      return;
+    const next: Record<string, string> = {};
+    if (!values.place_id) next["maintenance-space"] = "Choose a space.";
+    if (values.title.trim().length < 3) {
+      next["maintenance-title"] = "Enter a title of at least 3 characters.";
     }
     if (values.description.trim().length < 10) {
-      setError("Describe the maintenance issue in at least 10 characters.");
+      next["maintenance-description"] =
+        "Describe the issue in at least 10 characters.";
+    }
+    if (Object.keys(next).length) {
+      setErrors(next);
       return;
     }
-    setError("");
     onSubmit({
       site_id: siteId,
       place_id: values.place_id,
@@ -546,21 +590,28 @@ function MaintenanceForm({
       description="This creates a maintenance record."
     >
       <form onSubmit={submit} className="space-y-4 p-5">
-        {error ? (
-          <p role="alert" className="text-sm text-[var(--vms-danger)]">
-            {error}
-          </p>
+        <FormErrorSummary
+          errors={Object.fromEntries(
+            Object.entries(errors).filter(([field]) => field !== "form"),
+          )}
+        />
+        {errors.form ? (
+          <InlineAlert tone="danger" title="Could not create request">
+            {errors.form}
+          </InlineAlert>
         ) : null}
-        <Field id="maintenance-space" label="Space / zone" required>
+        <Field
+          id="maintenance-space"
+          label="Space / zone"
+          required
+          error={errors["maintenance-space"]}
+        >
           {(control) => (
             <select
               {...control}
               value={values.place_id}
               onChange={(event) =>
-                setValues((current) => ({
-                  ...current,
-                  place_id: event.target.value,
-                }))
+                update("place_id", event.target.value, "maintenance-space")
               }
               className={fieldControlClassName}
             >
@@ -574,16 +625,21 @@ function MaintenanceForm({
           )}
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field id="maintenance-category" label="Category">
+          <Field
+            id="maintenance-category"
+            label="Category"
+            error={errors["maintenance-category"]}
+          >
             {(control) => (
               <select
                 {...control}
                 value={values.category}
                 onChange={(event) =>
-                  setValues((current) => ({
-                    ...current,
-                    category: event.target.value,
-                  }))
+                  update(
+                    "category",
+                    event.target.value,
+                    "maintenance-category",
+                  )
                 }
                 className={fieldControlClassName}
               >
@@ -595,17 +651,21 @@ function MaintenanceForm({
               </select>
             )}
           </Field>
-          <Field id="maintenance-priority" label="Priority">
+          <Field
+            id="maintenance-priority"
+            label="Priority"
+            error={errors["maintenance-priority"]}
+          >
             {(control) => (
               <select
                 {...control}
                 value={values.priority}
                 onChange={(event) =>
-                  setValues((current) => ({
-                    ...current,
-                    priority: event.target
-                      .value as MaintenanceRequest["priority"],
-                  }))
+                  update(
+                    "priority",
+                    event.target.value as MaintenanceRequest["priority"],
+                    "maintenance-priority",
+                  )
                 }
                 className={fieldControlClassName}
               >
@@ -618,33 +678,41 @@ function MaintenanceForm({
             )}
           </Field>
         </div>
-        <Field id="maintenance-title" label="Title" required>
+        <Field
+          id="maintenance-title"
+          label="Title"
+          required
+          error={errors["maintenance-title"]}
+        >
           {(control) => (
             <input
               {...control}
               value={values.title}
               maxLength={180}
               onChange={(event) =>
-                setValues((current) => ({
-                  ...current,
-                  title: event.target.value,
-                }))
+                update("title", event.target.value, "maintenance-title")
               }
               className={fieldControlClassName}
             />
           )}
         </Field>
-        <Field id="maintenance-description" label="Description" required>
+        <Field
+          id="maintenance-description"
+          label="Description"
+          required
+          error={errors["maintenance-description"]}
+        >
           {(control) => (
             <textarea
               {...control}
               value={values.description}
               maxLength={10000}
               onChange={(event) =>
-                setValues((current) => ({
-                  ...current,
-                  description: event.target.value,
-                }))
+                update(
+                  "description",
+                  event.target.value,
+                  "maintenance-description",
+                )
               }
               className={fieldControlClassName}
             />
@@ -666,6 +734,7 @@ function MaintenanceDetailDialog({
   contextKey,
   workflow,
   pending,
+  serverError,
   canEdit,
   timeZone,
   onClose,
@@ -675,6 +744,7 @@ function MaintenanceDetailDialog({
   contextKey: QueryContext;
   workflow: string[];
   pending: boolean;
+  serverError: unknown;
   canEdit: boolean;
   timeZone?: string | null;
   onClose: () => void;
@@ -695,7 +765,7 @@ function MaintenanceDetailDialog({
   const [actualCost, setActualCost] = useState("");
   const [resolutionNotes, setResolutionNotes] = useState("");
   const [comment, setComment] = useState("");
-  const [error, setError] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (!current) return;
@@ -728,8 +798,41 @@ function MaintenanceDetailDialog({
     setActualCost(current.actual_cost ?? "");
     setResolutionNotes(current.resolution_notes ?? "");
     setComment("");
-    setError("");
+    setErrors({});
   }, [current?.id, current?.updated_at]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!serverError) return;
+    const parsed = parseApiError(serverError);
+    const mapped = mapApiFieldErrors(parsed.fieldErrors, {
+      status: "maintenance-status",
+      assigned_to_party_id: "maintenance-assignee",
+      contractor_party_id: "maintenance-contractor",
+      category: "maintenance-category",
+      scheduled_for: "maintenance-scheduled",
+      due_at: "maintenance-due",
+      cost_estimate: "maintenance-estimate",
+      actual_cost: "maintenance-actual",
+      resolution_notes: "maintenance-resolution",
+      comment: "maintenance-comment",
+    });
+    setErrors({
+      ...mapped.errors,
+      ...(mapped.hasUnmappedErrors || !Object.keys(mapped.errors).length
+        ? { form: parsed.message }
+        : {}),
+    });
+  }, [serverError]);
+
+  function clearError(field: string) {
+    setErrors((current) => {
+      if (!current[field] && !current.form) return current;
+      const next = { ...current };
+      delete next[field];
+      delete next.form;
+      return next;
+    });
+  }
 
   if (!request) return null;
   if (!current) return null;
@@ -738,16 +841,19 @@ function MaintenanceDetailDialog({
     event.preventDefault();
     if (!current) return;
     if (status === "assigned" && !assignee) {
-      setError("Assigned work requires an assignee.");
+      setErrors({
+        "maintenance-assignee": "Choose the Party responsible for this work.",
+      });
       return;
     }
     if (
       ["resolved", "closed"].includes(status) &&
       resolutionNotes.trim().length < 3
     ) {
-      setError(
-        "Record the resolution before resolving or closing the request.",
-      );
+      setErrors({
+        "maintenance-resolution":
+          "Record the resolution before resolving or closing the request.",
+      });
       return;
     }
 
@@ -782,10 +888,10 @@ function MaintenanceDetailDialog({
     }
     if (comment.trim()) body.comment = comment.trim();
     if (!Object.keys(body).length) {
-      setError("Change a field or add a comment before saving.");
+      setErrors({ form: "Change a field or add a comment before saving." });
       return;
     }
-    setError("");
+    setErrors({});
     onUpdate(body);
   }
 
@@ -897,30 +1003,47 @@ function MaintenanceDetailDialog({
             <FacetPicker
               facet="parties"
               label="Assigned operator"
+              id="maintenance-assignee"
+              error={errors["maintenance-assignee"]}
               value={assignee}
-              onChange={setAssignee}
+              onChange={(value) => {
+                setAssignee(value);
+                clearError("maintenance-assignee");
+              }}
               contextKey={contextKey}
               description="The staff member accountable for progressing the work."
             />
             <FacetPicker
               facet="parties"
               label="Contractor or vendor"
+              id="maintenance-contractor"
+              error={errors["maintenance-contractor"]}
               value={contractor}
-              onChange={setContractor}
+              onChange={(value) => {
+                setContractor(value);
+                clearError("maintenance-contractor");
+              }}
               contextKey={contextKey}
               description="The external Party performing work, when applicable."
             />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field id="maintenance-status" label="Workflow status">
+            <Field
+              id="maintenance-status"
+              label="Workflow status"
+              error={errors["maintenance-status"]}
+            >
               {(control) => (
                 <select
                   {...control}
                   value={status}
                   onChange={(event) =>
-                    setStatus(
-                      event.target.value as MaintenanceRequest["status"],
-                    )
+                    {
+                      setStatus(
+                        event.target.value as MaintenanceRequest["status"],
+                      );
+                      clearError("maintenance-status");
+                    }
                   }
                   className={fieldControlClassName}
                 >
@@ -932,15 +1055,22 @@ function MaintenanceDetailDialog({
                 </select>
               )}
             </Field>
-            <Field id="maintenance-priority" label="Priority">
+            <Field
+              id="maintenance-priority"
+              label="Priority"
+              error={errors["maintenance-priority"]}
+            >
               {(control) => (
                 <select
                   {...control}
                   value={priority}
                   onChange={(event) =>
-                    setPriority(
-                      event.target.value as MaintenanceRequest["priority"],
-                    )
+                    {
+                      setPriority(
+                        event.target.value as MaintenanceRequest["priority"],
+                      );
+                      clearError("maintenance-priority");
+                    }
                   }
                   className={fieldControlClassName}
                 >
@@ -952,31 +1082,49 @@ function MaintenanceDetailDialog({
                 </select>
               )}
             </Field>
-            <Field id="maintenance-scheduled" label="Scheduled visit">
+            <Field
+              id="maintenance-scheduled"
+              label="Scheduled visit"
+              error={errors["maintenance-scheduled"]}
+            >
               {(control) => (
                 <input
                   {...control}
                   type="datetime-local"
                   value={scheduledFor}
-                  onChange={(event) => setScheduledFor(event.target.value)}
+                  onChange={(event) => {
+                    setScheduledFor(event.target.value);
+                    clearError("maintenance-scheduled");
+                  }}
                   className={fieldControlClassName}
                 />
               )}
             </Field>
-            <Field id="maintenance-due" label="Respond by">
+            <Field
+              id="maintenance-due"
+              label="Respond by"
+              error={errors["maintenance-due"]}
+            >
               {(control) => (
                 <input
                   {...control}
                   type="datetime-local"
                   value={dueAt}
-                  onChange={(event) => setDueAt(event.target.value)}
+                  onChange={(event) => {
+                    setDueAt(event.target.value);
+                    clearError("maintenance-due");
+                  }}
                   className={fieldControlClassName}
                 />
               )}
             </Field>
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
-            <Field id="maintenance-estimate" label="Cost estimate">
+            <Field
+              id="maintenance-estimate"
+              label="Cost estimate"
+              error={errors["maintenance-estimate"]}
+            >
               {(control) => (
                 <input
                   {...control}
@@ -984,12 +1132,19 @@ function MaintenanceDetailDialog({
                   min="0"
                   step="0.01"
                   value={costEstimate}
-                  onChange={(event) => setCostEstimate(event.target.value)}
+                  onChange={(event) => {
+                    setCostEstimate(event.target.value);
+                    clearError("maintenance-estimate");
+                  }}
                   className={fieldControlClassName}
                 />
               )}
             </Field>
-            <Field id="maintenance-actual" label="Actual cost">
+            <Field
+              id="maintenance-actual"
+              label="Actual cost"
+              error={errors["maintenance-actual"]}
+            >
               {(control) => (
                 <input
                   {...control}
@@ -997,21 +1152,31 @@ function MaintenanceDetailDialog({
                   min="0"
                   step="0.01"
                   value={actualCost}
-                  onChange={(event) => setActualCost(event.target.value)}
+                  onChange={(event) => {
+                    setActualCost(event.target.value);
+                    clearError("maintenance-actual");
+                  }}
                   className={fieldControlClassName}
                 />
               )}
             </Field>
-            <Field id="maintenance-approval" label="Cost approval">
+            <Field
+              id="maintenance-approval"
+              label="Cost approval"
+              error={errors["maintenance-approval"]}
+            >
               {(control) => (
                 <select
                   {...control}
                   value={approvalStatus}
                   onChange={(event) =>
-                    setApprovalStatus(
-                      event.target
-                        .value as MaintenanceRequest["approval_status"],
-                    )
+                    {
+                      setApprovalStatus(
+                        event.target
+                          .value as MaintenanceRequest["approval_status"],
+                      );
+                      clearError("maintenance-approval");
+                    }
                   }
                   className={fieldControlClassName}
                 >
@@ -1028,12 +1193,19 @@ function MaintenanceDetailDialog({
           </div>
         </section>
 
-        <Field id="maintenance-resolution" label="Resolution notes">
+        <Field
+          id="maintenance-resolution"
+          label="Resolution notes"
+          error={errors["maintenance-resolution"]}
+        >
           {(control) => (
             <textarea
               {...control}
               value={resolutionNotes}
-              onChange={(event) => setResolutionNotes(event.target.value)}
+              onChange={(event) => {
+                setResolutionNotes(event.target.value);
+                clearError("maintenance-resolution");
+              }}
               className={`${fieldControlClassName} min-h-24 py-2`}
               placeholder="Record the completed work, parts used and resident confirmation."
             />
@@ -1091,17 +1263,20 @@ function MaintenanceDetailDialog({
             <textarea
               {...control}
               value={comment}
-              onChange={(event) => setComment(event.target.value)}
+              onChange={(event) => {
+                setComment(event.target.value);
+                clearError("maintenance-comment");
+              }}
               className={`${fieldControlClassName} min-h-20 py-2`}
               placeholder="Share an update with the operations team."
             />
           )}
         </Field>
 
-        {error ? (
-          <p role="alert" className="text-sm text-[var(--vms-danger)]">
-            {error}
-          </p>
+        {errors.form ? (
+          <InlineAlert tone="danger" title="Could not update request">
+            {errors.form}
+          </InlineAlert>
         ) : null}
         <div className="mt-auto flex flex-col-reverse gap-2 border-t border-[var(--vms-line)] pt-4 sm:flex-row sm:justify-end">
           <Button type="button" variant="outline" onClick={onClose}>

@@ -8,7 +8,9 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormDrawer } from "@/components/ui/form/FormDrawer";
 import { FormSection } from "@/components/ui/form/FormSection";
+import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { InlineAlert } from "@/components/ui/InlineAlert";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { parseApiError } from "@/lib/error-utils";
 
 import {
@@ -65,6 +67,19 @@ export function SiteRoleEditor({
   );
   const create = useCreateSiteRole(siteId);
   const update = useUpdateSiteRole(siteId);
+  const request = create.isError
+    ? parseApiError(create.error)
+    : update.isError
+      ? parseApiError(update.error)
+      : null;
+  const mappedRequestErrors = request
+    ? mapApiFieldErrors(request.fieldErrors, {
+        name: "site-role-name",
+        code: "site-role-code",
+        description: "site-role-description",
+        permissions: "site-role-permissions",
+      })
+    : { errors: {}, hasUnmappedErrors: false };
 
   function clearRequestError() {
     if (create.isError) create.reset();
@@ -129,8 +144,10 @@ export function SiteRoleEditor({
         )
       }
       error={
-        create.isError || update.isError
-          ? parseApiError(create.error || update.error).message
+        request &&
+        (mappedRequestErrors.hasUnmappedErrors ||
+          !Object.keys(mappedRequestErrors.errors).length)
+          ? request.message
           : null
       }
       footerNote="Site role permissions apply only to Site administration."
@@ -139,17 +156,22 @@ export function SiteRoleEditor({
         title="Role details"
         description="Give this role a clear name and stable code for Site access assignments."
       >
+        <FormErrorSummary
+          errors={mappedRequestErrors.errors}
+          className="mb-2"
+        />
         <Field
           id="site-role-name"
           label="Role name"
           required
-          error={validation.name}
+          error={validation.name ?? mappedRequestErrors.errors["site-role-name"]}
         >
           {(control) => (
             <input
               {...control}
               ref={nameRef}
               className={fieldControlClassName}
+              maxLength={100}
               value={draft.name}
               onChange={(event) => {
                 clearRequestError();
@@ -164,13 +186,14 @@ export function SiteRoleEditor({
           label="Role code"
           required
           description="Lowercase letters, numbers, and underscores."
-          error={validation.code}
+          error={validation.code ?? mappedRequestErrors.errors["site-role-code"]}
         >
           {(control) => (
             <input
               {...control}
               ref={codeRef}
               className={fieldControlClassName}
+              maxLength={100}
               value={draft.code}
               onChange={(event) => {
                 clearRequestError();
@@ -180,11 +203,16 @@ export function SiteRoleEditor({
             />
           )}
         </Field>
-        <Field id="site-role-description" label="Description">
+        <Field
+          id="site-role-description"
+          label="Description"
+          error={mappedRequestErrors.errors["site-role-description"]}
+        >
           {(control) => (
             <textarea
               {...control}
               className={`${fieldControlClassName} min-h-20`}
+              maxLength={255}
               value={draft.description}
               onChange={(event) => {
                 clearRequestError();
@@ -200,11 +228,20 @@ export function SiteRoleEditor({
 
       {canEditPermissions ? (
         <fieldset
+          id="site-role-permissions"
           ref={permissionsRef}
           tabIndex={-1}
-          aria-invalid={validation.permissions ? true : undefined}
+          aria-invalid={
+            validation.permissions ||
+            mappedRequestErrors.errors["site-role-permissions"]
+              ? true
+              : undefined
+          }
           aria-describedby={
-            validation.permissions ? "site-role-permissions-error" : undefined
+            validation.permissions ||
+            mappedRequestErrors.errors["site-role-permissions"]
+              ? "site-role-permissions-error"
+              : undefined
           }
           className="space-y-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
         >
@@ -258,13 +295,15 @@ export function SiteRoleEditor({
               />
             ) : null
           ) : null}
-          {validation.permissions ? (
+          {validation.permissions ||
+          mappedRequestErrors.errors["site-role-permissions"] ? (
             <p
               id="site-role-permissions-error"
               role="alert"
               className="text-sm text-[var(--vms-danger)]"
             >
-              {validation.permissions}
+              {validation.permissions ??
+                mappedRequestErrors.errors["site-role-permissions"]}
             </p>
           ) : null}
         </fieldset>
