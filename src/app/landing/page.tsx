@@ -14,9 +14,7 @@ import {
   Hotel,
   Store,
   Home,
-  Network,
   Check,
-  UsersRound,
 } from "lucide-react";
 import {
   CTA,
@@ -27,13 +25,13 @@ import { HierarchyDiagram } from "@/components/marketing/HierarchyDiagram";
 import { marketingSiteUrl } from "@/components/marketing/seo";
 
 export const metadata: Metadata = {
-  title: "Enfold | Property & Estate Management Software in Nigeria",
+  title: "Enfold | Property Operations Software in Nigeria",
   description:
-    "Manage estates, sites, residents, visitor access, service charges and property operations with Enfold, a flexible platform for Nigerian property operators.",
+    "Software for property and facilities operations, including visitor access, occupancy, billing, maintenance and reservations.",
   alternates: { canonical: "/" },
   openGraph: {
     title: "Enfold | Property operations for every site",
-    description: "One platform for your properties, people and operations.",
+    description: "Software for the work behind property operations.",
     url: "/",
     siteName: "Enfold",
     type: "website",
@@ -49,7 +47,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Enfold | Property operations for every site",
-    description: "One platform for your properties, people and operations.",
+    description: "Software for the work behind property operations.",
     images: ["/opengraph-image.png"],
   },
 };
@@ -162,12 +160,12 @@ export default function LandingPage() {
         <Schema />
         <section className="mk-hero">
           <div className="mk-hero-copy">
-            <Eyebrow>Property operations platform · Nigeria</Eyebrow>
-            <h1>One platform for your properties, people and operations.</h1>
+            <Eyebrow>Software for property operations · Nigeria</Eyebrow>
+            <h1>Bring the work behind every property into one place.</h1>
             <p className="mk-lead">
-              Manage sites, occupants, visitor access, service charges and daily
-              property operations with Enfold. Connect supported services as
-              your organization grows.
+              Enfold gives property teams a shared way to organize sites,
+              occupants, visitor access, charges and maintenance—so each team
+              can act with the right place and people in context.
             </p>
             <div className="mk-hero-actions">
               <CTA>Get started</CTA>
@@ -192,28 +190,15 @@ export default function LandingPage() {
             </div>
           </div>
         </section>
-        <section className="mk-press-strip">
-          <span>Built for the work behind</span>
-          <b>RESIDENTIAL</b>
-          <i />
-          <b>COMMERCIAL</b>
-          <i />
-          <b>HOSPITALITY</b>
-          <i />
-          <b>MIXED-USE</b>
-        </section>
         <section className="mk-section mk-problem">
           <div className="mk-section-heading">
             <div>
-              <Eyebrow>One coordinated operating environment</Eyebrow>
-              <h2>
-                Property operations shouldn’t depend on scattered records.
-              </h2>
+              <Eyebrow>Connected operating workflows</Eyebrow>
+              <h2>Keep people, places and operations in context.</h2>
             </div>
             <p>
-              Visitor records, occupancy, charges and maintenance can end up
-              across spreadsheets, paper registers and disconnected
-              conversations. Enfold brings these workflows into context.
+              Keep visitor records, occupancy, charges and maintenance tied to
+              the site and place where teams need to act.
             </p>
           </div>
           <div className="mk-work-grid">
@@ -236,49 +221,6 @@ export default function LandingPage() {
             ))}
           </div>
         </section>
-        <section className="mk-structure-section">
-          <div className="mk-section mk-structure">
-            <div>
-              <Eyebrow>Organization → Sites → Places</Eyebrow>
-              <h2>The everyday work of property management, organized.</h2>
-              <p className="mk-body">
-                From the organization level down to individual apartments,
-                offices, rooms and shared spaces, teams get a workspace shaped
-                by their role and permissions.
-              </p>
-              <div className="mk-structure-list">
-                <p>
-                  <b>Organization</b>
-                  <span>
-                    The operator managing the portfolio and shared
-                    configuration.
-                  </span>
-                </p>
-                <p>
-                  <b>Site</b>
-                  <span>An estate, building, hotel or managed location.</span>
-                </p>
-                <p>
-                  <b>Place</b>
-                  <span>
-                    An apartment, office, shop, room or assignable space.
-                  </span>
-                </p>
-                <p>
-                  <b>Workspace</b>
-                  <span>The tools available to a person in their role.</span>
-                </p>
-              </div>
-              <Link
-                className="mk-inline-link"
-                href="/platform/multi-site-management"
-              >
-                Explore multi-site management <ArrowUpRight size={16} />
-              </Link>
-            </div>
-            <HierarchyDiagram />
-          </div>
-        </section>
         <section className="mk-section mk-solutions">
           <div className="mk-section-heading">
             <div>
@@ -294,13 +236,128 @@ export default function LandingPage() {
             {useCases.map(({ icon: Icon, name, line, detail, href, art }) => (
               <Link href={href} className="mk-solution" key={name}>
                 <div className={`mk-solution-art ${art}`} aria-hidden="true">
-                  <div className="mk-building-shape">
-                    <Icon size={28} />
-                    <span />
-                    <span />
-                    <span />
-                  </div>
-                  <div className="mk-art-orbit" />
+                  <svg viewBox="0 0 480 190" role="presentation">
+                    <path d="M0 158h480" className="mk-scene-ground" />
+                    {art === "mk-art-residential" ? (
+                      <>
+                        <path
+                          d="M48 158V91l67-44 67 44v67"
+                          className="mk-scene-building"
+                        />
+                        <path
+                          d="M38 94l77-52 77 52"
+                          className="mk-scene-detail"
+                        />
+                        <path
+                          d="M71 103h23v23H71zm65 0h23v23h-23z"
+                          className="mk-scene-window"
+                        />
+                        <path
+                          d="M101 127h28v31h-28z"
+                          className="mk-scene-window"
+                        />
+                        <path
+                          d="M184 158V111l50-25 50 25v47"
+                          className="mk-scene-wing"
+                        />
+                        <path
+                          d="M201 119h18v18h-18zm48 0h18v18h-18z"
+                          className="mk-scene-window"
+                        />
+                      </>
+                    ) : art === "mk-art-commercial" ? (
+                      <>
+                        <path
+                          d="M55 158V42h157v116"
+                          className="mk-scene-building"
+                        />
+                        <path
+                          d="M55 70h157M55 100h157M55 130h157M107 42v116M160 42v116"
+                          className="mk-scene-detail"
+                        />
+                        <path
+                          d="M69 50h25v14H69zm53 0h25v14h-25zm53 0h25v14h-25zM69 78h25v14H69zm53 0h25v14h-25zm53 0h25v14h-25zM69 108h25v14H69zm53 0h25v14h-25zm53 0h25v14h-25z"
+                          className="mk-scene-window"
+                        />
+                        <path
+                          d="M78 137h110v21H78z"
+                          className="mk-scene-wing"
+                        />
+                      </>
+                    ) : art === "mk-art-hospitality" ? (
+                      <>
+                        <path
+                          d="M53 158V57h181v101"
+                          className="mk-scene-building"
+                        />
+                        <path
+                          d="M53 80h181M53 111h181"
+                          className="mk-scene-detail"
+                        />
+                        <path
+                          d="M70 64h23v12H70zm39 0h23v12h-23zm39 0h23v12h-23zm39 0h23v12h-23zM70 88h23v16H70zm39 0h23v16h-23zm78 0h23v16h-23zM70 119h23v16H70zm117 0h23v16h-23z"
+                          className="mk-scene-window"
+                        />
+                        <path
+                          d="M135 113h37v45h-37z"
+                          className="mk-scene-wing"
+                        />
+                        <path d="M127 112h53" className="mk-scene-detail" />
+                      </>
+                    ) : (
+                      <>
+                        <path
+                          d="M47 158V95h67v63"
+                          className="mk-scene-building"
+                        />
+                        <path d="M47 107h67" className="mk-scene-detail" />
+                        <path
+                          d="M59 118h16v17H59zm29 0h16v17H88z"
+                          className="mk-scene-window"
+                        />
+                        <path
+                          d="M129 158V48h91v110"
+                          className="mk-scene-wing"
+                        />
+                        <path
+                          d="M129 78h91M129 108h91M129 138h91M174 48v110"
+                          className="mk-scene-detail"
+                        />
+                        <path
+                          d="M140 56h23v14h-23zm45 0h23v14h-23zm-45 30h23v14h-23zm45 0h23v14h-23zm-45 30h23v14h-23zm45 0h23v14h-23z"
+                          className="mk-scene-window"
+                        />
+                        <path
+                          d="M222 158V88h78v70"
+                          className="mk-scene-building"
+                        />
+                        <path
+                          d="M234 101h18v18h-18zm36 0h18v18h-18zm-36 31h18v18h-18zm36 0h18v18h-18z"
+                          className="mk-scene-window"
+                        />
+                      </>
+                    )}
+                    <rect
+                      x="332"
+                      y="42"
+                      width="104"
+                      height="44"
+                      rx="9"
+                      className="mk-scene-card"
+                    />
+                    <circle cx="352" cy="64" r="7" className="mk-scene-dot" />
+                    <path d="M368 59h49m-49 10h35" className="mk-scene-line" />
+                    <rect
+                      x="307"
+                      y="101"
+                      width="129"
+                      height="43"
+                      rx="9"
+                      className="mk-scene-card"
+                    />
+                    <path d="M323 117h73m-73 12h48" className="mk-scene-line" />
+                    <Icon x={410} y={115} size={17} className="mk-scene-icon" />
+                  </svg>
                 </div>
                 <div className="mk-solution-copy">
                   <span>{name}</span>
@@ -311,11 +368,8 @@ export default function LandingPage() {
               </Link>
             ))}
           </div>
-          <Link
-            className="mk-inline-link"
-            href="/solutions/estate-associations"
-          >
-            See estate association workflows <ArrowUpRight size={16} />
+          <Link className="mk-inline-link" href="/use-cases">
+            Find your operating context <ArrowUpRight size={16} />
           </Link>
         </section>
         <section className="mk-extensible">
@@ -367,381 +421,10 @@ export default function LandingPage() {
             </div>
           </div>
         </section>
-        <section className="mk-section mk-payment">
-          <div className="mk-payment-copy">
-            <Eyebrow>Payments on your terms</Eyebrow>
-            <h2>Your collections. Your payment provider.</h2>
-            <p>
-              Enfold manages charge definitions, assignments, schedules and
-              payment records. A configured payment provider handles transaction
-              processing and settlement under its arrangement with your
-              organization.
-            </p>
-            <ul>
-              <li>Configure a supported gateway for your organization</li>
-              <li>Define charges and assign responsibility to places</li>
-              <li>Review payment records and outstanding balances</li>
-            </ul>
-            <Link className="mk-inline-link" href="/features/estate-billing">
-              Explore billing and payments <ArrowUpRight size={16} />
-            </Link>
-          </div>
-          <div className="mk-payment-diagram">
-            <div className="mk-payment-step">
-              <span>01</span>
-              <CreditCard />
-              <b>Organization charge</b>
-              <small>Defined and assigned in Enfold</small>
-            </div>
-            <div className="mk-payment-line" />
-            <div className="mk-payment-step mk-payment-provider">
-              <span>02</span>
-              <Network />
-              <b>Configured provider</b>
-              <small>Processes transaction under its terms</small>
-            </div>
-            <div className="mk-payment-line" />
-            <div className="mk-payment-step">
-              <span>03</span>
-              <Check />
-              <b>Payment record</b>
-              <small>Visible in the operating workflow</small>
-            </div>
-            <p>
-              Provider availability, fees and settlement terms depend on
-              configuration and provider agreement.
-            </p>
-          </div>
-        </section>
-        <section className="mk-notice-band">
-          <MessagesSquare />
-          <div>
-            <Eyebrow>Communication configuration</Eyebrow>
-            <h2>Configure email delivery for your organization.</h2>
-            <p>
-              Email delivery settings are available in Enfold. Event-based
-              routing and WhatsApp or SMS channels depend on current provider
-              and product support.
-            </p>
-          </div>
-          <Link href="/platform/integrations" className="mk-inline-link">
-            Communication capabilities <ArrowUpRight size={16} />
-          </Link>
-        </section>
-        <section className="mk-section mk-workspaces">
-          <div className="mk-workspace-copy">
-            <Eyebrow>One platform, different workspaces</Eyebrow>
-            <h2>The right workspace for every responsibility.</h2>
-            <p className="mk-body">
-              Organization owners, site administrators, occupants and access
-              teams work with different information. Enfold separates those
-              responsibilities through role-based workspaces.
-            </p>
-            <Link
-              className="mk-inline-link"
-              href="/platform/multi-site-management"
-            >
-              Explore the platform structure <ArrowUpRight size={16} />
-            </Link>
-          </div>
-          <div className="mk-role-stack">
-            <article>
-              <span>01</span>
-              <div>
-                <b>Organization owner</b>
-                <small>Portfolio structure and organization settings</small>
-              </div>
-              <Layers3 />
-            </article>
-            <article>
-              <span>02</span>
-              <div>
-                <b>Site administrator</b>
-                <small>Operations for their managed location</small>
-              </div>
-              <Building2 />
-            </article>
-            <article>
-              <span>03</span>
-              <div>
-                <b>Occupant</b>
-                <small>Records and actions relevant to their place</small>
-              </div>
-              <UsersRound />
-            </article>
-            <article>
-              <span>04</span>
-              <div>
-                <b>Access team</b>
-                <small>Checkpoint validation and passage activity</small>
-              </div>
-              <ShieldCheck />
-            </article>
-          </div>
-        </section>
-        <section className="mk-branding-section">
-          <div className="mk-branding-copy">
-            <Eyebrow>Your organization, your identity</Eyebrow>
-            <h2>Make supported parts of the platform feel familiar.</h2>
-            <p>
-              Create organization branding themes with supported colors and
-              image assets. Branding controls are available in the product;
-              custom domains and every communication surface depend on current
-              support.
-            </p>
-            <Link className="mk-inline-link" href="/platform/white-label">
-              Explore organization branding <ArrowUpRight size={16} />
-            </Link>
-          </div>
-          <div className="mk-branding-demo">
-            <div className="mk-brand-card mk-brand-card-one">
-              <div className="mk-brand-head">
-                <span>H</span>
-                <b>Harbour View</b>
-                <small>Example theme</small>
-              </div>
-              <div className="mk-brand-body">
-                <i />
-                <i />
-                <i />
-              </div>
-              <div className="mk-brand-colors">
-                <span />
-                <span />
-                <span />
-              </div>
-            </div>
-            <div className="mk-brand-card mk-brand-card-two">
-              <div className="mk-brand-head">
-                <span>P</span>
-                <b>Palm Court</b>
-                <small>Example theme</small>
-              </div>
-              <div className="mk-brand-body">
-                <i />
-                <i />
-                <i />
-              </div>
-              <div className="mk-brand-colors">
-                <span />
-                <span />
-                <span />
-              </div>
-            </div>
-            <p>Illustrative examples · not customer brands</p>
-          </div>
-        </section>
-        <section className="mk-future">
-          <div>
-            <span className="mk-pill">In development</span>
-            <Eyebrow>Exploring more reliable on-site connectivity</Eyebrow>
-            <h2>
-              Bringing digital workflows closer to compatible access systems.
-            </h2>
-            <p>
-              Enfold is developing an edge-device approach intended to improve
-              communication with compatible on-site access systems. This
-              hardware is not currently available.
-            </p>
-          </div>
-          <div className="mk-future-graphic">
-            <div className="mk-gate">
-              <span />
-              <span />
-              <span />
-              <div className="mk-gate-arm" />
-            </div>
-            <div className="mk-edge-device">
-              VMS
-              <br />
-              EDGE<small>IN DEVELOPMENT</small>
-            </div>
-            <div className="mk-dotted-link" />
-          </div>
-        </section>
-        <section className="mk-deployment">
-          <div>
-            <span className="mk-pill">Planned</span>
-            <Eyebrow>Future deployment flexibility</Eyebrow>
-            <h2>More deployment choice is a future direction.</h2>
-            <p>
-              A self-hosted Enfold edition is planned. It is not currently
-              available, so deployment, hosting and data-governance requirements
-              should be confirmed with the team before a decision.
-            </p>
-          </div>
-          <div className="mk-deployment-note">
-            <Network />
-            <b>Self-hosted edition</b>
-            <small>Planned · not currently available</small>
-          </div>
-        </section>
-        <section className="mk-trust">
-          <div>
-            <Eyebrow>Product availability</Eyebrow>
-            <h2>Know what is available today.</h2>
-            <p>
-              Evaluate Enfold using the capabilities already present in the
-              product and confirm provider-specific configuration for your
-              setup.
-            </p>
-          </div>
-          <div className="mk-trust-columns">
-            <article>
-              <span className="mk-state mk-state-available">Available</span>
-              <b>Core operating workflows</b>
-              <p>
-                Organization and site structure, place and occupant records,
-                visitor access, charges, maintenance, plugins and branding
-                themes.
-              </p>
-            </article>
-            <article>
-              <span className="mk-state mk-state-config">
-                Configuration dependent
-              </span>
-              <b>Providers and integrations</b>
-              <p>
-                Payment gateways and email delivery require provider
-                configuration. Compatibility and channel availability vary by
-                integration.
-              </p>
-            </article>
-            <article>
-              <span className="mk-state mk-state-planned">Planned</span>
-              <b>Future deployment options</b>
-              <p>
-                The edge-device approach and self-hosted edition are not
-                currently available.
-              </p>
-            </article>
-          </div>
-        </section>
-        <section className="mk-section mk-onboarding">
-          <div>
-            <Eyebrow>How to get started</Eyebrow>
-            <h2>From account to first operating site.</h2>
-            <p className="mk-body">
-              Start on the base domain, set up your organization, then add the
-              first location and invite the people who operate it.
-            </p>
-          </div>
-          <div className="mk-steps">
-            {[
-              [
-                "01",
-                "Create an account",
-                "Register through the Enfold base-domain flow.",
-              ],
-              [
-                "02",
-                "Set up your organization",
-                "Name the organization and configure its identity.",
-              ],
-              [
-                "03",
-                "Add your first site",
-                "Create an estate, building, hotel or other managed location.",
-              ],
-              [
-                "04",
-                "Configure operations",
-                "Choose available modules and supported providers.",
-              ],
-              [
-                "05",
-                "Invite your people",
-                "Give the relevant teams access based on their role.",
-              ],
-            ].map(([n, title, text]) => (
-              <article key={n}>
-                <span>{n}</span>
-                <div>
-                  <b>{title}</b>
-                  <small>{text}</small>
-                </div>
-                <ArrowUpRight size={15} />
-              </article>
-            ))}
-          </div>
-        </section>
-        <section className="mk-pricing-preview">
-          <div>
-            <Eyebrow>Pricing and plans</Eyebrow>
-            <h2>Review current plans during organization setup.</h2>
-            <p>
-              Plan availability and included capabilities may vary. Enfold
-              shows the subscription options currently available in the
-              organization setup flow.
-            </p>
-          </div>
-          <CTA href="/pricing" secondary>
-            See pricing information
-          </CTA>
-        </section>
-        <section className="mk-section mk-home-faq">
-          <div>
-            <Eyebrow>Frequently asked questions</Eyebrow>
-            <h2>Before you bring your operations together.</h2>
-          </div>
-          <div className="mk-home-faq-list">
-            <details>
-              <summary>
-                What does Enfold help property operators manage?
-              </summary>
-              <p>
-                Enfold connects organizations, sites, places and people with
-                workflows for visitor access, charges, payments, maintenance and
-                day-to-day operations.
-              </p>
-            </details>
-            <details>
-              <summary>
-                Can one organization manage multiple properties?
-              </summary>
-              <p>
-                Yes. An organization can represent multiple sites with distinct
-                site workspaces and role-based access.
-              </p>
-            </details>
-            <details>
-              <summary>Can we use our own payment provider?</summary>
-              <p>
-                Organizations can configure a supported payment gateway. The
-                provider processes transactions and settlement according to its
-                agreement with your organization.
-              </p>
-            </details>
-            <details>
-              <summary>Can our team customize Enfold branding?</summary>
-              <p>
-                Organization branding themes support color and image assets in
-                the product. Custom domains and branding across every surface
-                depend on current support.
-              </p>
-            </details>
-            <details>
-              <summary>
-                Does Enfold connect to access-control hardware?
-              </summary>
-              <p>
-                Digital visitor and checkpoint workflows are available. Physical
-                hardware compatibility depends on the device and supported
-                integration; the proposed edge device is in development.
-              </p>
-            </details>
-            <details>
-              <summary>Is a self-hosted edition available?</summary>
-              <p>No. Self-hosting is planned and is not currently available.</p>
-            </details>
-          </div>
-        </section>
         <section className="mk-final-cta">
           <Eyebrow>Start with the organization you run</Eyebrow>
           <h2>Bring your property operations together.</h2>
-          <p>
-            Organize your sites, people and everyday workflows with Enfold.
-          </p>
+          <p>Organize your sites, people and everyday workflows with Enfold.</p>
           <div>
             <CTA>Get started</CTA>
             <CTA href="/contact" secondary>

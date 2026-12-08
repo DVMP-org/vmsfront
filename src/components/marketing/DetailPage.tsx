@@ -38,10 +38,6 @@ export function DetailPage({
                 Talk to our team
               </CTA>
             </div>
-            <p className="mk-status-note">
-              <Check size={15} /> Product capabilities are described according
-              to current availability.
-            </p>
           </div>
           <MarketingPageIllustration
             variant={data.illustration}
