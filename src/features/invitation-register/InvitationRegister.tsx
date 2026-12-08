@@ -32,6 +32,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Drawer } from "@/components/ui/Drawer";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { formatDateTime } from "@/lib/datetime";
 import { humanize } from "@/lib/strings";
@@ -40,6 +41,7 @@ import type {
   VisitAuthorizationStatus,
 } from "@/features/access-journey/api";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { useSiteAccess } from "@/features/context/use-site-access";
 import { invitationRegisterApi, type InvitationFilter } from "./api";
 
@@ -541,7 +543,52 @@ function CreateInvitationDrawer({
       });
     },
     onSuccess: onSaved,
-    onError: (error) => setErrors({ form: parseApiError(error).message }),
+    onError: (error) => {
+      const parsed = parseApiError(error);
+      const mapped = mapApiFieldErrors(parsed.fieldErrors, {
+        host_party_id: "invite-host-party",
+        destination_place_id: "invite-destination-place",
+        valid_from: "invite-valid-from",
+        valid_to: "invite-valid-to",
+        max_uses: "invite-max-uses",
+        purpose: "invite-purpose",
+        guests: "invite-guests",
+      });
+      const guestErrors = Object.entries(parsed.fieldErrors).filter(
+        ([field]) =>
+          field === "display_name" ||
+          field === "email" ||
+          field === "phone" ||
+          field.startsWith("guests."),
+      );
+      const guestErrorKeys = new Set(guestErrors.map(([field]) => field));
+      const knownFields = new Set([
+        "host_party_id",
+        "destination_place_id",
+        "valid_from",
+        "valid_to",
+        "max_uses",
+        "purpose",
+        "guests",
+      ]);
+      const hasUnmappedErrors = Object.keys(parsed.fieldErrors).some(
+        (field) => !knownFields.has(field) && !guestErrorKeys.has(field),
+      );
+      const fieldErrors = {
+        ...mapped.errors,
+        ...(guestErrors.length
+          ? {
+              "invite-guests": guestErrors.map(([, message]) => message).join(" "),
+            }
+          : {}),
+      };
+      setErrors({
+        ...fieldErrors,
+        ...(hasUnmappedErrors || !Object.keys(fieldErrors).length
+          ? { form: parsed.message }
+          : {}),
+      });
+    },
   });
 
   useEffect(() => {
@@ -564,17 +611,19 @@ function CreateInvitationDrawer({
     const next: Record<string, string> = {};
     const start = new Date(validFrom);
     const end = new Date(validTo);
-    if (!host) next.host = "Choose the responsible Party.";
-    if (!destination) next.destination = "Choose the destination Place.";
+    if (!host) next["invite-host-party"] = "Choose the responsible Party.";
+    if (!destination)
+      next["invite-destination-place"] = "Choose the destination Place.";
     guests.forEach((guest, index) => {
       if (guest.name.trim().length < 2) {
-        next[`guest-${index}`] = `Enter visitor ${index + 1}’s full name.`;
+        next[`invite-guest-${guest.id}`] =
+          `Enter visitor ${index + 1}’s full name.`;
       }
     });
     if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime())) {
-      next.window = "Choose a valid arrival window.";
+      next["invite-valid-from"] = "Choose a valid arrival time.";
     } else if (end <= start) {
-      next.window = "The invitation must end after it starts.";
+      next["invite-valid-to"] = "Choose an end time after the start time.";
     }
     setErrors(next);
     if (Object.keys(next).length) return;
@@ -588,6 +637,13 @@ function CreateInvitationDrawer({
     } else if (guests.length < 2) {
       setGuests((current) => [...current, newGuestDraft()]);
     }
+    setErrors((current) => {
+      const next = { ...current };
+      delete next["invite-guests"];
+      delete next.form;
+      guests.forEach((guest) => delete next[`invite-guest-${guest.id}`]);
+      return next;
+    });
   }
 
   function updateGuest(
@@ -600,6 +656,13 @@ function CreateInvitationDrawer({
         guest.id === guestId ? { ...guest, [field]: value } : guest,
       ),
     );
+    setErrors((current) => {
+      const next = { ...current };
+      delete next[`invite-guest-${guestId}`];
+      delete next["invite-guests"];
+      delete next.form;
+      return next;
+    });
   }
 
   return (
@@ -633,7 +696,16 @@ function CreateInvitationDrawer({
       }
     >
       <form id={formId} className="flex flex-col gap-5" onSubmit={submit}>
-        <FormErrorSummary errors={errors} />
+        <FormErrorSummary
+          errors={Object.fromEntries(
+            Object.entries(errors).filter(([field]) => field !== "form"),
+          )}
+        />
+        {errors.form ? (
+          <InlineAlert tone="danger" title="Invitation could not be created">
+            {errors.form}
+          </InlineAlert>
+        ) : null}
         <div className="rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] p-3 text-xs leading-5 text-[var(--vms-ink-muted)]">
           Group invitations remain one pass with one invitation code. Each
           visitor receives a numbered suffix such as 001 and 002 for checkpoint
@@ -670,54 +742,99 @@ function CreateInvitationDrawer({
         <FacetPicker
           facet="parties"
           label="Host Party"
+          id="invite-host-party"
           value={host}
-          onChange={setHost}
+          onChange={(value) => {
+            setHost(value);
+            setErrors((current) => {
+              const next = { ...current };
+              delete next["invite-host-party"];
+              delete next.form;
+              return next;
+            });
+          }}
           contextKey={contextKey}
-          error={errors.host}
+          error={errors["invite-host-party"]}
           description="The resident, tenant, employee or other Party hosting the visit."
         />
         <FacetPicker
           facet="places"
           label="Destination Place"
+          id="invite-destination-place"
           value={destination}
-          onChange={setDestination}
+          onChange={(value) => {
+            setDestination(value);
+            setErrors((current) => {
+              const next = { ...current };
+              delete next["invite-destination-place"];
+              delete next.form;
+              return next;
+            });
+          }}
           contextKey={contextKey}
-          error={errors.destination}
+          error={errors["invite-destination-place"]}
           description="The unit, room, office or shared Place the guest may access."
         />
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field id="invite-valid-from" label="Valid from" required>
+          <Field
+            id="invite-valid-from"
+            label="Valid from"
+            required
+            error={errors["invite-valid-from"]}
+          >
             {(control) => (
               <input
                 {...control}
                 type="datetime-local"
                 value={validFrom}
-                onChange={(event) => setValidFrom(event.target.value)}
+                onChange={(event) => {
+                  setValidFrom(event.target.value);
+                  setErrors((current) => {
+                    const next = { ...current };
+                    delete next["invite-valid-from"];
+                    delete next.form;
+                    return next;
+                  });
+                }}
                 className={fieldControlClassName}
               />
             )}
           </Field>
-          <Field id="invite-valid-to" label="Valid until" required>
+          <Field
+            id="invite-valid-to"
+            label="Valid until"
+            required
+            error={errors["invite-valid-to"]}
+          >
             {(control) => (
               <input
                 {...control}
                 type="datetime-local"
                 value={validTo}
-                onChange={(event) => setValidTo(event.target.value)}
+                onChange={(event) => {
+                  setValidTo(event.target.value);
+                  setErrors((current) => {
+                    const next = { ...current };
+                    delete next["invite-valid-to"];
+                    delete next.form;
+                    return next;
+                  });
+                }}
                 className={fieldControlClassName}
               />
             )}
           </Field>
         </div>
-        {errors.window ? (
-          <p role="alert" className="text-sm text-[var(--vms-danger)]">
-            {errors.window}
-          </p>
-        ) : null}
-        <section
+        <fieldset
+          id="invite-guests"
+          tabIndex={-1}
+          aria-invalid={errors["invite-guests"] ? true : undefined}
+          aria-describedby={
+            errors["invite-guests"] ? "invite-guests-error" : undefined
+          }
           className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)]"
-          aria-label="Invited visitors"
         >
+          <legend className="sr-only">Invited visitors</legend>
           <div className="flex items-center justify-between gap-3 border-b border-[var(--vms-line)] px-4 py-3">
             <div>
               <h3 className="text-sm font-semibold">
@@ -745,12 +862,13 @@ function CreateInvitationDrawer({
                     index === 0 ? "Visitor full name" : `Visitor ${index + 1}`
                   }
                   required={index === 0}
-                  error={errors[`guest-${index}`]}
+                  error={errors[`invite-guest-${guest.id}`]}
                 >
                   {(control) => (
                     <input
                       {...control}
                       value={guest.name}
+                      maxLength={255}
                       onChange={(event) =>
                         updateGuest(guest.id, "name", event.target.value)
                       }
@@ -765,6 +883,7 @@ function CreateInvitationDrawer({
                       {...control}
                       type="email"
                       value={guest.email}
+                      maxLength={255}
                       onChange={(event) =>
                         updateGuest(guest.id, "email", event.target.value)
                       }
@@ -781,35 +900,61 @@ function CreateInvitationDrawer({
                     size="sm"
                     className="justify-self-start text-[var(--vms-danger)] sm:justify-self-end"
                     aria-label={`Remove visitor ${index + 1}`}
-                    onClick={() =>
+                    onClick={() => {
                       setGuests((current) =>
                         current.filter((item) => item.id !== guest.id),
-                      )
-                    }
+                      );
+                      setErrors((current) => {
+                        const next = { ...current };
+                        delete next[`invite-guest-${guest.id}`];
+                        delete next["invite-guests"];
+                        delete next.form;
+                        return next;
+                      });
+                    }}
                   >
                     Remove
                   </Button>
                 ) : null}
               </div>
             ))}
+            {errors["invite-guests"] ? (
+              <p
+                id="invite-guests-error"
+                role="alert"
+                className="text-sm text-[var(--vms-danger)]"
+              >
+                {errors["invite-guests"]}
+              </p>
+            ) : null}
             {kind === "group" ? (
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 disabled={guests.length >= MAX_GROUP_GUESTS}
-                onClick={() =>
-                  setGuests((current) => [...current, newGuestDraft()])
-                }
+                onClick={() => {
+                  setGuests((current) => [...current, newGuestDraft()]);
+                  setErrors((current) => {
+                    const next = { ...current };
+                    delete next["invite-guests"];
+                    delete next.form;
+                    return next;
+                  });
+                }}
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 Add visitor
               </Button>
             ) : null}
           </div>
-        </section>
+        </fieldset>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field id="invite-max-uses" label="Allowed entries">
+          <Field
+            id="invite-max-uses"
+            label="Allowed entries"
+            error={errors["invite-max-uses"]}
+          >
             {(control) => (
               <input
                 {...control}
@@ -817,17 +962,38 @@ function CreateInvitationDrawer({
                 min={1}
                 max={100}
                 value={maxUses}
-                onChange={(event) => setMaxUses(Number(event.target.value))}
+                onChange={(event) => {
+                  setMaxUses(Number(event.target.value));
+                  setErrors((current) => {
+                    const next = { ...current };
+                    delete next["invite-max-uses"];
+                    delete next.form;
+                    return next;
+                  });
+                }}
                 className={fieldControlClassName}
               />
             )}
           </Field>
-          <Field id="invite-purpose" label="Purpose">
+          <Field
+            id="invite-purpose"
+            label="Purpose"
+            error={errors["invite-purpose"]}
+          >
             {(control) => (
               <input
                 {...control}
+                maxLength={255}
                 value={purpose}
-                onChange={(event) => setPurpose(event.target.value)}
+                onChange={(event) => {
+                  setPurpose(event.target.value);
+                  setErrors((current) => {
+                    const next = { ...current };
+                    delete next["invite-purpose"];
+                    delete next.form;
+                    return next;
+                  });
+                }}
                 className={fieldControlClassName}
                 placeholder="Guest, family visit, delivery"
               />
