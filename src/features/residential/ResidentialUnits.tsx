@@ -29,9 +29,11 @@ import {
 import { FormSection } from "@/components/ui/form/FormSection";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Modal } from "@/components/ui/Modal";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { useAppStore } from "@/store/app-store";
 import {
   placesApi,
@@ -39,7 +41,10 @@ import {
   type PlaceTreeNode,
 } from "@/features/places/api";
 import { PlaceAssignmentModal } from "@/features/places/PlaceAssignmentModal";
-import { PlaceLeaseOfferFields } from "@/features/places/PlaceLeaseOfferFields";
+import {
+  PlaceLeaseOfferFields,
+  placeLeaseFieldControlIds,
+} from "@/features/places/PlaceLeaseOfferFields";
 import { ResidentialShell, useResidentialAccess } from "./ResidentialShell";
 import { descendantIds, flattenPlaces, residentialApi } from "./api";
 import {
@@ -558,6 +563,7 @@ function UnitFormModal({
     building_type: `${formId}-unit-type`,
     address: `${formId}-unit-address`,
     description: `${formId}-unit-description`,
+    ...placeLeaseFieldControlIds,
   };
   const selectedSite = useAppStore((state) => state.selectedSite);
   const [name, setName] = useState(unit?.name || "");
@@ -660,7 +666,23 @@ function UnitFormModal({
       toast.success(`Unit ${mode === "edit" ? "updated" : "created"}.`);
       onSaved();
     },
-    onError: (error) => setErrors({ form: parseApiError(error).message }),
+    onError: (error) => {
+      const parsed = parseApiError(error);
+      const mapped = mapApiFieldErrors(parsed.fieldErrors, {
+        name: "name",
+        parent_id: "parent_id",
+        building_type: "building_type",
+        address: "address",
+        description: "description",
+        ...placeLeaseFieldControlIds,
+      });
+      setErrors({
+        ...mapped.errors,
+        ...(mapped.hasUnmappedErrors || !Object.keys(mapped.errors).length
+          ? { form: parsed.message }
+          : {}),
+      });
+    },
   });
 
   function submit(event: FormEvent) {
@@ -672,9 +694,13 @@ function UnitFormModal({
       next.parent_id = "Choose the building or site that contains this unit.";
     if (mode === "create" && !unitType)
       next.building_type = "Choose a residential unit type.";
-    if (leaseable && (!leaseRentAmount || !leaseRentCadence)) {
-      next.form =
-        "Set a rent amount and cadence before saving a leaseable unit.";
+    if (leaseable && !(Number(leaseRentAmount) > 0)) {
+      next[placeLeaseFieldControlIds.lease_rent_amount] =
+        "Enter a rent amount greater than zero.";
+    }
+    if (leaseable && !leaseRentCadence) {
+      next[placeLeaseFieldControlIds.lease_rent_cadence] =
+        "Choose a rent cadence.";
     }
     setErrors(next);
     if (Object.keys(next).length) return;
@@ -724,12 +750,16 @@ function UnitFormModal({
         <fieldset disabled={save.isPending} className="min-w-0 space-y-6">
           <FormErrorSummary
             errors={Object.fromEntries(
-              Object.entries(errors).map(([key, value]) => [
-                fieldIds[key] || key,
-                value,
-              ]),
+              Object.entries(errors)
+                .filter(([key]) => key !== "form")
+                .map(([key, value]) => [fieldIds[key] || key, value]),
             )}
           />
+          {errors.form ? (
+            <InlineAlert tone="danger" title="Unit could not be saved">
+              {errors.form}
+            </InlineAlert>
+          ) : null}
           <FormSection
             title="Unit details"
             description="A clear name and location help your team find the right home."
@@ -830,6 +860,15 @@ function UnitFormModal({
               onTermMonthsChange={setLeaseTermMonths}
               onDocumentIdsChange={setLeaseDocumentIds}
               onFolderIdsChange={setLeaseFolderIds}
+              errors={errors}
+              onClearErrors={(...keys) => {
+                setErrors((current) => {
+                  const next = { ...current };
+                  keys.forEach((key) => delete next[key]);
+                  delete next.form;
+                  return next;
+                });
+              }}
             />
           </FormSection>
           <FormSection

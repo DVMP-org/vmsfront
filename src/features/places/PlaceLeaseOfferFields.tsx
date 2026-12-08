@@ -10,6 +10,18 @@ import type { SiteMedia } from "@/features/media/types";
 
 const supportedDomains = new Set(["residential", "commercial", "mixed_use"]);
 
+export const placeLeaseFieldControlIds: Record<string, string> = {
+  leaseable: "place-leaseable",
+  lease_rent_amount: "place-lease-rent",
+  lease_currency: "place-lease-currency",
+  lease_rent_cadence: "place-lease-cadence",
+  lease_deposit_amount: "place-lease-deposit",
+  lease_notice_days: "place-lease-notice",
+  lease_term_months: "place-lease-term",
+  lease_document_ids: "place-lease-documents",
+  lease_folder_ids: "place-lease-documents",
+};
+
 export function PlaceLeaseOfferFields({
   siteId,
   documentIds,
@@ -31,6 +43,8 @@ export function PlaceLeaseOfferFields({
   onTermMonthsChange,
   onDocumentIdsChange,
   onFolderIdsChange,
+  errors,
+  onClearErrors,
 }: {
   siteId?: string | null;
   documentIds: string[];
@@ -52,6 +66,8 @@ export function PlaceLeaseOfferFields({
   onTermMonthsChange: (value: string) => void;
   onDocumentIdsChange: (value: string[]) => void;
   onFolderIdsChange: (value: string[]) => void;
+  errors: Record<string, string>;
+  onClearErrors: (...controlIds: string[]) => void;
 }) {
   const [documentPickerOpen, setDocumentPickerOpen] = useState(false);
   if (!useCase || !supportedDomains.has(useCase)) return null;
@@ -59,15 +75,43 @@ export function PlaceLeaseOfferFields({
   return (
     <section className="space-y-3 rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] p-4">
       <div>
-        <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold text-[var(--vms-ink)]">
+        <label
+          htmlFor={placeLeaseFieldControlIds.leaseable}
+          className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold text-[var(--vms-ink)]"
+        >
           <input
+            id={placeLeaseFieldControlIds.leaseable}
             type="checkbox"
             checked={leaseable}
-            onChange={(event) => onLeaseableChange(event.target.checked)}
+            aria-invalid={
+              errors[placeLeaseFieldControlIds.leaseable] ? true : undefined
+            }
+            aria-describedby={
+              errors[placeLeaseFieldControlIds.leaseable]
+                ? `${placeLeaseFieldControlIds.leaseable}-error`
+                : undefined
+            }
+            onChange={(event) => {
+              onClearErrors(
+                placeLeaseFieldControlIds.leaseable,
+                placeLeaseFieldControlIds.lease_rent_amount,
+                placeLeaseFieldControlIds.lease_rent_cadence,
+              );
+              onLeaseableChange(event.target.checked);
+            }}
             className="size-4 rounded border-[var(--vms-line-strong)] accent-[var(--vms-ink)]"
           />
           This Place can be leased
         </label>
+        {errors[placeLeaseFieldControlIds.leaseable] ? (
+          <p
+            id={`${placeLeaseFieldControlIds.leaseable}-error`}
+            role="alert"
+            className="text-xs font-medium text-[var(--vms-danger)]"
+          >
+            {errors[placeLeaseFieldControlIds.leaseable]}
+          </p>
+        ) : null}
         <p className="pl-7 text-xs leading-5 text-[var(--vms-ink-muted)]">
           Set the offer terms residents or commercial tenants will review when
           joining this Place. Contract dates are set on each lease.
@@ -75,7 +119,12 @@ export function PlaceLeaseOfferFields({
       </div>
       {leaseable ? (
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field id="place-lease-rent" label="Rent amount" required>
+          <Field
+            id="place-lease-rent"
+            label="Rent amount"
+            required
+            error={errors[placeLeaseFieldControlIds.lease_rent_amount]}
+          >
             {(control) => (
               <input
                 {...control}
@@ -85,30 +134,49 @@ export function PlaceLeaseOfferFields({
                 step="0.01"
                 inputMode="decimal"
                 value={rentAmount}
-                onChange={(event) => onRentAmountChange(event.target.value)}
+                onChange={(event) => {
+                  onClearErrors(placeLeaseFieldControlIds.lease_rent_amount);
+                  onRentAmountChange(event.target.value);
+                }}
                 required
               />
             )}
           </Field>
-          <Field id="place-lease-currency" label="Currency" required>
+          <Field
+            id="place-lease-currency"
+            label="Currency"
+            required
+            error={errors[placeLeaseFieldControlIds.lease_currency]}
+          >
             {(control) => (
               <input
                 {...control}
                 className={fieldControlClassName}
                 maxLength={3}
                 value={currency}
-                onChange={(event) => onCurrencyChange(event.target.value.toUpperCase())}
+                onChange={(event) => {
+                  onClearErrors(placeLeaseFieldControlIds.lease_currency);
+                  onCurrencyChange(event.target.value.toUpperCase());
+                }}
                 required
               />
             )}
           </Field>
-          <Field id="place-lease-cadence" label="Rent cadence" required>
+          <Field
+            id="place-lease-cadence"
+            label="Rent cadence"
+            required
+            error={errors[placeLeaseFieldControlIds.lease_rent_cadence]}
+          >
             {(control) => (
               <select
                 {...control}
                 className={fieldControlClassName}
                 value={cadence}
-                onChange={(event) => onCadenceChange(event.target.value)}
+                onChange={(event) => {
+                  onClearErrors(placeLeaseFieldControlIds.lease_rent_cadence);
+                  onCadenceChange(event.target.value);
+                }}
                 required
               >
                 <option value="">Choose cadence</option>
@@ -119,7 +187,11 @@ export function PlaceLeaseOfferFields({
               </select>
             )}
           </Field>
-          <Field id="place-lease-deposit" label="Deposit amount">
+          <Field
+            id="place-lease-deposit"
+            label="Deposit amount"
+            error={errors[placeLeaseFieldControlIds.lease_deposit_amount]}
+          >
             {(control) => (
               <input
                 {...control}
@@ -129,11 +201,19 @@ export function PlaceLeaseOfferFields({
                 step="0.01"
                 inputMode="decimal"
                 value={depositAmount}
-                onChange={(event) => onDepositAmountChange(event.target.value)}
+                onChange={(event) => {
+                  onClearErrors(placeLeaseFieldControlIds.lease_deposit_amount);
+                  onDepositAmountChange(event.target.value);
+                }}
               />
             )}
           </Field>
-          <Field id="place-lease-notice" label="Notice period (days)" required>
+          <Field
+            id="place-lease-notice"
+            label="Notice period (days)"
+            required
+            error={errors[placeLeaseFieldControlIds.lease_notice_days]}
+          >
             {(control) => (
               <input
                 {...control}
@@ -144,7 +224,10 @@ export function PlaceLeaseOfferFields({
                 step="1"
                 inputMode="numeric"
                 value={noticeDays}
-                onChange={(event) => onNoticeDaysChange(event.target.value)}
+                onChange={(event) => {
+                  onClearErrors(placeLeaseFieldControlIds.lease_notice_days);
+                  onNoticeDaysChange(event.target.value);
+                }}
                 required
               />
             )}
@@ -152,6 +235,7 @@ export function PlaceLeaseOfferFields({
           <Field
             id="place-lease-term"
             label="Default term (months)"
+            error={errors[placeLeaseFieldControlIds.lease_term_months]}
             description="Optional. The actual contract dates are confirmed for each lease."
           >
             {(control) => (
@@ -164,7 +248,10 @@ export function PlaceLeaseOfferFields({
                 step="1"
                 inputMode="numeric"
                 value={termMonths}
-                onChange={(event) => onTermMonthsChange(event.target.value)}
+                onChange={(event) => {
+                  onClearErrors(placeLeaseFieldControlIds.lease_term_months);
+                  onTermMonthsChange(event.target.value);
+                }}
               />
             )}
           </Field>
@@ -185,15 +272,35 @@ export function PlaceLeaseOfferFields({
                 </div>
               </div>
               <Button
+                id={placeLeaseFieldControlIds.lease_document_ids}
                 type="button"
                 variant="outline"
                 size="sm"
                 disabled={!siteId}
+                aria-invalid={
+                  errors[placeLeaseFieldControlIds.lease_document_ids]
+                    ? true
+                    : undefined
+                }
+                aria-describedby={
+                  errors[placeLeaseFieldControlIds.lease_document_ids]
+                    ? `${placeLeaseFieldControlIds.lease_document_ids}-error`
+                    : undefined
+                }
                 onClick={() => setDocumentPickerOpen(true)}
               >
                 Choose documents
               </Button>
             </div>
+            {errors[placeLeaseFieldControlIds.lease_document_ids] ? (
+              <p
+                id={`${placeLeaseFieldControlIds.lease_document_ids}-error`}
+                role="alert"
+                className="mt-2 text-xs font-medium text-[var(--vms-danger)]"
+              >
+                {errors[placeLeaseFieldControlIds.lease_document_ids]}
+              </p>
+            ) : null}
           </div>
         </div>
       ) : null}
@@ -205,7 +312,10 @@ export function PlaceLeaseOfferFields({
           kind="documents"
           selectedIds={documentIds}
           selectedFolderIds={folderIds}
-          onFolderSelectionChange={onFolderIdsChange}
+          onFolderSelectionChange={(value) => {
+            onClearErrors(placeLeaseFieldControlIds.lease_document_ids);
+            onFolderIdsChange(value);
+          }}
           isItemSelected={(item: SiteMedia) =>
             item.document_id !== null && documentIds.includes(item.document_id)
           }
@@ -216,6 +326,7 @@ export function PlaceLeaseOfferFields({
                 ? [...new Set([...documentIds, item.document_id])]
                 : documentIds.filter((id) => id !== item.document_id),
             );
+            onClearErrors(placeLeaseFieldControlIds.lease_document_ids);
           }}
         />
       ) : null}
