@@ -8,6 +8,11 @@ import {
 } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { PlaceWorkspacePage } from "@/features/place-workspace/PlaceWorkspacePage";
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/workspace/unit",
+  useSearchParams: () => new URLSearchParams(window.location.search),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+}));
 const m = vi.hoisted(() => ({
   context: {} as any,
   announcements: vi.fn(),
@@ -563,35 +568,35 @@ it("shows Place settings to a Place administrator", async () => {
   m.context.is_place_admin = true;
   mount("settings");
   expect(
-    await screen.findByRole("button", { name: "Add household member" }),
+    await screen.findByRole("heading", { name: "Account notification preferences" }),
   ).toBeVisible();
-  expect(
-    screen.getByRole("heading", { name: "Notification preferences" }),
-  ).toBeVisible();
+  fireEvent.click(screen.getByRole("tab", { name: "Household access" }));
+  expect(await screen.findByRole("button", { name: "Add household member" })).toBeVisible();
   await waitFor(() => expect(m.members).toHaveBeenCalledWith("unit"));
 });
 
-it("edits notification preferences and offers an explicit save", async () => {
+it("offers account notification settings and saves Place visitor preferences", async () => {
   m.context.is_place_admin = true;
   mount("settings");
 
   const tabs = await screen.findByRole("navigation", {
     name: "Place settings",
   });
-  expect(within(tabs).getByRole("tab", { name: "Notifications" })).toBeVisible();
-  expect(
-    within(tabs).getByRole("tab", { name: "Household access" }),
-  ).toBeVisible();
+  expect(await screen.findByRole("link", { name: /Manage notification preferences/ })).toHaveAttribute(
+    "href",
+    "/notifications/preferences",
+  );
+  fireEvent.click(within(tabs).getByRole("tab", { name: "Visitor preferences" }));
 
-  const arrival = await screen.findByRole("switch", {
-    name: "New visitor arrival alert",
+  const approval = await screen.findByRole("switch", {
+    name: "Require visitor approval",
   });
-  expect(arrival).toHaveAttribute("aria-checked", "true");
+  expect(approval).toBeChecked();
   expect(screen.queryByText("Unsaved changes")).toBeNull();
 
-  fireEvent.click(arrival);
+  fireEvent.click(approval);
 
-  expect(arrival).toHaveAttribute("aria-checked", "false");
+  expect(approval).not.toBeChecked();
   expect(await screen.findByText("Unsaved changes")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
   await waitFor(() => expect(screen.queryByText("Unsaved changes")).toBeNull());

@@ -51,7 +51,7 @@ describe("OrganizationSettingsTabs", () => {
     ).toBe("subscription");
   });
 
-  it("shows all four settings destinations in the mobile menu and closes after selection", () => {
+  it("shows all five settings destinations in the mobile menu and closes after selection", () => {
     render(<OrganizationSettingsTabs active="general" />);
     const summary = screen.getByText("Settings section: General details");
     fireEvent.click(summary);
@@ -60,7 +60,7 @@ describe("OrganizationSettingsTabs", () => {
     const mobileNav = within(mobileMenu).getByRole("navigation", {
       name: "Organization settings sections",
     });
-    expect(within(mobileNav).getAllByRole("link")).toHaveLength(4);
+    expect(within(mobileNav).getAllByRole("link")).toHaveLength(5);
     const branding = within(mobileNav).getByRole("link", { name: "Branding" });
     branding.addEventListener("click", (event) => event.preventDefault());
     fireEvent.click(branding);

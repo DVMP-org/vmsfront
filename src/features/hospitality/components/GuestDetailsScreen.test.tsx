@@ -112,8 +112,8 @@ it("shows stay history and lets admins inspect a selected stay folio", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: "Account activity" }));
     expect(screen.getByText("Current stay account")).toBeInTheDocument();
-    expect(screen.getByText("Account item for stay-active")).toBeInTheDocument();
-    fireEvent.change(screen.getByRole("combobox", { name: "Choose a stay" }), { target: { value: "stay-previous" } });
+    expect(screen.getAllByText("Account item for stay-active").length).toBeGreaterThan(0);
+    fireEvent.change(screen.getByRole("combobox", { name: "Account for stay" }), { target: { value: "stay-previous" } });
     expect(screen.getByText("Stay account activity")).toBeInTheDocument();
-    expect(screen.getByText("Account item for stay-previous")).toBeInTheDocument();
+    expect(screen.getAllByText("Account item for stay-previous").length).toBeGreaterThan(0);
 });
