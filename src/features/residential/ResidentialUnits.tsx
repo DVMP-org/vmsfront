@@ -599,6 +599,14 @@ function UnitFormModal({
     unit?.lease_folder_ids ?? [],
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
+  function clearFieldErrors(...keys: string[]) {
+    setErrors((current) => {
+      const next = { ...current };
+      keys.forEach((key) => delete next[key]);
+      delete next.form;
+      return next;
+    });
+  }
   const defaultParentId = parents[0]?.id || "";
   useEffect(() => {
     if (!open) return;
@@ -778,7 +786,10 @@ function UnitFormModal({
                   {...control}
                   className={fieldControlClassName}
                   value={name}
-                  onChange={(event) => setName(event.target.value)}
+                  onChange={(event) => {
+                    clearFieldErrors("name");
+                    setName(event.target.value);
+                  }}
                   autoComplete="off"
                   placeholder="e.g. Apartment 4B"
                 />
@@ -798,7 +809,10 @@ function UnitFormModal({
                       {...control}
                       className={fieldControlClassName}
                       value={parentId}
-                      onChange={(event) => setParentId(event.target.value)}
+                      onChange={(event) => {
+                        clearFieldErrors("parent_id");
+                        setParentId(event.target.value);
+                      }}
                     >
                       {parents.map((parent) => (
                         <option key={parent.id} value={parent.id}>
@@ -820,7 +834,10 @@ function UnitFormModal({
                       {...control}
                       className={fieldControlClassName}
                       value={unitType}
-                      onChange={(event) => setUnitType(event.target.value)}
+                      onChange={(event) => {
+                        clearFieldErrors("building_type");
+                        setUnitType(event.target.value);
+                      }}
                     >
                       {unitTypes.map((type) => (
                         <option key={type.value} value={type.value}>
@@ -861,14 +878,7 @@ function UnitFormModal({
               onDocumentIdsChange={setLeaseDocumentIds}
               onFolderIdsChange={setLeaseFolderIds}
               errors={errors}
-              onClearErrors={(...keys) => {
-                setErrors((current) => {
-                  const next = { ...current };
-                  keys.forEach((key) => delete next[key]);
-                  delete next.form;
-                  return next;
-                });
-              }}
+              onClearErrors={clearFieldErrors}
             />
           </FormSection>
           <FormSection
@@ -877,13 +887,21 @@ function UnitFormModal({
             icon={MapPin}
             className="md:grid-cols-1 md:gap-4"
           >
-            <Field id={fieldIds.address} label="Address" icon={MapPin}>
+            <Field
+              id={fieldIds.address}
+              label="Address"
+              icon={MapPin}
+              error={errors.address}
+            >
               {(control) => (
                 <input
                   {...control}
                   className={fieldControlClassName}
                   value={address}
-                  onChange={(event) => setAddress(event.target.value)}
+                  onChange={(event) => {
+                    clearFieldErrors("address");
+                    setAddress(event.target.value);
+                  }}
                   autoComplete="street-address"
                   placeholder="Street address or location within the property"
                 />
@@ -893,6 +911,7 @@ function UnitFormModal({
               id={fieldIds.description}
               label="Description"
               icon={FileText}
+              error={errors.description}
               description="Optional notes about the layout, location or access."
             >
               {(control) => (
@@ -901,7 +920,10 @@ function UnitFormModal({
                   className={`${fieldControlClassName} min-h-24 py-2`}
                   placeholder="e.g. Two-bedroom apartment on the second floor"
                   value={description}
-                  onChange={(event) => setDescription(event.target.value)}
+                  onChange={(event) => {
+                    clearFieldErrors("description");
+                    setDescription(event.target.value);
+                  }}
                 />
               )}
             </Field>

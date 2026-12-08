@@ -1220,7 +1220,10 @@ function AddPlaceModal({
               {...control}
               className={fieldControlClassName}
               value={name}
-              onChange={(event) => setName(event.target.value)}
+              onChange={(event) => {
+                clearFieldErrors("place-name");
+                setName(event.target.value);
+              }}
             />
           )}
         </Field>
