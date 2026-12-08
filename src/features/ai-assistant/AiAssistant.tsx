@@ -59,8 +59,8 @@ export function AiAssistant() {
       <header className="flex items-start justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Development spike · read only</p>
-          <h1 className="mt-2 text-2xl font-semibold text-slate-950">VMS Assistant</h1>
-          <p className="mt-1 max-w-2xl text-sm text-slate-600">Ask about VMS workflows or records available to your selected Site and account permissions.</p>
+          <h1 className="mt-2 text-2xl font-semibold text-slate-950">Enfold Assistant</h1>
+          <p className="mt-1 max-w-2xl text-sm text-slate-600">Ask about Enfold workflows or records available to your selected Site and account permissions.</p>
         </div>
         <button type="button" onClick={reset} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50" aria-label="Start a new conversation">
           New chat

@@ -63,10 +63,10 @@ export default function DesignSystemGallery() {
         <a
           className="gallery-mark"
           href="#foundations"
-          aria-label="VMS foundations home"
+          aria-label="Enfold foundations home"
         >
           <span aria-hidden="true">V</span>
-          <strong>VMS</strong>
+          <strong>ENFOLD</strong>
           <span className="gallery-top-context">
             Operations Hub / Foundations
           </span>

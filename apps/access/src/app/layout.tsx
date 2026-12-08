@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import "@dvmp-org/ui/tokens.css";
 
 export const metadata = {
-  title: "VMS Access",
+  title: "Enfold Access",
   description: "Gate, visitor and access-control operations",
 };
 

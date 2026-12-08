@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import "@dvmp-org/ui/tokens.css";
 
 export const metadata = {
-  title: "VMS Admin",
+  title: "Enfold Admin",
   description: "Property and estate operations",
 };
 

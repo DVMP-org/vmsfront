@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import "@dvmp-org/ui/tokens.css";
 
 export const metadata = {
-  title: "VMS Workspace",
+  title: "Enfold Workspace",
   description: "Resident, owner and personal staff workspace",
 };
 
