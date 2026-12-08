@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/Card";
 import {
   CredentialFormRenderer,
+  IntegrationActionsPanel,
   IntegrationStatusToggle,
   IntegrationTypeBadge,
   IntegrationTypeIcon,
@@ -172,16 +173,23 @@ export default function IntegrationDetailsPage() {
 
   // Health check mutation
   const healthCheckMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (savedCredentialsOnly: boolean) => {
       if (!integration) throw new Error("Integration not found");
-      const credentials = Object.fromEntries(
-        Array.from(dirtyKeys)
-          .filter((key) => credentialValues[key] !== undefined)
-          .map((key) => [key, { value: credentialValues[key] }]),
-      );
+      const credentials = savedCredentialsOnly
+        ? {}
+        : Object.fromEntries(
+            Array.from(dirtyKeys)
+              .filter((key) => credentialValues[key] !== undefined)
+              .map((key) => [key, { value: credentialValues[key] }]),
+          );
       return integrationService.testCredentials(integration.name, credentials);
     },
   });
+
+  const verifySavedCredentials = async () => {
+    const response = await healthCheckMutation.mutateAsync(true);
+    return response.data.is_healthy;
+  };
 
   const handleCredentialChange = (
     key: string,
@@ -492,6 +500,15 @@ export default function IntegrationDetailsPage() {
                 disabled={updateMutation.isPending}
               />
 
+              <IntegrationActionsPanel
+                integrationId={integrationId}
+                enabled={integration.enabled}
+                configured={integration.configured}
+                verificationPending={healthCheckMutation.isPending}
+                onVerifySavedCredentials={verifySavedCredentials}
+                onCredentialUpdate={handleCredentialChange}
+              />
+
               {paymentUrls.length > 0 ? (
                 <div className="mt-5 grid gap-4">
                   {paymentUrls.map(({ key, label, value }) => (
@@ -563,14 +580,14 @@ export default function IntegrationDetailsPage() {
                   tone={healthCheckMutation.data.data.is_healthy ? "success" : "warning"}
                   title={
                     healthCheckMutation.data.data.is_healthy
-                      ? "Credential values verified"
-                      : "Credential values need attention"
+                      ? "Credentials verified"
+                      : "Credentials need attention"
                   }
                 >
                   {healthCheckMutation.data.data.detail ||
                     (healthCheckMutation.data.data.is_healthy
-                      ? "The provider accepted the current credential values."
-                      : "The provider could not verify the current credential values.")}
+                      ? "The provider accepted the credentials."
+                      : "The provider could not verify the credentials.")}
                 </InlineAlert>
               ) : null}
               {healthCheckMutation.isError ? (
@@ -587,7 +604,7 @@ export default function IntegrationDetailsPage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => healthCheckMutation.mutate()}
+                  onClick={() => healthCheckMutation.mutate(false)}
                   disabled={
                     healthCheckMutation.isPending || updateMutation.isPending
                   }

@@ -1,6 +1,12 @@
 "use client";
 
-import { Bell, Mail, Smartphone } from "lucide-react";
+import {
+  Bell,
+  Mail,
+  MessageCircle,
+  MessageSquare,
+  Smartphone,
+} from "lucide-react";
 
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -14,6 +20,8 @@ import { useWebPush } from "./OneSignalWebPush";
 const channels = [
   { id: "email", label: "Email", icon: Mail },
   { id: "push", label: "Push notifications", icon: Smartphone },
+  { id: "twilio", label: "SMS (Twilio)", icon: MessageSquare },
+  { id: "whatsapp", label: "WhatsApp", icon: MessageCircle },
 ] as const;
 
 const events = [
@@ -155,7 +163,7 @@ export function NotificationPreferencesPanel() {
             Visitor access updates
           </h2>
           <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
-            Choose which optional channels can reach you. When a policy enables push, an in-app copy is also kept in your inbox.
+            Choose which optional channels can reach you. SMS and WhatsApp preferences apply when your Organization sends through those channels. When a policy enables push, an in-app copy is also kept in your inbox.
           </p>
         </div>
         <div className="divide-y divide-[var(--vms-line)]">
@@ -172,7 +180,7 @@ export function NotificationPreferencesPanel() {
                   {event.description}
                 </p>
               </div>
-              <div className="flex shrink-0 gap-5">
+              <div className="flex shrink-0 flex-wrap gap-x-5 gap-y-3">
                 {channels.map((channel) => {
                   const Icon = channel.icon;
                   const label = `${event.label}: ${channel.label}`;

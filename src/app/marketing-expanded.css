@@ -1850,6 +1850,598 @@ main[class^="mk-"] .mk-lead {
 }
 
 /* Public marketing pages share a readable type scale and stable tablet layout. */
+
+/* Homepage lease and service workflows use the same restrained product language. */
+.mk-lease-section {
+  grid-template-columns: minmax(240px, 0.78fr) minmax(0, 1.22fr);
+  gap: clamp(28px, 5vw, 72px);
+  padding-top: clamp(64px, 8vw, 104px);
+  padding-bottom: clamp(64px, 8vw, 104px);
+  background: #f4f5f1;
+}
+
+.mk-lease-section h2,
+.mk-operations-section .mk-section-heading h2 {
+  max-width: 590px;
+  color: #202824;
+  font-size: clamp(32px, 4vw, 48px);
+  font-weight: 620;
+  line-height: 1.08;
+  letter-spacing: -0.045em;
+}
+
+.mk-lease-section > div:first-child > p:not(.mk-eyebrow),
+.mk-operations-section .mk-section-heading > p {
+  max-width: 460px;
+  color: #64706a;
+  font-size: 16px;
+  line-height: 1.65;
+}
+
+.mk-lease-section .mk-workflow-steps {
+  gap: 12px;
+}
+
+.mk-lease-section .mk-workflow-steps article {
+  min-height: 228px;
+  padding: 22px 20px;
+  border-color: #dfe4de;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgb(32 40 36 / 4%);
+}
+
+.mk-lease-section .mk-workflow-steps article > span {
+  color: #8e4c37;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+
+.mk-lease-section .mk-workflow-steps article > svg {
+  position: static;
+  display: block;
+  width: 22px;
+  height: 22px;
+  margin-top: 22px;
+  color: #a4543a;
+}
+
+.mk-lease-section .mk-workflow-steps article h3 {
+  margin: 14px 0 8px;
+  color: #202824;
+  font-size: 17px;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+}
+
+.mk-lease-section .mk-workflow-steps article p {
+  color: #64706a;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.mk-operations-section {
+  padding-top: clamp(64px, 8vw, 96px);
+  padding-bottom: clamp(64px, 8vw, 96px);
+}
+
+.mk-operations-section .mk-section-heading {
+  margin-bottom: 32px;
+}
+
+.mk-operations-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid #dfe4de;
+  border-bottom: 1px solid #dfe4de;
+}
+
+.mk-operations-list article {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 32px;
+  align-items: start;
+  gap: 18px;
+  padding: 26px 24px 26px 0;
+}
+
+.mk-operations-list article + article {
+  border-left: 1px solid #dfe4de;
+  padding-left: 24px;
+}
+
+.mk-operations-list .mk-icon-box {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 1px solid #e6e1db;
+  border-radius: 11px;
+  background: #f8f5f1;
+  color: #a4543a;
+}
+
+.mk-operations-list .mk-work-index {
+  margin: 0 0 8px;
+  color: #8b6556;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+}
+
+.mk-operations-list h3 {
+  margin: 0;
+  color: #202824;
+  font-size: 19px;
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+}
+
+.mk-operations-list article p:last-child {
+  max-width: 390px;
+  margin: 9px 0 0;
+  color: #64706a;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.mk-operations-list article > a {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid #dfe4de;
+  border-radius: 50%;
+  color: #313b35;
+  transition: background-color 160ms ease, border-color 160ms ease,
+    transform 160ms ease;
+}
+
+.mk-operations-list article > a:hover {
+  transform: translate(2px, -2px);
+  border-color: #c8d0c9;
+  background: #f4f5f1;
+}
+
+/* The landing hero joins the portfolio hierarchy to the workflows teams use. */
+.mk-home-ops-map {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 540px;
+  margin: 0 auto;
+  padding: 4px 0 0;
+}
+
+.mk-home-ops-org {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(100%, 280px);
+  min-height: 48px;
+  margin: 0 auto;
+  padding: 7px 10px;
+  border: 1px solid #182126;
+  border-radius: 10px;
+  background: #182126;
+  color: #fff;
+}
+
+.mk-home-ops-org-icon,
+.mk-home-ops-node-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+}
+
+.mk-home-ops-org-icon {
+  width: 30px;
+  height: 30px;
+  border: 1px solid #ffffff1c;
+  border-radius: 8px;
+  background: #ffffff0c;
+  color: #f28162;
+}
+
+.mk-home-ops-org-copy,
+.mk-home-ops-node-copy {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.mk-home-ops-org-copy b,
+.mk-home-ops-node-copy b {
+  overflow: hidden;
+  color: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mk-home-ops-org-copy small {
+  overflow: hidden;
+  color: #aeb8b4;
+  font-size: 9px;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mk-home-ops-scope-label {
+  margin-left: auto;
+  padding: 4px 7px;
+  border: 1px solid #ffffff26;
+  border-radius: 999px;
+  color: #d6dfdb;
+  font-size: 8px;
+  line-height: 1;
+}
+
+.mk-home-ops-stem {
+  display: block;
+  width: 1px;
+  height: 9px;
+  margin: 0 auto;
+  background: #a8b0aa;
+}
+
+.mk-home-ops-stem-short {
+  height: 7px;
+}
+
+.mk-home-ops-group-label {
+  display: block;
+  margin: 0 0 5px 2px;
+  color: #667178;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.mk-home-ops-domains {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.mk-home-ops-domain {
+  display: flex;
+  min-width: 0;
+  min-height: 34px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 5px;
+  border: 1px solid #dfe3df;
+  border-radius: 8px;
+  background: #fff;
+  color: #3e4944;
+  font-size: 9px;
+  font-weight: 650;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.mk-home-ops-domain svg {
+  flex: none;
+  color: #a9553d;
+}
+
+.mk-home-ops-place-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+.mk-home-ops-place-row > span {
+  display: inline-flex;
+  min-height: 25px;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border: 1px solid #e0e5df;
+  border-radius: 999px;
+  background: #e8ece7;
+  color: #526059;
+  font-size: 8px;
+  font-weight: 650;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.mk-home-ops-place-row svg {
+  color: #6f7f73;
+}
+
+.mk-home-ops-workflows {
+  margin-top: 11px;
+}
+
+.mk-home-ops-workflows-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 1px 7px;
+  color: #5f6964;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.mk-home-ops-workflows-label::before,
+.mk-home-ops-workflows-label::after {
+  height: 1px;
+  flex: 1;
+  background: #d6dcd6;
+  content: "";
+}
+
+.mk-home-ops-workflows-label i {
+  display: none;
+}
+
+.mk-home-ops-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.mk-home-ops-node {
+  display: grid;
+  min-width: 0;
+  min-height: 54px;
+  grid-template-columns: 27px minmax(0, 1fr) 38px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid #dce1dc;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.mk-home-ops-node[data-tone="sage"] .mk-home-ops-node-icon {
+  background: #eaf0eb;
+  color: #56725d;
+}
+
+.mk-home-ops-node[data-tone="rust"] .mk-home-ops-node-icon {
+  background: #f5e9e4;
+  color: #a9553d;
+}
+
+.mk-home-ops-node[data-tone="sand"] .mk-home-ops-node-icon {
+  background: #f2eee8;
+  color: #746758;
+}
+
+.mk-home-ops-node[data-tone="charcoal"] .mk-home-ops-node-icon {
+  background: #e9edef;
+  color: #39464d;
+}
+
+.mk-home-ops-node-icon {
+  width: 27px;
+  height: 27px;
+  border-radius: 7px;
+}
+
+.mk-home-ops-node-copy b {
+  color: #26312c;
+  font-size: 11px;
+}
+
+.mk-home-ops-node-copy small {
+  overflow: hidden;
+  color: #6b7670;
+  font-size: 9px;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mk-home-ops-motif {
+  position: relative;
+  display: flex;
+  width: 36px;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: 1px solid #e8ebe8;
+  border-radius: 6px;
+  background: #f8f9f7;
+}
+
+.mk-home-ops-motif i {
+  position: relative;
+  display: block;
+  width: 5px;
+  height: 5px;
+  border: 1px solid #99a69d;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.mk-home-ops-motif-people i:first-child {
+  width: 7px;
+  height: 7px;
+  border-color: #a9553d;
+  background: #f5e9e4;
+}
+
+.mk-home-ops-motif-people i:last-child {
+  border-color: #6f8a75;
+  background: #eaf0eb;
+}
+
+.mk-home-ops-motif-access::before,
+.mk-home-ops-motif-maintenance::before,
+.mk-home-ops-motif-hospitality::before {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  height: 1px;
+  background: #c9d1cb;
+  content: "";
+}
+
+.mk-home-ops-motif-access i,
+.mk-home-ops-motif-maintenance i,
+.mk-home-ops-motif-hospitality i {
+  z-index: 1;
+  border-color: #a9553d;
+}
+
+.mk-home-ops-motif-leases {
+  width: 22px;
+  justify-self: end;
+  border-color: #e8e1d8;
+  background: #f8f5f0;
+}
+
+.mk-home-ops-motif-leases i {
+  width: 9px;
+  height: 1px;
+  border: 0;
+  border-radius: 1px;
+  background: #9d8b78;
+}
+
+.mk-home-ops-motif-leases i:nth-child(2) {
+  width: 6px;
+}
+
+.mk-home-ops-motif-leases i:last-child {
+  display: none;
+}
+
+.mk-home-ops-motif-charges {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 4px 7px;
+}
+
+.mk-home-ops-motif-charges i {
+  width: 19px;
+  height: 2px;
+  border: 0;
+  border-radius: 2px;
+  background: #9ba5a0;
+}
+
+.mk-home-ops-motif-charges i:nth-child(2) {
+  width: 13px;
+  background: #a9553d;
+}
+
+.mk-home-ops-motif-maintenance i:nth-child(2) {
+  border-color: #667d6b;
+  background: #eaf0eb;
+}
+
+.mk-home-ops-motif-hospitality i {
+  width: 7px;
+  height: 9px;
+  border-radius: 2px;
+  background: #fff;
+}
+
+@media (max-width: 760px) {
+  .mk-home-ops-map {
+    padding-top: 0;
+  }
+
+  .mk-home-ops-domains {
+    gap: 5px;
+  }
+
+  .mk-home-ops-domain {
+    min-height: 32px;
+    gap: 4px;
+    padding: 5px 3px;
+    font-size: 9px;
+  }
+
+  .mk-home-ops-domain svg {
+    width: 11px;
+    height: 11px;
+  }
+
+  .mk-home-ops-node {
+    min-height: 52px;
+    grid-template-columns: 24px minmax(0, 1fr) 30px;
+    gap: 5px;
+    padding: 5px 6px;
+  }
+
+  .mk-home-ops-node-icon {
+    width: 24px;
+    height: 24px;
+  }
+
+  .mk-home-ops-node-copy b {
+    font-size: 10px;
+  }
+
+  .mk-home-ops-node-copy small {
+    font-size: 8px;
+  }
+
+  .mk-home-ops-motif {
+    width: 29px;
+  }
+
+  .mk-home-ops-motif-leases {
+    width: 20px;
+  }
+}
+
+
+@media (max-width: 760px) {
+  .mk-lease-section {
+    display: block;
+    padding: 54px 20px;
+  }
+
+  .mk-lease-section h2,
+  .mk-operations-section .mk-section-heading h2 {
+    font-size: clamp(30px, 8vw, 38px);
+  }
+
+  .mk-lease-section .mk-workflow-steps {
+    margin-top: 28px;
+  }
+
+  .mk-lease-section .mk-workflow-steps article {
+    min-height: 0;
+    padding: 20px;
+  }
+
+  .mk-lease-section .mk-workflow-steps article > svg {
+    margin-top: 16px;
+  }
+
+  .mk-operations-list {
+    grid-template-columns: 1fr;
+  }
+
+  .mk-operations-list article {
+    padding: 22px 0;
+  }
+
+  .mk-operations-list article + article {
+    border-top: 1px solid #dfe4de;
+    border-left: 0;
+    padding-left: 0;
+  }
+}
 main[class^="mk-"]
   p:not(.mk-eyebrow):not(.mk-ill-focus-copy):not(.mk-status-note),
 main[class^="mk-"] li {

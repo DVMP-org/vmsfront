@@ -15,23 +15,28 @@ import {
   Store,
   Home,
   Check,
+  FileSignature,
+  FileCheck2,
+  BadgeCheck,
+  ClipboardCheck,
 } from "lucide-react";
 import {
   CTA,
   Eyebrow,
   MarketingFrame,
 } from "@/components/marketing/MarketingFrame";
-import { HierarchyDiagram } from "@/components/marketing/HierarchyDiagram";
+import { HomeOperationsIllustration } from "@/components/marketing/HomeOperationsIllustration";
 import { marketingSiteUrl } from "@/components/marketing/seo";
 
 export const metadata: Metadata = {
   title: "Enfold | Property Operations Software in Nigeria",
   description:
-    "Software for property and facilities operations, including visitor access, occupancy, billing, maintenance and reservations.",
+    "Property operations software for sites and places, with workflows for occupancy, leases, visitor access, charges, maintenance and hospitality stays.",
   alternates: { canonical: "/" },
   openGraph: {
     title: "Enfold | Property operations for every site",
-    description: "Software for the work behind property operations.",
+    description:
+      "Organize property operations around the sites, places and people teams serve.",
     url: "/",
     siteName: "Enfold",
     type: "website",
@@ -47,7 +52,8 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Enfold | Property operations for every site",
-    description: "Software for the work behind property operations.",
+    description:
+      "Organize property operations around the sites, places and people teams serve.",
     images: ["/opengraph-image.png"],
   },
 };
@@ -140,7 +146,7 @@ function Schema() {
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
       description:
-        "Property operations platform for managing sites, occupants, visitor access, charges and maintenance.",
+        "Property operations platform for sites and places, with workflows for occupancy, leases, visitor access, charges, maintenance and hospitality stays.",
     },
   ];
   return (
@@ -161,11 +167,12 @@ export default function LandingPage() {
         <section className="mk-hero">
           <div className="mk-hero-copy">
             <Eyebrow>Software for property operations · Nigeria</Eyebrow>
-            <h1>Bring the work behind every property into one place.</h1>
+            <h1>Property operations, organized around every site.</h1>
             <p className="mk-lead">
-              Enfold gives property teams a shared way to organize sites,
-              occupants, visitor access, charges and maintenance—so each team
-              can act with the right place and people in context.
+              Enfold connects your organization, sites and places with the
+              records teams act on: occupancy, leases, visitor access, charges,
+              maintenance and hospitality stays. Each workspace stays scoped to
+              its people and operating context.
             </p>
             <div className="mk-hero-actions">
               <CTA>Get started</CTA>
@@ -182,7 +189,7 @@ export default function LandingPage() {
             <div className="mk-visual-caption">
               <span className="mk-status-dot" /> Organization structure
             </div>
-            <HierarchyDiagram />
+            <HomeOperationsIllustration />
             <div className="mk-visual-foot">
               <span>One organization</span>
               <ArrowUpRight size={15} />
@@ -193,8 +200,8 @@ export default function LandingPage() {
         <section className="mk-section mk-problem">
           <div className="mk-section-heading">
             <div>
-              <Eyebrow>Connected operating workflows</Eyebrow>
-              <h2>Keep people, places and operations in context.</h2>
+              <Eyebrow>Shared operating workflows</Eyebrow>
+              <h2>Give teams a clear view of the work at each property.</h2>
             </div>
             <p>
               Keep visitor records, occupancy, charges and maintenance tied to
@@ -372,6 +379,94 @@ export default function LandingPage() {
             Find your operating context <ArrowUpRight size={16} />
           </Link>
         </section>
+        <section className="mk-workflow-section mk-lease-section">
+          <div>
+            <Eyebrow>Lease offers and agreements</Eyebrow>
+            <h2>Move from a leaseable place to an active agreement.</h2>
+            <p>
+              For residential, commercial and mixed-use properties, keep the
+              offer, agreement documents and activation steps connected to the
+              place and its incoming tenant.
+            </p>
+            <Link className="mk-inline-link" href="/features">
+              Explore property workflows <ArrowUpRight size={16} />
+            </Link>
+          </div>
+          <div className="mk-workflow-steps" aria-label="Lease offer workflow">
+            <article>
+              <span>01 · Prepare</span>
+              <FileSignature aria-hidden="true" />
+              <h3>Set the place terms</h3>
+              <p>
+                Define rent cadence, term and deposit for a leaseable place.
+              </p>
+            </article>
+            <article>
+              <span>02 · Agree</span>
+              <FileCheck2 aria-hidden="true" />
+              <h3>Share the documents</h3>
+              <p>
+                Send the offer with linked documents and record required
+                acknowledgements.
+              </p>
+            </article>
+            <article>
+              <span>03 · Activate</span>
+              <BadgeCheck aria-hidden="true" />
+              <h3>Start the lease</h3>
+              <p>
+                Review acceptance and activate according to the Site’s payment
+                policy.
+              </p>
+            </article>
+          </div>
+        </section>
+        <section className="mk-section mk-operations-section">
+          <div className="mk-section-heading">
+            <div>
+              <Eyebrow>Requests and property care</Eyebrow>
+              <h2>Keep incoming requests connected to the work that follows.</h2>
+            </div>
+            <p>
+              Shared maintenance workflows cover every property domain.
+              Hospitality adds a guest service flow for stay-related requests.
+            </p>
+          </div>
+          <div className="mk-operations-list">
+            <article>
+              <span className="mk-icon-box">
+                <Wrench size={20} />
+              </span>
+              <div>
+                <p className="mk-work-index">Across property domains</p>
+                <h3>Maintenance with a clear owner</h3>
+                <p>
+                  Record maintenance against the relevant Site or Place, then
+                  assign the work and follow its schedule and resolution.
+                </p>
+              </div>
+              <Link href="/features/maintenance-management" aria-label="Explore maintenance management">
+                <ArrowUpRight size={18} />
+              </Link>
+            </article>
+            <article>
+              <span className="mk-icon-box">
+                <ClipboardCheck size={20} />
+              </span>
+              <div>
+                <p className="mk-work-index">Hospitality stays</p>
+                <h3>Guest service requests with approval</h3>
+                <p>
+                  Let guests request a service from their stay dashboard and
+                  review any related charge before it reaches the folio.
+                </p>
+              </div>
+              <Link href="/solutions/hospitality" aria-label="Explore hospitality operations">
+                <ArrowUpRight size={18} />
+              </Link>
+            </article>
+          </div>
+        </section>
         <section className="mk-extensible">
           <div className="mk-section mk-extensible-inner">
             <div>
@@ -423,8 +518,11 @@ export default function LandingPage() {
         </section>
         <section className="mk-final-cta">
           <Eyebrow>Start with the organization you run</Eyebrow>
-          <h2>Bring your property operations together.</h2>
-          <p>Organize your sites, people and everyday workflows with Enfold.</p>
+          <h2>Give every property team the context to act.</h2>
+          <p>
+            Start with your organization and bring site operations into one
+            connected workspace.
+          </p>
           <div>
             <CTA>Get started</CTA>
             <CTA href="/contact" secondary>

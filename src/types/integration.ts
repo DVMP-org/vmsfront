@@ -102,6 +102,40 @@ export interface Integration {
   updated_at?: string;
 }
 
+export type IntegrationAdminActionFieldType =
+  | "text"
+  | "textarea"
+  | "select"
+  | "remote_select";
+
+export interface IntegrationAdminActionField {
+  key: string;
+  label: string;
+  type: IntegrationAdminActionFieldType;
+  required: boolean;
+  description: string | null;
+  default_value: string | null;
+  options: Array<{ label: string; value: string }>;
+  options_action: string | null;
+  option_value_key: string | null;
+  option_label_key: string | null;
+  option_disabled_key: string | null;
+}
+
+export interface IntegrationAdminAction {
+  key: string;
+  label: string;
+  description: string;
+  kind: "read" | "write" | "select";
+  fields: IntegrationAdminActionField[];
+  credential_bindings: string[];
+}
+
+export interface IntegrationAdminActionResult {
+  action_key: string;
+  result: Record<string, unknown>;
+}
+
 // API Request Types
 export interface UpdateIntegrationRequest {
   credentials?: IntegrationCredentials;

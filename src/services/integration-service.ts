@@ -2,6 +2,8 @@ import { apiClient } from "@/lib/api-client";
 import { ApiResponse, PaginatedResponse } from "@/types";
 import {
   Integration,
+  IntegrationAdminAction,
+  IntegrationAdminActionResult,
   IntegrationCredentials,
   PaymentGatewaySelection,
   UpdateIntegrationRequest,
@@ -32,6 +34,23 @@ export const integrationService = {
     integrationId: string,
   ): Promise<ApiResponse<Integration>> {
     return apiClient.get(`/admin/integrations/${integrationId}`);
+  },
+
+  async getIntegrationAdminActions(
+    integrationId: string,
+  ): Promise<ApiResponse<{ actions: IntegrationAdminAction[] }>> {
+    return apiClient.get(`/admin/integrations/${integrationId}/actions`);
+  },
+
+  async runIntegrationAdminAction(
+    integrationId: string,
+    actionKey: string,
+    input: Record<string, unknown>,
+  ): Promise<ApiResponse<IntegrationAdminActionResult>> {
+    return apiClient.post(
+      `/admin/integrations/${integrationId}/actions/${encodeURIComponent(actionKey)}`,
+      { input },
+    );
   },
 
   // Update integration (credentials/config)

@@ -4,6 +4,8 @@ import { PaginatedResponse } from "@/types";
 import {
   CredentialFormValues,
   Integration,
+  IntegrationAdminAction,
+  IntegrationAdminActionResult,
   IntegrationCredentials,
 } from "@/types/integration";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -45,6 +47,41 @@ export function useIntegration(integrationId: string | null) {
       return response.data;
     },
     enabled: !!integrationId,
+  });
+}
+
+export function useIntegrationAdminActions(
+  integrationId: string | null,
+  enabled = true,
+) {
+  return useQuery<IntegrationAdminAction[]>({
+    queryKey: ["integration-admin-actions", integrationId],
+    queryFn: async () => {
+      if (!integrationId) throw new Error("Integration ID is required");
+      return (
+        await integrationService.getIntegrationAdminActions(integrationId)
+      ).data.actions;
+    },
+    enabled: Boolean(integrationId) && enabled,
+  });
+}
+
+export function useRunIntegrationAdminAction(integrationId: string) {
+  return useMutation({
+    mutationFn: async ({
+      actionKey,
+      input,
+    }: {
+      actionKey: string;
+      input: Record<string, unknown>;
+    }): Promise<IntegrationAdminActionResult> =>
+      (
+        await integrationService.runIntegrationAdminAction(
+          integrationId,
+          actionKey,
+          input,
+        )
+      ).data,
   });
 }
 

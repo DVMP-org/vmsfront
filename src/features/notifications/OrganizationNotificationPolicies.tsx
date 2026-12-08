@@ -1,7 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Bell, Mail, Smartphone } from "lucide-react";
+import {
+  Bell,
+  Mail,
+  MessageCircle,
+  MessageSquare,
+  Smartphone,
+} from "lucide-react";
 
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -17,6 +23,8 @@ const channels = [
   { id: "database", label: "In-app inbox", icon: Bell },
   { id: "email", label: "Email", icon: Mail },
   { id: "push", label: "OneSignal push", icon: Smartphone },
+  { id: "twilio", label: "SMS (Twilio)", icon: MessageSquare },
+  { id: "whatsapp", label: "WhatsApp", icon: MessageCircle },
 ] as const;
 
 const events = [
@@ -121,7 +129,7 @@ export function OrganizationNotificationPolicies() {
   return (
     <div className="space-y-4">
       <div className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] p-4 text-sm leading-6 text-[var(--vms-ink-muted)]">
-        These Organization defaults select delivery channels. A Site-specific policy can override the channel set; Site notification settings can also suppress visitor-arrival alerts. User opt-outs apply to optional channels, while required Organization alerts cannot be opted out of.
+        These Organization defaults select delivery channels. SMS and WhatsApp require their Organization integrations to be enabled and configured. A Site-specific policy can override the channel set; Site notification settings can also suppress visitor-arrival alerts. User opt-outs apply to optional channels, while required Organization alerts cannot be opted out of.
       </div>
       {events.map((event) => {
         const policy = activePolicies.get(event.id);
@@ -160,7 +168,7 @@ export function OrganizationNotificationPolicies() {
                 {saving ? "Saving…" : "Save policy"}
               </button>
             </div>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
               {channels.map((channel) => {
                 const Icon = channel.icon;
                 const checked = selectedChannels.includes(channel.id);
