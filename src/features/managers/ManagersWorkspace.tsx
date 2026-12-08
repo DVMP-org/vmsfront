@@ -11,12 +11,14 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { DataTable, type Column } from "@/components/ui/DataTable";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
+import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { FormDrawer } from "@/components/ui/form/FormDrawer";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Modal } from "@/components/ui/Modal";
 import { useSiteAccess } from "@/features/context/use-site-access";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { useAppStore } from "@/store/app-store";
 import { type SiteManager, managersApi, type SiteRole } from "./api";
 
@@ -402,6 +404,14 @@ function AddManagerModal({
       }),
     onSuccess: onSaved,
   });
+  const requestError = mutation.isError ? parseApiError(mutation.error) : null;
+  const mappedRequestErrors = requestError
+    ? mapApiFieldErrors(requestError.fieldErrors, {
+        display_name: "manager-name",
+        email: "manager-email",
+        role_ids: "new-manager-roles",
+      })
+    : { errors: {}, hasUnmappedErrors: false };
   useEffect(() => {
     if (!open) return;
     setDisplayName("");
@@ -449,18 +459,25 @@ function AddManagerModal({
       submitLabel="Add manager"
       isSubmitting={mutation.isPending}
       canSubmit={!canAssignRoles || (!rolesLoading && !rolesError)}
-      error={mutation.isError ? parseApiError(mutation.error).message : null}
+      error={
+        requestError &&
+        (mappedRequestErrors.hasUnmappedErrors ||
+          !Object.keys(mappedRequestErrors.errors).length)
+          ? requestError.message
+          : null
+      }
       footerNote="Managers are separate from Place parties. The same identity can also hold a party relationship."
     >
       <FormSection
         title="Manager identity"
         description="Use the name and email the manager uses to sign in."
       >
+        <FormErrorSummary errors={mappedRequestErrors.errors} />
         <Field
           id="manager-name"
           label="Full name"
           required
-          error={errors.displayName}
+          error={errors.displayName ?? mappedRequestErrors.errors["manager-name"]}
         >
           {(control) => (
             <input
@@ -481,7 +498,7 @@ function AddManagerModal({
           id="manager-email"
           label="Email address"
           required
-          error={errors.email}
+          error={errors.email ?? mappedRequestErrors.errors["manager-email"]}
           description="We create a user for a new email or reuse the existing identity."
         >
           {(control) => (
@@ -531,10 +548,19 @@ function AddManagerModal({
             </InlineAlert>
           ) : roles.length ? (
             <fieldset
+              id="new-manager-roles"
               ref={rolesRef}
               tabIndex={-1}
-              aria-invalid={roleError ? true : undefined}
-              aria-describedby={roleError ? "new-manager-roles-error" : undefined}
+              aria-invalid={
+                roleError || mappedRequestErrors.errors["new-manager-roles"]
+                  ? true
+                  : undefined
+              }
+              aria-describedby={
+                roleError || mappedRequestErrors.errors["new-manager-roles"]
+                  ? "new-manager-roles-error"
+                  : undefined
+              }
               className="space-y-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
             >
               <legend className="sr-only">Site roles for the new manager</legend>
@@ -566,13 +592,13 @@ function AddManagerModal({
                   />
                 </div>
               ))}
-              {roleError ? (
+              {roleError || mappedRequestErrors.errors["new-manager-roles"] ? (
                 <p
                   id="new-manager-roles-error"
                   role="alert"
                   className="text-sm text-[var(--vms-danger)]"
                 >
-                  {roleError}
+                  {roleError || mappedRequestErrors.errors["new-manager-roles"]}
                 </p>
               ) : null}
               <p className="text-xs text-[var(--vms-ink-muted)]">
@@ -615,6 +641,12 @@ function ManagerRolesModal({
     mutationFn: () => managersApi.replaceRoles(siteId, currentId!, selected),
     onSuccess: onSaved,
   });
+  const requestError = mutation.isError ? parseApiError(mutation.error) : null;
+  const mappedRequestErrors = requestError
+    ? mapApiFieldErrors(requestError.fieldErrors, {
+        role_ids: "site-manager-roles",
+      })
+    : { errors: {}, hasUnmappedErrors: false };
   useEffect(() => {
     if (manager) mutation.reset();
     // Reset only when the active assignment changes.
@@ -641,19 +673,35 @@ function ManagerRolesModal({
       submitLabel="Save roles"
       isSubmitting={mutation.isPending}
       canSubmit={roles.length > 0}
-      error={mutation.isError ? parseApiError(mutation.error).message : null}
+      error={
+        requestError &&
+        (mappedRequestErrors.hasUnmappedErrors ||
+          !Object.keys(mappedRequestErrors.errors).length)
+          ? requestError.message
+          : null
+      }
       footerNote="At least one role must remain assigned to keep Site access."
     >
       <FormSection
         title="Site role grants"
         description="These grants apply to Site administration, separately from any Place party relationship."
       >
+        <FormErrorSummary errors={mappedRequestErrors.errors} />
         {roles.length ? (
           <fieldset
+            id="site-manager-roles"
             ref={rolesRef}
             tabIndex={-1}
-            aria-invalid={selectionError ? true : undefined}
-            aria-describedby={selectionError ? "site-manager-role-error" : undefined}
+            aria-invalid={
+              selectionError || mappedRequestErrors.errors["site-manager-roles"]
+                ? true
+                : undefined
+            }
+            aria-describedby={
+              selectionError || mappedRequestErrors.errors["site-manager-roles"]
+                ? "site-manager-role-error"
+                : undefined
+            }
             className="space-y-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
           >
             <legend className="sr-only">Available Site roles</legend>
@@ -688,13 +736,13 @@ function ManagerRolesModal({
             Create a Site role before changing this manager’s assignments.
           </InlineAlert>
         )}
-        {selectionError ? (
+        {selectionError || mappedRequestErrors.errors["site-manager-roles"] ? (
           <p
             id="site-manager-role-error"
             role="alert"
             className="text-sm text-[var(--vms-danger)]"
           >
-            {selectionError}
+            {selectionError || mappedRequestErrors.errors["site-manager-roles"]}
           </p>
         ) : null}
         {roles.length ? (
