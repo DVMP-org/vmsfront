@@ -215,22 +215,13 @@ export function LocationFields({
             ? "Two-letter ISO code, such as NG or GB."
             : undefined
         }
-        error={
-          key === "country_code"
-            ? countryError
-            : key === "latitude" || key === "longitude"
-              ? coordinateError
-              : undefined
-        }
+        error={key === "country_code" ? countryError : undefined}
       >
         {(control) => (
           <input
             {...control}
             className={fieldControlClassName}
             autoComplete={autoComplete}
-            inputMode={
-              key === "latitude" || key === "longitude" ? "decimal" : undefined
-            }
             maxLength={
               key === "country_code"
                 ? 2
@@ -361,19 +352,24 @@ export function LocationFields({
         }}
       />
 
-      <details className="rounded-[var(--vms-radius-control)] border border-[var(--vms-line)]">
+      {coordinateError ? (
+        <p className="text-xs text-[var(--vms-danger)]" role="status">
+          {coordinateError}
+        </p>
+      ) : null}
+
+      <details
+        open
+        className="rounded-[var(--vms-radius-control)] border border-[var(--vms-line)]"
+      >
         <summary className="cursor-pointer px-3 py-2 text-sm font-medium text-[var(--vms-ink)]">
-          More address details (optional)
+          More address details
         </summary>
         <div className="space-y-4 border-t border-[var(--vms-line)] p-3">
           <div className="grid gap-4 sm:grid-cols-2">
             {detailFields.map(({ key, label, autoComplete }) =>
               field(key, label, autoComplete),
             )}
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {field("latitude", "Latitude")}
-            {field("longitude", "Longitude")}
           </div>
         </div>
       </details>
