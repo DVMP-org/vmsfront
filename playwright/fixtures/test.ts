@@ -1,0 +1,88 @@
+import { expect, test as base } from "@playwright/test";
+import { mkdir, writeFile } from "node:fs/promises";
+import { dirname, relative, resolve, sep } from "node:path";
+
+function safeSegment(value: string): string {
+  return value
+    .normalize("NFKD")
+    .replace(/[^\w.-]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 100) || "scenario";
+}
+
+type ScreenshotFixtures = {
+  scenarioScreenshot: void;
+  scenario: ScenarioRecorder;
+};
+
+type ScenarioRecorder = {
+  capture: (name: string) => Promise<void>;
+  step: (name: string, action: () => Promise<void>) => Promise<void>;
+};
+
+export const test = base.extend<ScreenshotFixtures>({
+  scenario: async ({ page }, use, testInfo) => {
+    const pageErrors: string[] = [];
+    page.on("pageerror", (error) => pageErrors.push(error.stack || error.message));
+
+    const capture = async (name: string) => {
+      if (page.isClosed()) {
+        throw new Error("Scenario screenshot could not be captured: page closed");
+      }
+
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const screenshot = await page.screenshot({
+        fullPage: true,
+        animations: "disabled",
+      });
+      const specPath = relative(
+        resolve(__dirname, "..", "specs"),
+        testInfo.file,
+      )
+        .split(sep)
+        .map(safeSegment)
+        .join(sep);
+      const title = testInfo.titlePath.map(safeSegment).join("--");
+      const screenshotPath = resolve(
+        __dirname,
+        "..",
+        "evidence",
+        "scenarios",
+        safeSegment(testInfo.project.name),
+        specPath.replace(/\.spec\.ts$/, ""),
+        `${title}--${safeSegment(name)}.png`,
+      );
+
+      await mkdir(dirname(screenshotPath), { recursive: true });
+      await writeFile(screenshotPath, screenshot);
+      await testInfo.attach(`scenario-${safeSegment(name)}`, {
+        body: screenshot,
+        contentType: "image/png",
+      });
+    };
+
+    await use({
+      capture,
+      step: async (name, action) => {
+        await base.step(name, action);
+        await capture(name);
+      },
+    });
+
+    if (testInfo.status !== testInfo.expectedStatus && pageErrors.length) {
+      await testInfo.attach("browser-page-errors", {
+        body: pageErrors.join("\n\n"),
+        contentType: "text/plain",
+      });
+    }
+  },
+  scenarioScreenshot: [
+    async ({ scenario }, use) => {
+      await use();
+      await scenario.capture("final");
+    },
+    { auto: true },
+  ],
+});
+
+export { expect };

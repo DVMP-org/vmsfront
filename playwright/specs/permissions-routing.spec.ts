@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../fixtures/test";
 
 import { installCanonicalApi, seedSession } from "../fixtures/canonical-api";
 import { WorkspacesPage } from "../pages/WorkspacesPage";
@@ -12,8 +12,10 @@ test.describe("@canonical @permissions management and tenant boundaries", () => 
     const tenant = await seedSession(context);
 
     await page.goto(`${tenant}/admin`);
-    await expect(page).toHaveURL(/\/admin(?:\/properties)?\/?$/);
-    await expect(page.getByRole("link", { name: "Properties" })).toBeVisible();
+    await expect(page).toHaveURL(/\/admin(?:\/places)?\/?$/);
+    await expect(
+      page.getByRole("link", { name: "Buildings & spaces" }),
+    ).toBeVisible();
   });
 
   test("occupant cannot enter management and sees no management workspace", async ({

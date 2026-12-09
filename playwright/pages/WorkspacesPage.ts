@@ -5,25 +5,27 @@ import { vmsConfig } from "../configs/vms.config";
 export class WorkspacesPage {
   constructor(private readonly page: Page) {}
 
-  async open(slug = "harbour") {
+  async open(slug = vmsConfig.organizationSlug) {
     await this.page.goto(
-      `${vmsConfig.tenantURL(slug)}/organization/workspaces`,
+      `${vmsConfig.tenantURL(slug)}/?lobby=1`,
     );
     await expect(
-      this.page.getByRole("heading", { name: "Choose your workspace" }),
+      this.page.getByRole("heading", { name: "Workspaces", exact: true }),
     ).toBeVisible();
   }
 
   async openManagement() {
     await this.page
-      .getByRole("button", { name: /management console/i })
+      .getByRole("button", {
+        name: `Open ${vmsConfig.siteName} workspace`,
+      })
       .click();
-    await expect(this.page).toHaveURL(/\/admin(?:\/|$)/);
+    await expect(this.page).toHaveURL(/\/admin(?:\/|\?|$)/);
   }
 
   async expectManagementVisible(visible: boolean) {
     const link = this.page.getByRole("button", {
-      name: /management console/i,
+      name: `Open ${vmsConfig.siteName} workspace`,
     });
     if (visible) {
       await expect(link).toBeVisible();
