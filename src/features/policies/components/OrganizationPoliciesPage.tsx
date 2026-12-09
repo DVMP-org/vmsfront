@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { BookOpen, Plus, ShieldCheck, Trash2 } from "lucide-react";
+import { BookOpen, History, Plus, ShieldCheck, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -11,6 +11,7 @@ import { MetricStrip } from "@/features/dashboard/MetricStrip";
 import { Modal } from "@/components/ui/Modal";
 import { useAdminProfile } from "@/hooks/use-admin";
 import { useCurrentOrganization } from "@/hooks/use-organization";
+import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 import { formatDateTime } from "@/lib/datetime";
 import { hasAdminPermission } from "@/lib/permissions";
 
@@ -27,10 +28,17 @@ import {
     useRemovePolicyAssignment,
 } from "../queries";
 import { OrganizationSitePolicyDrawer } from "./OrganizationSitePolicyDrawer";
+import { PolicySideTabs } from "./PolicySideTabs";
 import { PolicyTemplateDrawer } from "./PolicyTemplateDrawer";
 import { TemplateAssignDrawer } from "./TemplateAssignDrawer";
 
 const contextLabel = (value: string) => value.replaceAll("_", " ");
+
+const policyTabs = [
+    { id: "assignments", label: "Site assignments", icon: ShieldCheck },
+    { id: "standards", label: "Policy standards", icon: BookOpen },
+    { id: "changes", label: "Recent policy changes", icon: History },
+] as const;
 
 export function OrganizationPoliciesPage() {
     const current = useCurrentOrganization();
@@ -41,6 +49,9 @@ export function OrganizationPoliciesPage() {
     const catalog = usePolicyCatalog(slug);
     const deleteTemplate = useDeletePolicyTemplate(slug);
     const removeAssignment = useRemovePolicyAssignment(slug);
+    const { searchParams, syncToUrl } = useUrlQuerySync({
+        config: { tab: { defaultValue: "" } },
+    });
 
     const canManage = hasAdminPermission(profile.data, ["settings.update"]);
     const [templateDrawer, setTemplateDrawer] = useState<{
@@ -75,6 +86,10 @@ export function OrganizationPoliciesPage() {
             ),
         [sites],
     );
+    const requestedTab = searchParams.get("tab");
+    const activeTab = policyTabs.some((tab) => tab.id === requestedTab)
+        ? (requestedTab as (typeof policyTabs)[number]["id"])
+        : "assignments";
 
     if (!slug) {
         return <p role="status">Loading organization…</p>;
@@ -138,13 +153,27 @@ export function OrganizationPoliciesPage() {
                 }))}
             />
 
-            <section className="overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]">
-                <header className="border-b border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] px-4 py-3 sm:px-5">
-                    <h2 className="flex items-center gap-2 text-sm font-semibold">
-                        <BookOpen className="h-4 w-4" aria-hidden="true" />
-                        Policy standards
-                    </h2>
-                </header>
+            <div className="flex flex-col gap-5 lg:flex-row lg:gap-6">
+                <PolicySideTabs
+                    label="Policy sections"
+                    tabs={[...policyTabs]}
+                    activeId={activeTab}
+                    onSelect={(id) => syncToUrl({ tab: id })}
+                />
+                <div
+                    id="policy-tab-panel"
+                    role="tabpanel"
+                    aria-labelledby={`policy-tab-${activeTab}`}
+                    className="min-w-0 flex-1"
+                >
+                    {activeTab === "standards" ? (
+                        <section className="overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]">
+                            <header className="border-b border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] px-4 py-3 sm:px-5">
+                                <h2 className="flex items-center gap-2 text-sm font-semibold">
+                                    <BookOpen className="h-4 w-4" aria-hidden="true" />
+                                    Policy standards
+                                </h2>
+                            </header>
                 {overview.isPending ? (
                     <p className="px-4 py-4 text-sm text-[var(--vms-ink-muted)]" role="status">
                         Loading standards…
@@ -213,15 +242,16 @@ export function OrganizationPoliciesPage() {
                         ))}
                     </ul>
                 )}
-            </section>
-
-            <section className="overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]">
-                <header className="border-b border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] px-4 py-3 sm:px-5">
-                    <h2 className="flex items-center gap-2 text-sm font-semibold">
-                        <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                        Site assignments and exceptions
-                    </h2>
-                </header>
+                        </section>
+                    ) : null}
+                    {activeTab === "assignments" ? (
+                        <section className="overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]">
+                            <header className="border-b border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] px-4 py-3 sm:px-5">
+                                <h2 className="flex items-center gap-2 text-sm font-semibold">
+                                    <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                                    Site assignments and exceptions
+                                </h2>
+                            </header>
                 {assignments.isError && assignments.data ? (
                     <InlineAlert
                         tone="warning"
@@ -345,12 +375,13 @@ export function OrganizationPoliciesPage() {
                         </table>
                     </div>
                 )}
-            </section>
-
-            <section className="overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]">
-                <header className="border-b border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] px-4 py-3 sm:px-5">
-                    <h2 className="text-sm font-semibold">Recent policy changes</h2>
-                </header>
+                        </section>
+                    ) : null}
+                    {activeTab === "changes" ? (
+                        <section className="overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]">
+                            <header className="border-b border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] px-4 py-3 sm:px-5">
+                                <h2 className="text-sm font-semibold">Recent policy changes</h2>
+                            </header>
                 {(data?.recent_changes.length ?? 0) === 0 ? (
                     <p className="px-4 py-4 text-sm text-[var(--vms-ink-muted)]">
                         No policy changes have been recorded yet.
@@ -380,7 +411,10 @@ export function OrganizationPoliciesPage() {
                         ))}
                     </ul>
                 )}
-            </section>
+                        </section>
+                    ) : null}
+                </div>
+            </div>
 
             <PolicyTemplateDrawer
                 slug={slug}
