@@ -1,8 +1,18 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import {
+  createJSONStorage,
+  persist,
+  type StateStorage,
+} from "zustand/middleware";
 import { UserProfile } from "@/types";
 import { setCookie, deleteCookie, getCookie } from "@/lib/cookies";
 import { useAppStore } from "@/store/app-store";
+
+const serverStorage: StateStorage = {
+  getItem: () => null,
+  setItem: () => {},
+  removeItem: () => {},
+};
 
 interface AuthState {
   user: UserProfile | null;
@@ -72,6 +82,9 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: "auth-storage",
+      storage: createJSONStorage(() =>
+        typeof window === "undefined" ? serverStorage : window.localStorage,
+      ),
       onRehydrateStorage: () => (state) => {
         state?.setHydrated(true);
         // After hydration, sync from cookie for cross-subdomain support

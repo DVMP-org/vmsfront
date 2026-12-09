@@ -1,7 +1,17 @@
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import {
+  createJSONStorage,
+  persist,
+  type StateStorage,
+} from "zustand/middleware";
 import { Residency, BrandingConfig, Organization } from "@/types";
 import { deleteCookie, setCookie } from "@/lib/cookies";
+
+const serverStorage: StateStorage = {
+  getItem: () => null,
+  setItem: () => {},
+  removeItem: () => {},
+};
 
 interface AppState {
   selectedSite: { id: string; name: string } | null;
@@ -58,7 +68,9 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: "app-storage",
-      storage: createJSONStorage(() => sessionStorage),
+      storage: createJSONStorage(() =>
+        typeof window === "undefined" ? serverStorage : window.sessionStorage,
+      ),
     },
   ),
 );
