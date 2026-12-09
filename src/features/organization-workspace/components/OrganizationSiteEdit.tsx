@@ -382,24 +382,6 @@ export function OrganizationSiteEdit({ siteId }: { siteId: string }) {
                   </select>
                 )}
               </Field>
-              <Field
-                id="site-address"
-                label="Address"
-                description="Street address or locality used to identify the Site."
-              >
-                {(control) => (
-                  <input
-                    {...control}
-                    type="text"
-                    value={draft.address}
-                    maxLength={1024}
-                    onChange={(event) =>
-                      patchDraft({ address: event.target.value })
-                    }
-                    className={fieldControlClassName}
-                  />
-                )}
-              </Field>
               <LocationFields
                 idPrefix="site-location"
                 value={draft.location}

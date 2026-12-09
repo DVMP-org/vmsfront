@@ -377,27 +377,6 @@ function ProfileForm({
                 />
               )}
             </Field>
-            <Field
-              id="profile-address"
-              label="Address"
-              className="sm:col-span-2"
-            >
-              {(control) => (
-                <textarea
-                  {...control}
-                  value={values.address}
-                  autoComplete="street-address"
-                  className={fieldControlClassName}
-                  maxLength={1024}
-                  onChange={(event) =>
-                    setValues((state) => ({
-                      ...state,
-                      address: event.target.value,
-                    }))
-                  }
-                />
-              )}
-            </Field>
             <div className="sm:col-span-2">
               <LocationFields
                 idPrefix="profile-location"

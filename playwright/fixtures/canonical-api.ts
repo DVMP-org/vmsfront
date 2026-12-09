@@ -589,9 +589,27 @@ export async function installCanonicalApi(
         {
           provider_reference: "here:af:streetsection:e2e-marina-road",
           formatted_address: "12 Marina Road, Lagos, Nigeria",
+          main_text: "12 Marina Road",
+          secondary_text: "Lagos, Nigeria",
           result_type: "houseNumber",
+          provider: "here",
         },
       ]);
+    }
+    if (method === "GET" && path === "/locations/resolve") {
+      return fulfill(route, {
+        formatted_address: "12 Marina Road, Lagos, Nigeria",
+        address_components: {
+          address_line_1: "12 Marina Road",
+          locality: "Lagos",
+          country_code: "NG",
+        },
+        coordinates: { latitude: 6.4541, longitude: 3.3947 },
+        verification_status: "verified",
+        source: "here",
+        resolved_at: "2026-12-09T08:00:00Z",
+        provider_reference: "here:af:streetsection:e2e-marina-road",
+      });
     }
     if (
       method === "POST" &&

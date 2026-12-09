@@ -337,24 +337,6 @@ export function CreateSiteDrawer({
         title="Operation"
         description="Address and time zone are used on operational schedules and reports."
       >
-        <Field
-          id="site-address"
-          label="Address"
-          error={errors.address}
-          description={`${draft.address.trim().length}/1024 characters. Optional when address details are entered below.`}
-        >
-          {(control) => (
-            <input
-              {...control}
-              className={fieldControlClassName}
-              value={draft.address}
-              onChange={(event) => updateDraft("address", event.target.value)}
-              placeholder="12 Marina Road, Lagos"
-              autoComplete="street-address"
-              maxLength={1024}
-            />
-          )}
-        </Field>
         <LocationFields
           idPrefix="site-location"
           value={draft.location}
@@ -367,6 +349,7 @@ export function CreateSiteDrawer({
             }));
           }}
           coordinateError={errors.location}
+          addressError={errors.address}
           countryError={errors.locationCountry}
           formattedAddress={draft.address}
           onFormattedAddressChange={(address) =>

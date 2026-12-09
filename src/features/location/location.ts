@@ -170,6 +170,9 @@ export function buildLocationRequest(
         ...draft,
         provider_reference: "",
         provider_formatted_address: "",
+      // The single address field is also the manual street line, so a
+      // hand-typed address keeps a complete structured record.
+      address_line_1: draft.address_line_1.trim() || trimmedAddress,
       };
   const built = buildManualLocation(manualDraft);
   if (built.coordinateError || built.countryError) return built;
@@ -205,14 +208,13 @@ export function buildLocationRequest(
     : clearStructuredAddress
       ? null
       : undefined;
-  const hasStructuredAddress = locationChanged
-    ? built.location?.address_components != null
-    : !clearStructuredAddress && baseline?.location?.address_components != null;
+  // A provider-owned address is written by the server from the resolved
+  // result, so the client must not send its own copy of the text.
+  const usesProvider =
+    locationChanged && Boolean(built.location?.provider_reference);
 
   return {
-    ...(addressChanged && !hasStructuredAddress
-      ? { address: trimmedAddress }
-      : {}),
+    ...(addressChanged && !usesProvider ? { address: trimmedAddress } : {}),
     ...(location !== undefined ? { location } : {}),
   };
 }
@@ -236,4 +238,16 @@ export function locationRequestFields(
     ...fields
   } = result;
   return fields;
+}
+
+const PROVIDER_LABELS: Record<string, string> = {
+  google: "Google",
+  here: "HERE",
+  stub: "Stub (development)",
+};
+
+/** Human name for a location source; unknown sources stay as the server sent them. */
+export function providerLabel(source?: string | null): string | null {
+  if (!source) return null;
+  return PROVIDER_LABELS[source.trim().toLowerCase()] ?? source;
 }

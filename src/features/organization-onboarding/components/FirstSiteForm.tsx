@@ -185,24 +185,6 @@ export function FirstSiteForm({
               )}
             </Field>
 
-            <Field
-              id="first-site-address"
-              label="Address"
-              description="Street, building and locality used by operators and on visitor directions."
-            >
-              {(control) => (
-                <input
-                  {...control}
-                  className={fieldControlClassName}
-                  value={draft.address}
-                  onChange={(event) => update("address", event.target.value)}
-                  placeholder="e.g. 19 Marina Road, Lagos"
-                  autoComplete="street-address"
-                  disabled={submitting}
-                  maxLength={1024}
-                />
-              )}
-            </Field>
             <LocationFields
               idPrefix="first-site-location"
               value={locationDraft}
