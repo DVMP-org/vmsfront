@@ -175,8 +175,8 @@ export function LocationFields({
       </legend>
       <p className="text-sm text-[var(--vms-ink-muted)]">
         {existingLocation?.verification_status === "verified"
-          ? "This address was verified by a location provider. Editing these details will replace that verification with manual data."
-          : "Add the parts you know. Manual details remain unverified until an address lookup is configured."}
+          ? `Verified by ${existingLocation.source ?? "a location provider"}. Changing these details will remove the verification.`
+          : "Enter the address details you know, or search above and choose a matching address."}
       </p>
       <Field
         id={`${idPrefix}-search`}
