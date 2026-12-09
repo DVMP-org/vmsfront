@@ -368,6 +368,10 @@ export function CreateSiteDrawer({
           }}
           coordinateError={errors.location}
           countryError={errors.locationCountry}
+          formattedAddress={draft.address}
+          onFormattedAddressChange={(address) =>
+            setDraft((current) => ({ ...current, address }))
+          }
         />
 
         <Field

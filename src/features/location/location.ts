@@ -15,6 +15,7 @@ export interface Coordinates {
 export interface ManualLocationInput {
   address_components?: AddressComponents;
   coordinates?: Coordinates;
+  provider_reference?: string;
 }
 
 export interface LocationResponse {
@@ -36,6 +37,8 @@ export interface LocationDraft {
   country_code: string;
   latitude: string;
   longitude: string;
+  provider_reference: string;
+  provider_formatted_address: string;
 }
 
 export const emptyLocationDraft: LocationDraft = {
@@ -47,6 +50,8 @@ export const emptyLocationDraft: LocationDraft = {
   country_code: "",
   latitude: "",
   longitude: "",
+  provider_reference: "",
+  provider_formatted_address: "",
 };
 
 export function locationDraftFrom(
@@ -63,6 +68,10 @@ export function locationDraftFrom(
     country_code: components?.country_code ?? "",
     latitude: coordinates ? String(coordinates.latitude) : "",
     longitude: coordinates ? String(coordinates.longitude) : "",
+    provider_reference: location?.provider_reference ?? "",
+    provider_formatted_address: location?.provider_reference
+      ? location.formatted_address
+      : "",
   };
 }
 
@@ -71,6 +80,9 @@ export function buildManualLocation(draft: LocationDraft): {
   coordinateError?: string;
   countryError?: string;
 } {
+  if (draft.provider_reference) {
+    return { location: { provider_reference: draft.provider_reference } };
+  }
   if (
     draft.country_code.trim() &&
     !/^[a-z]{2}$/i.test(draft.country_code.trim())
@@ -148,17 +160,42 @@ export function buildLocationRequest(
   coordinateError?: string;
   countryError?: string;
 } {
-  const built = buildManualLocation(draft);
+  const trimmedAddress = formattedAddress.trim();
+  const selectedProviderReference =
+    draft.provider_reference &&
+    draft.provider_formatted_address.trim() === trimmedAddress;
+  const manualDraft = selectedProviderReference
+    ? draft
+    : {
+        ...draft,
+        provider_reference: "",
+        provider_formatted_address: "",
+      };
+  const built = buildManualLocation(manualDraft);
   if (built.coordinateError || built.countryError) return built;
 
-  const trimmedAddress = formattedAddress.trim();
   const baselineAddress = baseline?.formattedAddress ?? baseline?.address ?? "";
   const addressChanged =
     baseline === undefined || trimmedAddress !== baselineAddress;
   const baselineDraft = locationDraftFrom(baseline?.location);
+  const locationContent = (locationDraft: LocationDraft) => ({
+    address_line_1: locationDraft.address_line_1,
+    address_line_2: locationDraft.address_line_2,
+    locality: locationDraft.locality,
+    administrative_area: locationDraft.administrative_area,
+    postal_code: locationDraft.postal_code,
+    country_code: locationDraft.country_code,
+    latitude: locationDraft.latitude,
+    longitude: locationDraft.longitude,
+  });
+  const manualLocationChanged =
+    JSON.stringify(locationContent(manualDraft)) !==
+    JSON.stringify(locationContent(baselineDraft));
+  const providerChanged =
+    selectedProviderReference &&
+    draft.provider_reference !== baselineDraft.provider_reference;
   const locationChanged =
-    baseline === undefined ||
-    JSON.stringify(draft) !== JSON.stringify(baselineDraft);
+    baseline === undefined || manualLocationChanged || providerChanged;
   const clearStructuredAddress =
     !locationChanged &&
     addressChanged &&

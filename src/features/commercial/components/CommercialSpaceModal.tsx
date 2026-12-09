@@ -330,6 +330,8 @@ export function CommercialSpaceModal({
           coordinateError={errors.location}
           countryError={locationCountryError}
           existingLocation={space?.location}
+          formattedAddress={address}
+          onFormattedAddressChange={setAddress}
         />
         <Field
           id="commercial-description"

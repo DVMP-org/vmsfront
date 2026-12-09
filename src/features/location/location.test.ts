@@ -87,6 +87,48 @@ describe("manual location input", () => {
     ).toEqual({});
   });
 
+  it("sends a HERE candidate reference so the server resolves verification", () => {
+    const draft = {
+      ...emptyLocationDraft,
+      provider_reference: "here:af:streetsection:abc",
+      provider_formatted_address: "14 Broad Street, Lagos, Nigeria",
+    };
+    expect(
+      buildLocationRequest(draft, "14 Broad Street, Lagos, Nigeria"),
+    ).toEqual({
+      address: "14 Broad Street, Lagos, Nigeria",
+      location: { provider_reference: "here:af:streetsection:abc" },
+    });
+  });
+
+  it("keeps a saved HERE result unchanged unless the address selection changes", () => {
+    const saved = {
+      formatted_address: "14 Broad Street, Lagos, Nigeria",
+      address_components: {
+        address_line_1: "14 Broad Street",
+        locality: "Lagos",
+        country_code: "NG",
+      },
+      coordinates: { latitude: 6.45, longitude: 3.39 },
+      verification_status: "verified" as const,
+      source: "here",
+      resolved_at: "2026-12-09T00:00:00Z",
+      provider_reference: "here:af:streetsection:abc",
+    };
+    expect(
+      buildLocationRequest(locationDraftFrom(saved), saved.formatted_address, {
+        location: saved,
+        formattedAddress: saved.formatted_address,
+      }),
+    ).toEqual({});
+    expect(
+      buildLocationRequest(locationDraftFrom(saved), "Updated manual address", {
+        location: saved,
+        formattedAddress: saved.formatted_address,
+      }),
+    ).toEqual({ address: "Updated manual address", location: null });
+  });
+
   it("clears stale structured data when a user replaces only the formatted address", () => {
     const saved = {
       formatted_address: "12 Marina Road, Lagos, NG",

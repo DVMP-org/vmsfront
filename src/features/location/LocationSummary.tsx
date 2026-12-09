@@ -17,7 +17,7 @@ export function LocationSummary({
       </Badge>
       {location.source ? (
         <span className="text-xs text-[var(--vms-ink-muted)]">
-          Source: {location.source}
+          Source: {location.source === "here" ? "HERE" : location.source}
         </span>
       ) : null}
       {coordinates ? (

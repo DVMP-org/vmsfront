@@ -410,6 +410,8 @@ export function OrganizationSiteEdit({ siteId }: { siteId: string }) {
                 }}
                 coordinateError={locationError}
                 countryError={countryError}
+                formattedAddress={draft.address}
+                onFormattedAddressChange={(address) => patchDraft({ address })}
               />
               <Field id="site-description" label="Description">
                 {(control) => (

@@ -772,6 +772,8 @@ function CreatePlaceModal({
           }}
           coordinateError={errors.location}
           countryError={errors.country}
+          formattedAddress={address}
+          onFormattedAddressChange={setAddress}
         />
         <Field
           id="directory-place-description"

@@ -602,6 +602,8 @@ function SiteForm({
         }}
         coordinateError={locationError}
         countryError={countryError}
+        formattedAddress={address}
+        onFormattedAddressChange={setAddress}
       />
       <Field id="site-description" label="Description">
         {(control) => (
@@ -960,6 +962,8 @@ function EditSiteForm({
         coordinateError={locationError}
         countryError={countryError}
         existingLocation={site.location}
+        formattedAddress={address}
+        onFormattedAddressChange={setAddress}
       />
       <Field id="edit-site-description" label="Description">
         {(control) => (
@@ -1373,6 +1377,8 @@ function AddPlaceModal({
           }}
           coordinateError={locationError}
           countryError={countryError}
+          formattedAddress={address}
+          onFormattedAddressChange={setAddress}
         />
         <Field
           id="place-description"

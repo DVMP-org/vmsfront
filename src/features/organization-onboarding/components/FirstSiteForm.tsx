@@ -213,6 +213,10 @@ export function FirstSiteForm({
               }}
               coordinateError={locationError}
               countryError={countryError}
+              formattedAddress={draft.address}
+              onFormattedAddressChange={(address) =>
+                setDraft((current) => ({ ...current, address }))
+              }
               disabled={submitting}
             />
 

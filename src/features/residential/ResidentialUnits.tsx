@@ -941,6 +941,8 @@ function UnitFormModal({
               coordinateError={errors.location}
               countryError={locationCountryError}
               existingLocation={unit?.location}
+              formattedAddress={address}
+              onFormattedAddressChange={setAddress}
             />
             <Field
               id={fieldIds.description}
