@@ -181,7 +181,7 @@ export function LocationFields({
       <Field
         id={`${idPrefix}-search`}
         label="Find an address"
-        description="Search for a street address or landmark, then choose a match to add its map location. HERE lookup results expire after 29 days; enter details without selecting a HERE result if you need them kept longer."
+        description="Search for a street address or landmark, then choose a match to add its map location. HERE lookup results are cleared before 30 days; enter details without selecting a HERE result if you need them kept longer."
       >
         {(control) => (
           <input
