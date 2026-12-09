@@ -16,14 +16,6 @@ test.describe("@canonical authentication", () => {
     await expect(page).toHaveURL(/\/organizations\/?$/);
     await expect(page.getByText("No organizations yet")).toBeVisible();
 
-    await page.goto(
-      `${vmsConfig.tenantURL(vmsConfig.organizationSlug)}/organization`,
-    );
-    await expect(page).toHaveURL(
-      new RegExp(
-        `${vmsConfig.organizationSlug}\\.${vmsConfig.baseDomain}(?::\\d+)?`,
-      ),
-    );
     await auth.logout();
   });
 

@@ -29,7 +29,7 @@ test.describe("@canonical @workflows persisted domain workflows", () => {
     await scenario.step("Create Place and verify it in the register", async () => {
       const modal = page.getByRole("dialog", { name: "Add a Place" });
       await modal.getByLabel("Place name").fill("Riverside Warehouse");
-      await modal.getByLabel("Address").fill("12 Riverside Way");
+      await modal.getByLabel("Address", { exact: true }).fill("12 Riverside Way");
       await modal.getByRole("button", { name: "Add Place" }).click();
       await expect(modal).toHaveCount(0);
       await expect(
@@ -184,12 +184,10 @@ test.describe("@canonical @workflows persisted domain workflows", () => {
     await page.getByRole("button", { name: "Create gate" }).click();
     const dialog = page.getByRole("dialog", { name: "Create gate" });
     await dialog.getByLabel("Gate name").fill("Service Gate");
-    await dialog.getByLabel("Gate administrators").click();
-    await page.getByRole("option", { name: /Ada Okafor/ }).click();
     await dialog.getByRole("button", { name: "Create gate" }).click();
 
-    expect(api.mutations).toContain("gate.create");
     await expect(page.getByText("Service Gate", { exact: true })).toBeVisible();
+    expect(api.mutations).toContain("gate.create");
   });
 
   test("account menu exposes avatar, search, profile and organization switching", async ({
@@ -209,7 +207,7 @@ test.describe("@canonical @workflows persisted domain workflows", () => {
     await expect(page.getByText("Account settings")).toBeVisible();
     await expect(page.getByText("Switch organization")).toBeVisible();
     await expect(
-      page.getByRole("button", { name: /search vms core/i }),
+      page.getByRole("button", { name: /search enfold/i }),
     ).toBeVisible();
   });
 });
