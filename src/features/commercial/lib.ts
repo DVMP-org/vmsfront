@@ -322,7 +322,7 @@ export function ageingTotals(
 
 export type InventoryRow = Place & {
   /** Building name, or the top-level marker for a standalone place. */
-  location: string;
+  hierarchy_location: string;
   commercial_type: string;
   /** A building holds spaces instead of being occupied by one relationship. */
   is_container: boolean;
@@ -368,7 +368,7 @@ export function buildInventoryRows(
         : "vacant";
     return {
       ...place,
-      location: parent?.name ?? "Top level of this Site",
+      hierarchy_location: parent?.name ?? "Top level of this Site",
       commercial_type: isContainer
         ? "building"
         : place.building_type || "office",

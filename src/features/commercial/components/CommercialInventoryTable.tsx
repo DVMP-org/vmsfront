@@ -70,7 +70,7 @@ function rowDetail(row: InventoryDisplayRow) {
     if (row.child_count === 0) return "No places inside yet";
     return `${row.child_count} place${row.child_count === 1 ? "" : "s"} inside`;
   }
-  return row.location;
+  return row.hierarchy_location;
 }
 
 export function CommercialInventoryTable({

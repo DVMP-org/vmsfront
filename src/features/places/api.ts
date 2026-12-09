@@ -1,5 +1,9 @@
 import { apiClient } from "@/lib/api-client";
 import type {
+  LocationResponse,
+  ManualLocationInput,
+} from "@/features/location/location";
+import type {
   ApiResponse,
   PaginatedResponse,
   WorkspaceRelationship,
@@ -21,6 +25,7 @@ export interface Place {
   building_type?: string | null;
   description: string | null;
   address: string;
+  location?: LocationResponse | null;
   leaseable: boolean;
   lease_rent_amount: string | null;
   lease_currency: string;
@@ -46,7 +51,8 @@ export type PlaceInput = {
   name: string;
   kind: StructureKind;
   description: string;
-  address: string;
+  address?: string;
+  location?: ManualLocationInput | null;
   parent_id?: string | null;
   building_type?: string | null;
   leaseable?: boolean;
@@ -59,6 +65,10 @@ export type PlaceInput = {
   lease_document_ids?: string[];
   lease_folder_ids?: string[];
 };
+export type PlaceUpdateInput = Omit<
+  PlaceInput,
+  "site_id" | "parent_id" | "kind" | "building_type"
+> & { location?: ManualLocationInput | null };
 const base = "/admin/places";
 export const placesApi = {
   list: async (params: {
@@ -86,10 +96,8 @@ export const placesApi = {
     (await apiClient.get<ApiResponse<PlaceDetail>>(`${base}/${id}`)).data,
   create: async (body: PlaceInput) =>
     (await apiClient.post<ApiResponse<Place>>(base, body)).data,
-  update: async (
-    id: string,
-    body: Omit<PlaceInput, "site_id" | "parent_id" | "kind" | "building_type">,
-  ) => (await apiClient.patch<ApiResponse<Place>>(`${base}/${id}`, body)).data,
+  update: async (id: string, body: PlaceUpdateInput) =>
+    (await apiClient.patch<ApiResponse<Place>>(`${base}/${id}`, body)).data,
   move: async (id: string, parent_id: string | null) =>
     (
       await apiClient.post<ApiResponse<Place>>(`${base}/${id}/move`, {

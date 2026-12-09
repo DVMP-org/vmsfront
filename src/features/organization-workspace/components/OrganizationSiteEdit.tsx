@@ -23,6 +23,13 @@ import type {
   OrganizationSiteNotificationSettings,
 } from "../api";
 import { operatingTypeLabels, timezoneOptions } from "../lib";
+import { LocationFields } from "@/features/location/LocationFields";
+import {
+  buildManualLocation,
+  locationDraftFrom,
+  locationRequestFields,
+  type LocationDraft,
+} from "@/features/location/location";
 import {
   useOrganizationSites,
   useOrganizationSite,
@@ -34,6 +41,7 @@ interface Draft {
   name: string;
   useCase: UseCase | "";
   address: string;
+  location: LocationDraft;
   description: string;
   timezone: string;
   notifications: OrganizationSiteNotificationSettings;
@@ -55,6 +63,7 @@ function draftFrom(site: OrganizationSite): Draft {
     name: site.name,
     useCase: site.use_case,
     address: site.address,
+    location: locationDraftFrom(site.location),
     description: site.description ?? "",
     timezone: site.timezone,
     notifications: { ...site.notification_settings },
@@ -113,6 +122,8 @@ export function OrganizationSiteEdit({ siteId }: { siteId: string }) {
   const update = useUpdateOrganizationSite(slug);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [nameError, setNameError] = useState("");
+  const [locationError, setLocationError] = useState("");
+  const [countryError, setCountryError] = useState("");
   const timezones = useMemo(() => timezoneOptions(), []);
   const original = useMemo(
     () => (detail.data ? draftFrom(detail.data) : null),
@@ -206,13 +217,21 @@ export function OrganizationSiteEdit({ siteId }: { siteId: string }) {
       return;
     }
     setNameError("");
+    const locationResult = buildManualLocation(draft.location);
+    if (locationResult.coordinateError || locationResult.countryError) {
+      setLocationError(locationResult.coordinateError ?? "");
+      setCountryError(locationResult.countryError ?? "");
+      return;
+    }
+    setLocationError("");
+    setCountryError("");
     update.mutate(
       {
         siteId: site.id,
         input: {
           name,
           use_case: draft.useCase || undefined,
-          address: draft.address.trim(),
+          ...locationRequestFields(draft.location, draft.address, site),
           description: draft.description.trim() || null,
           timezone: draft.timezone,
           notification_settings: draft.notifications,
@@ -373,7 +392,7 @@ export function OrganizationSiteEdit({ siteId }: { siteId: string }) {
                     {...control}
                     type="text"
                     value={draft.address}
-                    maxLength={255}
+                    maxLength={1024}
                     onChange={(event) =>
                       patchDraft({ address: event.target.value })
                     }
@@ -381,6 +400,19 @@ export function OrganizationSiteEdit({ siteId }: { siteId: string }) {
                   />
                 )}
               </Field>
+              <LocationFields
+                idPrefix="site-location"
+                value={draft.location}
+                onChange={(location) => {
+                  patchDraft({ location });
+                  setLocationError("");
+                  setCountryError("");
+                }}
+                coordinateError={locationError}
+                countryError={countryError}
+                formattedAddress={draft.address}
+                onFormattedAddressChange={(address) => patchDraft({ address })}
+              />
               <Field id="site-description" label="Description">
                 {(control) => (
                   <textarea

@@ -433,16 +433,18 @@ describe("commercial operations", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Add space" }));
 
     await waitFor(() =>
-      expect(mocks.createProperty).toHaveBeenCalledWith(expect.objectContaining({
-        site_id: "site",
-        name: "Suite 5B",
-        kind: "unit",
-        building_type: "office",
-        address: "2 Harbour Way",
-        description: "",
-        parent_id: "building",
-        leaseable: false,
-      })),
+      expect(mocks.createProperty).toHaveBeenCalledWith(
+        expect.objectContaining({
+          site_id: "site",
+          name: "Suite 5B",
+          kind: "unit",
+          building_type: "office",
+          address: "2 Harbour Way",
+          description: "",
+          parent_id: "building",
+          leaseable: false,
+        }),
+      ),
     );
   });
 
@@ -492,7 +494,7 @@ describe("commercial operations", () => {
     fireEvent.change(within(dialog).getByLabelText(/^Space name/), {
       target: { value: "Kiosk 1" },
     });
-    fireEvent.change(within(dialog).getByLabelText(/^Building/), {
+    fireEvent.change(within(dialog).getByLabelText(/^Building$/), {
       target: { value: "" },
     });
     fireEvent.click(within(dialog).getByRole("button", { name: "Add space" }));
@@ -520,7 +522,7 @@ describe("commercial operations", () => {
     const dialog = await screen.findByRole("dialog", {
       name: "Edit commercial space",
     });
-    fireEvent.change(within(dialog).getByLabelText(/^Building/), {
+    fireEvent.change(within(dialog).getByLabelText(/^Building$/), {
       target: { value: "" },
     });
     fireEvent.click(within(dialog).getByRole("button", { name: "Save space" }));

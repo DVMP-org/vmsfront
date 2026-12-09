@@ -10,6 +10,13 @@ import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { Button } from "@/components/ui/Button";
 import { parseApiError } from "@/lib/error-utils";
 import type { UseCase } from "@/features/context/api";
+import { LocationFields } from "@/features/location/LocationFields";
+import {
+  buildManualLocation,
+  emptyLocationDraft,
+  locationRequestFields,
+  type LocationDraft,
+} from "@/features/location/location";
 
 import type { CreatedOrganizationSite, OrganizationSiteSummary } from "../api";
 import { useCreateOrganizationSite, useOrganizationManagers } from "../queries";
@@ -25,6 +32,7 @@ interface Draft {
   useCase: UseCase | "";
   parentId: string;
   address: string;
+  location: LocationDraft;
   timezone: string;
   authority: "inherit" | "none" | "existing" | "invite";
   adminUserId: string;
@@ -47,6 +55,7 @@ const emptyDraft = (
   useCase: "",
   parentId: "",
   address: "",
+  location: { ...emptyLocationDraft },
   timezone,
   authority: parentSite ? "inherit" : "invite",
   adminUserId: "",
@@ -130,10 +139,17 @@ export function CreateSiteDrawer({
     ) {
       next.parentId = "Choose a parent Site in this organization.";
     }
-    if (!draft.address.trim()) {
-      next.address = "Enter the Site address.";
-    } else if (draft.address.trim().length > 255) {
-      next.address = "Address must not exceed 255 characters.";
+    const locationResult = buildManualLocation(draft.location);
+    if (locationResult.coordinateError) {
+      next.location = locationResult.coordinateError;
+    }
+    if (locationResult.countryError) {
+      next.locationCountry = locationResult.countryError;
+    }
+    if (!draft.address.trim() && !locationResult.location) {
+      next.address = "Enter an address or add at least one address detail.";
+    } else if (draft.address.trim().length > 1024) {
+      next.address = "Address must not exceed 1024 characters.";
     }
     if (!draft.timezone) {
       next.timezone = "Choose the Site time zone.";
@@ -180,7 +196,7 @@ export function CreateSiteDrawer({
         name: draft.name.trim(),
         use_case: draft.useCase as UseCase,
         parent_site_id: draft.parentId || null,
-        address: draft.address.trim(),
+        ...locationRequestFields(draft.location, draft.address),
         timezone: draft.timezone,
         ...(draft.authority === "existing"
           ? { admin_user_id: draft.adminUserId }
@@ -324,9 +340,8 @@ export function CreateSiteDrawer({
         <Field
           id="site-address"
           label="Address"
-          required
           error={errors.address}
-          description={`${draft.address.trim().length}/255 characters`}
+          description={`${draft.address.trim().length}/1024 characters. Optional when address details are entered below.`}
         >
           {(control) => (
             <input
@@ -336,10 +351,28 @@ export function CreateSiteDrawer({
               onChange={(event) => updateDraft("address", event.target.value)}
               placeholder="12 Marina Road, Lagos"
               autoComplete="street-address"
-              maxLength={255}
+              maxLength={1024}
             />
           )}
         </Field>
+        <LocationFields
+          idPrefix="site-location"
+          value={draft.location}
+          onChange={(location) => {
+            setDraft((current) => ({ ...current, location }));
+            setErrors((current) => ({
+              ...current,
+              location: "",
+              locationCountry: "",
+            }));
+          }}
+          coordinateError={errors.location}
+          countryError={errors.locationCountry}
+          formattedAddress={draft.address}
+          onFormattedAddressChange={(address) =>
+            setDraft((current) => ({ ...current, address }))
+          }
+        />
 
         <Field
           id="site-timezone"
@@ -381,7 +414,10 @@ export function CreateSiteDrawer({
               className={fieldControlClassName}
               value={draft.authority}
               onChange={(event) =>
-                updateDraft("authority", event.target.value as Draft["authority"])
+                updateDraft(
+                  "authority",
+                  event.target.value as Draft["authority"],
+                )
               }
             >
               {parentSite ? (

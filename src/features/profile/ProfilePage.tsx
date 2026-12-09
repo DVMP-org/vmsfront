@@ -19,12 +19,20 @@ import { cn, getFullName } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth-store";
 import { profileApi, type ProfileUpdate } from "./api";
 import { ProfileAvatar } from "./components/ProfileAvatar";
+import { LocationFields } from "@/features/location/LocationFields";
+import {
+  buildLocationRequest,
+  locationDraftFrom,
+  type LocationDraft,
+  type LocationResponse,
+} from "@/features/location/location";
 
 interface ProfileValues {
   first_name: string;
   last_name: string;
   phone: string;
   address: string;
+  location: LocationDraft;
 }
 
 function initialValues(
@@ -34,6 +42,7 @@ function initialValues(
         last_name?: string | null;
         phone?: string | null;
         address?: string | null;
+        location?: LocationResponse | null;
       }
     | null
     | undefined,
@@ -43,6 +52,7 @@ function initialValues(
     last_name: user?.last_name ?? "",
     phone: user?.phone ?? "",
     address: user?.address ?? "",
+    location: locationDraftFrom(user?.location),
   };
 }
 
@@ -118,6 +128,7 @@ function ProfileForm({
         email?: string;
         phone?: string | null;
         address?: string | null;
+        location?: LocationResponse | null;
         avatar_url?: string | null;
       }
     | null
@@ -172,13 +183,32 @@ function ProfileForm({
     const next: Record<string, string> = {};
     if (!values.first_name.trim()) next.first_name = "First name is required.";
     if (!values.last_name.trim()) next.last_name = "Last name is required.";
+    const locationRequest = buildLocationRequest(
+      values.location,
+      values.address,
+      {
+        location: user?.location,
+        address: user?.address ?? "",
+      },
+    );
+    if (locationRequest.coordinateError) {
+      next.location = locationRequest.coordinateError;
+    }
+    if (locationRequest.countryError) {
+      next.locationCountry = locationRequest.countryError;
+    }
     setErrors(next);
     if (Object.keys(next).length) return;
+    const {
+      coordinateError: _coordinateError,
+      countryError: _countryError,
+      ...locationFields
+    } = locationRequest;
     update.mutate({
       first_name: values.first_name.trim(),
       last_name: values.last_name.trim(),
       phone: values.phone.trim(),
-      address: values.address.trim(),
+      ...locationFields,
     });
   }
 
@@ -216,7 +246,7 @@ function ProfileForm({
       <PageHeader
         eyebrow="Account"
         title="Profile"
-        description="Your shared identity: the name and photo used across invitations, checkpoints and activity."
+        description="Update the contact details and location attached to your shared account profile."
         secondaryActions={
           <Button
             type="button"
@@ -274,7 +304,7 @@ function ProfileForm({
         <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4 sm:p-5">
           <h2 className="text-sm font-semibold">Personal details</h2>
           <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
-            Your name is used on invitations and in checkpoint history.
+            Your contact details and address belong to this shared account.
           </p>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <Field
@@ -357,7 +387,8 @@ function ProfileForm({
                   {...control}
                   value={values.address}
                   autoComplete="street-address"
-                  className={cn(fieldControlClassName, "min-h-24 py-2")}
+                  className={fieldControlClassName}
+                  maxLength={1024}
                   onChange={(event) =>
                     setValues((state) => ({
                       ...state,
@@ -367,6 +398,22 @@ function ProfileForm({
                 />
               )}
             </Field>
+            <div className="sm:col-span-2">
+              <LocationFields
+                idPrefix="profile-location"
+                value={values.location}
+                onChange={(location) =>
+                  setValues((state) => ({ ...state, location }))
+                }
+                coordinateError={errors.location}
+                countryError={errors.locationCountry}
+                existingLocation={user.location}
+                formattedAddress={values.address}
+                onFormattedAddressChange={(address) =>
+                  setValues((state) => ({ ...state, address }))
+                }
+              />
+            </div>
           </div>
         </section>
 

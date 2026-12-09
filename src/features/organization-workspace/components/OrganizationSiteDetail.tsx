@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
+import { LocationSummary } from "@/features/location/LocationSummary";
 import { Drawer } from "@/components/ui/Drawer";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { OrganizationAdminHeader } from "@/features/organization-admin/OrganizationAdminHeader";
@@ -68,7 +69,10 @@ function DetailRow({
 function SiteFacts({ site }: { site: OrganizationSite }) {
   return (
     <dl className="divide-y divide-[var(--vms-line)]">
-      <DetailRow label="Address">{site.address || "—"}</DetailRow>
+      <DetailRow label="Address">
+        {site.address || "—"}
+        <LocationSummary location={site.location} />
+      </DetailRow>
       <DetailRow label="Time zone">{site.timezone}</DetailRow>
       <DetailRow label="Slug">{site.slug}</DetailRow>
       <DetailRow label="Created">
@@ -258,7 +262,8 @@ export function OrganizationSiteDetail({ siteId }: { siteId: string }) {
             </Button>
           }
         >
-          Showing the last loaded Site details. {parseApiError(detail.error).message}
+          Showing the last loaded Site details.{" "}
+          {parseApiError(detail.error).message}
         </InlineAlert>
       ) : null}
 
@@ -293,9 +298,21 @@ export function OrganizationSiteDetail({ siteId }: { siteId: string }) {
               <MetricStrip
                 label="Site summary"
                 metrics={[
-                  { label: "Places", value: placeCount, detail: "Registered at this Site" },
-                  { label: "Child Sites", value: site.child_sites.length, detail: "Nested operating boundaries" },
-                  { label: "Operating type", value: operatingTypeLabel(site.use_case), detail: site.timezone },
+                  {
+                    label: "Places",
+                    value: placeCount,
+                    detail: "Registered at this Site",
+                  },
+                  {
+                    label: "Child Sites",
+                    value: site.child_sites.length,
+                    detail: "Nested operating boundaries",
+                  },
+                  {
+                    label: "Operating type",
+                    value: operatingTypeLabel(site.use_case),
+                    detail: site.timezone,
+                  },
                 ]}
               />
             </div>
@@ -321,11 +338,9 @@ export function OrganizationSiteDetail({ siteId }: { siteId: string }) {
                   {sitePolicies.data?.template?.name ?? "Platform defaults"}
                 </DetailRow>
                 <DetailRow label="Site overrides">
-                  {
-                    sitePolicies.data?.policies.filter(
-                      (policy) => policy.has_site_override,
-                    ).length ?? 0
-                  }
+                  {sitePolicies.data?.policies.filter(
+                    (policy) => policy.has_site_override,
+                  ).length ?? 0}
                 </DetailRow>
               </dl>
             </SurfaceCard>

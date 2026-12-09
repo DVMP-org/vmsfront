@@ -6,6 +6,13 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/Button";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
+import { LocationFields } from "@/features/location/LocationFields";
+import {
+  buildLocationRequest,
+  locationDraftFrom,
+  locationRequestFields,
+  type LocationDraft,
+} from "@/features/location/location";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { Modal } from "@/components/ui/Modal";
 import { parseApiError } from "@/lib/error-utils";
@@ -44,6 +51,10 @@ export function CommercialSpaceModal({
   );
   const structuralKind = commercialSpaceKind(buildingType);
   const [address, setAddress] = useState(space?.address || "");
+  const [location, setLocation] = useState<LocationDraft>(() =>
+    locationDraftFrom(space?.location),
+  );
+  const [locationCountryError, setLocationCountryError] = useState("");
   const [description, setDescription] = useState(space?.description || "");
   const [leaseable, setLeaseable] = useState(space?.leaseable || false);
   const [leaseRentAmount, setLeaseRentAmount] = useState(
@@ -104,7 +115,7 @@ export function CommercialSpaceModal({
           name: name.trim(),
           kind: structuralKind,
           building_type: buildingType,
-          address: address.trim(),
+          ...locationRequestFields(location, address),
           description: description.trim(),
           parent_id: parentId || null,
           ...leaseTerms,
@@ -113,7 +124,7 @@ export function CommercialSpaceModal({
 
       const updated = await placesApi.update(space.id, {
         name: name.trim(),
-        address: address.trim(),
+        ...locationRequestFields(location, address, space),
         description: description.trim(),
         ...leaseTerms,
       });
@@ -151,6 +162,16 @@ export function CommercialSpaceModal({
     event.preventDefault();
     const next: Record<string, string> = {};
     if (name.trim().length < 2) next["commercial-name"] = "Enter a space name.";
+    const locationRequest = buildLocationRequest(
+      location,
+      address,
+      space ?? undefined,
+    );
+    if (locationRequest.coordinateError)
+      next.location = locationRequest.coordinateError;
+    setLocationCountryError(locationRequest.countryError ?? "");
+    if (locationRequest.countryError)
+      next.location_country = locationRequest.countryError;
     if (leaseable && (!(Number(leaseRentAmount) > 0) || !leaseRentCadence)) {
       if (!(Number(leaseRentAmount) > 0)) {
         next[placeLeaseFieldControlIds.lease_rent_amount] =
@@ -290,6 +311,7 @@ export function CommercialSpaceModal({
               {...control}
               className={fieldControlClassName}
               value={address}
+              maxLength={1024}
               onChange={(event) => {
                 clearFieldErrors("commercial-address");
                 setAddress(event.target.value);
@@ -297,6 +319,20 @@ export function CommercialSpaceModal({
             />
           )}
         </Field>
+        <LocationFields
+          idPrefix="commercial-location"
+          value={location}
+          onChange={(value) => {
+            setLocation(value);
+            setLocationCountryError("");
+            clearFieldErrors("location", "location_country");
+          }}
+          coordinateError={errors.location}
+          countryError={locationCountryError}
+          existingLocation={space?.location}
+          formattedAddress={address}
+          onFormattedAddressChange={setAddress}
+        />
         <Field
           id="commercial-description"
           label="Description"

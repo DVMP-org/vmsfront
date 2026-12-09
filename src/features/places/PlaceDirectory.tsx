@@ -6,6 +6,13 @@ import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { DataTable, type Column } from "@/components/ui/DataTable";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
+import { LocationFields } from "@/features/location/LocationFields";
+import {
+  buildManualLocation,
+  emptyLocationDraft,
+  locationRequestFields,
+  type LocationDraft,
+} from "@/features/location/location";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Modal } from "@/components/ui/Modal";
@@ -495,6 +502,9 @@ function CreatePlaceModal({
   const [parentId, setParentId] = useState("");
   const [buildingType, setBuildingType] = useState("");
   const [address, setAddress] = useState("");
+  const [location, setLocation] = useState<LocationDraft>({
+    ...emptyLocationDraft,
+  });
   const [description, setDescription] = useState("");
   const [leaseable, setLeaseable] = useState(false);
   const [leaseRentAmount, setLeaseRentAmount] = useState("");
@@ -528,7 +538,7 @@ function CreatePlaceModal({
         kind,
         parent_id: parentId || null,
         building_type: buildingType || null,
-        address: address.trim(),
+        ...locationRequestFields(location, address),
         description: description.trim(),
         leaseable,
         lease_rent_amount: leaseable ? leaseRentAmount : null,
@@ -578,6 +588,14 @@ function CreatePlaceModal({
           clearFieldErrors("directory-place-name");
           if (!name.trim()) {
             setErrors({ "directory-place-name": "Enter a Place name." });
+            return;
+          }
+          const locationResult = buildManualLocation(location);
+          if (locationResult.coordinateError || locationResult.countryError) {
+            setErrors({
+              location: locationResult.coordinateError ?? "",
+              country: locationResult.countryError ?? "",
+            });
             return;
           }
           create.mutate();
@@ -737,6 +755,7 @@ function CreatePlaceModal({
               {...control}
               className={fieldControlClassName}
               value={address}
+              maxLength={1024}
               onChange={(event) => {
                 clearFieldErrors("directory-place-address");
                 setAddress(event.target.value);
@@ -744,6 +763,18 @@ function CreatePlaceModal({
             />
           )}
         </Field>
+        <LocationFields
+          idPrefix="directory-place-location"
+          value={location}
+          onChange={(value) => {
+            setLocation(value);
+            clearFieldErrors("location", "country");
+          }}
+          coordinateError={errors.location}
+          countryError={errors.country}
+          formattedAddress={address}
+          onFormattedAddressChange={setAddress}
+        />
         <Field
           id="directory-place-description"
           label="Description"

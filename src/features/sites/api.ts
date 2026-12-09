@@ -2,6 +2,10 @@ import { apiClient } from "@/lib/api-client";
 import type { ApiResponse, PaginatedResponse } from "@/types";
 import type { Place, PlaceInput } from "@/features/places/api";
 import type { UseCase } from "@/features/context/api";
+import type {
+  LocationResponse,
+  ManualLocationInput,
+} from "@/features/location/location";
 
 export interface SiteNotificationSettings {
   maintenance_updates: boolean;
@@ -26,6 +30,7 @@ export interface Site {
   use_case: UseCase;
   description: string | null;
   address: string;
+  location?: LocationResponse | null;
   is_active: boolean;
   notification_settings: SiteNotificationSettings;
   credential_prefixes: SiteCredentialPrefixes;
@@ -48,7 +53,15 @@ export interface SiteInput {
   parent_site_id?: string | null;
   description?: string | null;
   address?: string;
+  location?: ManualLocationInput | null;
 }
+export type SiteUpdateInput = Partial<
+  Pick<SiteInput, "name" | "description" | "address">
+> & {
+  location?: ManualLocationInput | null;
+  notification_settings?: SiteNotificationSettings;
+  credential_prefixes?: SiteCredentialPrefixes;
+};
 
 export interface SiteCreated extends Site {
   site_admin: import("@/features/managers/api").SiteManager;
@@ -83,13 +96,8 @@ export const sitesApi = {
     (await apiClient.get<ApiResponse<SiteDetail>>(`${base}/${id}`)).data,
   create: async (body: SiteInput) =>
     (await apiClient.post<ApiResponse<SiteCreated>>(base, body)).data,
-  update: async (
-    id: string,
-    body: Partial<Pick<SiteInput, "name" | "description" | "address">> & {
-      notification_settings?: SiteNotificationSettings;
-      credential_prefixes?: SiteCredentialPrefixes;
-    },
-  ) => (await apiClient.patch<ApiResponse<Site>>(`${base}/${id}`, body)).data,
+  update: async (id: string, body: SiteUpdateInput) =>
+    (await apiClient.patch<ApiResponse<Site>>(`${base}/${id}`, body)).data,
   move: async (id: string, parent_site_id: string | null) =>
     (
       await apiClient.post<ApiResponse<Site>>(`${base}/${id}/move`, {

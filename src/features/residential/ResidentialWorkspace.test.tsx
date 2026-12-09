@@ -503,7 +503,9 @@ describe("residential operations", () => {
       within(panel).queryByText("Other unit charge"),
     ).not.toBeInTheDocument();
     expect(within(panel).getAllByText(/500/).length).toBeGreaterThan(0);
-    expect(within(panel).getAllByText(/USD 20(?!\d)/).length).toBeGreaterThan(0);
+    expect(within(panel).getAllByText(/USD 20(?!\d)/).length).toBeGreaterThan(
+      0,
+    );
     expect(within(panel).queryByText(/520/)).not.toBeInTheDocument();
   });
 
@@ -563,13 +565,16 @@ describe("residential operations", () => {
     });
     fireEvent.click(within(edit).getByRole("button", { name: "Save changes" }));
     await waitFor(() =>
-      expect(mocks.update).toHaveBeenCalledWith("unit-4b", expect.objectContaining({
-        name: "Apartment 4C",
-        address: "12 Harbour Road",
-        description: "",
-        leaseable: false,
-      })),
+      expect(mocks.update).toHaveBeenCalledWith(
+        "unit-4b",
+        expect.objectContaining({
+          name: "Apartment 4C",
+          description: "",
+          leaseable: false,
+        }),
+      ),
     );
+    expect(mocks.update.mock.calls[0][1]).not.toHaveProperty("address");
   });
 
   it("links unit validation to its control and resets an abandoned create session", async () => {
@@ -627,16 +632,18 @@ describe("residential operations", () => {
     );
 
     await waitFor(() =>
-      expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({
-        site_id: "site",
-        name: "Apartment 5C",
-        kind: "unit",
-        address: "14 Harbour Road",
-        description: "",
-        parent_id: "building-a",
-        building_type: "apartment",
-        leaseable: false,
-      })),
+      expect(mocks.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          site_id: "site",
+          name: "Apartment 5C",
+          kind: "unit",
+          address: "14 Harbour Road",
+          description: "",
+          parent_id: "building-a",
+          building_type: "apartment",
+          leaseable: false,
+        }),
+      ),
     );
   });
 
@@ -658,15 +665,17 @@ describe("residential operations", () => {
     );
 
     await waitFor(() =>
-      expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({
-        site_id: "site",
-        name: "Garden Unit",
-        kind: "unit",
-        address: "",
-        description: "",
-        building_type: "apartment",
-        leaseable: false,
-      })),
+      expect(mocks.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          site_id: "site",
+          name: "Garden Unit",
+          kind: "unit",
+          address: "",
+          description: "",
+          building_type: "apartment",
+          leaseable: false,
+        }),
+      ),
     );
   });
 
@@ -685,10 +694,9 @@ describe("residential operations", () => {
 
   it("opens the resident profile from the resident register", async () => {
     mount(<ResidentialOccupancies />);
-    expect((await screen.findAllByRole("link", { name: /Ada Resident/ }))[0]).toHaveAttribute(
-      "href",
-      "/admin/residential/occupancies/relationship",
-    );
+    expect(
+      (await screen.findAllByRole("link", { name: /Ada Resident/ }))[0],
+    ).toHaveAttribute("href", "/admin/residential/occupancies/relationship");
   });
 
   it("onboards a new resident directly from Assign household", async () => {

@@ -18,6 +18,12 @@ import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import type { UseCase } from "@/features/context/api";
+import { LocationFields } from "@/features/location/LocationFields";
+import {
+  emptyLocationDraft,
+  type LocationDraft,
+  buildLocationRequest,
+} from "@/features/location/location";
 import { useCreateOrganizationSite } from "@/features/organization-workspace/queries";
 import { parseApiError } from "@/lib/error-utils";
 import { useAppStore } from "@/store/app-store";
@@ -49,6 +55,11 @@ export function FirstSiteForm({
   const mutation = useCreateOrganizationSite(organization.slug);
 
   const [draft, setDraft] = useState<FirstSiteDraft>(emptyFirstSiteDraft);
+  const [locationDraft, setLocationDraft] = useState<LocationDraft>({
+    ...emptyLocationDraft,
+  });
+  const [locationError, setLocationError] = useState("");
+  const [countryError, setCountryError] = useState("");
   const [errors, setErrors] = useState<
     Partial<Record<keyof FirstSiteDraft, string>>
   >({});
@@ -74,13 +85,22 @@ export function FirstSiteForm({
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     const nextErrors = validateFirstSiteDraft(draft);
+    const locationRequest = buildLocationRequest(locationDraft, draft.address);
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length || !draft.useCase) return;
+    setLocationError(locationRequest.coordinateError ?? "");
+    setCountryError(locationRequest.countryError ?? "");
+    if (
+      Object.keys(nextErrors).length ||
+      locationRequest.coordinateError ||
+      locationRequest.countryError ||
+      !draft.useCase
+    )
+      return;
 
     mutation.mutate(
       {
         name: draft.name.trim(),
-        address: draft.address.trim(),
+        ...locationRequest,
         description: draft.description.trim(),
         admin_email: draft.adminEmail.trim(),
         admin_name: draft.adminName.trim() || null,
@@ -179,9 +199,26 @@ export function FirstSiteForm({
                   placeholder="e.g. 19 Marina Road, Lagos"
                   autoComplete="street-address"
                   disabled={submitting}
+                  maxLength={1024}
                 />
               )}
             </Field>
+            <LocationFields
+              idPrefix="first-site-location"
+              value={locationDraft}
+              onChange={(value) => {
+                setLocationDraft(value);
+                setLocationError("");
+                setCountryError("");
+              }}
+              coordinateError={locationError}
+              countryError={countryError}
+              formattedAddress={draft.address}
+              onFormattedAddressChange={(address) =>
+                setDraft((current) => ({ ...current, address }))
+              }
+              disabled={submitting}
+            />
 
             <Field
               id="first-site-description"
