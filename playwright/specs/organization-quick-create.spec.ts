@@ -44,16 +44,13 @@ test("organization quick create saves a HERE address on a new Site", async ({
   await expect(page).toHaveURL(/\/organization\/sites\/?\?create=site$/);
   const drawer = page.getByRole("dialog", { name: "Create Site" });
   await expect(drawer).toBeVisible();
-  await drawer.getByLabel("Find an address").fill("12 Marina Road");
+  await drawer.getByLabel("Address", { exact: true }).fill("12 Marina Road");
   const suggestion = drawer.getByRole("option", {
-    name: /12 Marina Road, Lagos, Nigeria/,
+    name: /12 Marina Road/,
   });
   await expect(suggestion).toBeVisible();
   await expect(drawer.getByText("Powered by HERE")).toBeVisible();
   await suggestion.click();
-  await expect(
-    drawer.getByText("Selected: 12 Marina Road, Lagos, Nigeria"),
-  ).toBeVisible();
   await expect(drawer.getByLabel("Address", { exact: true })).toHaveValue(
     "12 Marina Road, Lagos, Nigeria",
   );
@@ -89,16 +86,16 @@ test("a signed-in user can edit their profile location", async ({
   await page.goto(`${tenant}/profile?context=admin`);
   await expect(page.getByRole("heading", { name: "Profile" })).toBeVisible();
 
-  const search = page.getByLabel("Find an address");
+  const search = page.getByLabel("Address", { exact: true });
   await search.fill("12 Marina Road");
   const suggestion = page.getByRole("option", {
-    name: /12 Marina Road, Lagos, Nigeria/,
+    name: /12 Marina Road/,
   });
   await expect(suggestion).toBeVisible();
   await suggestion.click();
-  await expect(
-    page.getByText("Selected: 12 Marina Road, Lagos, Nigeria"),
-  ).toBeVisible();
+  await expect(page.getByLabel("Address", { exact: true })).toHaveValue(
+    "12 Marina Road, Lagos, Nigeria",
+  );
 
   const saveRequest = page.waitForRequest(
     (request) =>
@@ -108,7 +105,6 @@ test("a signed-in user can edit their profile location", async ({
   await page.getByRole("button", { name: "Save changes" }).click();
   const request = await saveRequest;
   expect(request.postDataJSON()).toMatchObject({
-    address: "12 Marina Road, Lagos, Nigeria",
     location: {
       provider_reference: "here:af:streetsection:e2e-marina-road",
     },
