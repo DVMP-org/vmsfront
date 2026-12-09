@@ -65,7 +65,7 @@ Routes: **133**
 | `/admin/passages/:eventId/` | Site administration | Pending | — | `src/app/admin/passages/[eventId]/page.tsx` |
 | `/admin/people/` | Site administration | Pending | — | `src/app/admin/people/page.tsx` |
 | `/admin/place-groups/` | Site administration | Pending | — | `src/app/admin/place-groups/page.tsx` |
-| `/admin/places/` | Site administration | Partial | `collections.spec.ts` — register, Site context, facets, search, pagination, first Place modal, empty-state reset | `src/app/admin/places/page.tsx` |
+| `/admin/places/` | Site administration | Partial | `collections.spec.ts` — register, Site context, facets, search, pagination, first Place modal, empty-state reset, retryable failed refresh | `src/app/admin/places/page.tsx` |
 | `/admin/places/:id/` | Site administration | Partial | `core-workflows.spec.ts` — detail navigation and Party assignment modal | `src/app/admin/places/[id]/page.tsx` |
 | `/admin/plugins/` | Site administration | Pending | — | `src/app/admin/plugins/page.tsx` |
 | `/admin/reservations/` | Site administration | Pending | — | `src/app/admin/reservations/page.tsx` |
@@ -114,7 +114,7 @@ Routes: **133**
 | `/organization/policies/` | Organization management | Pending | — | `src/app/organization/policies/page.tsx` |
 | `/organization/settings/` | Organization management | Pending | — | `src/app/organization/settings/page.tsx` |
 | `/organization/settings/:section/` | Organization management | Pending | — | `src/app/organization/settings/[section]/page.tsx` |
-| `/organization/sites/` | Organization management | Partial | `organization-quick-create.spec.ts` — Site drawer entry and loaded fields | `src/app/organization/sites/page.tsx` |
+| `/organization/sites/` | Organization management | Partial | `organization-quick-create.spec.ts` — Site drawer entry and loaded fields; `sites-directory.spec.ts` — search and status filters narrow the register | `src/app/organization/sites/page.tsx` |
 | `/organization/sites/:id/` | Organization management | Pending | — | `src/app/organization/sites/[id]/page.tsx` |
 | `/organization/sites/:id/edit/` | Organization management | Pending | — | `src/app/organization/sites/[id]/edit/page.tsx` |
 | `/organization/sites/:id/move/` | Organization management | Pending | — | `src/app/organization/sites/[id]/move/page.tsx` |

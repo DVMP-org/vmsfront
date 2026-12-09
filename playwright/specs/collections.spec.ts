@@ -1,5 +1,6 @@
 import { expect, test } from "../fixtures/test";
 
+import { vmsConfig } from "../configs/vms.config";
 import { installCanonicalApi, seedSession } from "../fixtures/canonical-api";
 
 function makePlaces(count: number) {
@@ -44,13 +45,17 @@ test.describe("@canonical @collections Site Places register", () => {
     await expect(
       page.getByRole("heading", { name: "Places", exact: true }),
     ).toBeVisible();
-    await expect(page.getByText("Harbour Court", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText(/at Harbour Court\./)).toBeVisible();
     const structureFilter = page.getByRole("combobox").nth(0);
     const statusFilter = page.getByRole("combobox").nth(1);
     await expect(structureFilter).toBeVisible();
     await expect(statusFilter).toBeVisible();
     await expect(
-      page.getByRole("table", { name: "Site place inventory" }),
+      mobile
+        ? page.getByRole("list", {
+          name: "Site place inventory row summaries",
+        })
+        : page.getByRole("table", { name: "Site place inventory" }),
     ).toBeVisible();
 
     const rows = () =>
@@ -61,13 +66,24 @@ test.describe("@canonical @collections Site Places register", () => {
         : page.getByRole("table", { name: "Site place inventory" });
     await page.getByRole("textbox", { name: "Search Places" }).fill("Harbour");
     await expect(rows().getByText("Harbour 01", { exact: true })).toBeVisible();
-    await expect(page.getByText(/Showing 1 to 20 of 24 results/i)).toBeVisible();
-    await page.getByRole("button", { name: "Page 2" }).click();
-    await expect(page.getByRole("button", { name: "Page 2" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-    await expect(page.getByText(/Showing 21 to 24 of 24 results/i)).toBeVisible();
+    await expect(
+      page.getByText(
+        mobile ? /Page 1 of 2/ : /Showing 1 to 20 of 24 results/i,
+      ),
+    ).toBeVisible();
+    if (mobile) {
+      await page.getByRole("button", { name: "Next page" }).click();
+    } else {
+      await page.getByRole("button", { name: "Page 2" }).click();
+      await expect(
+        page.getByRole("button", { name: "Page 2" }),
+      ).toHaveAttribute("aria-current", "page");
+    }
+    await expect(
+      page.getByText(
+        mobile ? /Page 2 of 2/ : /Showing 21 to 24 of 24 results/i,
+      ),
+    ).toBeVisible();
 
     await structureFilter.selectOption("unit");
     await expect(rows().getByText("Harbour 02", { exact: true })).toBeVisible();
@@ -83,13 +99,14 @@ test.describe("@canonical @collections Site Places register", () => {
     page,
     scenario,
   }) => {
+    const mobile = test.info().project.name.startsWith("mobile");
     const api = await installCanonicalApi(page, { places: [] });
     const tenant = await seedSession(context);
     await page.goto(placesURL(tenant));
     await expect(
       page.getByRole("heading", { name: "Set up your mixed-use spaces" }),
     ).toBeVisible();
-    await expect(page.getByText("Harbour Court", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText(/at Harbour Court\./)).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Add first Place" }),
     ).toBeVisible();
@@ -112,7 +129,11 @@ test.describe("@canonical @collections Site Places register", () => {
       expect(api.mutations).toContain("place.create");
       await expect(
         page
-          .getByRole("table", { name: "Site place inventory" })
+          .getByRole(mobile ? "list" : "table", {
+            name: mobile
+              ? "Site place inventory row summaries"
+              : "Site place inventory",
+          })
           .getByText("Harbour Lobby", { exact: true }),
       ).toBeVisible();
     });
@@ -133,10 +154,8 @@ test.describe("@canonical @collections Site Places register", () => {
     await page.getByRole("textbox", { name: "Search Places" }).fill("not-a-place");
     await expect(
       page
-        .getByRole("cell", {
-          name: "Nothing matches the current search and filters. Clear search and filters",
-        })
-        .getByText("Nothing matches the current search and filters."),
+        .getByText("Nothing matches the current search and filters.")
+        .filter({ visible: true }),
     ).toBeVisible();
     await page
       .getByRole("button", { name: "Clear search and filters" })
@@ -147,6 +166,54 @@ test.describe("@canonical @collections Site Places register", () => {
           name: "Site place inventory row summaries",
         })
       : page.getByRole("table", { name: "Site place inventory" });
+    await expect(rows.getByText("Harbour 01", { exact: true })).toBeVisible();
+  });
+
+  test("a failed refresh shows a retryable error and restores the inventory", async ({
+    context,
+    page,
+  }) => {
+    const mobile = test.info().project.name.startsWith("mobile");
+    await installCanonicalApi(page, { places: makePlaces(2) });
+    const tenant = await seedSession(context);
+
+    let failed = false;
+    await page.route(`${vmsConfig.apiOrigin}/admin/places*`, async (route) => {
+      if (!failed) return route.fallback();
+      return route.fulfill({
+        status: 503,
+        contentType: "application/json",
+        body: JSON.stringify({
+          success: false,
+          message: "Places are temporarily unavailable.",
+        }),
+      });
+    });
+
+    await page.goto(placesURL(tenant));
+    const rows = mobile
+      ? page.getByRole("list", {
+        name: "Site place inventory row summaries",
+      })
+      : page.getByRole("table", { name: "Site place inventory" });
+    await expect(rows.getByText("Harbour 01", { exact: true })).toBeVisible();
+
+    failed = true;
+    await page
+      .getByRole("textbox", { name: "Search Places" })
+      .fill("Harbour");
+    await expect(
+      page.getByText("Results could not be loaded", { exact: true }),
+    ).toBeVisible({ timeout: 20_000 });
+    await expect(
+      page.getByText(/places are temporarily unavailable/i),
+    ).toBeVisible();
+
+    failed = false;
+    await page.getByRole("button", { name: "Retry" }).click();
+    await expect(
+      page.getByText("Results could not be loaded", { exact: true }),
+    ).toHaveCount(0);
     await expect(rows.getByText("Harbour 01", { exact: true })).toBeVisible();
   });
 });

@@ -12,6 +12,7 @@ export interface FixtureOptions {
   organizationName?: string;
   emptyOrganizationIndex?: boolean;
   places?: Json[];
+  sites?: Json[];
   invitations?: Json[];
   charges?: Json[];
   gates?: Json[];
@@ -297,7 +298,12 @@ export async function installCanonicalApi(
           ? []
           : [defaultPlace])),
     ],
-    sites: [...(!options.needsFirstSite && !options.emptyOrganizationIndex ? [defaultSite] : [])] as Json[],
+    sites: [
+      ...(options.sites ??
+        (!options.needsFirstSite && !options.emptyOrganizationIndex
+          ? [defaultSite]
+          : [])),
+    ] as Json[],
     people: [] as Json[],
     relationships: [] as Json[],
     invitations: [...(options.invitations || [defaultInvitation])],
