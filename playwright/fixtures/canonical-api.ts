@@ -24,6 +24,10 @@ const user = {
   first_name: "Ada",
   last_name: "Okafor",
   is_verified: true,
+  address: null,
+  location: null,
+  phone: null,
+  avatar_url: null,
 };
 
 const role = {
@@ -314,6 +318,10 @@ export async function installCanonicalApi(
     }
     if (method === "GET" && path === "/user/me") {
       return fulfill(route, { user });
+    }
+    if (method === "PUT" && path === "/user/me") {
+      state.mutations.push("profile.update");
+      return fulfill(route, { ...user, ...payload });
     }
     if (method === "GET" && path === "/auth/verify") {
       const roleForContext =

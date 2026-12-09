@@ -1,11 +1,13 @@
 import { apiClient } from "@/lib/api-client";
 import type { ApiResponse, User } from "@/types";
+import type { ManualLocationInput } from "@/features/location/location";
 
 export interface ProfileUpdate {
   first_name?: string;
   last_name?: string;
   phone?: string;
   address?: string;
+  location?: ManualLocationInput | null;
   avatar_url?: string | null;
 }
 

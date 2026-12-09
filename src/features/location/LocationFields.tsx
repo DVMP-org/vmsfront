@@ -147,7 +147,10 @@ export function LocationFields({
             }
             disabled={disabled}
             value={value[key]}
-            onChange={(event) =>
+            onChange={(event) => {
+              const replacingProviderLocation =
+                Boolean(value.provider_reference) ||
+                existingLocation?.source === "here";
               onChange({
                 ...value,
                 ...(existingLocation?.source === "here"
@@ -156,8 +159,9 @@ export function LocationFields({
                 [key]: event.target.value,
                 provider_reference: "",
                 provider_formatted_address: "",
-              })
-            }
+              });
+              if (replacingProviderLocation) onFormattedAddressChange?.("");
+            }}
           />
         )}
       </Field>
@@ -177,7 +181,7 @@ export function LocationFields({
       <Field
         id={`${idPrefix}-search`}
         label="Find an address"
-        description="Search for a street address or landmark, then choose a match to add its map location."
+        description="Search for a street address or landmark, then choose a match to add its map location. HERE lookup results expire after 29 days; enter details without selecting a HERE result if you need them kept longer."
       >
         {(control) => (
           <input

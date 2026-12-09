@@ -1,5 +1,6 @@
 import { Gate } from "./gate";
 import { Subscription } from "./subscription";
+import type { LocationResponse } from "@/features/location/location";
 
 // Enums
 export enum GatePassStatus {
@@ -46,6 +47,7 @@ export interface User {
   email: string;
   phone: string | null;
   address: string | null;
+  location?: LocationResponse | null;
   is_active: boolean;
   email_verified_at: string | null;
   avatar_url: string | null;
@@ -220,12 +222,12 @@ export interface VisitorGateStatus {
   event: GateEvent | null;
   dependency_gate: GateResponseLite | null;
   status:
-  | "locked"
-  | "pending"
-  | "checked_in"
-  | "checked_out"
-  | "unavailable"
-  | string;
+    | "locked"
+    | "pending"
+    | "checked_in"
+    | "checked_out"
+    | "unavailable"
+    | string;
   message: string | null;
 }
 
@@ -794,12 +796,7 @@ export interface AdminDashboard {
 }
 
 export type AttentionKind =
-  | "access"
-  | "billing"
-  | "maintenance"
-  | "stay"
-  | "lease"
-  | "documents";
+  "access" | "billing" | "maintenance" | "stay" | "lease" | "documents";
 
 export interface AttentionItem {
   code: string;

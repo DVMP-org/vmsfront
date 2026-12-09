@@ -78,3 +78,40 @@ test("organization quick create saves a HERE address on a new Site", async ({
     },
   });
 });
+
+test("a signed-in user can edit their profile location", async ({
+  context,
+  page,
+}) => {
+  await installCanonicalApi(page);
+  const tenant = await seedSession(context);
+
+  await page.goto(`${tenant}/profile?context=admin`);
+  await expect(page.getByRole("heading", { name: "Profile" })).toBeVisible();
+
+  const search = page.getByLabel("Find an address");
+  await search.fill("12 Marina Road");
+  const suggestion = page.getByRole("option", {
+    name: /12 Marina Road, Lagos, Nigeria/,
+  });
+  await expect(suggestion).toBeVisible();
+  await suggestion.click();
+  await expect(
+    page.getByText("Selected: 12 Marina Road, Lagos, Nigeria"),
+  ).toBeVisible();
+
+  const saveRequest = page.waitForRequest(
+    (request) =>
+      request.method() === "PUT" &&
+      new URL(request.url()).pathname === "/user/me",
+  );
+  await page.getByRole("button", { name: "Save changes" }).click();
+  const request = await saveRequest;
+  expect(request.postDataJSON()).toMatchObject({
+    address: "12 Marina Road, Lagos, Nigeria",
+    location: {
+      provider_reference: "here:af:streetsection:e2e-marina-road",
+    },
+  });
+  await expect(page.getByText("Your profile was saved.")).toBeVisible();
+});
