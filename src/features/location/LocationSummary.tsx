@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/Badge";
-import type { LocationResponse } from "./location";
+import { providerLabel, type LocationResponse } from "./location";
 
 export function LocationSummary({
   location,
@@ -17,7 +17,7 @@ export function LocationSummary({
       </Badge>
       {location.source ? (
         <span className="text-xs text-[var(--vms-ink-muted)]">
-          Source: {location.source === "here" ? "HERE" : location.source}
+          Source: {providerLabel(location.source)}
         </span>
       ) : null}
       {coordinates ? (

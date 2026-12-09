@@ -87,17 +87,56 @@ describe("manual location input", () => {
     ).toEqual({});
   });
 
-  it("sends a HERE candidate reference so the server resolves verification", () => {
+  it("sends a provider reference without copying the server-owned address", () => {
     const draft = {
       ...emptyLocationDraft,
-      provider_reference: "here:af:streetsection:abc",
+      provider_reference: "google:ChIJBroadStreetLagos",
       provider_formatted_address: "14 Broad Street, Lagos, Nigeria",
     };
     expect(
       buildLocationRequest(draft, "14 Broad Street, Lagos, Nigeria"),
     ).toEqual({
-      address: "14 Broad Street, Lagos, Nigeria",
-      location: { provider_reference: "here:af:streetsection:abc" },
+      location: { provider_reference: "google:ChIJBroadStreetLagos" },
+    });
+  });
+
+  it("stores an adjusted pin as unverified manual coordinates", () => {
+    const draft = {
+      ...emptyLocationDraft,
+      address_line_1: "14 Broad Street",
+      locality: "Lagos",
+      country_code: "NG",
+      latitude: "6.450000",
+      longitude: "3.390000",
+    };
+    expect(buildLocationRequest(draft, "14 Broad Street, Lagos")).toEqual({
+      address: "14 Broad Street, Lagos",
+      location: {
+        address_components: {
+          address_line_1: "14 Broad Street",
+          locality: "Lagos",
+          country_code: "NG",
+        },
+        coordinates: { latitude: 6.45, longitude: 3.39 },
+      },
+    });
+  });
+
+  it("records the typed address as the street line for manual entries", () => {
+    expect(
+      buildLocationRequest(
+        { ...emptyLocationDraft, locality: "Lagos", country_code: "NG" },
+        "12 Marina Road, Lagos",
+      ),
+    ).toEqual({
+      address: "12 Marina Road, Lagos",
+      location: {
+        address_components: {
+          address_line_1: "12 Marina Road, Lagos",
+          locality: "Lagos",
+          country_code: "NG",
+        },
+      },
     });
   });
 

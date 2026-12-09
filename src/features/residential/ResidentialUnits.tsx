@@ -909,27 +909,6 @@ function UnitFormModal({
             icon={MapPin}
             className="md:grid-cols-1 md:gap-4"
           >
-            <Field
-              id={fieldIds.address}
-              label="Address"
-              icon={MapPin}
-              error={errors.address}
-            >
-              {(control) => (
-                <input
-                  {...control}
-                  className={fieldControlClassName}
-                  value={address}
-                  onChange={(event) => {
-                    clearFieldErrors("address");
-                    setAddress(event.target.value);
-                  }}
-                  autoComplete="street-address"
-                  placeholder="Street address or location within the property"
-                  maxLength={1024}
-                />
-              )}
-            </Field>
             <LocationFields
               idPrefix={`${formId}-unit-location`}
               value={location}
@@ -939,6 +918,7 @@ function UnitFormModal({
                 clearFieldErrors("location", "location_country");
               }}
               coordinateError={errors.location}
+              addressError={errors.address}
               countryError={locationCountryError}
               existingLocation={unit?.location}
               formattedAddress={address}

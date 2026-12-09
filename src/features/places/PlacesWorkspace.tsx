@@ -580,18 +580,6 @@ function SiteForm({
           />
         )}
       </Field>
-      <Field id="site-address" label="Address">
-        {(control) => (
-          <input
-            {...control}
-            className={fieldControlClassName}
-            value={address}
-            onChange={(event) => setAddress(event.target.value)}
-            autoComplete="street-address"
-            maxLength={1024}
-          />
-        )}
-      </Field>
       <LocationFields
         idPrefix="site-form-location"
         value={location}
@@ -937,17 +925,6 @@ function EditSiteForm({
             className={fieldControlClassName}
             value={name}
             onChange={(event) => setName(event.target.value)}
-          />
-        )}
-      </Field>
-      <Field id="edit-site-address" label="Address">
-        {(control) => (
-          <input
-            {...control}
-            className={fieldControlClassName}
-            value={address}
-            maxLength={1024}
-            onChange={(event) => setAddress(event.target.value)}
           />
         )}
       </Field>
@@ -1348,24 +1325,6 @@ function AddPlaceModal({
             </select>
           )}
         </Field>
-        <Field
-          id="place-address"
-          label="Address"
-          error={errors["place-address"]}
-        >
-          {(control) => (
-            <input
-              {...control}
-              className={fieldControlClassName}
-              value={address}
-              maxLength={1024}
-              onChange={(event) => {
-                clearFieldErrors("place-address");
-                setAddress(event.target.value);
-              }}
-            />
-          )}
-        </Field>
         <LocationFields
           idPrefix="place-location"
           value={location}
@@ -1376,6 +1335,7 @@ function AddPlaceModal({
             clearFieldErrors("location");
           }}
           coordinateError={locationError}
+          addressError={errors["place-address"]}
           countryError={countryError}
           formattedAddress={address}
           onFormattedAddressChange={setAddress}

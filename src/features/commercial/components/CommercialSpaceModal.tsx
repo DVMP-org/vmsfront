@@ -301,24 +301,6 @@ export function CommercialSpaceModal({
             )}
           </Field>
         </div>
-        <Field
-          id="commercial-address"
-          label="Address"
-          error={errors["commercial-address"]}
-        >
-          {(control) => (
-            <input
-              {...control}
-              className={fieldControlClassName}
-              value={address}
-              maxLength={1024}
-              onChange={(event) => {
-                clearFieldErrors("commercial-address");
-                setAddress(event.target.value);
-              }}
-            />
-          )}
-        </Field>
         <LocationFields
           idPrefix="commercial-location"
           value={location}
@@ -328,6 +310,7 @@ export function CommercialSpaceModal({
             clearFieldErrors("location", "location_country");
           }}
           coordinateError={errors.location}
+          addressError={errors["commercial-address"]}
           countryError={locationCountryError}
           existingLocation={space?.location}
           formattedAddress={address}

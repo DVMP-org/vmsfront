@@ -3,13 +3,18 @@
 import { useEffect, useState } from "react";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { formatDate } from "@/lib/datetime";
+import { AddressMap } from "./AddressMap";
 import { locationApi, type LocationSuggestion } from "./api";
-import type { LocationDraft, LocationResponse } from "./location";
+import {
+  locationDraftFrom,
+  providerLabel,
+  type LocationDraft,
+  type LocationResponse,
+} from "./location";
 
-const fields: {
+const detailFields: {
   key: keyof Pick<
     LocationDraft,
-    | "address_line_1"
     | "address_line_2"
     | "locality"
     | "administrative_area"
@@ -17,14 +22,9 @@ const fields: {
     | "country_code"
   >;
   label: string;
-  autoComplete?: string;
+  autoComplete: string;
 }[] = [
-  {
-    key: "address_line_1",
-    label: "Street or landmark",
-    autoComplete: "address-line1",
-  },
-  {
+    {
     key: "address_line_2",
     label: "Building, floor or unit",
     autoComplete: "address-line2",
@@ -40,40 +40,53 @@ const fields: {
     autoComplete: "address-level1",
   },
   { key: "postal_code", label: "Postal code", autoComplete: "postal-code" },
-  { key: "country_code", label: "Country code" },
+    { key: "country_code", label: "Country code", autoComplete: "country" },
 ];
+
+function coordinateValue(raw: string): number | null {
+  if (!raw.trim()) return null;
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : null;
+}
 
 export function LocationFields({
   idPrefix,
   value,
   onChange,
-  coordinateError,
-  countryError,
-  disabled = false,
-  existingLocation,
   formattedAddress,
   onFormattedAddressChange,
+  coordinateError,
+  countryError,
+  addressError,
+  disabled = false,
+  existingLocation,
 }: {
   idPrefix: string;
   value: LocationDraft;
   onChange: (value: LocationDraft) => void;
+    /** The address is one field: the autocomplete input is also manual entry. */
+    formattedAddress: string;
+    onFormattedAddressChange: (value: string) => void;
   coordinateError?: string;
   countryError?: string;
+    addressError?: string;
   disabled?: boolean;
-  existingLocation?: LocationResponse | null;
-  formattedAddress?: string;
-  onFormattedAddressChange?: (value: string) => void;
+    existingLocation?: LocationResponse | null;
 }) {
-  const [search, setSearch] = useState("");
+  const [typedQuery, setTypedQuery] = useState("");
   const [suggestions, setSuggestions] = useState<LocationSuggestion[]>([]);
   const [searchError, setSearchError] = useState("");
   const [searching, setSearching] = useState(false);
+  const [resolving, setResolving] = useState(false);
+  const [resolveError, setResolveError] = useState("");
+  const [activeIndex, setActiveIndex] = useState(-1);
 
   useEffect(() => {
-    const query = search.trim();
+    const query = typedQuery.trim();
     if (query.length < 3) {
       setSuggestions([]);
       setSearchError("");
+      setActiveIndex(-1);
       return;
     }
     let active = true;
@@ -82,18 +95,17 @@ export function LocationFields({
       locationApi
         .autocomplete(query)
         .then((items) => {
-          if (active) {
-            setSuggestions(items);
-            setSearchError("");
-          }
+          if (!active) return;
+          setSuggestions(items);
+          setSearchError("");
+          setActiveIndex(-1);
         })
         .catch(() => {
-          if (active) {
-            setSuggestions([]);
-            setSearchError(
-              "Address search is unavailable. You can enter it manually.",
-            );
-          }
+          if (!active) return;
+          setSuggestions([]);
+          setSearchError(
+            "Address search is unavailable. You can enter it manually.",
+          );
         })
         .finally(() => {
           if (active) setSearching(false);
@@ -103,7 +115,90 @@ export function LocationFields({
       active = false;
       window.clearTimeout(timer);
     };
-  }, [search]);
+  }, [typedQuery]);
+
+  const latitude = coordinateValue(value.latitude);
+  const longitude = coordinateValue(value.longitude);
+  const provider = providerLabel(existingLocation?.source);
+  const listboxId = `${idPrefix}-suggestions`;
+  const open = suggestions.length > 0;
+
+  function updateAddress(next: string) {
+    setTypedQuery(next);
+    setResolveError("");
+    onFormattedAddressChange(next);
+    // Provider components describe the previous address, so editing the text
+    // turns the record back into a manual, unverified location.
+    const replacingProviderLocation =
+      Boolean(value.provider_reference) ||
+      existingLocation?.verification_status === "verified";
+    onChange({
+      ...value,
+      ...(replacingProviderLocation
+        ? {
+          address_line_1: "",
+          address_line_2: "",
+          locality: "",
+          administrative_area: "",
+          postal_code: "",
+          country_code: "",
+          latitude: "",
+          longitude: "",
+          provider_reference: "",
+          provider_formatted_address: "",
+        }
+        : {}),
+    });
+  }
+
+  async function selectSuggestion(suggestion: LocationSuggestion) {
+    setSuggestions([]);
+    setActiveIndex(-1);
+    setSearchError("");
+    setResolveError("");
+    onFormattedAddressChange(suggestion.formatted_address);
+    onChange({
+      ...value,
+      provider_reference: suggestion.provider_reference,
+      provider_formatted_address: suggestion.formatted_address,
+    });
+    setResolving(true);
+    try {
+      const resolved = await locationApi.resolve(suggestion.provider_reference);
+      onChange(locationDraftFrom(resolved));
+      onFormattedAddressChange(resolved.formatted_address);
+    } catch {
+      setResolveError(
+        "That address could not be pinpointed. Choose another result or enter the details below.",
+      );
+    } finally {
+      setResolving(false);
+    }
+  }
+
+  function handleKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
+    if (!open) return;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      setActiveIndex((current) => {
+        const next = current + step;
+        if (next < 0) return suggestions.length - 1;
+        if (next >= suggestions.length) return 0;
+        return next;
+      });
+      return;
+    }
+    if (event.key === "Enter" && activeIndex >= 0) {
+      event.preventDefault();
+      void selectSuggestion(suggestions[activeIndex]);
+      return;
+    }
+    if (event.key === "Escape") {
+      setSuggestions([]);
+      setActiveIndex(-1);
+    }
+  }
 
   function field(
     key: keyof LocationDraft,
@@ -147,21 +242,9 @@ export function LocationFields({
             }
             disabled={disabled}
             value={value[key]}
-            onChange={(event) => {
-              const replacingProviderLocation =
-                Boolean(value.provider_reference) ||
-                existingLocation?.source === "here";
-              onChange({
-                ...value,
-                ...(existingLocation?.source === "here"
-                  ? { latitude: "", longitude: "" }
-                  : {}),
-                [key]: event.target.value,
-                provider_reference: "",
-                provider_formatted_address: "",
-              });
-              if (replacingProviderLocation) onFormattedAddressChange?.("");
-            }}
+            onChange={(event) =>
+              onChange({ ...value, [key]: event.target.value })
+            }
           />
         )}
       </Field>
@@ -171,95 +254,133 @@ export function LocationFields({
   return (
     <fieldset className="space-y-4 rounded-[var(--vms-radius-card)] border border-[var(--vms-line)] p-4">
       <legend className="px-1 text-sm font-semibold text-[var(--vms-ink)]">
-        Address details
+        Location
       </legend>
-      <p className="text-sm text-[var(--vms-ink-muted)]">
-        {existingLocation?.verification_status === "verified"
-          ? `Verified by ${existingLocation.source ?? "a location provider"}. Changing these details will remove the verification.`
-          : "Enter the address details you know, or search above and choose a matching address."}
-      </p>
       <Field
-        id={`${idPrefix}-search`}
-        label="Find an address"
-        description="Search for a street address or landmark, then choose a match to add its map location. HERE lookup results are cleared before 30 days; enter details without selecting a HERE result if you need them kept longer."
+        id={`${idPrefix}-address`}
+        label="Address"
+        error={addressError}
+        description={
+          existingLocation?.verification_status === "verified"
+            ? `Verified by ${provider ?? "a location provider"}. Changing the address removes the verification.`
+            : "Start typing a street, building or landmark, then choose a match to place the pin."
+        }
       >
         {(control) => (
-          <input
-            {...control}
-            className={fieldControlClassName}
-            autoComplete="off"
-            placeholder="Start typing an address"
-            value={search}
-            disabled={disabled}
-            onChange={(event) => setSearch(event.target.value)}
-          />
+          <div className="relative">
+            <input
+              {...control}
+              role="combobox"
+              aria-expanded={open}
+              aria-controls={listboxId}
+              aria-autocomplete="list"
+              aria-activedescendant={
+                open && activeIndex >= 0
+                  ? `${idPrefix}-suggestion-${activeIndex}`
+                  : undefined
+              }
+              className={fieldControlClassName}
+              autoComplete="off"
+              placeholder="e.g. 14 Broad Street, Lagos"
+              value={formattedAddress}
+              disabled={disabled}
+              onChange={(event) => updateAddress(event.target.value)}
+              onKeyDown={handleKeyDown}
+              onBlur={() => window.setTimeout(() => setSuggestions([]), 120)}
+            />
+            {open ? (
+              <ul
+                id={listboxId}
+                role="listbox"
+                aria-label="Address suggestions"
+                className="absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-auto rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface)] py-1 shadow-lg"
+              >
+                {suggestions.map((suggestion, index) => (
+                  <li key={suggestion.provider_reference} role="presentation">
+                    <button
+                      type="button"
+                      id={`${idPrefix}-suggestion-${index}`}
+                      role="option"
+                      aria-selected={index === activeIndex}
+                      className={`block w-full px-3 py-2 text-left text-sm ${index === activeIndex
+                          ? "bg-[var(--vms-surface-muted)]"
+                          : "hover:bg-[var(--vms-surface-muted)]"
+                        }`}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => void selectSuggestion(suggestion)}
+                    >
+                      <span className="block font-medium">
+                        {suggestion.main_text || suggestion.formatted_address}
+                      </span>
+                      {suggestion.secondary_text ? (
+                        <span className="block text-xs text-[var(--vms-ink-muted)]">
+                          {suggestion.secondary_text}
+                        </span>
+                      ) : null}
+                    </button>
+                  </li>
+                ))}
+                <li
+                  role="presentation"
+                  className="px-3 pt-1 text-xs text-[var(--vms-ink-muted)]"
+                >
+                  Powered by {providerLabel(suggestions[0]?.provider)}
+                </li>
+              </ul>
+            ) : null}
+          </div>
         )}
       </Field>
-      {searching ? (
+      {searching || resolving ? (
         <p className="text-xs text-[var(--vms-ink-muted)]" role="status">
-          Searching addresses…
+          {resolving
+            ? "Placing the address on the map…"
+            : "Searching addresses…"}
         </p>
       ) : null}
-      {searchError ? (
+      {searchError || resolveError ? (
         <p className="text-xs text-[var(--vms-danger)]" role="status">
-          {searchError}
+          {searchError || resolveError}
         </p>
       ) : null}
-      {suggestions.length > 0 ? (
-        <div
-          className="space-y-2"
-          role="listbox"
-          aria-label="Address suggestions"
-        >
-          {suggestions.map((suggestion) => (
-            <button
-              key={suggestion.provider_reference}
-              type="button"
-              role="option"
-              aria-selected={false}
-              className="block w-full rounded-md border border-[var(--vms-line)] px-3 py-2 text-left text-sm hover:bg-[var(--vms-surface-muted)]"
-              onClick={() => {
-                onChange({
-                  ...value,
-                  address_line_1: "",
-                  address_line_2: "",
-                  locality: "",
-                  administrative_area: "",
-                  postal_code: "",
-                  country_code: "",
-                  latitude: "",
-                  longitude: "",
-                  provider_reference: suggestion.provider_reference,
-                  provider_formatted_address: suggestion.formatted_address,
-                });
-                onFormattedAddressChange?.(suggestion.formatted_address);
-                setSearch("");
-                setSuggestions([]);
-              }}
-            >
-              {suggestion.formatted_address}
-              <span className="ml-2 text-xs text-[var(--vms-ink-muted)]">
-                {suggestion.result_type}
-              </span>
-            </button>
-          ))}
-          <p className="text-xs text-[var(--vms-ink-muted)]">Powered by HERE</p>
+
+      <AddressMap
+        latitude={latitude}
+        longitude={longitude}
+        disabled={disabled}
+        label={`Map preview for ${formattedAddress || "the address"}`}
+        onPick={(nextLatitude, nextLongitude) => {
+          setResolveError("");
+          onChange({
+            ...value,
+            latitude: nextLatitude.toFixed(6),
+            longitude: nextLongitude.toFixed(6),
+            provider_reference: "",
+            provider_formatted_address: "",
+          });
+        }}
+      />
+
+      <details className="rounded-[var(--vms-radius-control)] border border-[var(--vms-line)]">
+        <summary className="cursor-pointer px-3 py-2 text-sm font-medium text-[var(--vms-ink)]">
+          More address details (optional)
+        </summary>
+        <div className="space-y-4 border-t border-[var(--vms-line)] p-3">
+          <div className="grid gap-4 sm:grid-cols-2">
+            {detailFields.map(({ key, label, autoComplete }) =>
+              field(key, label, autoComplete),
+            )}
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {field("latitude", "Latitude")}
+            {field("longitude", "Longitude")}
+          </div>
         </div>
-      ) : null}
-      {formattedAddress ? (
-        <p className="text-xs text-[var(--vms-ink-muted)]">
-          Selected: {formattedAddress}
-        </p>
-      ) : null}
-      <div className="grid gap-4 sm:grid-cols-2">
-        {fields.map(({ key, label, autoComplete }) =>
-          field(key, label, autoComplete),
-        )}
-      </div>
+      </details>
+
       {existingLocation?.verification_status === "verified" ? (
         <p className="text-xs text-[var(--vms-ink-muted)]">
-          Verified
-          {existingLocation.source ? ` by ${existingLocation.source}` : ""}
+          Verified{provider ? ` by ${provider}` : ""}
           {existingLocation.resolved_at
             ? ` · ${formatDate(existingLocation.resolved_at)}`
             : ""}
@@ -271,10 +392,6 @@ export function LocationFields({
           it.
         </p>
       ) : null}
-      <div className="grid gap-4 sm:grid-cols-2">
-        {field("latitude", "Latitude")}
-        {field("longitude", "Longitude")}
-      </div>
     </fieldset>
   );
 }

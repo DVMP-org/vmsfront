@@ -745,24 +745,6 @@ function CreatePlaceModal({
             You can create the Place without a category and add one later.
           </InlineAlert>
         ) : null}
-        <Field
-          id="directory-place-address"
-          label="Address"
-          error={errors["directory-place-address"]}
-        >
-          {(control) => (
-            <input
-              {...control}
-              className={fieldControlClassName}
-              value={address}
-              maxLength={1024}
-              onChange={(event) => {
-                clearFieldErrors("directory-place-address");
-                setAddress(event.target.value);
-              }}
-            />
-          )}
-        </Field>
         <LocationFields
           idPrefix="directory-place-location"
           value={location}
@@ -771,6 +753,7 @@ function CreatePlaceModal({
             clearFieldErrors("location", "country");
           }}
           coordinateError={errors.location}
+          addressError={errors["directory-place-address"]}
           countryError={errors.country}
           formattedAddress={address}
           onFormattedAddressChange={setAddress}
