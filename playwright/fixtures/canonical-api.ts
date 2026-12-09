@@ -419,6 +419,38 @@ export async function installCanonicalApi(
         specialist_groups: [],
       });
     }
+    if (method === "GET" && path === "/locations/autocomplete") {
+      return fulfill(route, [
+        {
+          provider_reference: "here:af:streetsection:e2e-marina-road",
+          formatted_address: "12 Marina Road, Lagos, Nigeria",
+          result_type: "houseNumber",
+        },
+      ]);
+    }
+    if (
+      method === "POST" &&
+      path === `/organizations/${state.organization.slug}/sites`
+    ) {
+      state.mutations.push("site.create");
+      return fulfill(route, {
+        id: "site-e2e-created",
+        organization_id: state.organization.id,
+        name: String(payload?.name || "New Site"),
+        slug: "new-site",
+        use_case: String(payload?.use_case || "mixed_use"),
+        address: String(payload?.address || ""),
+        location: null,
+        timezone: String(payload?.timezone || "Africa/Lagos"),
+        is_active: true,
+        notification_settings: {},
+        created_at: "2026-12-09T08:00:00Z",
+        updated_at: "2026-12-09T08:00:00Z",
+        site_admin: null,
+        onboarding_email: "queued",
+        user_created: false,
+      });
+    }
     if (method === "GET" && path === "/workspace/context") {
       const management = state.role === "admin";
       return fulfill(route, {

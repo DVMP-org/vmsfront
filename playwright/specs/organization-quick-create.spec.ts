@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { installCanonicalApi, seedSession } from "../fixtures/canonical-api";
 
-test("organization quick create opens the Site drawer", async ({
+test("organization quick create saves a HERE address on a new Site", async ({
   context,
   page,
 }, testInfo) => {
@@ -44,15 +44,37 @@ test("organization quick create opens the Site drawer", async ({
   await expect(page).toHaveURL(/\/organization\/sites\/?\?create=site$/);
   const drawer = page.getByRole("dialog", { name: "Create Site" });
   await expect(drawer).toBeVisible();
-  await expect(drawer.getByLabel("Street or landmark")).toBeVisible();
-  await drawer.getByLabel("Street or landmark").fill("12 Marina Road");
-  await drawer.getByLabel("City or locality").fill("Lagos");
-  await drawer.getByLabel("Country code").fill("NG");
-  await drawer.getByLabel("Latitude").fill("6.4541");
-  await drawer.getByLabel("Longitude").fill("3.3947");
-  await expect(drawer.getByLabel("City or locality")).toHaveValue("Lagos");
+  await drawer.getByLabel("Find an address").fill("12 Marina Road");
+  const suggestion = drawer.getByRole("option", {
+    name: /12 Marina Road, Lagos, Nigeria/,
+  });
+  await expect(suggestion).toBeVisible();
+  await expect(drawer.getByText("Powered by HERE")).toBeVisible();
+  await suggestion.click();
+  await expect(
+    drawer.getByText("Selected: 12 Marina Road, Lagos, Nigeria"),
+  ).toBeVisible();
+  await expect(drawer.getByLabel("Address", { exact: true })).toHaveValue(
+    "12 Marina Road, Lagos, Nigeria",
+  );
+  await drawer.getByLabel("Site name").fill("Marina House");
+  await drawer.getByLabel("Operating type").selectOption("mixed_use");
+  await drawer.getByLabel("Manager email").fill("manager@example.test");
   await page.screenshot({
     path: testInfo.outputPath("organization-create-site-drawer.png"),
     fullPage: true,
+  });
+  const createRequest = page.waitForRequest(
+    (request) =>
+      request.method() === "POST" &&
+      new URL(request.url()).pathname === "/organizations/harbour/sites",
+  );
+  await drawer.getByRole("button", { name: "Create Site" }).click();
+  const request = await createRequest;
+  expect(request.postDataJSON()).toMatchObject({
+    name: "Marina House",
+    location: {
+      provider_reference: "here:af:streetsection:e2e-marina-road",
+    },
   });
 });
