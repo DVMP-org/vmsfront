@@ -1,11 +1,27 @@
 import { defineConfig, devices } from "@playwright/test";
+import { existsSync } from "node:fs";
 import { resolve } from "node:path";
+import * as dotenv from "dotenv";
 
 const projectRoot = resolve(__dirname, "..");
-const webPort = process.env.E2E_WEB_PORT || "3106";
+dotenv.config({ path: resolve(__dirname, ".env") });
+dotenv.config({ path: resolve(projectRoot, ".env.local") });
+const localNext = resolve(projectRoot, "node_modules/next/dist/bin/next");
+const sharedNext = resolve(
+  projectRoot,
+  "../../node_modules/next/dist/bin/next",
+);
+const nextBin = existsSync(localNext) ? localNext : sharedNext;
+const configuredBaseURL = process.env.VMS_BASE_URL;
+const configuredPort = configuredBaseURL
+  ? new URL(configuredBaseURL).port
+  : undefined;
+const webPort = process.env.E2E_WEB_PORT || configuredPort || "3106";
+const webBaseURL = configuredBaseURL || `http://localhost:${webPort}`;
 
 export default defineConfig({
   testDir: "./specs",
+  testIgnore: ["**/api-live/**"],
   /* Run tests in files in parallel */
   fullyParallel: true,
   /* Fail the build on CI if you accidentally left test.only in the source code. */
@@ -17,11 +33,11 @@ export default defineConfig({
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
   reporter: process.env.CI
     ? [
-        ["dot"],
-        ["list"],
-        ["github"],
-        ["html", { outputFolder: "playwright-report", open: "never" }],
-      ]
+      ["dot"],
+      ["list"],
+      ["github"],
+      ["html", { outputFolder: "playwright-report", open: "never" }],
+    ]
     : [["html", { open: "on-failure" }], ["list"]],
 
   timeout: 90_000,
@@ -31,7 +47,7 @@ export default defineConfig({
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
     /* Base URL to use in actions like `await page.goto('/')`. */
-    baseURL: process.env.VMS_BASE_URL || `http://localhost:${webPort}`,
+    baseURL: webBaseURL,
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: "retain-on-failure",
     launchOptions: {
@@ -43,7 +59,7 @@ export default defineConfig({
       mode: "retain-on-failure",
       size: { width: 1920, height: 1080 },
     },
-    screenshot: "only-on-failure",
+    screenshot: "off",
     navigationTimeout: 30_000,
     actionTimeout: 15_000,
     testIdAttribute: "data-testid",
@@ -84,9 +100,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `pnpm build && cp -R .next/static .next/standalone/.next/static && cp -R public .next/standalone/public && node .next/standalone/server.js`,
+    command: `node "${nextBin}" build && rm -rf .next/standalone/.next/static .next/standalone/public && mkdir -p .next/standalone/.next/static .next/standalone/public && cp -R .next/static/. .next/standalone/.next/static/ && cp -R public/. .next/standalone/public/ && PORT=${webPort} HOSTNAME=0.0.0.0 node .next/standalone/server.js`,
     cwd: projectRoot,
-    url: `http://localhost:${webPort}/auth/login`,
+    url: `${webBaseURL}/auth/login`,
     reuseExistingServer: process.env.E2E_REUSE_SERVER === "1",
     timeout: 480_000,
     env: {

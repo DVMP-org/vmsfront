@@ -1,10 +1,12 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../fixtures/test";
 
+import { vmsConfig } from "../configs/vms.config";
 import { installCanonicalApi, seedSession } from "../fixtures/canonical-api";
 
 test("organization quick create saves a HERE address on a new Site", async ({
   context,
   page,
+  scenario,
 }, testInfo) => {
   await installCanonicalApi(page);
   const tenant = await seedSession(context);
@@ -18,7 +20,9 @@ test("organization quick create saves a HERE address on a new Site", async ({
     page.getByRole("link", { name: "Organization settings" }),
   ).toBeVisible();
   if (testInfo.project.name.startsWith("desktop")) {
-    await expect(page.getByText("Harbour Operations").first()).toBeVisible();
+    await expect(
+      page.getByText(vmsConfig.organizationName).first(),
+    ).toBeVisible();
   }
   await search.click();
   const searchDialog = page.getByRole("dialog", { name: "Go to a page" });
@@ -28,51 +32,59 @@ test("organization quick create saves a HERE address on a new Site", async ({
   ).toBeVisible();
   await searchDialog.getByRole("button", { name: "Close navigation" }).click();
 
-  const trigger = page.getByRole("button", { name: "Create a resource" });
-  await expect(trigger).toBeVisible();
-  await trigger.click();
+  await scenario.step("Open the resource menu", async () => {
+    const trigger = page.getByRole("button", { name: "Create a resource" });
+    await expect(trigger).toBeVisible();
+    await trigger.click();
 
-  const menu = page.getByRole("menu", { name: "Create a resource" });
-  await expect(menu).toBeVisible();
-  await expect(menu.getByRole("menuitem")).toHaveCount(3);
-  await page.screenshot({
-    path: testInfo.outputPath("organization-quick-create.png"),
-    fullPage: true,
+    const menu = page.getByRole("menu", { name: "Create a resource" });
+    await expect(menu).toBeVisible();
+    await expect(menu.getByRole("menuitem")).toHaveCount(3);
   });
 
-  await menu.getByRole("menuitem", { name: /Site Add/ }).click();
-  await expect(page).toHaveURL(/\/organization\/sites\/?\?create=site$/);
-  const drawer = page.getByRole("dialog", { name: "Create Site" });
-  await expect(drawer).toBeVisible();
-  await drawer.getByLabel("Address", { exact: true }).fill("12 Marina Road");
-  const suggestion = drawer.getByRole("option", {
-    name: /12 Marina Road/,
+  await scenario.step("Open the Create Site drawer", async () => {
+    await page
+      .getByRole("menuitem", { name: /Site Add/ })
+      .click();
+    await expect(page).toHaveURL(/\/organization\/sites\/?\?create=site$/);
+    await expect(
+      page.getByRole("dialog", { name: "Create Site" }),
+    ).toBeVisible();
   });
-  await expect(suggestion).toBeVisible();
-  await expect(drawer.getByText("Powered by HERE")).toBeVisible();
-  await suggestion.click();
-  await expect(drawer.getByLabel("Address", { exact: true })).toHaveValue(
-    "12 Marina Road, Lagos, Nigeria",
-  );
-  await drawer.getByLabel("Site name").fill("Marina House");
-  await drawer.getByLabel("Operating type").selectOption("mixed_use");
-  await drawer.getByLabel("Manager email").fill("manager@example.test");
-  await page.screenshot({
-    path: testInfo.outputPath("organization-create-site-drawer.png"),
-    fullPage: true,
+
+  await scenario.step("Select the HERE address", async () => {
+    const drawer = page.getByRole("dialog", { name: "Create Site" });
+    await drawer.getByLabel("Address", { exact: true }).fill("12 Marina Road");
+    const suggestion = drawer.getByRole("option", {
+      name: /12 Marina Road/,
+    });
+    await expect(suggestion).toBeVisible();
+    await expect(drawer.getByText("Powered by HERE")).toBeVisible();
+    await suggestion.click();
+    await expect(drawer.getByLabel("Address", { exact: true })).toHaveValue(
+      "12 Marina Road, Lagos, Nigeria",
+    );
   });
-  const createRequest = page.waitForRequest(
-    (request) =>
-      request.method() === "POST" &&
-      new URL(request.url()).pathname === "/organizations/harbour/sites",
-  );
-  await drawer.getByRole("button", { name: "Create Site" }).click();
-  const request = await createRequest;
-  expect(request.postDataJSON()).toMatchObject({
-    name: "Marina House",
-    location: {
-      provider_reference: "here:af:streetsection:e2e-marina-road",
-    },
+
+  await scenario.step("Submit the new Site", async () => {
+    const drawer = page.getByRole("dialog", { name: "Create Site" });
+    await drawer.getByLabel("Site name").fill("Marina House");
+    await drawer.getByLabel("Operating type").selectOption("mixed_use");
+    await drawer.getByLabel("Manager email").fill("manager@example.test");
+
+    const createRequest = page.waitForRequest(
+      (request) =>
+        request.method() === "POST" &&
+        new URL(request.url()).pathname === "/organizations/harbour/sites",
+    );
+    await drawer.getByRole("button", { name: "Create Site" }).click();
+    const request = await createRequest;
+    expect(request.postDataJSON()).toMatchObject({
+      name: "Marina House",
+      location: {
+        provider_reference: "here:af:streetsection:e2e-marina-road",
+      },
+    });
   });
 });
 

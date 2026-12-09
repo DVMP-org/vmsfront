@@ -5,39 +5,47 @@ import { vmsConfig } from "../configs/vms.config";
 export class AccessOperationsPage {
   constructor(private readonly page: Page) {}
 
-  async openInvitations(slug = "harbour") {
-    await this.page.goto(`${vmsConfig.tenantURL(slug)}/admin/invitations`);
+  async openInvitations(slug = vmsConfig.organizationSlug) {
+    await this.page.goto(
+      `${vmsConfig.tenantURL(slug)}/admin/invitations?site_id=site-harbour`,
+    );
     await expect(
       this.page.getByRole("heading", { name: "Visitor invitations" }),
     ).toBeVisible();
   }
 
-  async approveFirstInvitation() {
-    await this.page.getByRole("button", { name: "Select row" }).first().click();
-    this.page.once("dialog", (dialog) => dialog.accept());
-    await this.page.getByRole("button", { name: "Approve selected" }).click();
+  async openCharges(slug = vmsConfig.organizationSlug) {
+    await this.page.goto(
+      `${vmsConfig.tenantURL(slug)}/admin/charges?site_id=site-harbour`,
+    );
     await expect(
-      this.page.getByText(/invitation.*approved/i).first(),
-    ).toBeVisible();
-  }
-
-  async openCharges(slug = "harbour") {
-    await this.page.goto(`${vmsConfig.tenantURL(slug)}/admin/charges`);
-    await expect(
-      this.page.getByRole("heading", { name: "Charges", exact: true }),
+      this.page.getByRole("heading", {
+        name: "Charge definitions",
+        exact: true,
+      }),
     ).toBeVisible();
   }
 
   async createCharge({ name, amount }: { name: string; amount: string }) {
-    await this.page.getByRole("link", { name: "Create charge" }).click();
-    await this.page.getByLabel("Name").fill(name);
-    await this.page.getByLabel("Amount").fill(amount);
     await this.page.getByRole("button", { name: "Create charge" }).click();
-    await expect(this.page.getByRole("heading", { name })).toBeVisible();
+    const drawer = this.page.getByRole("dialog", { name: "Create a charge" });
+    await expect(drawer).toBeVisible();
+    await drawer
+      .getByRole("textbox", { name: "Name (required)", exact: true })
+      .fill(name);
+    await drawer
+      .getByRole("spinbutton", { name: "Amount (required)", exact: true })
+      .fill(amount);
+    await drawer.getByRole("button", { name: "Create charge" }).click();
+    await expect(
+      this.page.getByRole("heading", { name: "Charge definition", exact: true }),
+    ).toBeVisible();
   }
 
-  async openGates(slug = "harbour") {
-    await this.page.goto(`${vmsConfig.tenantURL(slug)}/admin/gates`);
+  async openGates(slug = vmsConfig.organizationSlug) {
+    await this.page.goto(
+      `${vmsConfig.tenantURL(slug)}/admin/gates?site_id=site-harbour`,
+    );
     await expect(
       this.page.getByRole("heading", { name: "Gates", exact: true }),
     ).toBeVisible();

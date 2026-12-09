@@ -45,7 +45,7 @@ export function AuthLayout({ children, title, description }: AuthLayoutProps) {
         </Link>
         <div className="flex items-center gap-1 sm:gap-2">
           <Link
-            href="/landing"
+            href="/"
             suppressHydrationWarning
             className="hidden min-h-10 items-center gap-1.5 rounded-[var(--vms-radius-control)] px-3 text-xs font-semibold text-[var(--vms-ink-muted)] transition hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] sm:inline-flex"
           >

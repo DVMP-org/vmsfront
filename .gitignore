@@ -66,3 +66,7 @@ SETUP.md
 *.sh
 certificates
 # Sentry Config File
+
+
+# E2E Test Artifacts
+./test-results/**

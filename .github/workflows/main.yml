@@ -75,3 +75,73 @@ jobs:
         run: npm publish "./packages/${{ matrix.package }}" --access restricted --tag "ci-${GITHUB_RUN_NUMBER}"
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  deploy-production:
+    name: Deploy Front to Heroku
+    if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment:
+      name: production
+      url: https://${{ vars.HEROKU_FRONT_APP || 'enfold-web' }}.herokuapp.com
+    concurrency:
+      group: heroku-front-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Push to Heroku
+        env:
+          HEROKU_API_KEY: ${{ secrets.HEROKU_API_KEY }}
+          HEROKU_APP_NAME: ${{ vars.HEROKU_FRONT_APP || 'enfold-web' }}
+        run: |
+          set -euo pipefail
+
+          if [[ -z "${HEROKU_API_KEY:-}" ]]; then
+            echo "::error::The HEROKU_API_KEY repository secret is not configured."
+            exit 1
+          fi
+
+          heroku_api() {
+            curl --silent --show-error --fail \
+              -H "Accept: application/vnd.heroku+json; version=3" \
+              -H "Authorization: Bearer ${HEROKU_API_KEY}" \
+              "$@"
+          }
+
+          echo "Deploying ${GITHUB_SHA} to Heroku app '${HEROKU_APP_NAME}'."
+          if ! heroku_api "https://api.heroku.com/apps/${HEROKU_APP_NAME}" >/dev/null; then
+            echo "::error::HEROKU_API_KEY cannot access the Heroku app '${HEROKU_APP_NAME}'."
+            exit 1
+          fi
+
+          credentials_file="${RUNNER_TEMP}/heroku-git-credentials"
+          trap 'rm -f "${credentials_file}"' EXIT
+          git config --local credential.helper "store --file=${credentials_file}"
+          printf 'https://heroku:%s@git.heroku.com\n' "${HEROKU_API_KEY}" > "${credentials_file}"
+
+          git push --force "https://git.heroku.com/${HEROKU_APP_NAME}.git" "HEAD:main"
+
+          release_json=""
+          release_status=""
+          for attempt in $(seq 1 60); do
+            release_json="$(heroku_api "https://api.heroku.com/apps/${HEROKU_APP_NAME}/releases")"
+            release_status="$(printf '%s' "${release_json}" | jq -r 'max_by(.version) | .status // ""')"
+            if [[ "${release_status}" == "succeeded" || "${release_status}" == "failed" ]]; then
+              break
+            fi
+            sleep 10
+          done
+
+          if [[ "${release_status}" != "succeeded" ]]; then
+            echo "::error::The Heroku release for '${HEROKU_APP_NAME}' is '${release_status:-unknown}'."
+            printf '%s' "${release_json}" | jq -r 'max_by(.version) | "release v\(.version) \(.status)"'
+            exit 1
+          fi
+          printf '%s' "${release_json}" | jq -r 'max_by(.version) | "Deployed release v\(.version) (\(.status))."'

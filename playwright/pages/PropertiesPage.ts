@@ -5,10 +5,10 @@ import { vmsConfig } from "../configs/vms.config";
 export class PropertiesPage {
   constructor(private readonly page: Page) {}
 
-  async open(slug = "harbour") {
-    await this.page.goto(`${vmsConfig.tenantURL(slug)}/admin/properties`);
+  async open(slug = vmsConfig.organizationSlug) {
+    await this.page.goto(`${vmsConfig.tenantURL(slug)}/admin/places`);
     await expect(
-      this.page.getByRole("heading", { name: "Properties", exact: true }),
+      this.page.getByRole("heading", { name: "Places", exact: true }),
     ).toBeVisible();
   }
 
