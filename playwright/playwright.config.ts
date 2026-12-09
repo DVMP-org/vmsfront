@@ -1,14 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
-import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
 const projectRoot = resolve(__dirname, "..");
-const localNext = resolve(projectRoot, "node_modules/next/dist/bin/next");
-const sharedNext = resolve(
-  projectRoot,
-  "../../node_modules/next/dist/bin/next",
-);
-const nextBin = existsSync(localNext) ? localNext : sharedNext;
 const webPort = process.env.E2E_WEB_PORT || "3106";
 
 export default defineConfig({
@@ -91,15 +84,17 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `node "${nextBin}" build && node "${nextBin}" start --hostname 0.0.0.0 --port ${webPort}`,
+    command: `pnpm build && cp -R .next/static .next/standalone/.next/static && cp -R public .next/standalone/public && node .next/standalone/server.js`,
     cwd: projectRoot,
     url: `http://localhost:${webPort}/auth/login`,
     reuseExistingServer: process.env.E2E_REUSE_SERVER === "1",
-    timeout: 240_000,
+    timeout: 480_000,
     env: {
       NEXT_PUBLIC_API_URL: process.env.API_BASE_URL || "https://enfoldapi.to",
       NEXT_PUBLIC_BASE_DOMAIN: process.env.VMS_BASE_DOMAIN || "localhost",
       NEXT_PUBLIC_ENFORCE_SUBSCRIPTIONS: "false",
+      PORT: webPort,
+      HOSTNAME: "0.0.0.0",
       NEXT_TELEMETRY_DISABLED: "1",
     },
   },
