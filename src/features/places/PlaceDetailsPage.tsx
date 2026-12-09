@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { LocationSummary } from "@/features/location/LocationSummary";
 import {
   Card,
   CardContent,
@@ -220,6 +221,7 @@ export function PlaceDetailsPage({ placeId }: { placeId: string }) {
               <dt className="text-[var(--vms-ink-muted)]">Address</dt>
               <dd className="mt-1">
                 {currentPlace.address || "No address recorded"}
+                <LocationSummary location={currentPlace.location} />
               </dd>
             </div>
             <div>

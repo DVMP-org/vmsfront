@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildManualLocation,
+  buildLocationRequest,
   emptyLocationDraft,
   locationDraftFrom,
 } from "./location";
@@ -46,7 +47,10 @@ describe("manual location input", () => {
     expect(
       locationDraftFrom({
         formatted_address: "12 Marina Road, Lagos, NG",
-        address_components: { address_line_1: "12 Marina Road", locality: "Lagos" },
+        address_components: {
+          address_line_1: "12 Marina Road",
+          locality: "Lagos",
+        },
         coordinates: { latitude: 6.4, longitude: 3.3 },
         verification_status: "unverified",
         source: "manual",
@@ -59,5 +63,59 @@ describe("manual location input", () => {
       latitude: "6.4",
       longitude: "3.3",
     });
+  });
+
+  it("preserves a verified location on unrelated edits", () => {
+    const saved = {
+      formatted_address: "12 Marina Road, Lagos, NG",
+      address_components: {
+        address_line_1: "12 Marina Road",
+        locality: "Lagos",
+        country_code: "NG",
+      },
+      coordinates: { latitude: 6.4, longitude: 3.3 },
+      verification_status: "verified" as const,
+      source: "provider",
+      resolved_at: "2026-01-01T00:00:00Z",
+      provider_reference: "record-1",
+    };
+    expect(
+      buildLocationRequest(locationDraftFrom(saved), saved.formatted_address, {
+        location: saved,
+        formattedAddress: saved.formatted_address,
+      }),
+    ).toEqual({});
+  });
+
+  it("clears stale structured data when a user replaces only the formatted address", () => {
+    const saved = {
+      formatted_address: "12 Marina Road, Lagos, NG",
+      address_components: {
+        address_line_1: "12 Marina Road",
+        locality: "Lagos",
+      },
+      coordinates: { latitude: 6.4, longitude: 3.3 },
+      verification_status: "unverified" as const,
+      source: "manual",
+      resolved_at: null,
+      provider_reference: null,
+    };
+    expect(
+      buildLocationRequest(locationDraftFrom(saved), "New address text", {
+        location: saved,
+        formattedAddress: saved.formatted_address,
+      }),
+    ).toEqual({ address: "New address text", location: null });
+  });
+
+  it("requires valid two-letter country codes", () => {
+    expect(
+      buildManualLocation({ ...emptyLocationDraft, country_code: "Nigeria" })
+        .countryError,
+    ).toBe("Enter a two-letter ISO country code, such as NG.");
+    expect(
+      buildManualLocation({ ...emptyLocationDraft, country_code: "ng" })
+        .location?.address_components,
+    ).toEqual({ country_code: "NG" });
   });
 });

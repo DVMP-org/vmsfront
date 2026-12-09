@@ -28,6 +28,13 @@ import {
 } from "@/components/ui/DataTable";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
+import { LocationFields } from "@/features/location/LocationFields";
+import {
+  buildLocationRequest,
+  locationDraftFrom,
+  locationRequestFields,
+  type LocationDraft,
+} from "@/features/location/location";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Modal } from "@/components/ui/Modal";
@@ -572,6 +579,10 @@ function UnitFormModal({
   );
   const [unitType, setUnitType] = useState(unit?.building_type || "apartment");
   const [address, setAddress] = useState(unit?.address || "");
+  const [location, setLocation] = useState<LocationDraft>(() =>
+    locationDraftFrom(unit?.location),
+  );
+  const [locationCountryError, setLocationCountryError] = useState("");
   const [description, setDescription] = useState(unit?.description || "");
   const [leaseable, setLeaseable] = useState(unit?.leaseable || false);
   const [leaseRentAmount, setLeaseRentAmount] = useState(
@@ -614,6 +625,7 @@ function UnitFormModal({
     setParentId(unit?.building_id || defaultParentId);
     setUnitType(unit?.building_type || "apartment");
     setAddress(unit?.address || "");
+    setLocation(locationDraftFrom(unit?.location));
     setDescription(unit?.description || "");
     setLeaseable(unit?.leaseable || false);
     setLeaseRentAmount(unit?.lease_rent_amount || "");
@@ -648,7 +660,7 @@ function UnitFormModal({
       if (mode === "edit" && unit) {
         return placesApi.update(unit.id, {
           name: name.trim(),
-          address: address.trim(),
+          ...locationRequestFields(location, address, unit),
           description: description.trim(),
           ...leaseTerms,
         });
@@ -663,7 +675,7 @@ function UnitFormModal({
           "",
         name: name.trim(),
         kind: "unit",
-        address: address.trim(),
+        ...locationRequestFields(location, address),
         description: description.trim(),
         ...leaseTerms,
         ...(parentId.startsWith("site:") ? {} : { parent_id: parentId }),
@@ -710,6 +722,16 @@ function UnitFormModal({
       next[placeLeaseFieldControlIds.lease_rent_cadence] =
         "Choose a rent cadence.";
     }
+    const locationRequest = buildLocationRequest(
+      location,
+      address,
+      mode === "edit" && unit ? unit : undefined,
+    );
+    if (locationRequest.coordinateError)
+      next.location = locationRequest.coordinateError;
+    setLocationCountryError(locationRequest.countryError ?? "");
+    if (locationRequest.countryError)
+      next.location_country = locationRequest.countryError;
     setErrors(next);
     if (Object.keys(next).length) return;
     save.mutate();
@@ -904,9 +926,22 @@ function UnitFormModal({
                   }}
                   autoComplete="street-address"
                   placeholder="Street address or location within the property"
+                  maxLength={1024}
                 />
               )}
             </Field>
+            <LocationFields
+              idPrefix={`${formId}-unit-location`}
+              value={location}
+              onChange={(value) => {
+                setLocation(value);
+                setLocationCountryError("");
+                clearFieldErrors("location", "location_country");
+              }}
+              coordinateError={errors.location}
+              countryError={locationCountryError}
+              existingLocation={unit?.location}
+            />
             <Field
               id={fieldIds.description}
               label="Description"

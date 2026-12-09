@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
+import { LocationSummary } from "@/features/location/LocationSummary";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { InlineAlert } from "@/components/ui/InlineAlert";
@@ -216,6 +217,7 @@ export function SiteConfiguration() {
                 <dt className="text-xs text-[var(--vms-ink-muted)]">Address</dt>
                 <dd className="mt-1 font-semibold">
                   {property.data.address || "No address recorded"}
+                  <LocationSummary location={property.data.location} />
                 </dd>
               </div>
               <div>

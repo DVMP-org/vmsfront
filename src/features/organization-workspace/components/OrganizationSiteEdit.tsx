@@ -27,6 +27,7 @@ import { LocationFields } from "@/features/location/LocationFields";
 import {
   buildManualLocation,
   locationDraftFrom,
+  locationRequestFields,
   type LocationDraft,
 } from "@/features/location/location";
 import {
@@ -122,6 +123,7 @@ export function OrganizationSiteEdit({ siteId }: { siteId: string }) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [nameError, setNameError] = useState("");
   const [locationError, setLocationError] = useState("");
+  const [countryError, setCountryError] = useState("");
   const timezones = useMemo(() => timezoneOptions(), []);
   const original = useMemo(
     () => (detail.data ? draftFrom(detail.data) : null),
@@ -216,22 +218,20 @@ export function OrganizationSiteEdit({ siteId }: { siteId: string }) {
     }
     setNameError("");
     const locationResult = buildManualLocation(draft.location);
-    if (locationResult.coordinateError) {
-      setLocationError(locationResult.coordinateError);
+    if (locationResult.coordinateError || locationResult.countryError) {
+      setLocationError(locationResult.coordinateError ?? "");
+      setCountryError(locationResult.countryError ?? "");
       return;
     }
     setLocationError("");
+    setCountryError("");
     update.mutate(
       {
         siteId: site.id,
         input: {
           name,
           use_case: draft.useCase || undefined,
-          address:
-            locationResult.location?.address_components && !draft.address.trim()
-              ? undefined
-              : draft.address.trim(),
-          location: locationResult.location,
+          ...locationRequestFields(draft.location, draft.address, site),
           description: draft.description.trim() || null,
           timezone: draft.timezone,
           notification_settings: draft.notifications,
@@ -406,8 +406,10 @@ export function OrganizationSiteEdit({ siteId }: { siteId: string }) {
                 onChange={(location) => {
                   patchDraft({ location });
                   setLocationError("");
+                  setCountryError("");
                 }}
                 coordinateError={locationError}
+                countryError={countryError}
               />
               <Field id="site-description" label="Description">
                 {(control) => (

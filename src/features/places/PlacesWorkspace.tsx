@@ -28,6 +28,14 @@ import {
   type Column,
 } from "@/components/ui/DataTable";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
+import { LocationFields } from "@/features/location/LocationFields";
+import {
+  buildLocationRequest,
+  emptyLocationDraft,
+  locationDraftFrom,
+  locationRequestFields,
+  type LocationDraft,
+} from "@/features/location/location";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { InlineAlert } from "@/components/ui/InlineAlert";
@@ -507,6 +515,11 @@ function SiteForm({
   });
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
+  const [location, setLocation] = useState<LocationDraft>({
+    ...emptyLocationDraft,
+  });
+  const [locationError, setLocationError] = useState("");
+  const [countryError, setCountryError] = useState("");
   const [description, setDescription] = useState("");
   const [useCase, setUseCase] = useState("");
   const [adminEmail, setAdminEmail] = useState("");
@@ -516,7 +529,7 @@ function SiteForm({
     mutationFn: () =>
       sitesApi.create({
         name: name.trim(),
-        address: address.trim(),
+        ...locationRequestFields(location, address),
         description: description.trim() || null,
         admin_email: adminEmail.trim(),
         admin_name: adminName.trim() || null,
@@ -530,7 +543,17 @@ function SiteForm({
     <form
       onSubmit={(event: FormEvent) => {
         event.preventDefault();
-        if (name.trim() && adminEmail.trim() && useCase) mutation.mutate();
+        const locationRequest = buildLocationRequest(location, address);
+        setLocationError(locationRequest.coordinateError ?? "");
+        setCountryError(locationRequest.countryError ?? "");
+        if (
+          name.trim() &&
+          adminEmail.trim() &&
+          useCase &&
+          !locationRequest.coordinateError &&
+          !locationRequest.countryError
+        )
+          mutation.mutate();
       }}
       className="space-y-5 rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-5"
     >
@@ -565,9 +588,21 @@ function SiteForm({
             value={address}
             onChange={(event) => setAddress(event.target.value)}
             autoComplete="street-address"
+            maxLength={1024}
           />
         )}
       </Field>
+      <LocationFields
+        idPrefix="site-form-location"
+        value={location}
+        onChange={(value) => {
+          setLocation(value);
+          setLocationError("");
+          setCountryError("");
+        }}
+        coordinateError={locationError}
+        countryError={countryError}
+      />
       <Field id="site-description" label="Description">
         {(control) => (
           <textarea
@@ -862,12 +897,17 @@ function EditSiteForm({
 }) {
   const [name, setName] = useState(site.name);
   const [address, setAddress] = useState(site.address);
+  const [location, setLocation] = useState<LocationDraft>(() =>
+    locationDraftFrom(site.location),
+  );
+  const [locationError, setLocationError] = useState("");
+  const [countryError, setCountryError] = useState("");
   const [description, setDescription] = useState(site.description || "");
   const mutation = useMutation({
     mutationFn: () =>
       sitesApi.update(site.id, {
         name: name.trim(),
-        address: address.trim(),
+        ...locationRequestFields(location, address, site),
         description: description.trim() || null,
       }),
     onSuccess: onSaved,
@@ -876,7 +916,15 @@ function EditSiteForm({
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        if (name.trim()) mutation.mutate();
+        const locationRequest = buildLocationRequest(location, address, site);
+        setLocationError(locationRequest.coordinateError ?? "");
+        setCountryError(locationRequest.countryError ?? "");
+        if (
+          name.trim() &&
+          !locationRequest.coordinateError &&
+          !locationRequest.countryError
+        )
+          mutation.mutate();
       }}
       className="space-y-4"
     >
@@ -896,10 +944,23 @@ function EditSiteForm({
             {...control}
             className={fieldControlClassName}
             value={address}
+            maxLength={1024}
             onChange={(event) => setAddress(event.target.value)}
           />
         )}
       </Field>
+      <LocationFields
+        idPrefix="edit-site-location"
+        value={location}
+        onChange={(value) => {
+          setLocation(value);
+          setLocationError("");
+          setCountryError("");
+        }}
+        coordinateError={locationError}
+        countryError={countryError}
+        existingLocation={site.location}
+      />
       <Field id="edit-site-description" label="Description">
         {(control) => (
           <textarea
@@ -1119,6 +1180,11 @@ function AddPlaceModal({
   const [kind, setKind] = useState<PlaceInput["kind"]>("building");
   const [buildingType, setBuildingType] = useState("");
   const [address, setAddress] = useState("");
+  const [location, setLocation] = useState<LocationDraft>({
+    ...emptyLocationDraft,
+  });
+  const [locationError, setLocationError] = useState("");
+  const [countryError, setCountryError] = useState("");
   const [description, setDescription] = useState("");
   const [leaseable, setLeaseable] = useState(false);
   const [leaseRentAmount, setLeaseRentAmount] = useState("");
@@ -1146,7 +1212,7 @@ function AddPlaceModal({
         name: name.trim(),
         kind,
         building_type: buildingType || null,
-        address: address.trim(),
+        ...locationRequestFields(location, address),
         description: description.trim(),
         leaseable,
         lease_rent_amount: leaseable ? leaseRentAmount : null,
@@ -1192,6 +1258,11 @@ function AddPlaceModal({
         onSubmit={(event) => {
           event.preventDefault();
           clearFieldErrors("place-name");
+          const locationRequest = buildLocationRequest(location, address);
+          setLocationError(locationRequest.coordinateError ?? "");
+          setCountryError(locationRequest.countryError ?? "");
+          if (locationRequest.coordinateError || locationRequest.countryError)
+            return;
           if (!name.trim()) {
             setErrors({ "place-name": "Enter a Place name." });
             return;
@@ -1283,6 +1354,7 @@ function AddPlaceModal({
               {...control}
               className={fieldControlClassName}
               value={address}
+              maxLength={1024}
               onChange={(event) => {
                 clearFieldErrors("place-address");
                 setAddress(event.target.value);
@@ -1290,6 +1362,18 @@ function AddPlaceModal({
             />
           )}
         </Field>
+        <LocationFields
+          idPrefix="place-location"
+          value={location}
+          onChange={(value) => {
+            setLocation(value);
+            setLocationError("");
+            setCountryError("");
+            clearFieldErrors("location");
+          }}
+          coordinateError={locationError}
+          countryError={countryError}
+        />
         <Field
           id="place-description"
           label="Description"

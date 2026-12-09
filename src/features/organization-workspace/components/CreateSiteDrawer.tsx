@@ -14,6 +14,7 @@ import { LocationFields } from "@/features/location/LocationFields";
 import {
   buildManualLocation,
   emptyLocationDraft,
+  locationRequestFields,
   type LocationDraft,
 } from "@/features/location/location";
 
@@ -142,6 +143,9 @@ export function CreateSiteDrawer({
     if (locationResult.coordinateError) {
       next.location = locationResult.coordinateError;
     }
+    if (locationResult.countryError) {
+      next.locationCountry = locationResult.countryError;
+    }
     if (!draft.address.trim() && !locationResult.location) {
       next.address = "Enter an address or add at least one address detail.";
     } else if (draft.address.trim().length > 1024) {
@@ -192,8 +196,7 @@ export function CreateSiteDrawer({
         name: draft.name.trim(),
         use_case: draft.useCase as UseCase,
         parent_site_id: draft.parentId || null,
-        address: draft.address.trim(),
-        location: buildManualLocation(draft.location).location,
+        ...locationRequestFields(draft.location, draft.address),
         timezone: draft.timezone,
         ...(draft.authority === "existing"
           ? { admin_user_id: draft.adminUserId }
@@ -357,9 +360,14 @@ export function CreateSiteDrawer({
           value={draft.location}
           onChange={(location) => {
             setDraft((current) => ({ ...current, location }));
-            setErrors((current) => ({ ...current, location: "" }));
+            setErrors((current) => ({
+              ...current,
+              location: "",
+              locationCountry: "",
+            }));
           }}
           coordinateError={errors.location}
+          countryError={errors.locationCountry}
         />
 
         <Field
@@ -402,7 +410,10 @@ export function CreateSiteDrawer({
               className={fieldControlClassName}
               value={draft.authority}
               onChange={(event) =>
-                updateDraft("authority", event.target.value as Draft["authority"])
+                updateDraft(
+                  "authority",
+                  event.target.value as Draft["authority"],
+                )
               }
             >
               {parentSite ? (

@@ -8,8 +8,8 @@ export interface AddressComponents {
 }
 
 export interface Coordinates {
-  latitude: number;
-  longitude: number;
+  latitude: number | string;
+  longitude: number | string;
 }
 
 export interface ManualLocationInput {
@@ -69,7 +69,14 @@ export function locationDraftFrom(
 export function buildManualLocation(draft: LocationDraft): {
   location?: ManualLocationInput;
   coordinateError?: string;
+  countryError?: string;
 } {
+  if (
+    draft.country_code.trim() &&
+    !/^[a-z]{2}$/i.test(draft.country_code.trim())
+  ) {
+    return { countryError: "Enter a two-letter ISO country code, such as NG." };
+  }
   const components = Object.fromEntries(
     (
       [
@@ -84,6 +91,9 @@ export function buildManualLocation(draft: LocationDraft): {
       .map((field) => [field, draft[field].trim()])
       .filter(([, value]) => value),
   ) as AddressComponents;
+  if (components.country_code) {
+    components.country_code = components.country_code.toUpperCase();
+  }
   const hasLatitude = Boolean(draft.latitude.trim());
   const hasLongitude = Boolean(draft.longitude.trim());
   if (hasLatitude !== hasLongitude) {
@@ -122,4 +132,71 @@ export function buildManualLocation(draft: LocationDraft): {
       ...(coordinates ? { coordinates } : {}),
     },
   };
+}
+
+export function buildLocationRequest(
+  draft: LocationDraft,
+  formattedAddress: string,
+  baseline?: {
+    location?: LocationResponse | null;
+    address?: string;
+    formattedAddress?: string;
+  },
+): {
+  address?: string;
+  location?: ManualLocationInput | null;
+  coordinateError?: string;
+  countryError?: string;
+} {
+  const built = buildManualLocation(draft);
+  if (built.coordinateError || built.countryError) return built;
+
+  const trimmedAddress = formattedAddress.trim();
+  const baselineAddress = baseline?.formattedAddress ?? baseline?.address ?? "";
+  const addressChanged =
+    baseline === undefined || trimmedAddress !== baselineAddress;
+  const baselineDraft = locationDraftFrom(baseline?.location);
+  const locationChanged =
+    baseline === undefined ||
+    JSON.stringify(draft) !== JSON.stringify(baselineDraft);
+  const clearStructuredAddress =
+    !locationChanged &&
+    addressChanged &&
+    baseline?.location?.address_components != null;
+  const location = locationChanged
+    ? (built.location ?? (baseline?.location ? null : undefined))
+    : clearStructuredAddress
+      ? null
+      : undefined;
+  const hasStructuredAddress = locationChanged
+    ? built.location?.address_components != null
+    : !clearStructuredAddress && baseline?.location?.address_components != null;
+
+  return {
+    ...(addressChanged && !hasStructuredAddress
+      ? { address: trimmedAddress }
+      : {}),
+    ...(location !== undefined ? { location } : {}),
+  };
+}
+
+export function locationRequestFields(
+  draft: LocationDraft,
+  formattedAddress: string,
+  existing?: { location?: LocationResponse | null; address: string },
+) {
+  const result = buildLocationRequest(
+    draft,
+    formattedAddress,
+    existing && {
+      location: existing.location,
+      formattedAddress: existing.address,
+    },
+  );
+  const {
+    coordinateError: _coordinateError,
+    countryError: _countryError,
+    ...fields
+  } = result;
+  return fields;
 }

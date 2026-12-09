@@ -10,6 +10,7 @@ import { LocationFields } from "@/features/location/LocationFields";
 import {
   buildManualLocation,
   emptyLocationDraft,
+  locationRequestFields,
   type LocationDraft,
 } from "@/features/location/location";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
@@ -501,7 +502,9 @@ function CreatePlaceModal({
   const [parentId, setParentId] = useState("");
   const [buildingType, setBuildingType] = useState("");
   const [address, setAddress] = useState("");
-  const [location, setLocation] = useState<LocationDraft>({ ...emptyLocationDraft });
+  const [location, setLocation] = useState<LocationDraft>({
+    ...emptyLocationDraft,
+  });
   const [description, setDescription] = useState("");
   const [leaseable, setLeaseable] = useState(false);
   const [leaseRentAmount, setLeaseRentAmount] = useState("");
@@ -535,8 +538,7 @@ function CreatePlaceModal({
         kind,
         parent_id: parentId || null,
         building_type: buildingType || null,
-        address: address.trim(),
-        location: buildManualLocation(location).location,
+        ...locationRequestFields(location, address),
         description: description.trim(),
         leaseable,
         lease_rent_amount: leaseable ? leaseRentAmount : null,
@@ -589,8 +591,11 @@ function CreatePlaceModal({
             return;
           }
           const locationResult = buildManualLocation(location);
-          if (locationResult.coordinateError) {
-            setErrors({ location: locationResult.coordinateError });
+          if (locationResult.coordinateError || locationResult.countryError) {
+            setErrors({
+              location: locationResult.coordinateError ?? "",
+              country: locationResult.countryError ?? "",
+            });
             return;
           }
           create.mutate();
@@ -763,9 +768,10 @@ function CreatePlaceModal({
           value={location}
           onChange={(value) => {
             setLocation(value);
-            clearFieldErrors("location");
+            clearFieldErrors("location", "country");
           }}
           coordinateError={errors.location}
+          countryError={errors.country}
         />
         <Field
           id="directory-place-description"
