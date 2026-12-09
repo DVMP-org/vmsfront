@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../fixtures/test";
 
 import { vmsConfig } from "../configs/vms.config";
 import { installCanonicalApi, seedSession } from "../fixtures/canonical-api";
@@ -6,53 +6,123 @@ import { AuthPage } from "../pages/AuthPage";
 import { OrganizationSetupPage } from "../pages/OrganizationSetupPage";
 
 test.describe("@canonical @onboarding authoritative first-run flow", () => {
+  test("registration → organization creation → first Site setup", async ({
+    page,
+    scenario,
+  }) => {
+    await installCanonicalApi(page, { emptyOrganizationIndex: true });
+    const organizationSlug = `${vmsConfig.organizationSlug}-registration`;
+    const setup = new OrganizationSetupPage(page);
+
+    await page.goto(`${vmsConfig.webBaseURL}/auth/register`);
+    await page.waitForLoadState("networkidle");
+    await expect(
+      page.getByRole("heading", { name: "Create your account." }),
+    ).toBeVisible();
+
+    await scenario.step("Verify registration page and validation", async () => {
+      await expect(
+        page.getByRole("heading", { name: "Create your account." }),
+      ).toBeVisible();
+      await scenario.capture("registration-form-loaded");
+      await page.getByRole("button", { name: "Create account" }).click();
+      await expect(page.getByText("Email is required")).toBeVisible();
+      await expect(page.getByText("First name is required")).toBeVisible();
+      await scenario.capture("registration-validation-errors");
+    });
+
+    await scenario.step("Register the E2E account", async () => {
+      await page.getByLabel("First name").fill(vmsConfig.adminFirstName);
+      await page.getByLabel("Last name").fill(vmsConfig.adminLastName);
+      await page.getByLabel("Work email").fill(vmsConfig.adminEmail);
+      await page
+        .getByRole("textbox", { name: "Password", exact: true })
+        .fill(vmsConfig.adminPassword);
+      await page
+        .getByRole("textbox", { name: "Confirm password" })
+        .fill(vmsConfig.adminPassword);
+      await page.getByRole("button", { name: "Create account" }).click();
+      await expect(page).toHaveURL(/\/organizations\/?$/);
+      await expect(
+        page.getByRole("button", { name: /create.*organization/i }),
+      ).toBeVisible();
+    });
+
+    await scenario.step("Create the first organization", async () => {
+      await setup.createOrganization({
+        name: vmsConfig.organizationName,
+        slug: organizationSlug,
+      });
+      await expect(page).toHaveURL(
+        new RegExp(
+          `${organizationSlug}\\.${vmsConfig.baseDomain}(?::\\d+)?/plans`,
+        ),
+      );
+    });
+
+    await scenario.step("Activate a plan and create the first Site", async () => {
+      await setup.activateFreePlan();
+      await setup.createFirstSite({
+        name: vmsConfig.siteName,
+        address: "19 Marina Road, Lagos",
+        description: "Synthetic E2E organization Site",
+      });
+      await expect(
+        page.getByRole("heading", { name: "Workspaces", exact: true }),
+      ).toBeVisible();
+    });
+  });
+
   test("login → organizations → create organization → plan → first Site → Workspaces", async ({
     page,
+    scenario,
   }) => {
     await installCanonicalApi(page, { emptyOrganizationIndex: true });
     const auth = new AuthPage(page);
     const setup = new OrganizationSetupPage(page);
-    const slug = "harbour";
+    const slug = vmsConfig.organizationSlug;
 
-    await test.step("Authenticate on the base domain", async () => {
+    await scenario.step("Authenticate on the base domain", async () => {
       await auth.openLogin();
       await auth.login();
       await expect(page).toHaveURL(/\/organizations\/?$/);
     });
 
-    await test.step("Create the organization", async () => {
+    await scenario.step("Create the organization", async () => {
       await setup.createOrganization({
-        name: "Harbour Operations",
+        name: vmsConfig.organizationName,
         slug,
       });
       await expect(page).toHaveURL(
         new RegExp(
-          `harbour\\.${vmsConfig.baseDomain}:${vmsConfig.webPort}/plans`,
+          `${slug}\\.${vmsConfig.baseDomain}(?::\\d+)?/plans`,
         ),
       );
     });
 
-    await test.step("Activate the plan", async () => {
+    await scenario.step("Activate the plan", async () => {
       await setup.activateFreePlan();
       await expect(page).toHaveURL(
         new RegExp(
-          `harbour\\.${vmsConfig.baseDomain}:${vmsConfig.webPort}/setup/first-site`,
+          `${slug}\\.${vmsConfig.baseDomain}(?::\\d+)?/setup/first-site`,
         ),
       );
       await setup.expectStandaloneSetupShell();
     });
 
-    await test.step("Create the first Site", async () => {
+    await scenario.step("Create the first Site", async () => {
       await setup.createFirstSite({
-        name: "Harbour Court",
+        name: vmsConfig.siteName,
         address: "19 Marina Road, Lagos",
         description: "Mixed-use waterfront operations",
       });
       await expect(
-        page.getByRole("heading", { name: "Choose your workspace" }),
+        page.getByRole("heading", { name: "Workspaces", exact: true }),
       ).toBeVisible();
       await expect(
-        page.getByRole("button", { name: /management console/i }),
+        page.getByRole("button", {
+          name: `Open ${vmsConfig.siteName} workspace`,
+        }),
       ).toBeVisible();
     });
   });
@@ -117,7 +187,7 @@ test.describe("@canonical @onboarding authoritative first-run flow", () => {
       /\/organization\/?\?reason=management-required/,
     );
     await expect(
-      page.getByRole("heading", { name: "Harbour Operations" }),
+      page.getByRole("heading", { name: vmsConfig.organizationName }),
     ).toBeVisible();
     await expect(
       page.getByRole("navigation", { name: "Administration" }),

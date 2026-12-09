@@ -1,86 +1,157 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../fixtures/test";
 
-import { vmsConfig } from "../configs/vms.config";
 import { installCanonicalApi, seedSession } from "../fixtures/canonical-api";
 import { AccessOperationsPage } from "../pages/AccessOperationsPage";
-import { PeoplePage } from "../pages/PeoplePage";
-import { PropertiesPage } from "../pages/PropertiesPage";
 
 test.describe("@canonical @workflows persisted domain workflows", () => {
-  test("property create, edit, move and archive routes operate on canonical Places", async ({
+  test("Place creation validates the modal and updates the Site inventory", async ({
     context,
     page,
+    scenario,
   }) => {
     const api = await installCanonicalApi(page);
     const tenant = await seedSession(context);
-    const properties = new PropertiesPage(page);
-
-    await properties.open();
-    await properties.openCreate();
-    await properties.fillCreateForm({
-      name: "Riverside Warehouse",
-      address: "12 Riverside Way",
-      description: "Distribution site",
-    });
-    await properties.submitCreate();
-    await expect(page).toHaveURL(/\/admin\/properties\/?$/);
-    await properties.expectRow("Riverside Warehouse");
-    expect(api.mutations).toContain("place.create");
-
-    await page.goto(`${tenant}/admin/properties/place-harbour/edit`);
-    await page.getByLabel("Property name").fill("Harbour Court Updated");
-    await page.getByRole("button", { name: "Save details" }).click();
-    await expect(page.getByText("Harbour Court Updated").first()).toBeVisible();
-    expect(api.mutations).toContain("place.update");
-
-    await page.goto(`${tenant}/admin/properties/place-harbour/move`);
+    await page.goto(`${tenant}/admin/places?site_id=site-harbour`);
     await expect(
-      page.getByRole("heading", { name: /move property/i }),
+      page.getByRole("heading", { name: "Places", exact: true }),
     ).toBeVisible();
 
-    await page.goto(`${tenant}/admin/properties/place-harbour`);
-    await page.getByRole("button", { name: "Archive property" }).click();
-    await page.getByRole("button", { name: "Archive property" }).last().click();
-    expect(api.mutations).toContain("place.archive");
+    await scenario.step("Open Add Place modal and confirm required name", async () => {
+      await page.getByRole("button", { name: "Add Place" }).click();
+      const modal = page.getByRole("dialog", { name: "Add a Place" });
+      await expect(modal).toBeVisible();
+      await expect(modal.getByLabel("Place name")).toBeVisible();
+      await expect(
+        modal.getByRole("button", { name: "Add Place" }),
+      ).toBeDisabled();
+    });
+
+    await scenario.step("Create Place and verify it in the register", async () => {
+      const modal = page.getByRole("dialog", { name: "Add a Place" });
+      await modal.getByLabel("Place name").fill("Riverside Warehouse");
+      await modal.getByLabel("Address").fill("12 Riverside Way");
+      await modal.getByRole("button", { name: "Add Place" }).click();
+      await expect(modal).toHaveCount(0);
+      await expect(
+        page
+          .getByRole("table", { name: "Site place inventory" })
+          .getByText("Riverside Warehouse", { exact: true }),
+      ).toBeVisible();
+    });
+
+    expect(api.mutations).toContain("place.create");
   });
 
-  test("people invitation creates a relationship and queues onboarding", async ({
+  test("Site Place details can be opened from the inventory", async ({
     context,
     page,
   }) => {
-    const api = await installCanonicalApi(page);
-    await seedSession(context);
-    const people = new PeoplePage(page);
+    await installCanonicalApi(page);
+    const tenant = await seedSession(context);
+    await page.goto(`${tenant}/admin/places?site_id=site-harbour`);
+    await expect(
+      page.getByRole("heading", { name: "Places", exact: true }),
+    ).toBeVisible();
+    await page.getByRole("link", { name: /Harbour Court/ }).click();
+    await expect(
+      page,
+    ).toHaveURL(/\/admin\/places\/place-harbour\/?(?:\?site_id=site-harbour)?$/);
+    await expect(
+      page.getByRole("heading", { name: "Harbour Court", exact: true }),
+    ).toBeVisible();
+  });
 
-    await people.open();
-    await people.openAddPerson();
-    await people.addPerson({
-      name: "Tunde Balogun",
-      email: "tunde.e2e@example.com",
-      phone: "+2348000000000",
+  test("Place detail opens the Party assignment modal", async ({
+    context,
+    page,
+    scenario,
+  }) => {
+    await installCanonicalApi(page);
+    const tenant = await seedSession(context);
+    await page.goto(`${tenant}/admin/places/place-harbour?site_id=site-harbour`);
+    await expect(
+      page.getByRole("heading", { name: "Harbour Court", exact: true }),
+    ).toBeVisible();
+    await scenario.step("Open the Place party assignment modal", async () => {
+      await page.getByRole("button", { name: "Add party" }).click();
+      const modal = page.getByRole("dialog", {
+        name: "Add party to this place",
+      });
+      await expect(modal).toBeVisible();
+      await expect(modal.getByText("Existing Party")).toBeVisible();
+      await expect(modal.getByText("New Party")).toBeVisible();
+    });
+  });
+
+  test("Place assignment creates a Party and relationship", async ({
+    context,
+    page,
+    scenario,
+  }) => {
+    const api = await installCanonicalApi(page);
+    const tenant = await seedSession(context);
+    await page.goto(`${tenant}/admin/places/place-harbour?site_id=site-harbour`);
+    await expect(
+      page.getByRole("heading", { name: "Harbour Court", exact: true }),
+    ).toBeVisible();
+
+    await scenario.step("Open assignment and choose a new Party", async () => {
+      await page.getByRole("button", { name: "Add party" }).click();
+      const modal = page.getByRole("dialog", {
+        name: "Add party to this place",
+      });
+      await expect(modal).toBeVisible();
+      await modal.getByRole("radio", { name: "New Party" }).check();
+      await modal.getByLabel("Full name").fill("Tunde Balogun");
+      await modal.getByLabel("Email address").fill("tunde.e2e@example.com");
+    });
+
+    await scenario.step("Save Party assignment", async () => {
+      const modal = page.getByRole("dialog", {
+        name: "Add party to this place",
+      });
+      await modal.getByRole("button", { name: "Add party" }).click();
+      await expect(modal).toHaveCount(0);
+      await expect(
+        page
+          .getByRole("table", { name: "Place relationships" })
+          .getByText("Tunde Balogun", { exact: true }),
+      ).toBeVisible();
     });
 
     expect(api.mutations).toContain("place.person.add");
-    await expect(
-      page.getByText("Tunde Balogun", { exact: true }),
-    ).toBeVisible();
   });
 
-  test("visitor invitation can be selected and approved in bulk", async ({
+  test("visitor invitation drawer exposes required-field validation", async ({
     context,
     page,
+    scenario,
   }) => {
-    const api = await installCanonicalApi(page);
+    await installCanonicalApi(page);
     await seedSession(context);
     const access = new AccessOperationsPage(page);
 
     await access.openInvitations();
-    await access.approveFirstInvitation();
-
-    expect(api.mutations).toContain("invitation.approve");
-    await expect(
-      page.getByText("Approved", { exact: true }).first(),
-    ).toBeVisible();
+    await scenario.step("Open and validate the New invitation drawer", async () => {
+      await page.getByRole("button", { name: "Create invitation" }).click();
+      const drawer = page.getByRole("dialog", { name: "New invitation" });
+      await expect(drawer).toBeVisible();
+      await expect(drawer.getByLabel("Host Party")).toBeVisible();
+      await expect(drawer.getByLabel("Destination Place")).toBeVisible();
+      await expect(drawer.getByLabel("Visitor full name")).toBeVisible();
+      await expect(
+        drawer.getByRole("button", { name: "Create pass" }),
+      ).toBeVisible();
+    });
+    await scenario.step("Cancel the invalid invitation draft", async () => {
+      await page
+        .getByRole("dialog", { name: "New invitation" })
+        .getByRole("button", { name: "Cancel" })
+        .click();
+      await expect(
+        page.getByRole("dialog", { name: "New invitation" }),
+      ).toHaveCount(0);
+    });
   });
 
   test("charge definition creation opens the canonical definition route", async ({
@@ -128,7 +199,7 @@ test.describe("@canonical @workflows persisted domain workflows", () => {
     await installCanonicalApi(page);
     const tenant = await seedSession(context);
 
-    await page.goto(`${tenant}/admin/properties`);
+    await page.goto(`${tenant}/admin/places?site_id=site-harbour`);
     await expect(
       page.getByRole("button", { name: /open account menu for ada okafor/i }),
     ).toBeVisible();

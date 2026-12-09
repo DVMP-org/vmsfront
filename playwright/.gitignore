@@ -1,6 +1,7 @@
 # Playwright artifacts
 test-results/
 playwright-report/
+api-live-report/
 playwright/.cache/
 
 # Node modules

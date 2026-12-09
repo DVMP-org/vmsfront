@@ -28,19 +28,23 @@ export class OrganizationSetupPage {
   async createOrganization({
     name,
     slug,
-    useCase = "Mixed use",
   }: {
     name: string;
     slug: string;
-    useCase?: string;
   }) {
     await this.page
       .getByRole("button", { name: /(new|create).*organization/i })
       .click();
     await expect(this.page).toHaveURL(/\/organizations\/create\/?$/);
-    await this.page.getByLabel("Operating use case").selectOption({
-      label: useCase,
-    });
+    await expect(
+      this.page.getByRole("heading", { name: "Create your organization" }),
+    ).toBeVisible();
+    await expect(
+      this.page.getByRole("region", { name: "Organization details" }),
+    ).toBeVisible();
+    await expect(
+      this.page.getByRole("heading", { name: "How setup works" }),
+    ).toBeVisible();
     await this.page.getByLabel("Organization name").fill(name);
     const workspaceUrl = this.page.getByLabel("Workspace URL");
     if (await workspaceUrl.isVisible()) {
@@ -50,9 +54,20 @@ export class OrganizationSetupPage {
     await expect(this.page).toHaveURL(
       new RegExp(`${slug}\\.${vmsConfig.baseDomain}.*\\/plans`),
     );
+    await expect(
+      this.page.getByRole("heading", { name: "Choose a plan" }),
+    ).toBeVisible();
+    await expect(
+      this.page.getByRole("button", {
+        name: /activate( free plan| and continue)/i,
+      }),
+    ).toBeVisible();
   }
 
   async activateFreePlan() {
+    await expect(
+      this.page.getByRole("heading", { name: "Choose a plan" }),
+    ).toBeVisible();
     await this.page
       .getByRole("button", { name: /activate( free plan| and continue)/i })
       .click();
@@ -78,9 +93,16 @@ export class OrganizationSetupPage {
     if (description) {
       await this.page.getByLabel("Description").fill(description);
     }
+    const mixedUse = this.page.getByRole("radio", { name: /Mixed use/ });
+    await expect(mixedUse).toBeVisible();
+    await mixedUse.locator("xpath=..").click();
+    await expect(mixedUse).toBeChecked();
+    await this.page
+      .getByLabel("Administrator email")
+      .fill(vmsConfig.adminEmail);
     await this.page.getByRole("button", { name: "Create first Site" }).click();
     await expect(
-      this.page.getByRole("heading", { name: "Choose your workspace" }),
+      this.page.getByRole("heading", { name: "Workspaces", exact: true }),
     ).toBeVisible({ timeout: 30_000 });
   }
 

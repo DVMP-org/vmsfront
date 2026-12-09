@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../fixtures/test";
 
 import { vmsConfig } from "../configs/vms.config";
 import { installCanonicalApi, seedSession } from "../fixtures/canonical-api";
@@ -16,9 +16,13 @@ test.describe("@canonical authentication", () => {
     await expect(page).toHaveURL(/\/organizations\/?$/);
     await expect(page.getByText("No organizations yet")).toBeVisible();
 
-    await page.goto(`${vmsConfig.tenantURL("harbour")}/organization`);
+    await page.goto(
+      `${vmsConfig.tenantURL(vmsConfig.organizationSlug)}/organization`,
+    );
     await expect(page).toHaveURL(
-      new RegExp(`harbour\\.lvh\\.me:${vmsConfig.webPort}`),
+      new RegExp(
+        `${vmsConfig.organizationSlug}\\.${vmsConfig.baseDomain}(?::\\d+)?`,
+      ),
     );
     await auth.logout();
   });
@@ -26,26 +30,15 @@ test.describe("@canonical authentication", () => {
   test("invalid credentials stay on login and expose the API error", async ({
     page,
   }) => {
-    await page.route("https://enfoldapi.to/auth/login", (route) =>
-      route.fulfill({
-        status: 401,
-        contentType: "application/json",
-        headers: {
-          "access-control-allow-origin": vmsConfig.webBaseURL,
-          "access-control-allow-credentials": "true",
-        },
-        body: JSON.stringify({
-          success: false,
-          message: "Email or password is incorrect.",
-        }),
-      }),
-    );
+    await installCanonicalApi(page, {
+      loginErrorMessage: "Email or password is incorrect.",
+    });
     const auth = new AuthPage(page);
     await auth.openLogin();
     await auth.login("wrong@example.com", "wrong-password", false);
-    await expect(page).toHaveURL(/\/auth\/login\/?$/);
+    await expect(page).toHaveURL(/\/auth\/login\/?(?:\?.*)?$/);
     await expect(
-      page.getByText(/email or password is incorrect/i),
+      page.getByRole("main").getByText(/email or password is incorrect/i),
     ).toBeVisible();
   });
 
@@ -55,10 +48,12 @@ test.describe("@canonical authentication", () => {
   }) => {
     await installCanonicalApi(page);
     const tenant = await seedSession(context);
-    await page.goto(`${tenant}/admin/properties`);
-    await expect(page).toHaveURL(/\/admin\/properties\/?$/);
+    await page.goto(`${tenant}/admin/places?site_id=site-harbour`);
+    await expect(page).toHaveURL(
+      /\/admin\/places\/?\?site_id=site-harbour$/,
+    );
     await expect(
-      page.getByRole("heading", { name: "Properties" }),
+      page.getByRole("heading", { name: "Places" }),
     ).toBeVisible();
   });
 });

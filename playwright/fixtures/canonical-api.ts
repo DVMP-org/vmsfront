@@ -9,6 +9,7 @@ export interface FixtureOptions {
   role?: Role;
   needsFirstSite?: boolean;
   slug?: string;
+  organizationName?: string;
   emptyOrganizationIndex?: boolean;
   places?: Json[];
   invitations?: Json[];
@@ -16,13 +17,14 @@ export interface FixtureOptions {
   gates?: Json[];
   plugins?: Json[];
   integrations?: Json[];
+  loginErrorMessage?: string;
 }
 
 const user = {
   id: "user-e2e",
-  email: "ada.e2e@example.com",
-  first_name: "Ada",
-  last_name: "Okafor",
+  email: vmsConfig.adminEmail,
+  first_name: vmsConfig.adminFirstName,
+  last_name: vmsConfig.adminLastName,
   is_verified: true,
   address: null,
   location: null,
@@ -44,7 +46,7 @@ const role = {
 const admin = {
   id: "admin-e2e",
   user,
-  name: "Ada Okafor",
+  name: `${user.first_name} ${user.last_name}`,
   role_id: role.id,
   role,
   roles: [role],
@@ -58,17 +60,18 @@ const admin = {
 const party = {
   id: "party-e2e",
   kind: "person",
-  display_name: "Ada Okafor",
+  display_name: `${user.first_name} ${user.last_name}`,
   email: user.email,
   is_active: true,
 };
 
 const defaultPlace = {
   id: "place-harbour",
+  site_id: "site-harbour",
   parent_id: null,
   name: "Harbour Court",
   slug: "harbour-court",
-  kind: "site",
+  kind: "building",
   building_type: null,
   use_case: "mixed_use",
   description: "Waterfront mixed-use property",
@@ -77,6 +80,20 @@ const defaultPlace = {
   updated_at: "2026-11-08T04:20:00Z",
   ancestors: [],
   children: [],
+};
+
+const defaultSite = {
+  id: "site-harbour",
+  organization_id: "org-harbour",
+  parent_site_id: null,
+  name: "Harbour Court",
+  slug: "harbour-court",
+  use_case: "mixed_use",
+  description: "Waterfront operations",
+  address: "19 Marina Road, Lagos",
+  is_active: true,
+  created_at: "2026-01-01T00:00:00Z",
+  updated_at: "2026-01-01T00:00:00Z",
 };
 
 const defaultInvitation = {
@@ -183,7 +200,7 @@ export async function seedSession(
   context: BrowserContext,
   options: FixtureOptions = {},
 ) {
-  const slug = options.slug || "harbour";
+  const slug = options.slug || vmsConfig.organizationSlug;
   const organization = makeOrganization({
     needsFirstSite: options.needsFirstSite ?? false,
     slug,
@@ -210,6 +227,7 @@ export async function seedSession(
   ]);
   await context.addInitScript(
     ({ organization, user, selectedSite }) => {
+      // Auth persists browser-wide; tenant context is scoped to this tab.
       localStorage.setItem(
         "auth-storage",
         JSON.stringify({
@@ -242,8 +260,8 @@ export async function seedSession(
 
 export function makeOrganization({
   needsFirstSite = false,
-  slug = "harbour",
-  name = "Harbour Operations",
+  slug = vmsConfig.organizationSlug,
+  name = vmsConfig.organizationName,
 }: {
   needsFirstSite?: boolean;
   slug?: string;
@@ -270,12 +288,18 @@ export async function installCanonicalApi(
     role: options.role || ("admin" as Role),
     organization: makeOrganization({
       needsFirstSite: options.needsFirstSite ?? false,
-      slug: options.slug || "harbour",
+      slug: options.slug || vmsConfig.organizationSlug,
+      name: options.organizationName || vmsConfig.organizationName,
     }),
     places: [
-      ...(options.places || (options.needsFirstSite ? [] : [defaultPlace])),
+      ...(options.places ||
+        (options.needsFirstSite || options.emptyOrganizationIndex
+          ? []
+          : [defaultPlace])),
     ],
+    sites: [...(!options.needsFirstSite && !options.emptyOrganizationIndex ? [defaultSite] : [])] as Json[],
     people: [] as Json[],
+    relationships: [] as Json[],
     invitations: [...(options.invitations || [defaultInvitation])],
     charges: [...(options.charges || [defaultCharge])],
     gates: [...(options.gates || [defaultGate])],
@@ -295,7 +319,32 @@ export async function installCanonicalApi(
         : (request.postDataJSON() as Json | null);
 
     if (method === "POST" && path === "/auth/login") {
+      if (options.loginErrorMessage) {
+        const origin = request.headers().origin;
+        await route.fulfill({
+          status: 401,
+          contentType: "application/json",
+          headers: {
+            ...(origin ? { "access-control-allow-origin": origin } : {}),
+            "access-control-allow-credentials": "true",
+          },
+          body: JSON.stringify({
+            success: false,
+            message: options.loginErrorMessage,
+          }),
+        });
+        return;
+      }
       state.authenticated = true;
+      await page.context().addCookies([
+        {
+          name: "auth-token",
+          value: "e2e-token",
+          domain: `.${vmsConfig.baseDomain}`,
+          path: "/",
+          sameSite: "Lax",
+        },
+      ]);
       await route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -308,7 +357,23 @@ export async function installCanonicalApi(
     }
     if (method === "POST" && path === "/auth/register") {
       state.authenticated = true;
-      await fulfill(route, { user, token: "e2e-token" });
+      await page.context().addCookies([
+        {
+          name: "auth-token",
+          value: "e2e-token",
+          domain: `.${vmsConfig.baseDomain}`,
+          path: "/",
+          sameSite: "Lax",
+        },
+      ]);
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        headers: {
+          "set-cookie": `auth-token=e2e-token; Domain=.${vmsConfig.baseDomain}; Path=/; SameSite=Lax`,
+        },
+        body: body({ user, token: "e2e-token" }),
+      });
       return;
     }
     if (method === "POST" && path === "/auth/logout") {
@@ -336,6 +401,7 @@ export async function installCanonicalApi(
         authenticated: true,
         user,
         party,
+        admin: state.role === "admin" ? admin : null,
         organizations: [state.organization],
         workspaces: [
           {
@@ -351,6 +417,15 @@ export async function installCanonicalApi(
             place: state.places[0],
           },
         ],
+        site_workspaces:
+          state.role === "admin"
+            ? (state.sites.length ? state.sites : [defaultSite]).map((site) => ({
+                assignment_id: "site-admin-e2e",
+                role: "site_admin",
+                site,
+                effective_permissions: ["*"],
+              }))
+            : [],
       });
     }
     if (method === "GET" && path === "/admin/me") {
@@ -374,7 +449,74 @@ export async function installCanonicalApi(
         slug: String(payload?.slug || "e2e-organization"),
         name: String(payload?.name || "E2E Organization"),
       });
+      await page.context().addCookies([
+        {
+          name: "selected-organization",
+          value: state.organization.slug,
+          domain: `.${vmsConfig.baseDomain}`,
+          path: "/",
+          sameSite: "Lax",
+        },
+      ]);
       return fulfill(route, state.organization);
+    }
+    const organizationSitesMatch = path.match(
+      /^\/organizations\/([^/]+)\/sites$/,
+    );
+    if (organizationSitesMatch && method === "GET") {
+      return fulfill(route, state.sites);
+    }
+    if (organizationSitesMatch && method === "POST") {
+      state.mutations.push("organization.site.create");
+      const now = "2026-12-08T00:00:00Z";
+      const site = {
+        id: `site-${state.sites.length + 1}`,
+        organization_id: state.organization.id,
+        parent_site_id: payload?.parent_site_id || null,
+        name: String(payload?.name || "E2E Site"),
+        slug: String(payload?.name || "e2e-site")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-"),
+        use_case: String(payload?.use_case || "mixed_use"),
+        description: String(payload?.description || ""),
+        address: String(payload?.address || ""),
+        timezone: String(payload?.timezone || "Africa/Lagos"),
+        notification_settings: {
+          maintenance_updates: true,
+          resident_announcements: true,
+          emergency_alerts: true,
+          visitor_arrivals: true,
+          weekly_operations_summary: false,
+        },
+        is_active: true,
+        created_at: now,
+        updated_at: now,
+        site_admin: {
+          assignment_id: "site-admin-e2e",
+          user: {
+            id: user.id,
+            email: String(payload?.admin_email || user.email),
+            first_name: user.first_name,
+            last_name: user.last_name,
+          },
+        },
+        onboarding_email: "not_required",
+        user_created: false,
+      };
+      state.sites.push(site);
+      state.organization.needs_first_site = false;
+      state.places = [
+        {
+          ...defaultPlace,
+          id: `place-${site.id}`,
+          name: site.name,
+          slug: site.slug,
+          use_case: site.use_case,
+          description: site.description,
+          address: site.address,
+        },
+      ];
+      return fulfill(route, site);
     }
     if (method === "GET" && path === "/subscription/plans") {
       return fulfill(route, [
@@ -382,6 +524,7 @@ export async function installCanonicalApi(
           id: "free-plan",
           name: "Free",
           description: "Start operating",
+          currency: "NGN",
           price_monthly: 0,
           price_yearly: 0,
           trial_days: 0,
@@ -411,7 +554,7 @@ export async function installCanonicalApi(
     }
     if (method === "GET" && path === "/catalog/use-cases") {
       return fulfill(route, {
-        contract_version: "vmscore.context/v1",
+        contract_version: "vmscore.context/v2",
         use_cases: [
           {
             value: "mixed_use",
@@ -420,8 +563,16 @@ export async function installCanonicalApi(
             module_groups: [],
           },
         ],
-        building_types: [],
-        structure_kinds: [],
+        building_types: [
+          { value: "residential", label: "Residential", kinds: ["building"] },
+          { value: "commercial", label: "Commercial", kinds: ["building"] },
+        ],
+        structure_kinds: [
+          { value: "building", label: "Building" },
+          { value: "unit", label: "Unit" },
+          { value: "room", label: "Room" },
+          { value: "space", label: "Space" },
+        ],
         common_modules: ["dashboard", "properties", "people", "check_in_out"],
         module_groups: [],
         specialist_groups: [],
@@ -462,12 +613,15 @@ export async function installCanonicalApi(
     if (method === "GET" && path === "/workspace/context") {
       const management = state.role === "admin";
       return fulfill(route, {
-        contract_version: "vmscore.context/v1",
+        contract_version: "vmscore.context/v2",
         organization_id: state.organization.id,
         organization_use_case: "mixed_use",
         effective_use_case: "mixed_use",
+        site_id: state.sites[0]?.id || defaultSite.id,
+        site_slug: state.sites[0]?.slug || defaultSite.slug,
+        site_timezone: "Africa/Lagos",
         place_id: state.places[0]?.id || null,
-        context_scope: management ? "place" : "organization",
+        context_scope: management ? "administration" : "organization",
         modules: management
           ? [
               "dashboard",
@@ -486,9 +640,14 @@ export async function installCanonicalApi(
           mode: management ? "local" : "none",
           management_required: true,
           is_administrator: management,
-          authoritative_place: management ? state.places[0] : null,
+          site_admin_id: management ? admin.id : null,
+          selected_site: management ? (state.sites[0] || defaultSite) : null,
+          authoritative_site: management ? (state.sites[0] || defaultSite) : null,
           administrators: [],
+          roles: management ? [role] : [],
+          effective_permissions: management ? ["*"] : [],
         },
+        active_plugins: [],
       });
     }
     if (method === "GET" && path === "/admin/dashboard") {
@@ -547,11 +706,18 @@ export async function installCanonicalApi(
         ),
       });
     }
+    if (path === "/admin/places/tree" && method === "GET") {
+      return fulfill(
+        route,
+        state.places.map((place) => ({ ...place, children: [] })),
+      );
+    }
     if (path === "/admin/places" && method === "POST") {
       state.mutations.push("place.create");
       const created = {
         ...defaultPlace,
         id: `place-${state.places.length + 1}`,
+        site_id: String(payload?.site_id || defaultSite.id),
         parent_id: payload?.parent_id || null,
         name: String(payload?.name || "New Place"),
         slug: String(payload?.name || "new-place")
@@ -571,9 +737,10 @@ export async function installCanonicalApi(
     }
     const placeMatch = path.match(/^\/admin\/places\/([^/]+)$/);
     if (placeMatch && method === "GET") {
+      const found = state.places.find((place) => place.id === placeMatch[1]);
       return fulfill(
         route,
-        state.places.find((place) => place.id === placeMatch[1]) || null,
+        found ? { ...found, ancestors: [], children: [] } : null,
       );
     }
     if (placeMatch && method === "PATCH") {
@@ -581,6 +748,61 @@ export async function installCanonicalApi(
       const found = state.places.find((place) => place.id === placeMatch[1]);
       if (found) Object.assign(found, payload);
       return fulfill(route, found);
+    }
+    const sitePeopleMatch = path.match(/^\/admin\/sites\/([^/]+)\/people$/);
+    if (sitePeopleMatch && method === "GET") {
+      return fulfill(route, {
+        site: state.sites.find((site) => site.id === sitePeopleMatch[1]) || defaultSite,
+        effective_use_case: "mixed_use",
+        people: state.people,
+      });
+    }
+    if (sitePeopleMatch && method === "POST") {
+      state.mutations.push("place.person.add");
+      const targetPlace = state.places.find(
+        (item) => item.id === payload?.place_id,
+      );
+      const personId = `party-e2e-${state.people.length + 1}`;
+      const person = {
+        assignment_id: `assignment-${personId}`,
+        party: {
+          id: personId,
+          kind: "person",
+          display_name: String(payload?.display_name || "New Party"),
+          email: String(payload?.email || ""),
+          is_active: true,
+        },
+        role: String(payload?.role || "resident"),
+        is_super_admin: false,
+        status: "active",
+        source: "occupancy",
+        place: targetPlace || defaultPlace,
+      };
+      state.people.push(person);
+      const relationship = {
+        id: `relationship-${state.relationships.length + 1}`,
+        place_id: payload?.place_id,
+        party_id: personId,
+        role: person.role,
+        status: "active",
+        party: {
+          ...person.party,
+          organization_id: state.organization.id,
+          user_id: null,
+        },
+        place: targetPlace || defaultPlace,
+      };
+      state.relationships.push(relationship);
+      return fulfill(route, {
+        assignment_id: person.assignment_id,
+        role: person.role,
+        is_super_admin: false,
+        status: "active",
+        party: relationship.party,
+        place: relationship.place,
+        onboarding_email: "queued",
+        user_created: true,
+      });
     }
     const peopleMatch = path.match(/^\/admin\/places\/([^/]+)\/people$/);
     if (peopleMatch && method === "GET") {
@@ -641,6 +863,41 @@ export async function installCanonicalApi(
     if (path.endsWith("/move") && method === "POST") {
       state.mutations.push("place.move");
       return fulfill(route, state.places[0]);
+    }
+    if (path === "/admin/place-relationships" && method === "GET") {
+      const placeId = url.searchParams.get("place_id");
+      const status = url.searchParams.get("status");
+      const role = url.searchParams.get("role");
+      const relationships = state.relationships.filter(
+        (item) =>
+          (!placeId || item.place_id === placeId) &&
+          (!status || item.status === status) &&
+          (!role || item.role === role),
+      );
+      return fulfill(route, paginated(relationships));
+    }
+    if (path === "/admin/place-relationships" && method === "POST") {
+      state.mutations.push("place.relationship.create");
+      const targetPlace = state.places.find(
+        (item) => item.id === payload?.place_id,
+      );
+      const relationship = {
+        id: `relationship-${state.relationships.length + 1}`,
+        place_id: payload?.place_id,
+        party_id: payload?.party_id,
+        role: payload?.role || "resident",
+        status: payload?.status || "active",
+        party: {
+          id: payload?.party_id,
+          kind: "person",
+          display_name: "Synthetic E2E Party",
+          email: "party.e2e@example.com",
+          is_active: true,
+        },
+        place: targetPlace || defaultPlace,
+      };
+      state.relationships.push(relationship);
+      return fulfill(route, relationship);
     }
     if (
       (path.endsWith("/archive") || path.endsWith("/activate")) &&

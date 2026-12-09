@@ -1,199 +1,152 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../fixtures/test";
 
 import { installCanonicalApi, seedSession } from "../fixtures/canonical-api";
-import { PropertiesPage } from "../pages/PropertiesPage";
 
 function makePlaces(count: number) {
   return Array.from({ length: count }, (_, index) => ({
     id: `place-${index + 1}`,
+    site_id: "site-harbour",
     parent_id: null,
     name: `Harbour ${String(index + 1).padStart(2, "0")}`,
     slug: `harbour-${index + 1}`,
-    kind: index % 2 === 0 ? "site" : "building",
+    kind: index % 2 === 0 ? "building" : "unit",
     building_type: null,
-    use_case: "mixed_use",
-    description: `Property ${index + 1}`,
+    description: `Synthetic E2E Place ${index + 1}`,
     address: `${index + 1} Marina Road`,
-    is_active: index !== 2,
-    updated_at: "2026-11-08T04:20:00Z",
-    ancestors: [],
-    children: [],
+    leaseable: false,
+    lease_rent_amount: null,
+    lease_currency: "NGN",
+    lease_rent_cadence: null,
+    lease_deposit_amount: null,
+    lease_notice_days: 30,
+    lease_term_months: null,
+    lease_document_ids: [],
+    lease_folder_ids: [],
+    is_active: index !== 3,
+    updated_at: "2026-12-08T04:20:00Z",
   }));
 }
 
-test.describe("@canonical @collections collection behavior", () => {
-  test("search, filters, sort, pagination, columns and density work together", async ({
+function placesURL(tenant: string) {
+  return `${tenant}/admin/places?site_id=site-harbour`;
+}
+
+test.describe("@canonical @collections Site Places register", () => {
+  test("loads Site context and supports search, structure, status and pagination", async ({
     context,
     page,
   }) => {
     const mobile = test.info().project.name.startsWith("mobile");
-    const propertyText = (name: string) =>
-      mobile
-        ? page
-            .getByRole("list", {
-              name: "Properties register row summaries",
-            })
-            .getByText(name, { exact: true })
-        : page.getByRole("table").getByText(name, { exact: true });
-    await installCanonicalApi(page, { places: makePlaces(12) });
+    await installCanonicalApi(page, { places: makePlaces(24) });
     const tenant = await seedSession(context);
-    const properties = new PropertiesPage(page);
-    await page.goto(`${tenant}/admin/properties`);
+    await page.goto(placesURL(tenant));
+
     await expect(
-      page.getByRole("heading", { name: "Properties" }),
+      page.getByRole("heading", { name: "Places", exact: true }),
+    ).toBeVisible();
+    await expect(page.getByText("Harbour Court", { exact: true }).first()).toBeVisible();
+    const structureFilter = page.getByRole("combobox").nth(0);
+    const statusFilter = page.getByRole("combobox").nth(1);
+    await expect(structureFilter).toBeVisible();
+    await expect(statusFilter).toBeVisible();
+    await expect(
+      page.getByRole("table", { name: "Site place inventory" }),
     ).toBeVisible();
 
-    await page.getByPlaceholder("Find a property or space…").fill("Harbour");
-    await page.getByRole("button", { name: "Search", exact: true }).click();
-    await expect(propertyText("Harbour 01")).toBeVisible();
+    const rows = () =>
+      mobile
+        ? page.getByRole("list", {
+            name: "Site place inventory row summaries",
+          })
+        : page.getByRole("table", { name: "Site place inventory" });
+    await page.getByRole("textbox", { name: "Search Places" }).fill("Harbour");
+    await expect(rows().getByText("Harbour 01", { exact: true })).toBeVisible();
+    await expect(page.getByText(/Showing 1 to 20 of 24 results/i)).toBeVisible();
+    await page.getByRole("button", { name: "Page 2" }).click();
+    await expect(page.getByRole("button", { name: "Page 2" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await expect(page.getByText(/Showing 21 to 24 of 24 results/i)).toBeVisible();
 
-    await page.getByRole("button", { name: "Next page" }).click();
+    await structureFilter.selectOption("unit");
+    await expect(rows().getByText("Harbour 02", { exact: true })).toBeVisible();
+    await expect(rows().getByText("Harbour 01", { exact: true })).toHaveCount(0);
+    await statusFilter.selectOption("archived");
+    await expect(rows().getByText("Harbour 04", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Clear filters" }).click();
+    await expect(rows().getByText("Harbour 01", { exact: true })).toBeVisible();
+  });
+
+  test("first-use Sites can add their first Place from the loaded empty state", async ({
+    context,
+    page,
+    scenario,
+  }) => {
+    const api = await installCanonicalApi(page, { places: [] });
+    const tenant = await seedSession(context);
+    await page.goto(placesURL(tenant));
     await expect(
-      page.getByText(/Showing 11 to 11 of 11 results/i),
+      page.getByRole("heading", { name: "Set up your mixed-use spaces" }),
     ).toBeVisible();
-    await page.getByRole("button", { name: "1", exact: true }).click();
-
-    await page.getByLabel("Type").selectOption({ label: "Building" });
-    await expect(propertyText("Harbour 02")).toBeVisible();
-    await expect(propertyText("Harbour 01")).toHaveCount(0);
-
-    await page.getByLabel("Status").selectOption("all");
-    await properties.toggleDensity();
-
-    await page.getByLabel("Choose visible columns").click();
-    await page.getByRole("checkbox", { name: "Location" }).uncheck();
+    await expect(page.getByText("Harbour Court", { exact: true }).first()).toBeVisible();
     await expect(
-      page.getByRole("columnheader", { name: "Location" }),
-    ).toHaveCount(0);
+      page.getByRole("button", { name: "Add first Place" }),
+    ).toBeVisible();
 
-    if (mobile) {
+    await scenario.step("Open Add Place modal and confirm required name", async () => {
+      await page.getByRole("button", { name: "Add first Place" }).click();
+      const modal = page.getByRole("dialog", { name: "Add a Place" });
+      await expect(modal).toBeVisible();
+      await expect(modal.getByLabel("Place name")).toBeVisible();
       await expect(
-        page.getByRole("list", { name: "Properties register row summaries" }),
-      ).toBeVisible();
-    } else {
-      await page.getByRole("button", { name: "Sort by Property" }).click();
-      await expect(
-        page.getByRole("columnheader", { name: "Property" }),
-      ).toHaveAttribute("aria-sort", "ascending");
-    }
-  });
-
-  test("multi-select exposes bulk actions and downloads selected rows", async ({
-    context,
-    page,
-  }) => {
-    await installCanonicalApi(page, { places: makePlaces(4) });
-    const tenant = await seedSession(context);
-    await page.goto(`${tenant}/admin/properties`);
-
-    if (test.info().project.name.startsWith("mobile")) {
-      await page
-        .getByRole("list", { name: "Properties register row summaries" })
-        .getByRole("checkbox", { name: "Select row" })
-        .first()
-        .check();
-    } else {
-      await page.getByRole("button", { name: "Select row" }).first().click();
-    }
-    await expect(page.getByText("1 item selected")).toBeVisible();
-    const download = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Export selected" }).click();
-    expect((await download).suggestedFilename()).toBe("properties.csv");
-  });
-
-  test("filtered-empty state offers a deterministic reset", async ({
-    context,
-    page,
-  }) => {
-    const mobile = test.info().project.name.startsWith("mobile");
-    const emptyText = (text: string) => page.getByText(text);
-    await installCanonicalApi(page, { places: makePlaces(2) });
-    const tenant = await seedSession(context);
-    await page.goto(`${tenant}/admin/properties`);
-
-    await page
-      .getByPlaceholder("Find a property or space…")
-      .fill("not-a-place");
-    await page.getByRole("button", { name: "Search", exact: true }).click();
-    await expect(emptyText("No properties match these filters")).toBeVisible();
-    await page.getByRole("button", { name: "Clear all" }).click();
-    await expect(
-      mobile
-        ? page
-            .getByRole("list", {
-              name: "Properties register row summaries",
-            })
-            .getByText("Harbour 01", { exact: true })
-        : page.getByRole("table").getByText("Harbour 01", { exact: true }),
-    ).toBeVisible();
-  });
-
-  test("empty organization shows the first-use state", async ({
-    context,
-    page,
-  }) => {
-    const mobile = test.info().project.name.startsWith("mobile");
-    await installCanonicalApi(page, { places: [] });
-    const tenant = await seedSession(context);
-    await page.goto(`${tenant}/admin/properties`);
-
-    await expect(
-      mobile
-        ? page
-            .getByRole("list", {
-              name: "Properties register row summaries",
-            })
-            .getByText("No properties found")
-        : page.getByRole("table").getByText("No properties found"),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "New property" }),
-    ).toBeVisible();
-  });
-
-  test("loading and recoverable-error states replace stale content predictably", async ({
-    context,
-    page,
-  }) => {
-    const mobile = test.info().project.name.startsWith("mobile");
-    const propertyText = (name: string) =>
-      mobile
-        ? page
-            .getByRole("list", {
-              name: "Properties register row summaries",
-            })
-            .getByText(name, { exact: true })
-        : page.getByRole("table").getByText(name, { exact: true });
-    await installCanonicalApi(page, { places: makePlaces(2) });
-    const tenant = await seedSession(context);
-    let failed = false;
-    await page.route("https://enfoldapi.to/admin/places*", async (route) => {
-      const path = new URL(route.request().url()).pathname;
-      if (path !== "/admin/places") return route.fallback();
-      if (failed) {
-        return route.fulfill({
-          status: 503,
-          contentType: "application/json",
-          body: JSON.stringify({
-            success: false,
-            message: "Properties are temporarily unavailable.",
-          }),
-        });
-      }
-      return route.fallback();
+        modal.getByRole("button", { name: "Add Place" }),
+      ).toBeDisabled();
     });
 
-    await page.goto(`${tenant}/admin/properties`);
-    await expect(propertyText("Harbour 01")).toBeVisible();
-    failed = true;
-    await page.getByPlaceholder("Find a property or space…").fill("Harbour");
-    await page.getByRole("button", { name: "Search", exact: true }).click();
+    await scenario.step("Create the first Place", async () => {
+      const modal = page.getByRole("dialog", { name: "Add a Place" });
+      await modal.getByLabel("Place name").fill("Harbour Lobby");
+      await modal.getByRole("button", { name: "Add Place" }).click();
+      await expect(modal).toHaveCount(0);
+      expect(api.mutations).toContain("place.create");
+      await expect(
+        page
+          .getByRole("table", { name: "Site place inventory" })
+          .getByText("Harbour Lobby", { exact: true }),
+      ).toBeVisible();
+    });
+  });
+
+  test("search empty state clears back to the loaded Site inventory", async ({
+    context,
+    page,
+  }) => {
+    const mobile = test.info().project.name.startsWith("mobile");
+    await installCanonicalApi(page, { places: makePlaces(2) });
+    const tenant = await seedSession(context);
+    await page.goto(placesURL(tenant));
     await expect(
-      page.getByText(/last available records remain visible/i),
+      page.getByRole("heading", { name: "Places", exact: true }),
     ).toBeVisible();
-    await expect(propertyText("Harbour 01")).toBeVisible();
+
+    await page.getByRole("textbox", { name: "Search Places" }).fill("not-a-place");
     await expect(
-      page.getByRole("button", { name: /retry update/i }),
+      page
+        .getByRole("cell", {
+          name: "Nothing matches the current search and filters. Clear search and filters",
+        })
+        .getByText("Nothing matches the current search and filters."),
     ).toBeVisible();
+    await page
+      .getByRole("button", { name: "Clear search and filters" })
+      .last()
+      .click();
+    const rows = mobile
+      ? page.getByRole("list", {
+          name: "Site place inventory row summaries",
+        })
+      : page.getByRole("table", { name: "Site place inventory" });
+    await expect(rows.getByText("Harbour 01", { exact: true })).toBeVisible();
   });
 });
