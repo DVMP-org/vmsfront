@@ -9,12 +9,14 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
+import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { attachmentUrl } from "@/features/files/api";
 import { formatMoney } from "@/lib/currency";
 import { formatDate, formatDateRange } from "@/lib/datetime";
 import { titleCase } from "@/lib/strings";
 
 import type { LeaseAgreement } from "./api";
+import { allowedCadences, cadenceLabel } from "./cadence";
 import {
   useAcceptLease,
   useAcknowledgeLeaseDocument,
@@ -24,7 +26,7 @@ import {
 import { SectionCard, StatusPill } from "./ui";
 
 function cadence(value: string | null): string {
-  return value ? titleCase(value) : "";
+  return value ? cadenceLabel(value) : "";
 }
 
 function LeaseTerms({ lease }: { lease: LeaseAgreement }) {
@@ -74,7 +76,11 @@ function PlanLines({ lease }: { lease: LeaseAgreement }) {
                 {line.name}
               </span>
               <span className="text-xs text-[var(--vms-ink-muted)]">
-                {cadence(line.recurrence)}
+                {cadence(line.accepted_recurrence ?? line.recurrence)}
+                {line.accepted_recurrence &&
+                line.accepted_recurrence !== line.recurrence
+                  ? " · chosen"
+                  : ""}
               </span>
             </span>
             <span className="whitespace-nowrap tabular-nums text-[var(--vms-ink)]">
@@ -83,6 +89,76 @@ function PlanLines({ lease }: { lease: LeaseAgreement }) {
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+function CadenceSelection({
+  lease,
+  choices,
+  onChange,
+}: {
+  lease: LeaseAgreement;
+  choices: Record<string, string>;
+  onChange: (lineId: string, cadence: string) => void;
+}) {
+  const lines = lease.charge_lines.filter(
+    (line) => line.recurrence !== "one_time",
+  );
+  if (lines.length === 0) return null;
+  const selectable = lease.cadence_selection === "party_selectable";
+  return (
+    <section className="border-t border-[var(--vms-line)] px-4 py-3.5 sm:px-5">
+      <h3 className="text-xs font-semibold text-[var(--vms-ink-muted)]">
+        Payment cadence
+      </h3>
+      {selectable ? (
+        <>
+          <p className="mt-0.5 text-xs leading-5 text-[var(--vms-ink-muted)]">
+            Your administrator set the baseline. You may pay on the same cycle
+            or a longer one, never a shorter one.
+          </p>
+          <div className="mt-3 space-y-3">
+            {lines.map((line) => {
+              const value =
+                choices[line.id] ??
+                line.accepted_recurrence ??
+                line.recurrence;
+              const id = `lease-cadence-${lease.id}-${line.id}`;
+              return (
+                <Field
+                  key={line.id}
+                  id={id}
+                  label={line.name}
+                  description={`Baseline ${cadenceLabel(line.recurrence)}`}
+                >
+                  {(control) => (
+                    <select
+                      {...control}
+                      value={value}
+                      onChange={(event) =>
+                        onChange(line.id, event.target.value)
+                      }
+                      className={fieldControlClassName}
+                    >
+                      {allowedCadences(line.recurrence).map((option) => (
+                        <option key={option} value={option}>
+                          {cadenceLabel(option)}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </Field>
+              );
+            })}
+          </div>
+        </>
+      ) : (
+        <p className="mt-0.5 text-xs leading-5 text-[var(--vms-ink-muted)]">
+          This Site bills lease charges at the office&apos;s cadence, so the
+          schedule above is fixed.
+        </p>
+      )}
     </section>
   );
 }
@@ -174,6 +250,27 @@ export function AgreementCard({
         )),
   );
   const [isExpanded, setIsExpanded] = useState(true);
+  const [cadenceChoices, setCadenceChoices] = useState<
+    Record<string, Record<string, string>>
+  >({});
+
+  const acceptLease = (lease: LeaseAgreement) => {
+    const choices = cadenceChoices[lease.id] ?? {};
+    const chargeLines = lease.charge_lines
+      .filter((line) => line.recurrence !== "one_time")
+      .map((line) => ({
+        line_id: line.id,
+        cadence:
+          choices[line.id] ??
+          line.accepted_recurrence ??
+          line.recurrence,
+      }));
+    accept.mutate(
+      lease.cadence_selection === "party_selectable"
+        ? { leaseId: lease.id, chargeLines }
+        : { leaseId: lease.id },
+    );
+  };
 
   useEffect(() => {
     if (!hasAgreements) return;
@@ -279,6 +376,21 @@ export function AgreementCard({
                 placeId={placeId}
                 partyId={partyId}
               />
+              {!acknowledged && lease.status === "pending_signature" ? (
+                <CadenceSelection
+                  lease={lease}
+                  choices={cadenceChoices[lease.id] ?? {}}
+                  onChange={(lineId, value) =>
+                    setCadenceChoices((current) => ({
+                      ...current,
+                      [lease.id]: {
+                        ...(current[lease.id] ?? {}),
+                        [lineId]: value,
+                      },
+                    }))
+                  }
+                />
+              ) : null}
 
               <div className="flex flex-col gap-3 border-t border-[var(--vms-line)] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
                 {acknowledged ? (
@@ -327,7 +439,7 @@ export function AgreementCard({
                   <Button
                     size="sm"
                     className="w-full sm:w-auto"
-                    onClick={() => accept.mutate(lease.id)}
+                    onClick={() => acceptLease(lease)}
                     disabled={
                       accept.isPending ||
                       (lease.status === "pending_signature" &&

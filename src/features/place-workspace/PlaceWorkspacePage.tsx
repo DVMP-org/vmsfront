@@ -55,6 +55,7 @@ import { titleCase } from "@/lib/strings";
 import { cn } from "@/lib/utils";
 import { domainExperience } from "@/config/domains";
 import { AgreementCard } from "./AgreementCard";
+import { allowedCadences, cadenceLabel } from "./cadence";
 import { MovementsSection } from "./MovementsSection";
 import { PartyBadgeStrip } from "./PartyBadgeStrip";
 import { VisitorsSection } from "./VisitorsSection";
@@ -84,39 +85,6 @@ import {
   surfaceClass,
   surfacePad,
 } from "./ui";
-
-const cadenceLabels: Record<string, string> = {
-  one_time: "One-off",
-  daily: "Daily",
-  weekly: "Weekly",
-  monthly: "Monthly",
-  quarterly: "Quarterly",
-  biannual: "Twice yearly",
-  yearly: "Yearly",
-};
-
-/** Cadences ordered from finest to coarsest, matching the server allow-list. */
-const cadenceOrder = [
-  "one_time",
-  "daily",
-  "weekly",
-  "monthly",
-  "quarterly",
-  "biannual",
-  "yearly",
-];
-
-function cadenceLabel(value?: string | null) {
-  if (!value) return "—";
-  return cadenceLabels[value] ?? titleCase(value);
-}
-
-/** A payer may only acknowledge the same cadence or a coarser one. */
-function allowedCadences(baseline?: string | null) {
-  const index = cadenceOrder.indexOf(baseline ?? "");
-  if (index < 0 || baseline === "one_time") return ["one_time"];
-  return cadenceOrder.slice(index).filter((item) => item !== "one_time");
-}
 
 const announcementPriorities = ["low", "normal", "high", "urgent"] as const;
 type AnnouncementPriority = (typeof announcementPriorities)[number];
@@ -2169,7 +2137,10 @@ function ChargeCadenceModal({
   onClose: () => void;
 }) {
   const client = useQueryClient();
-  const options = allowedCadences(charge.recurrence);
+  const selectable = charge.cadence_selectable !== false;
+  const options = selectable
+    ? allowedCadences(charge.recurrence)
+    : [charge.recurrence ?? allowedCadences(charge.recurrence)[0]];
   const [cadence, setCadence] = useState(
     charge.acknowledged_cadence ?? charge.recurrence ?? options[0],
   );
@@ -2207,27 +2178,34 @@ function ChargeCadenceModal({
             {cadenceLabel(cadence)}
           </span>
         </div>
-        <Field
-          id="charge-cadence"
-          label="How often will you pay?"
-          description="Only the same or a longer cycle than the baseline is allowed."
-          required
-        >
-          {(control) => (
-            <select
-              {...control}
-              value={cadence}
-              onChange={(event) => setCadence(event.target.value)}
-              className={fieldControlClassName}
-            >
-              {options.map((option) => (
-                <option key={option} value={option}>
-                  {cadenceLabel(option)}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
+        {selectable ? (
+          <Field
+            id="charge-cadence"
+            label="How often will you pay?"
+            description="Only the same or a longer cycle than the baseline is allowed."
+            required
+          >
+            {(control) => (
+              <select
+                {...control}
+                value={cadence}
+                onChange={(event) => setCadence(event.target.value)}
+                className={fieldControlClassName}
+              >
+                {options.map((option) => (
+                  <option key={option} value={option}>
+                    {cadenceLabel(option)}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+        ) : (
+          <p className="text-xs leading-5 text-[var(--vms-ink-muted)]">
+            This Site bills the charge at the office&apos;s cadence. Acknowledge
+            it to open the schedule.
+          </p>
+        )}
         <Field
           id="charge-cadence-note"
           label="Note"

@@ -35,8 +35,16 @@ export function useAcceptLease(
 ) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (leaseId: string) =>
-      placeWorkspaceApi.acceptLease(placeId!, leaseId),
+    mutationFn: ({
+      leaseId,
+      chargeLines,
+    }: {
+      leaseId: string;
+      chargeLines?: Array<{ line_id: string; cadence: string }>;
+    }) =>
+      placeWorkspaceApi.acceptLease(placeId!, leaseId, {
+        charge_lines: chargeLines ?? [],
+      }),
     onSuccess: async () => {
       await client.invalidateQueries({
         queryKey: workspaceAgreementKeys.leases(

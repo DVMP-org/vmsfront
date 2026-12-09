@@ -54,7 +54,15 @@ export interface LeaseChargeSummary {
   amount: string;
   currency: string;
   recurrence: string;
+  /** The coarser cadence the Party accepted, when it differs. */
+  accepted_recurrence?: string | null;
   status: string;
+}
+
+/** One cadence choice supplied while accepting a lease offer. */
+export interface LeaseCadenceChoice {
+  line_id: string;
+  cadence: string;
 }
 
 /**
@@ -83,6 +91,8 @@ export interface LeaseAgreement {
     | "due_charges_required"
     | "no_prepayment_required"
     | null;
+  /** Whether the Site lets the Party choose a coarser cadence. */
+  cadence_selection?: "party_selectable" | "admin_only" | null;
   charge_lines: LeaseChargeSummary[];
   documents?: LeaseDocument[];
   document_folders?: Array<{ id: string; name: string }>;
@@ -106,6 +116,8 @@ export interface PlaceCharge {
   is_recurring?: boolean;
   /** Fees priced flexibly let the payer acknowledge a coarser cadence. */
   is_flexible?: boolean;
+  /** Whether the Site policy lets the payer choose the cadence. */
+  cadence_selectable?: boolean;
   acknowledged_cadence?: string | null;
   acknowledged_at?: string | null;
   responsible_party_id?: string | null;
@@ -117,6 +129,7 @@ export interface PlaceChargeDefinition {
   recurrence: string;
   is_recurring: boolean;
   is_flexible: boolean;
+  cadence_selectable?: boolean;
   amount: string;
   currency: string;
   schedule_count: number;
@@ -251,11 +264,15 @@ export const placeWorkspaceApi = {
         ApiResponse<{ items: LeaseAgreement[]; total: number }>
       >(`${path(id)}/leases`)
     ).data,
-  acceptLease: async (id: string, leaseId: string) =>
+  acceptLease: async (
+    id: string,
+    leaseId: string,
+    body: { charge_lines?: LeaseCadenceChoice[] } = {},
+  ) =>
     (
       await apiClient.post<ApiResponse<LeaseAgreement>>(
         `${path(id)}/leases/${encodeURIComponent(leaseId)}/accept`,
-        {},
+        body,
       )
     ).data,
   activateLease: async (id: string, leaseId: string) =>
