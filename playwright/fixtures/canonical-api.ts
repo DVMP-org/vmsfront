@@ -222,7 +222,7 @@ export async function seedSession(
           version: 0,
         }),
       );
-      localStorage.setItem(
+      sessionStorage.setItem(
         "app-storage",
         JSON.stringify({
           state: {
