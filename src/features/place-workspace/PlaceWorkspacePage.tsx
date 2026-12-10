@@ -882,10 +882,10 @@ function Overview() {
       ) : null}
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        {(hasAccess || hasMaintenance) ? (
-          <section aria-labelledby="place-coming-up-heading" className="min-h-[220px] rounded-2xl border border-[var(--vms-line)] bg-white px-5 py-4 shadow-sm sm:px-6">
+        {(hasAccess || hasMaintenance || hasCharges) ? (
+          <section aria-labelledby="place-coming-up-heading" className="min-h-[280px] rounded-2xl border border-[var(--vms-line)] bg-white px-5 py-4 shadow-sm sm:px-6">
             <h2 id="place-coming-up-heading" className="text-xl font-semibold tracking-[-0.025em]">Coming up</h2>
-            <p className="mt-0.5 text-sm text-[var(--vms-ink-muted)]">Your scheduled visits and open requests.</p>
+            <p className="mt-0.5 text-sm text-[var(--vms-ink-muted)]">Your scheduled visits, open requests and upcoming charges.</p>
             <ul className="mt-3 divide-y divide-[var(--vms-line)]">
               {hasAccess ? (
                 <li className="flex min-h-[70px] items-center gap-3 py-3">
@@ -901,6 +901,14 @@ function Overview() {
                   {maintenance.isPending ? <PlaceRowSkeleton rows={1} /> : requests[0] ? <>
                     <Link href={`/workspace/${place.id}/maintenance?maintenance_id=${encodeURIComponent(requests[0].id)}`} className="min-w-0 flex-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"><span className="block truncate text-sm font-semibold">Maintenance — {requests[0].title}</span><span className="mt-0.5 block text-xs text-[var(--vms-ink-muted)]">Reported {formatDate(requests[0].created_at, context.site_timezone)}</span></Link><StatusPill status={requests[0].status} />
                   </> : <Link href={`/workspace/${place.id}/maintenance`} className="min-w-0 flex-1 text-sm text-[var(--vms-ink-muted)]">{maintenance.isError ? "Requests are unavailable" : "No open requests"}</Link>}
+                </li>
+              ) : null}
+              {hasCharges ? (
+                <li className="flex min-h-[70px] items-center gap-3 py-3">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-[var(--vms-coral-soft)] text-[#f05235]"><ReceiptText aria-hidden className="size-5" /></span>
+                  {charges.isPending ? <PlaceRowSkeleton rows={1} /> : nextDue ? <>
+                    <Link href={`/workspace/${place.id}/charges?charges_definition=${encodeURIComponent(nextDue.definition_id ?? "")}&charge=${encodeURIComponent(nextDue.id)}`} className="min-w-0 flex-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"><span className="block truncate text-sm font-semibold">Charge — {nextDue.title}</span><span className="mt-0.5 block text-xs text-[var(--vms-ink-muted)]">{formatMoney(nextDue.balance, nextDue.currency)} due {formatCalendarDate(nextDue.due_date)}</span></Link><StatusPill status={nextDue.status === "overdue" ? "overdue" : "scheduled"} />
+                  </> : <Link href={`/workspace/${place.id}/charges`} className="min-w-0 flex-1 text-sm text-[var(--vms-ink-muted)]">{charges.isError ? "Charges are unavailable" : "No upcoming charges"}</Link>}
                 </li>
               ) : null}
             </ul>

@@ -208,6 +208,13 @@ it("summarizes several due charges as readable dated installments", async () => 
     screen.getByRole("link", { name: "3 other open charges" }),
   ).toHaveAttribute("href", "/workspace/unit/charges");
   expect(screen.getAllByText(/^Due /).length).toBeGreaterThan(0);
+  const comingUp = (await screen.findByText("Coming up")).closest("section");
+  expect(comingUp).not.toBeNull();
+  expect(
+    within(comingUp as HTMLElement).getByText(
+      /Charge — Quarterly service charge/,
+    ),
+  ).toBeVisible();
 });
 
 it("shows charge-definition balances on the Party charges register", async () => {

@@ -243,6 +243,7 @@ test.describe("@canonical @workspace resident financial overview", () => {
     await expect(page.getByRole("heading", { name: "Coming up" })).toBeVisible();
     await expect(page.getByText("Visit — Engineering inspection")).toBeVisible();
     await expect(page.getByText("Maintenance — Leaking kitchen sink")).toBeVisible();
+    await expect(page.getByText("Charge — Water service")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Agreement" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Review agreement" })).toBeVisible();
     await expect(page.getByText("Estate maintenance notice")).toBeVisible();
