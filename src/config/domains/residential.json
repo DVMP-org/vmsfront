@@ -253,6 +253,12 @@
           "module": "forum"
         },
         {
+          "label": "My lease",
+          "href": "/workspace/{placeId}/lease",
+          "icon": "lease",
+          "module": "leases"
+        },
+        {
           "label": "My charges",
           "href": "/workspace/{placeId}/charges",
           "icon": "receipt",

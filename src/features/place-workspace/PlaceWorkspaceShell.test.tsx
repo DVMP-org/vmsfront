@@ -6,10 +6,11 @@ const m = vi.hoisted(() => ({
   context: vi.fn(),
   push: vi.fn(),
   select: vi.fn(),
+  path: "/workspace/home/",
 }));
 vi.mock("next/navigation", () => ({
   useParams: () => ({ placeId: "home" }),
-  usePathname: () => "/workspace/home/",
+  usePathname: () => m.path,
   useRouter: () => ({ push: m.push }),
 }));
 vi.mock("@/components/layout/Header", () => ({
@@ -67,6 +68,7 @@ vi.mock("@/store/app-store", () => ({
 vi.mock("./api", () => ({ placeWorkspaceApi: { context: m.context } }));
 beforeEach(() => {
   vi.resetAllMocks();
+  m.path = "/workspace/home/";
   m.context.mockResolvedValue({
     place: {
       id: "home",
@@ -76,7 +78,7 @@ beforeEach(() => {
     },
     party: { id: "party" },
     effective_use_case: "residential",
-    modules: ["access_control", "people", "billing"],
+    modules: ["access_control", "people", "billing", "leases"],
     is_place_admin: false,
     site_id: "site",
   });
@@ -94,7 +96,7 @@ function mount() {
     </QueryClientProvider>,
   );
 }
-it("renders a Place sidebar, active page, and the workspace switcher", async () => {
+it("renders the reference-style home navigation with only available routes", async () => {
   mount();
   const navigation = await screen.findByRole("navigation", {
     name: "Place workspace navigation",
@@ -103,7 +105,17 @@ it("renders a Place sidebar, active page, and the workspace switcher", async () 
   const activeLink = await screen.findByRole("link", { name: "Home overview" });
   expect(activeLink).toHaveAttribute("aria-current", "page");
   expect(activeLink).toHaveClass("bg-[var(--vms-coral-soft)]");
+  expect(screen.getByRole("link", { name: "My lease" })).toHaveAttribute("href", "/workspace/home/lease");
+  expect(screen.getByRole("link", { name: "My charges" })).toHaveAttribute("href", "/workspace/home/charges");
+  expect(screen.getByRole("link", { name: "Invitations" })).toHaveAttribute("href", "/workspace/home/invitations");
+  expect(screen.queryByRole("link", { name: "Maintenance" })).toBeNull();
   expect(screen.queryByRole("link", { name: "Place settings" })).toBeNull();
+  expect(screen.getByRole("link", { name: "All workspaces" })).toBeVisible();
+});
+it("keeps the workspace switcher on other Place pages", async () => {
+  m.path = "/workspace/home/charges";
+  mount();
+  await screen.findByRole("navigation", { name: "Place workspace navigation" });
   fireEvent.click(screen.getAllByRole("button", { name: /My home/ })[0]);
   expect(screen.getByText("Sunset Estate management")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: /My office/ }));

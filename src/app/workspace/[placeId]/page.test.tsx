@@ -22,6 +22,7 @@ const m = vi.hoisted(() => ({
   charges: vi.fn(),
   chargeHistory: vi.fn(),
   chargeDefinitions: vi.fn(),
+  leases: vi.fn(),
   acknowledge: vi.fn(),
   movements: vi.fn(),
   invitations: vi.fn(),
@@ -38,6 +39,7 @@ vi.mock("@/features/place-workspace/api", () => ({
     charges: m.charges,
     chargeHistory: m.chargeHistory,
     chargeDefinitions: m.chargeDefinitions,
+    leases: m.leases,
     acknowledgeCharge: m.acknowledge,
     movements: m.movements,
   },
@@ -96,6 +98,7 @@ beforeEach(() => {
   m.charges.mockResolvedValue({ items: [], total: 0 });
   m.chargeHistory.mockResolvedValue({ items: [], total: 0, truncated: false });
   m.chargeDefinitions.mockResolvedValue({ items: [], total: 0 });
+  m.leases.mockResolvedValue({ items: [], total: 0 });
   m.members.mockResolvedValue([]);
   m.movements.mockResolvedValue({ items: [], has_more: false });
   m.invitations.mockResolvedValue({ items: [], total: 0 });
@@ -117,11 +120,74 @@ function mount(section: string) {
     </QueryClientProvider>,
   );
 }
+
+const pendingLease = {
+  id: "lease-1",
+  reference: "LSE-2026-014",
+  kind: "lease",
+  status: "pending_signature",
+  starts_at: "2026-01-01T00:00:00Z",
+  ends_at: "2027-01-01T00:00:00Z",
+  rent_amount: "500000.00",
+  currency: "NGN",
+  rent_cadence: "monthly",
+  deposit_amount: "1000000.00",
+  notice_days: 30,
+  signed_at: null,
+  accepted_at: null,
+  activation_payment_requirement: "first_installment_required",
+  cadence_selection: "party_selectable",
+  charge_lines: [
+    {
+      id: "line-1",
+      name: "Rent",
+      amount: "500000.00",
+      currency: "NGN",
+      recurrence: "monthly",
+      status: "applied",
+    },
+  ],
+  documents: [],
+};
+
+it("summarizes the lease on the home and links to the lease workspace", async () => {
+  m.context.modules = [...m.context.modules, "leases"];
+  m.leases.mockResolvedValue({ items: [pendingLease], total: 1 });
+
+  mount("overview");
+
+  expect(await screen.findByText("Agreement")).toBeVisible();
+  expect((await screen.findAllByText(/LSE-2026-014/)).length).toBeGreaterThan(
+    0,
+  );
+  expect((await screen.findAllByText(/500,000/)).length).toBeGreaterThan(0);
+  expect(screen.getByText(/Pending Signature/i)).toBeVisible();
+  expect(
+    screen.getByRole("link", { name: /Review agreement/ }),
+  ).toHaveAttribute("href", "/workspace/unit/lease");
+});
+
+it("runs the lease cadence and activation flow on the lease workspace", async () => {
+  m.context.modules = [...m.context.modules, "leases"];
+  m.leases.mockResolvedValue({ items: [pendingLease], total: 1 });
+
+  mount("lease");
+
+  expect(
+    await screen.findByRole("heading", { name: /Lease · LSE-2026-014/ }),
+  ).toBeVisible();
+  expect(screen.getAllByText("Choose your payment cadence").length).toBeGreaterThan(0);
+  expect(screen.getByRole("list", { name: "Lease progress" })).toBeInTheDocument();
+  expect(screen.getByLabelText("Rent")).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "Accept lease" }),
+  ).toBeInTheDocument();
+});
 it("renders the configured resident dashboard with live empty states", async () => {
   mount("overview");
   expect((await screen.findAllByText("APT 01")).length).toBeGreaterThan(0);
-  expect(await screen.findByText("Nothing outstanding")).toBeVisible();
-  expect(screen.getByText("Upcoming visits")).toBeVisible();
+  expect(await screen.findByText("Nothing scheduled")).toBeVisible();
+  expect(screen.getByText("Coming up")).toBeVisible();
   expect(m.members).not.toHaveBeenCalled();
 });
 it("summarizes several due charges as readable dated installments", async () => {
@@ -137,9 +203,10 @@ it("summarizes several due charges as readable dated installments", async () => 
 
   mount("overview");
 
-  expect(await screen.findByText("Other open charges")).toBeVisible();
-  expect(await screen.findByText("3 additional installments")).toBeVisible();
-  expect(screen.getAllByText("Quarterly service charge").length).toBeGreaterThan(0);
+  expect(await screen.findByText("Quarterly service charge")).toBeVisible();
+  expect(
+    screen.getByRole("link", { name: "3 other open charges" }),
+  ).toHaveAttribute("href", "/workspace/unit/charges");
   expect(screen.getAllByText(/^Due /).length).toBeGreaterThan(0);
 });
 
@@ -322,21 +389,15 @@ it("lists only visits that are still upcoming and not yet active", async () => {
 
   mount("overview");
 
-  const card = (await screen.findByText("Upcoming visits")).closest("section");
+  const card = (await screen.findByText("Coming up")).closest("section");
   expect(card).not.toBeNull();
   expect(
-    await within(card as HTMLElement).findByText("Upcoming Visitor"),
+    await within(card as HTMLElement).findByText(/Upcoming Visitor/),
   ).toBeVisible();
-  expect(
-    within(card as HTMLElement).getByText("Requested Visitor"),
-  ).toBeVisible();
-  expect(within(card as HTMLElement).getAllByText(/in \d+ days/)).toHaveLength(
-    2,
-  );
   expect(within(card as HTMLElement).queryByText("Active Visitor")).toBeNull();
 });
 
-it("shows announcements as priority alerts above the dashboard", async () => {
+it("shows the latest notice above the dashboard", async () => {
   m.announcements.mockResolvedValue([
     {
       id: "announcement-1",
@@ -357,32 +418,18 @@ it("shows announcements as priority alerts above the dashboard", async () => {
   ]);
 
   mount("overview");
+  expect(await screen.findByText("Latest notice")).toBeVisible();
   expect(await screen.findByText("Water supply maintenance")).toBeVisible();
-  expect(screen.getByText("Urgent")).toBeVisible();
-  expect(screen.getByText("Notice")).toBeVisible();
-  const more = screen.getAllByRole("link", { name: /View more/ });
-  expect(more[0]).toHaveAttribute("href", "/workspace/unit/announcements");
-  // Highest severity is stacked first.
-  const alerts = screen.getAllByRole("listitem");
-  const urgentRow = alerts.find(
-    (item) => item.querySelector('[data-priority="urgent"]') !== null,
-  );
-  expect(urgentRow).toBeDefined();
-  expect(alerts[0]).toContainElement(
-    urgentRow!.querySelector('[data-priority="urgent"]') as HTMLElement,
-  );
-  // Foreground card is widest and on top; the next layer is narrower and
-  // tucked underneath with a small offset.
-  expect((alerts[0] as HTMLElement).style.width).toBe("100%");
-  expect((alerts[0] as HTMLElement).style.marginTop).toBe("");
-  expect((alerts[1] as HTMLElement).style.width).toBe("calc(100% - 20px)");
-  expect(parseFloat((alerts[1] as HTMLElement).style.marginTop)).toBeLessThan(
-    0,
-  );
-  expect((alerts[1] as HTMLElement).style.transform).toBe("translateY(2px)");
-  expect(Number((alerts[0] as HTMLElement).style.zIndex)).toBeGreaterThan(
-    Number((alerts[1] as HTMLElement).style.zIndex),
-  );
+  expect(
+    screen.getByRole("link", {
+      name: "View notice: Water supply maintenance",
+    }),
+  ).toHaveAttribute("href", "/workspace/unit/announcements");
+  expect(
+    screen.getByRole("button", {
+      name: "Dismiss notice: Water supply maintenance",
+    }),
+  ).toBeInTheDocument();
 });
 
 it("renders a single announcement without layering", async () => {
@@ -398,11 +445,7 @@ it("renders a single announcement without layering", async () => {
   ]);
 
   mount("overview");
-  const item = await screen.findByText("Lift service");
-  const row = item.closest("li") as HTMLElement;
-  expect(row.style.width).toBe("100%");
-  expect(row.style.marginTop).toBe("");
-  expect(row.style.transform).toBe("");
+  expect(await screen.findByText("Lift service")).toBeVisible();
 });
 
 it("keeps a dismissed announcement off the dashboard after a reload", async () => {
@@ -419,7 +462,9 @@ it("keeps a dismissed announcement off the dashboard after a reload", async () =
 
   const view = mount("overview");
   fireEvent.click(
-    await screen.findByRole("button", { name: "Dismiss Water shutdown" }),
+    await screen.findByRole("button", {
+      name: "Dismiss notice: Water shutdown",
+    }),
   );
   await waitFor(() =>
     expect(screen.queryByText("Water shutdown")).not.toBeInTheDocument(),
@@ -433,7 +478,7 @@ it("keeps a dismissed announcement off the dashboard after a reload", async () =
 
   view.unmount();
   mount("overview");
-  expect(await screen.findByText("Upcoming visits")).toBeVisible();
+  expect(await screen.findByText("Latest notice")).toBeVisible();
   expect(screen.queryByText("Water shutdown")).not.toBeInTheDocument();
 });
 

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   Building2,
   CalendarClock,
+  FileSignature,
   FileText,
   History,
   Home,
@@ -47,6 +48,7 @@ const icons: Record<string, typeof Home> = {
   calendar: CalendarClock,
   wallet: Wallet,
   document: FileText,
+  lease: FileSignature,
 };
 
 export function PlaceSidebar({
