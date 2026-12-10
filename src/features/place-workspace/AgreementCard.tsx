@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
-import { Field, fieldControlClassName } from "@/components/ui/form/Field";
+import { Field, SelectControl } from "@/components/ui/form/Field";
 import { attachmentUrl } from "@/features/files/api";
 import { formatMoney } from "@/lib/currency";
 import { formatDate, formatDateRange } from "@/lib/datetime";
@@ -133,20 +133,19 @@ function CadenceSelection({
                   description={`Baseline ${cadenceLabel(line.recurrence)}`}
                 >
                   {(control) => (
-                    <select
+                    <SelectControl
                       {...control}
                       value={value}
                       onChange={(event) =>
                         onChange(line.id, event.target.value)
                       }
-                      className={fieldControlClassName}
                     >
                       {allowedCadences(line.recurrence).map((option) => (
                         <option key={option} value={option}>
                           {cadenceLabel(option)}
                         </option>
                       ))}
-                    </select>
+                    </SelectControl>
                   )}
                 </Field>
               );

@@ -114,6 +114,9 @@ describe("agreement card", () => {
       leaseId: "lease-1",
       chargeLines: [{ line_id: "line-1", cadence: "quarterly" }],
     });
+    expect(
+      screen.getByLabelText("Rent").parentElement?.querySelector("svg"),
+    ).toHaveClass("absolute", "right-3", "top-1/2");
   });
 
   it("shows the fixed cadence when the Site does not allow selection", () => {

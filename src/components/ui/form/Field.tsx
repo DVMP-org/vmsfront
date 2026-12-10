@@ -1,7 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { CircleAlert, type LucideIcon } from "lucide-react";
+import type { SelectHTMLAttributes } from "react";
+import { ChevronDown, CircleAlert, type LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { InfoHint } from "../Tooltip";
@@ -115,3 +116,26 @@ export function Field({
 
 export const fieldControlClassName =
   "min-h-11 w-full rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 py-2.5 text-base leading-5 text-[var(--vms-ink)] shadow-[0_1px_2px_rgb(0_0_0_/_0.025)] outline-none transition-[border-color,box-shadow,background-color] duration-[var(--vms-motion)] placeholder:text-[var(--vms-ink-muted)] enabled:hover:border-[var(--vms-ink-muted)] focus-visible:border-[var(--vms-ink)] focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:bg-[var(--vms-surface-subtle)] disabled:opacity-60 [&[readonly]]:bg-[var(--vms-surface-subtle)] aria-[invalid=true]:border-[var(--vms-danger)] aria-[invalid=true]:bg-[var(--vms-danger-subtle)] sm:text-sm";
+
+/** Native select with a consistently positioned, decorative chevron. */
+export function SelectControl({
+  className,
+  ...props
+}: SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <span className="relative block">
+      <select
+        {...props}
+        className={cn(
+          fieldControlClassName,
+          "appearance-none enabled:cursor-pointer pr-10",
+          className,
+        )}
+      />
+      <ChevronDown
+        aria-hidden="true"
+        className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-[var(--vms-ink-muted)]"
+      />
+    </span>
+  );
+}
