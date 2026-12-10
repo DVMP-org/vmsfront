@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { InlineAlert } from "@/components/ui/InlineAlert";
+import { FinancialBarChart, type FinancialBarPoint } from "@/components/ui/FinancialBarChart";
 import { formatMoney } from "@/lib/currency";
 import { parseApiError } from "@/lib/error-utils";
 import {
@@ -24,6 +25,7 @@ import {
 
 import type { WalletJournalEntry } from "./api";
 import {
+    dayKey,
     dayLabel,
     groupByDay,
     kindLabel,
@@ -96,6 +98,29 @@ export function WalletActivityList({ placeId }: { placeId: string }) {
     );
     const groups = useMemo(() => groupByDay(visible), [visible]);
     const totals = useMemo(() => pageTotals(items), [items]);
+    const transactionTrend = useMemo<FinancialBarPoint[]>(() => {
+        const buckets = new Map<string, FinancialBarPoint & { timestamp: number }>();
+        for (const entry of visible) {
+            const date = new Date(entry.created_at);
+            if (Number.isNaN(date.getTime())) continue;
+            const key = `${dayKey(entry.created_at)}:${entry.currency}`;
+            const bucket = buckets.get(key) ?? {
+                label: dayLabel(dayKey(entry.created_at)),
+                currency: entry.currency,
+                primary: 0,
+                secondary: 0,
+                timestamp: date.getTime(),
+            };
+            if (entry.direction === "credit") bucket.primary += Number(entry.amount);
+            else bucket.secondary = (bucket.secondary ?? 0) + Number(entry.amount);
+            bucket.timestamp = Math.min(bucket.timestamp, date.getTime());
+            buckets.set(key, bucket);
+        }
+        return [...buckets.values()]
+            .sort((left, right) => left.timestamp - right.timestamp)
+            .slice(-7)
+            .map(({ timestamp: _timestamp, ...point }) => point);
+    }, [visible]);
 
     const hasAny = total > 0 || items.length > 0;
     const filtering = kind !== "all" || module !== "all" || search.trim() !== "";
@@ -212,6 +237,20 @@ export function WalletActivityList({ placeId }: { placeId: string }) {
                             on this page · {total} journal{total === 1 ? "" : "s"} in total
                         </span>
                     </div>
+                ) : null}
+
+                {activity.data ? (
+                    <FinancialBarChart
+                        title="Wallet activity by day"
+                        description={visible.length
+                            ? `Credits and debits grouped by day from the ${visible.length} visible transaction${visible.length === 1 ? "" : "s"} on this page. Filters and search apply.`
+                            : hasAny
+                                ? "No wallet transactions match the current filters. Clear filters to restore the trend."
+                                : "Posted wallet transactions will appear here when your first top-up, payment or refund is recorded."}
+                        points={transactionTrend}
+                        primaryLabel="Credits"
+                        secondaryLabel="Debits"
+                    />
                 ) : null}
 
                 {activity.isLoading && !items.length ? (

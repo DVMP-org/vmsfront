@@ -447,6 +447,11 @@ describe("charge routes", () => {
     expect(screen.getAllByText("Ade Resident").length).toBeGreaterThan(0);
     expect(screen.getAllByText(/15,000/).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Scheduled").length).toBeGreaterThan(0);
+    expect(
+      await screen.findByRole("heading", {
+        name: "Remaining balance by due month",
+      }),
+    ).toBeVisible();
   });
 
   it("reviews and transfers an unpaid responsibility", async () => {

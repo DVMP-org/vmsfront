@@ -27,6 +27,10 @@ import { Drawer } from "@/components/ui/Drawer";
 import { Modal } from "@/components/ui/Modal";
 import { Avatar } from "@/components/ui/Avatar";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
+import {
+  FinancialBarChart,
+  type FinancialBarPoint,
+} from "@/components/ui/FinancialBarChart";
 import { FormDrawer, FormRecordSummary } from "@/components/ui/form/FormDrawer";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { AccessWorkspace } from "@/features/access-journey/AccessWorkspace";
@@ -662,6 +666,7 @@ function Overview() {
     [charges.data],
   );
   const nextDue = openCharges[0];
+  const otherOpenCharges = openCharges.slice(1, 4);
   const payNext = useMutation({
     mutationFn: myChargesApi.pay,
     onSuccess: (checkout) => window.location.assign(checkout.authorization_url),
@@ -866,7 +871,7 @@ function Overview() {
       ) : null}
 
       <section className={cn(surfaceClass, "overflow-hidden")}>
-        <div className="grid gap-4 p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-center lg:gap-6">
+        <div className="p-4 sm:p-5">
           <div className="flex min-w-0 items-center gap-3.5">
             <div
               aria-hidden
@@ -900,119 +905,138 @@ function Overview() {
             </div>
           </div>
 
-          {hasCharges ? (
-            <div className="grid gap-4 sm:grid-cols-2 lg:border-l lg:border-[var(--vms-line)] lg:pl-6">
-              {charges.isPending ? (
-                <div className="sm:col-span-2">
-                  <PlaceRowSkeleton rows={2} />
-                </div>
-              ) : (
-                <>
-                  <div className="min-w-0">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--vms-ink-muted)]">
-                      Outstanding balance
-                    </p>
-                    {openCharges.length ? (
-                      <ul className="mt-1 space-y-1.5">
-                        {openCharges.slice(0, 3).map((item) => (
-                          <li
-                            key={item.id}
-                            className="flex min-w-0 items-baseline justify-between gap-2 text-xs sm:gap-3"
-                          >
-                            <span className="min-w-0 flex-1 break-words text-[var(--vms-ink-muted)] [overflow-wrap:anywhere]">
-                              {item.title}
-                            </span>
-                            <span className="max-w-[48%] shrink-0 break-words text-right font-semibold tabular-nums text-[var(--vms-ink)] [overflow-wrap:anywhere]">
-                              {formatMoney(item.balance, item.currency)}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : charges.isError ? (
-                      <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
-                        Charge details are unavailable.
-                      </p>
-                    ) : (
-                      <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-[var(--vms-success)]">
-                        <CheckCircle2 aria-hidden className="h-4 w-4" />
-                        Nothing outstanding
-                      </p>
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--vms-ink-muted)]">
-                      Next payment
-                    </p>
-                    {nextDue ? (
-                      <>
-                        <p className="mt-0.5 break-words text-lg font-semibold leading-tight tabular-nums tracking-[-0.02em] text-[var(--vms-ink)] [overflow-wrap:anywhere]">
-                          {formatMoney(nextDue.balance, nextDue.currency)}
-                        </p>
-                        <p className="mt-0.5 text-[11px] leading-4 text-[var(--vms-ink-muted)]">
-                          Due {formatCalendarDate(nextDue.due_date)} ·{" "}
-                          {cadenceLabel(
-                            nextDue.acknowledged_cadence ?? nextDue.recurrence,
-                          )}
-                          {nextDue.is_recurring ? " · recurring" : " · one-off"}
-                        </p>
-                        {nextDue.is_flexible ? (
-                          <p className="text-[11px] leading-4 text-[var(--vms-ink-muted)]">
-                            Baseline {cadenceLabel(nextDue.recurrence)}
-                            {nextDue.acknowledged_cadence
-                              ? ` · acknowledged ${cadenceLabel(nextDue.acknowledged_cadence)}`
-                              : " · not acknowledged"}
-                          </p>
-                        ) : null}
-                      </>
-                    ) : (
-                      <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
-                        {charges.isError
-                          ? "Payment details are unavailable."
-                          : "Nothing scheduled"}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
-                    {nextDue &&
-                    nextDue.can_pay &&
-                    nextDue.status === "scheduled" ? (
-                      <Button
-                        onClick={() => payNext.mutate(nextDue.id)}
-                        isLoading={payNext.isPending}
-                      >
-                        Pay {formatMoney(nextDue.balance, nextDue.currency)}
-                      </Button>
-                    ) : null}
-                    <Button
-                      asChild
-                      variant={
-                        nextDue &&
-                        nextDue.can_pay &&
-                        nextDue.status === "scheduled"
-                          ? "outline"
-                          : "primary"
-                      }
-                    >
-                      <Link href={`/workspace/${place.id}/charges`}>
-                        View all charges
-                        <ArrowRight aria-hidden className="h-4 w-4" />
-                      </Link>
-                    </Button>
-                  </div>
-                  {payNext.isError ? (
-                    <p
-                      role="alert"
-                      className="text-[11px] text-[var(--vms-danger)] sm:col-span-2"
-                    >
-                      {parseApiError(payNext.error).message}
-                    </p>
-                  ) : null}
-                </>
-              )}
-            </div>
-          ) : null}
         </div>
+
+        {hasCharges ? (
+          <div className="grid border-t border-[var(--vms-line)] lg:grid-cols-[minmax(0,1fr)_minmax(17rem,22rem)]">
+            <div className="min-w-0 px-4 py-4 sm:px-5">
+              <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className="text-sm font-semibold text-[var(--vms-ink)]">
+                  Other open charges
+                </h3>
+                {otherOpenCharges.length ? (
+                  <span className="text-xs text-[var(--vms-ink-muted)]">
+                    {openCharges.length - 1} additional installments
+                  </span>
+                ) : null}
+              </div>
+              {charges.isPending ? (
+                <PlaceRowSkeleton rows={2} />
+              ) : otherOpenCharges.length ? (
+                <ul className="divide-y divide-[var(--vms-line)]">
+                  {otherOpenCharges.map((item) => (
+                    <li
+                      key={item.id}
+                      className="flex min-h-12 min-w-0 items-center justify-between gap-4 py-2.5"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium text-[var(--vms-ink)]">
+                          {item.title}
+                        </span>
+                        <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--vms-ink-muted)]">
+                          <span>Due {formatCalendarDate(item.due_date)}</span>
+                          {item.status === "overdue" ? (
+                            <span className="font-semibold text-[var(--vms-warning)]">
+                              Overdue
+                            </span>
+                          ) : null}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--vms-ink)]">
+                        {formatMoney(item.balance, item.currency)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : charges.isError ? (
+                <p className="py-3 text-sm text-[var(--vms-ink-muted)]">
+                  Charge details are unavailable.
+                </p>
+              ) : openCharges.length === 0 ? (
+                <p className="flex min-h-12 items-center gap-1.5 py-2 text-sm font-medium text-[var(--vms-success)]">
+                  <CheckCircle2 aria-hidden className="h-4 w-4" />
+                  Nothing outstanding
+                </p>
+              ) : (
+                <p className="flex min-h-12 items-center py-2 text-sm text-[var(--vms-ink-muted)]">
+                  No other open charges.
+                </p>
+              )}
+              {openCharges.length > 4 ? (
+                <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
+                  +{openCharges.length - 4} more installments
+                </p>
+              ) : null}
+              <Link
+                href={`/workspace/${place.id}/charges`}
+                className="mt-2 inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-[var(--vms-action)] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+              >
+                View all charges
+                <ArrowRight aria-hidden className="h-4 w-4" />
+              </Link>
+            </div>
+
+            <aside className="flex flex-col justify-between gap-4 border-t border-[var(--vms-line)] bg-[color-mix(in_srgb,var(--vms-surface-subtle)_65%,white)] px-4 py-4 sm:px-5 lg:border-l lg:border-t-0">
+              <div>
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--vms-ink-muted)]">
+                    Next payment
+                  </p>
+                  {nextDue?.status === "overdue" ? (
+                    <span className="rounded-full bg-[var(--vms-danger-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--vms-danger)]">
+                      Overdue
+                    </span>
+                  ) : null}
+                </div>
+                {nextDue ? (
+                  <>
+                    <p className="mt-2 truncate text-sm font-medium text-[var(--vms-ink)]">
+                      {nextDue.title}
+                    </p>
+                    <p className="mt-1 text-2xl font-semibold leading-8 tracking-[-0.02em] tabular-nums text-[var(--vms-ink)]">
+                      {formatMoney(nextDue.balance, nextDue.currency)}
+                    </p>
+                    <p className="mt-1 text-xs leading-5 text-[var(--vms-ink-muted)]">
+                      Due {formatCalendarDate(nextDue.due_date)} ·{" "}
+                      {cadenceLabel(
+                        nextDue.acknowledged_cadence ?? nextDue.recurrence,
+                      )}
+                      {nextDue.is_recurring ? " recurring" : " one-off"}
+                    </p>
+                    {nextDue.is_flexible ? (
+                      <p className="mt-1 text-xs leading-5 text-[var(--vms-ink-muted)]">
+                        Baseline {cadenceLabel(nextDue.recurrence)}
+                        {nextDue.acknowledged_cadence
+                          ? ` · acknowledged ${cadenceLabel(nextDue.acknowledged_cadence)}`
+                          : " · cadence not acknowledged"}
+                      </p>
+                    ) : null}
+                  </>
+                ) : (
+                  <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
+                    {charges.isError
+                      ? "Payment details are unavailable."
+                      : "Nothing scheduled"}
+                  </p>
+                )}
+              </div>
+              {nextDue && nextDue.can_pay && nextDue.status === "scheduled" ? (
+                <Button
+                  onClick={() => payNext.mutate(nextDue.id)}
+                  isLoading={payNext.isPending}
+                  className="w-full sm:w-auto"
+                >
+                  Pay {formatMoney(nextDue.balance, nextDue.currency)}
+                </Button>
+              ) : null}
+              {payNext.isError ? (
+                <p role="alert" className="text-xs text-[var(--vms-danger)]">
+                  {parseApiError(payNext.error).message}
+                </p>
+              ) : null}
+            </aside>
+          </div>
+        ) : null}
       </section>
 
       {hasLeases ? <AgreementCard placeId={place.id} partyId={party.id} /> : null}
@@ -1590,6 +1614,67 @@ function Charges() {
   const openDefinitionCount = definitionRows.filter(
     (row) => Number(row.outstanding || 0) > 0,
   ).length;
+  const definitionChartGroups = useMemo(() => {
+    const byCurrency = new Map<string, FinancialBarPoint[]>();
+    const ranked = [...definitionRows]
+      .filter((row) => Number(row.outstanding) > 0 || Number(row.paid) > 0)
+      .sort((left, right) => Number(right.outstanding) - Number(left.outstanding))
+      .slice(0, 8);
+
+    for (const row of ranked) {
+      const points = byCurrency.get(row.currency) ?? [];
+      points.push({
+        label: row.title,
+        currency: row.currency,
+        primary: Number(row.outstanding),
+        secondary: Number(row.paid),
+      });
+      byCurrency.set(row.currency, points);
+    }
+
+    return [...byCurrency.entries()].map(([currency, points]) => ({
+      currency,
+      points,
+    }));
+  }, [definitionRows]);
+  const scheduleChartGroups = useMemo(() => {
+    const byCurrency = new Map<
+      string,
+      Map<string, FinancialBarPoint & { timestamp: number }>
+    >();
+
+    for (const item of filtered) {
+      if (item.status === "void") continue;
+      const dueDate = new Date(item.due_date);
+      if (Number.isNaN(dueDate.getTime())) continue;
+      const monthKey = `${dueDate.getFullYear()}-${String(dueDate.getMonth() + 1).padStart(2, "0")}`;
+      const monthPoints = byCurrency.get(item.currency) ?? new Map();
+      const point = monthPoints.get(monthKey) ?? {
+        label: formatCalendarMonthYear(item.due_date),
+        currency: item.currency,
+        primary: 0,
+        secondary: 0,
+        timestamp: dueDate.getTime(),
+      };
+      const amount = Number(item.amount);
+      const balance = Number(item.balance);
+      point.primary += Number.isFinite(balance) ? Math.max(0, balance) : 0;
+      point.secondary =
+        (point.secondary ?? 0) +
+        (Number.isFinite(amount - balance)
+          ? Math.max(0, amount - balance)
+          : 0);
+      monthPoints.set(monthKey, point);
+      byCurrency.set(item.currency, monthPoints);
+    }
+
+    return [...byCurrency.entries()].map(([currency, monthPoints]) => ({
+      currency,
+      points: [...monthPoints.values()]
+        .sort((left, right) => left.timestamp - right.timestamp)
+        .map(({ timestamp: _timestamp, ...point }) => point),
+    }));
+  }, [filtered]);
 
   if (!definitionId) {
     return (
@@ -1616,6 +1701,21 @@ function Charges() {
             Open a charge to see its due dates, balance and payment history.
           </p>
         </div>
+
+        {definitionChartGroups.length ? (
+          <div className="grid gap-4 xl:grid-cols-2">
+            {definitionChartGroups.map(({ currency: chartCurrency, points }) => (
+              <FinancialBarChart
+                key={chartCurrency}
+                title={`Charge balances · ${chartCurrency}`}
+                description="Outstanding and paid totals for the largest eight charge definitions. The register below includes every charge."
+                points={points}
+                primaryLabel="Outstanding"
+                secondaryLabel="Paid"
+              />
+            ))}
+          </div>
+        ) : null}
 
         <State query={definitions} rows={4}>
           {!definitionRows.length ? (
@@ -1878,6 +1978,21 @@ function Charges() {
           </select>
         </div>
       </div>
+
+      {scheduleChartGroups.length ? (
+        <div className="grid gap-4 xl:grid-cols-2">
+          {scheduleChartGroups.map(({ currency: chartCurrency, points }) => (
+            <FinancialBarChart
+              key={chartCurrency}
+              title={`Charge schedule · ${chartCurrency}`}
+              description={`Outstanding and paid amounts by due month from the ${filtered.length} visible schedules on this page. Current filters apply.`}
+              points={points}
+              primaryLabel="Outstanding"
+              secondaryLabel="Paid"
+            />
+          ))}
+        </div>
+      ) : null}
 
       <State query={query} rows={4}>
         {!items.length ? (

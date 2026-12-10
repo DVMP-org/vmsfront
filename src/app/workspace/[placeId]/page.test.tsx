@@ -61,6 +61,7 @@ vi.mock("@/hooks/use-auth", () => ({
 }));
 beforeEach(() => {
   vi.resetAllMocks();
+  window.history.replaceState({}, "", "/workspace/unit");
   window.localStorage.clear();
   m.context = {
     place: { id: "unit", name: "APT 01", kind: "unit", is_active: true },
@@ -119,6 +120,86 @@ it("renders the configured resident dashboard with live empty states", async () 
   expect(await screen.findByText("Nothing outstanding")).toBeVisible();
   expect(screen.getByText("Upcoming visits")).toBeVisible();
   expect(m.members).not.toHaveBeenCalled();
+});
+it("summarizes several due charges as readable dated installments", async () => {
+  m.charges.mockResolvedValue({
+    items: [
+      { id: "schedule-1", title: "Quarterly service charge", due_date: "2026-12-01T00:00:00Z", amount: "12000.00", balance: "12000.00", currency: "NGN", status: "overdue", can_pay: true },
+      { id: "schedule-2", title: "Water charge", due_date: "2026-12-10T00:00:00Z", amount: "3500.00", balance: "3500.00", currency: "NGN", status: "scheduled", can_pay: true },
+      { id: "schedule-3", title: "Security levy", due_date: "2027-01-01T00:00:00Z", amount: "5000.00", balance: "5000.00", currency: "NGN", status: "scheduled", can_pay: false },
+      { id: "schedule-4", title: "Waste collection", due_date: "2027-02-01T00:00:00Z", amount: "1800.00", balance: "1800.00", currency: "NGN", status: "scheduled", can_pay: false },
+    ],
+    total: 4,
+  });
+
+  mount("overview");
+
+  expect(await screen.findByText("Other open charges")).toBeVisible();
+  expect(await screen.findByText("3 additional installments")).toBeVisible();
+  expect(screen.getAllByText("Quarterly service charge").length).toBeGreaterThan(0);
+  expect(screen.getAllByText(/^Due /).length).toBeGreaterThan(0);
+});
+
+it("shows charge-definition balances on the Party charges register", async () => {
+  m.chargeDefinitions.mockResolvedValue({
+    items: [
+      {
+        definition_id: "rent-definition",
+        title: "Monthly rent",
+        recurrence: "monthly",
+        is_recurring: true,
+        is_flexible: false,
+        amount: "950000.00",
+        currency: "NGN",
+        schedule_count: 4,
+        open_count: 2,
+        outstanding: "950000.00",
+        paid: "2850000.00",
+        next_due_date: "2026-12-12T00:00:00Z",
+        can_pay: true,
+        status: "outstanding",
+      },
+    ],
+    total: 1,
+  });
+
+  mount("charges");
+
+  expect(
+    await screen.findByRole("heading", { name: "Charge balances · NGN" }),
+  ).toBeVisible();
+  expect(screen.getByRole("img", { name: /Outstanding: NGN/ })).toBeInTheDocument();
+  expect(screen.getByRole("img", { name: /Paid: NGN/ })).toBeInTheDocument();
+});
+
+it("shows filtered schedule balances by due month in charge detail", async () => {
+  window.history.replaceState({}, "", "?charges_definition=rent-definition");
+  m.chargeDefinitions.mockResolvedValue({ items: [], total: 0 });
+  m.charges.mockResolvedValue({
+    items: [
+      {
+        id: "rent-schedule",
+        title: "Monthly rent",
+        due_date: "2026-12-12T00:00:00Z",
+        amount: "950000.00",
+        balance: "700000.00",
+        currency: "NGN",
+        status: "scheduled",
+        can_pay: true,
+      },
+    ],
+    total: 1,
+    page: 1,
+    page_size: 20,
+  });
+
+  mount("charges");
+
+  expect(
+    await screen.findByRole("heading", { name: "Charge schedule · NGN" }),
+  ).toBeVisible();
+  expect(screen.getByRole("img", { name: /Outstanding: NGN/ })).toBeInTheDocument();
+  expect(screen.getByRole("img", { name: /Paid: NGN/ })).toBeInTheDocument();
 });
 it("lists only visits that are still upcoming and not yet active", async () => {
   const future = new Date(Date.now() + 5 * 86_400_000).toISOString();
