@@ -135,7 +135,17 @@ describe("location editor", () => {
         expect(screen.getByTestId("address-map")).toHaveTextContent("6.5, 3.4");
     });
 
-    it("names the provider that verified a saved address", () => {
+    it("shows the address details by default without coordinate inputs", () => {
+    render(<Harness />);
+
+    const summary = screen.getByText("More address details");
+    expect(summary.closest("details")).toHaveAttribute("open");
+    expect(screen.getByLabelText("City or locality")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Latitude")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Longitude")).not.toBeInTheDocument();
+  });
+
+  it("names the provider that verified a saved address", () => {
         render(
             <Harness
                 existingLocation={resolved}

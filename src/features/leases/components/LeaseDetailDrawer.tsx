@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
+import { FinancialBarChart, type FinancialBarPoint } from "@/components/ui/FinancialBarChart";
 import { SlideOver } from "@/components/ui/SlideOver";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatMoney } from "@/lib/currency";
@@ -92,6 +93,21 @@ export function LeaseDetailDrawer({
     lease.status === "pending_signature" && Boolean(lease.accepted_at);
   const expiry = leaseExpiryCopy(lease, new Date(), siteTimezone);
   const attention = leaseAttentionReasons(lease, new Date(), siteTimezone);
+  const chargeSchedulePoints = (() => {
+    const groups = new Map<string, FinancialBarPoint>();
+    for (const line of lease.charge_lines) {
+      if (line.status === "cancelled") continue;
+      const key = `${line.recurrence}:${line.currency}`;
+      const point = groups.get(key) ?? {
+        label: `${cadenceLabel(line.recurrence)} · ${line.currency}`,
+        currency: line.currency,
+        primary: 0,
+      };
+      point.primary += Number(line.amount);
+      groups.set(key, point);
+    }
+    return [...groups.values()];
+  })();
 
   function close() {
     setReviewing(false);
@@ -324,6 +340,14 @@ export function LeaseDetailDrawer({
             <Receipt className="h-4 w-4" aria-hidden="true" />
             Charges
           </h3>
+          {chargeSchedulePoints.length ? (
+            <FinancialBarChart
+              title="Charge schedule by cadence"
+              description="Amounts due per billing cycle. This summarizes the agreement plan; it is not a payment history."
+              points={chargeSchedulePoints}
+              primaryLabel="Per cycle"
+            />
+          ) : null}
           <LeasePlanSummary
             lines={lease.charge_lines}
             currency={lease.currency}

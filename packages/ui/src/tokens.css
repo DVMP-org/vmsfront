@@ -20,7 +20,7 @@
   --vms-action: #1f2933;
   --vms-action-hover: #111820;
   --vms-on-action: #ffffff;
-  --vms-active-accent: #e85d3f;
+  --vms-active-accent: #ff6b4a;
   --vms-coral: var(--vms-active-accent);
   --vms-coral-soft: #fff0ec;
   --vms-focus: #b8402a;
@@ -43,6 +43,13 @@
   --vms-danger: #b42318;
   --vms-danger-subtle: #fef0ee;
   --vms-info: #245fae;
+  --vms-info-subtle: #eaf1fb;
+
+  /* Derived interpretation (preview insights). Never used for observed data,
+   * so history and interpretation stay visually separate. */
+  --vms-insight: #4f46a3;
+  --vms-insight-soft: #f3f1fc;
+  --vms-insight-line: #dbd7f5;
 
   /* HSL channels support the existing Tailwind opacity utilities. */
   --vms-canvas-hsl: 200 14% 97%;

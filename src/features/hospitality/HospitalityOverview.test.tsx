@@ -41,6 +41,18 @@ vi.mock("@/features/context/api", () => ({
   contextApi: { workspace: mocks.context },
 }));
 vi.mock("@/components/facets/FacetPicker", () => ({ FacetPicker: () => null }));
+// The overview's insight row now reads the analytics summary. Keep it settled
+// and empty so the page's own retry controls stay unambiguous.
+vi.mock("@/hooks/use-admin", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/hooks/use-admin")>()),
+  useAdminAnalyticsSummary: () => ({
+    data: undefined,
+    isPending: false,
+    isError: false,
+    isFetching: false,
+    refetch: vi.fn(),
+  }),
+}));
 const stay = {
   id: "stay",
   site_id: "site-1",

@@ -16,6 +16,7 @@ import { useOrganizationOverview } from "../queries";
 import { CreateSiteDrawer } from "./CreateSiteDrawer";
 import { OrganizationActivationPanel } from "./OrganizationActivationPanel";
 import { OrganizationHeader } from "./OrganizationHeader";
+import { OrganizationPortfolioPulse } from "./OrganizationPortfolioPulse";
 import { PortfolioSetup } from "./PortfolioSetup";
 import { PortfolioSummary } from "./PortfolioSummary";
 import { RecentActivity } from "./RecentActivity";
@@ -105,6 +106,8 @@ export function OrganizationHome() {
         sitesAvailable={overview.sites.isSuccess}
         integrationsAvailable={overview.integrations.isSuccess}
       />
+
+      {sites.length ? <OrganizationPortfolioPulse sites={sites} /> : null}
 
       {overview.sites.isError ? (
         <InlineAlert

@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/DataTable";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { formatDateTime } from "@/lib/datetime";
-import { AttentionQueueSection } from "@/features/dashboard/AttentionQueueSection";
+import { OperationsInsightRow } from "@/features/dashboard/OperationsInsightRow";
 import { contextApi } from "@/features/context/api";
 import { hospitalityApi } from "@/features/hospitality/api";
 import { HospitalityMetricStrip } from "@/features/hospitality/HospitalityMetricStrip";
@@ -309,8 +309,8 @@ function HospitalityWorkspace({
           checkedInError={!canListStays || checkedIn.isError}
         />
       </div>
-      <div className="mt-4 mb-2">
-        <AttentionQueueSection
+      <div className="mt-4">
+        <OperationsInsightRow
           useCase="hospitality"
           propertyName={propertyName || "this property"}
         />

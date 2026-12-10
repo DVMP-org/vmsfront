@@ -7,6 +7,8 @@ import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   BarChart3,
+  Building2,
+  LayoutGrid,
   Shield,
   Scan,
   Activity,
@@ -124,7 +126,7 @@ const SidebarLink = memo(function SidebarLink({
           ? "gap-3 px-3 py-2 lg:py-2.5"
           : "justify-center px-2 py-2.5",
         isActive
-          ? "bg-transparent font-semibold text-[var(--vms-ink)]"
+          ? "bg-[var(--vms-coral-soft)] font-semibold text-[var(--vms-focus)]"
           : "text-[var(--vms-ink-muted)] hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)]",
       )}
       title={collapsed && !isMobile ? link.label : undefined}
@@ -139,7 +141,7 @@ const SidebarLink = memo(function SidebarLink({
       <Icon
         className={cn(
           "h-5 w-5 flex-shrink-0",
-          isActive ? "text-[var(--vms-ink)]" : "",
+          isActive ? "text-[var(--vms-focus)]" : "",
         )}
       />
 
@@ -177,7 +179,9 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
   const [plugins, setPlugins] = useState<LoadedPlugin[]>([]);
   const pathname = usePathname();
   const collapsedPreference = useRef(false);
-  const [preferencesLoadedFor, setPreferencesLoadedFor] = useState<string | null>(null);
+  const [preferencesLoadedFor, setPreferencesLoadedFor] = useState<
+    string | null
+  >(null);
   const { selectedResidency, selectedSite, organization } = useAppStore();
   const workspaceContext = useWorkspaceContext();
   const preferenceKey = organization?.id
@@ -230,11 +234,7 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
   }, [mounted, preferenceKey]);
 
   useEffect(() => {
-    if (
-      !mounted ||
-      !preferenceKey ||
-      preferencesLoadedFor !== preferenceKey
-    ) {
+    if (!mounted || !preferenceKey || preferencesLoadedFor !== preferenceKey) {
       return;
     }
 
@@ -731,7 +731,7 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
                       "group relative",
                       isMobile || !collapsed ? "gap-1" : "justify-center",
                       isParentActive
-                        ? "bg-transparent font-semibold text-[var(--vms-ink)]"
+                        ? "bg-[var(--vms-coral-soft)] font-semibold text-[var(--vms-focus)]"
                         : "text-[var(--vms-ink-muted)] hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)]",
                     )}
                   >
@@ -754,7 +754,8 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
                       <Icon
                         className={cn(
                           "h-5 w-5 flex-shrink-0",
-                          (activeChild || isActive) && "text-[var(--vms-ink)]",
+                          (activeChild || isActive) &&
+                            "text-[var(--vms-focus)]",
                         )}
                       />
                       {(isMobile || !collapsed) && (
@@ -813,7 +814,7 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
                                   "flex min-h-11 px-2 items-center text-[13px] font-medium transition-colors duration-[var(--vms-motion)] lg:min-h-10",
                                   "gap-3",
                                   isChildActive
-                                    ? "border-l-2 border-[var(--vms-active-accent)] bg-transparent font-semibold text-[var(--vms-ink)]"
+                                    ? "border-l-2 border-[var(--vms-active-accent)] bg-[var(--vms-coral-soft)] font-semibold text-[var(--vms-focus)]"
                                     : "text-[var(--vms-ink-muted)] hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)]",
                                 )}
                               >
@@ -872,7 +873,7 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
                       ? "gap-3 px-3 py-2.5 justify-between"
                       : "justify-center px-2 py-2.5",
                     hasActiveRoute
-                      ? "bg-transparent font-semibold text-[var(--vms-ink)]"
+                      ? "bg-[var(--vms-coral-soft)] font-semibold text-[var(--vms-focus)]"
                       : "text-[var(--vms-ink-muted)] hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)]",
                   )}
                   title={
@@ -952,7 +953,7 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
                                 "group relative",
                                 "gap-3 px-3 py-2",
                                 isActive
-                                  ? "border-l-2 border-[var(--vms-active-accent)] bg-transparent pl-[10px] font-semibold text-[var(--vms-ink)]"
+                                  ? "border-l-2 border-[var(--vms-active-accent)] bg-[var(--vms-coral-soft)] pl-[10px] font-semibold text-[var(--vms-focus)]"
                                   : "text-[var(--vms-ink-muted)] hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)]",
                               )}
                               href={routeLink}
@@ -961,7 +962,7 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
                                 className={cn(
                                   "h-4 w-4 flex-shrink-0",
                                   `fa fa-${routeIcon}`,
-                                  isActive && "text-[var(--vms-ink)]",
+                                  isActive && "text-[var(--vms-focus)]",
                                 )}
                               />
                               <span className="min-w-0 flex-1 line-clamp-2 break-words leading-5">
@@ -983,9 +984,19 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
       {actualType === "admin" && (isMobile || !collapsed) ? (
         <div className="border-t border-[var(--vms-line)] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <Link
-            href="/organization"
-            className="flex min-h-11 items-center rounded-[var(--vms-radius-control)] px-2 text-xs font-medium text-[var(--vms-ink-muted)] transition-colors duration-[var(--vms-motion)] hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+            href="/?lobby=1"
+            onClick={handleLinkClick}
+            className="flex min-h-11 items-center gap-2 rounded-[var(--vms-radius-control)] px-2 text-xs font-semibold text-[var(--vms-ink)] transition-colors duration-[var(--vms-motion)] hover:bg-[var(--vms-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
           >
+            <LayoutGrid className="h-4 w-4 shrink-0" aria-hidden="true" />
+            All workspaces
+          </Link>
+          <Link
+            href="/organization"
+            onClick={handleLinkClick}
+            className="flex min-h-11 items-center gap-2 rounded-[var(--vms-radius-control)] px-2 text-xs font-medium text-[var(--vms-ink-muted)] transition-colors duration-[var(--vms-motion)] hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+          >
+            <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" />
             Organization home
           </Link>
         </div>

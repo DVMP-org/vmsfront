@@ -54,6 +54,40 @@ describe("OrganizationSwitcher", () => {
     expect(screen.queryByText("Organization settings")).toBeNull();
   });
 
+  it("opens the current organization workspace instead of leaving its row inert", () => {
+    const originalLocation = Object.getOwnPropertyDescriptor(
+      window,
+      "location",
+    );
+    const assign = vi.fn();
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: { assign },
+    });
+
+    try {
+      render(<OrganizationSwitcher />);
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: /Current organization: Harbour Estate/i,
+        }),
+      );
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: "Open Harbour Estate organization workspace",
+        }),
+      );
+
+      expect(assign).toHaveBeenCalledWith(
+        "https://harbour.enfold.to/organization",
+      );
+    } finally {
+      if (originalLocation) {
+        Object.defineProperty(window, "location", originalLocation);
+      }
+    }
+  });
+
   it("closes the Organization menu with Escape", () => {
     render(<OrganizationSwitcher />);
     fireEvent.click(

@@ -148,6 +148,7 @@ export function DashboardLayout({ children, type }: DashboardLayoutProps) {
           onMenuClick={handleMenuClick}
           sidebarOpen={sidebarOpen}
           type={type}
+          logoHref="/?lobby=1"
         />
       </Suspense>
       <div className="flex min-h-0 flex-1">

@@ -48,6 +48,27 @@ if (typeof globalThis.sessionStorage?.setItem !== "function") {
   installMemoryStorage("sessionStorage");
 }
 
+/**
+ * jsdom has no `ResizeObserver`. Charts (recharts `ResponsiveContainer`)
+ * observe their container box and throw before any state can be asserted.
+ * Suites that need chart internals still mock `recharts` itself.
+ */
+if (typeof globalThis.ResizeObserver === "undefined") {
+  class ResizeObserverStub {
+    observe() { }
+    unobserve() { }
+    disconnect() { }
+  }
+  for (const target of [globalThis, globalThis.window] as const) {
+    if (!target) continue;
+    Object.defineProperty(target, "ResizeObserver", {
+      value: ResizeObserverStub,
+      writable: true,
+      configurable: true,
+    });
+  }
+}
+
 afterEach(() => {
   cleanup();
 });

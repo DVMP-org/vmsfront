@@ -1,12 +1,25 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useState } from "react";
-import { BookOpen, History, ShieldCheck } from "lucide-react";
+import {
+    BookOpen,
+    CalendarClock,
+    CreditCard,
+    FileSignature,
+    History,
+    Layers,
+    ReceiptText,
+    ShieldCheck,
+    Timer,
+    Wrench,
+    type LucideIcon,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { useSiteAccess } from "@/features/context/use-site-access";
+import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 import { formatDateTime } from "@/lib/datetime";
 
 import type { PolicyEntry, PolicyValue } from "../api";
@@ -24,7 +37,24 @@ import {
     useSitePolicyHistory,
 } from "../queries";
 import { MaintenanceSlaPriorityLayout } from "./MaintenanceSlaPriorityLayout";
+import { PolicySideTabs } from "./PolicySideTabs";
 import { SitePolicyRow } from "./SitePolicyRow";
+
+/** One icon per policy group so the sidebar reads like a section list. */
+const GROUP_ICONS: Record<string, LucideIcon> = {
+    access_operations: ShieldCheck,
+    domain_operations: Layers,
+    maintenance: Wrench,
+    maintenance_sla: Timer,
+    payment_methods: CreditCard,
+    charge_cadence: CalendarClock,
+    charge_settlement: ReceiptText,
+    lease_activation: FileSignature,
+};
+
+function groupIcon(key: string): LucideIcon {
+    return GROUP_ICONS[key] ?? ShieldCheck;
+}
 
 export function SitePoliciesPanel({
     siteId,
@@ -39,13 +69,43 @@ export function SitePoliciesPanel({
     const resetPolicy = useResetSitePolicy(siteId);
     const [drafts, setDrafts] = useState<Record<string, PolicyValue>>({});
     const [resetting, setResetting] = useState<string | null>(null);
-    const [showHistory, setShowHistory] = useState(false);
-    const history = useSitePolicyHistory(siteId, showHistory);
+    const { searchParams, syncToUrl } = useUrlQuerySync({
+        config: { policy: { defaultValue: "" } },
+    });
 
     const policies = useMemo(
         () => catalog.data?.policies ?? [],
         [catalog.data?.policies],
     );
+    const groups = useMemo(
+        () => catalog.data?.groups ?? [],
+        [catalog.data?.groups],
+    );
+    const tabs = useMemo(
+        () => [
+            ...groups.map((group) => ({
+                id: group.key,
+                label: group.label,
+                icon: groupIcon(group.key),
+            })),
+            { id: "history", label: "Recent changes", icon: History },
+        ],
+        [groups],
+    );
+    const requestedTab = searchParams.get("policy");
+    const activeTab = tabs.some((tab) => tab.id === requestedTab)
+        ? (requestedTab as string)
+        : tabs[0]?.id ?? "";
+    const activeGroup =
+        groups.find((group) => group.key === activeTab) ?? null;
+    const activeSlaPriorities =
+        activeGroup?.key === MAINTENANCE_SLA_GROUP_KEY
+            ? maintenanceSlaPriorities(activeGroup.policies)
+            : null;
+    const ActiveGroupIcon = activeGroup
+        ? groupIcon(activeGroup.key)
+        : ShieldCheck;
+    const history = useSitePolicyHistory(siteId, activeTab === "history");
 
     useEffect(() => {
         const next: Record<string, PolicyValue> = {};
@@ -151,16 +211,6 @@ export function SitePoliciesPanel({
                             </p>
                         </div>
                     </div>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        aria-expanded={showHistory}
-                        onClick={() => setShowHistory((value) => !value)}
-                    >
-                        <History className="h-3.5 w-3.5" aria-hidden="true" />
-                        {showHistory ? "Hide history" : "View history"}
-                    </Button>
                 </div>
             </section>
 
@@ -171,28 +221,73 @@ export function SitePoliciesPanel({
                 </InlineAlert>
             ) : null}
 
-            <div className="space-y-5">
-                {catalog.data.groups.map((group) => {
-                    const slaPriorities =
-                        group.key === MAINTENANCE_SLA_GROUP_KEY
-                            ? maintenanceSlaPriorities(group.policies)
-                            : null;
-                    return (
+            <div className="flex flex-col gap-5 lg:flex-row lg:gap-6">
+                <PolicySideTabs
+                    label="Policy sections"
+                    tabs={tabs}
+                    activeId={activeTab}
+                    onSelect={(id) => syncToUrl({ policy: id })}
+                />
+                <div
+                    id="policy-tab-panel"
+                    role="tabpanel"
+                    aria-labelledby={`policy-tab-${activeTab}`}
+                    className="min-w-0 flex-1"
+                >
+                    {activeTab === "history" ? (
+                        <section className="overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]">
+                            <header className="border-b border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] px-4 py-3 sm:px-5">
+                                <h3 className="text-sm font-semibold">Recent policy changes</h3>
+                            </header>
+                            {history.isPending ? (
+                                <p className="px-4 py-4 text-sm text-[var(--vms-ink-muted)]" role="status">
+                                    Loading history…
+                                </p>
+                            ) : history.data && history.data.length > 0 ? (
+                                <ul className="divide-y divide-[var(--vms-line)]">
+                                    {history.data.map((event) => (
+                                        <li key={event.id} className="px-4 py-3 text-sm sm:px-5">
+                                            <div className="flex flex-wrap items-baseline justify-between gap-2">
+                                                <p className="font-medium text-[var(--vms-ink)]">
+                                                    {event.policy_name}
+                                                </p>
+                                                <p className="text-xs text-[var(--vms-ink-muted)]">
+                                                    {formatDateTime(event.created_at, siteTimezone)}
+                                                </p>
+                                            </div>
+                                            <p className="mt-1 text-xs leading-5 text-[var(--vms-ink-muted)]">
+                                                {policySourceLabel(
+                                                    event.source === "site_assignment"
+                                                        ? "organization_template"
+                                                        : event.source,
+                                                )}
+                                                {event.reason ? ` · ${event.reason}` : ""}
+                                            </p>
+                                        </li>
+                                    ))}
+                                </ul>
+                            ) : (
+                                <p className="px-4 py-4 text-sm text-[var(--vms-ink-muted)]">
+                                    No policy changes have been recorded for this site.
+                                </p>
+                            )}
+                        </section>
+                    ) : activeGroup ? (
                         <section
-                            key={group.key}
+                                key={activeGroup.key}
                             className="overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]"
                         >
                             <header className="border-b border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] px-4 py-3 sm:px-5">
                                 <div className="flex items-center gap-2">
-                                    <ShieldCheck
+                                        <ActiveGroupIcon
                                         className="h-4 w-4 text-[var(--vms-ink-muted)]"
                                         aria-hidden="true"
                                     />
                                     <h3 className="text-sm font-semibold text-[var(--vms-ink)]">
-                                        {group.label}
+                                            {activeGroup.label}
                                     </h3>
                                 </div>
-                                {slaPriorities ? (
+                                    {activeSlaPriorities ? (
                                     <p className="mt-1 pl-6 text-xs leading-5 text-[var(--vms-ink-muted)]">
                                         Each priority states two promises: how soon a request is
                                         answered and how long the work may take. Both targets
@@ -200,14 +295,14 @@ export function SitePoliciesPanel({
                                     </p>
                                 ) : null}
                             </header>
-                            {slaPriorities ? (
+                                {activeSlaPriorities ? (
                                 <MaintenanceSlaPriorityLayout
-                                    priorities={slaPriorities}
+                                        priorities={activeSlaPriorities}
                                     renderPolicy={renderPolicy}
                                 />
                             ) : (
                                 <ul>
-                                    {group.policies.map((policy) => (
+                                            {activeGroup.policies.map((policy) => (
                                         <Fragment key={policy.key}>
                                             {renderPolicy(policy)}
                                         </Fragment>
@@ -215,8 +310,8 @@ export function SitePoliciesPanel({
                                 </ul>
                             )}
                         </section>
-                    );
-                })}
+                    ) : null}
+                </div>
             </div>
 
             {changes.length > 0 ? (
@@ -252,46 +347,6 @@ export function SitePoliciesPanel({
                         </Button>
                     </div>
                 </div>
-            ) : null}
-
-            {showHistory ? (
-                <section className="overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]">
-                    <header className="border-b border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] px-4 py-3 sm:px-5">
-                        <h3 className="text-sm font-semibold">Recent policy changes</h3>
-                    </header>
-                    {history.isPending ? (
-                        <p className="px-4 py-4 text-sm text-[var(--vms-ink-muted)]" role="status">
-                            Loading history…
-                        </p>
-                    ) : history.data && history.data.length > 0 ? (
-                        <ul className="divide-y divide-[var(--vms-line)]">
-                            {history.data.map((event) => (
-                                <li key={event.id} className="px-4 py-3 text-sm sm:px-5">
-                                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                                        <p className="font-medium text-[var(--vms-ink)]">
-                                            {event.policy_name}
-                                        </p>
-                                        <p className="text-xs text-[var(--vms-ink-muted)]">
-                                            {formatDateTime(event.created_at, siteTimezone)}
-                                        </p>
-                                    </div>
-                                    <p className="mt-1 text-xs leading-5 text-[var(--vms-ink-muted)]">
-                                        {policySourceLabel(
-                                            event.source === "site_assignment"
-                                                ? "organization_template"
-                                                : event.source,
-                                        )}
-                                        {event.reason ? ` · ${event.reason}` : ""}
-                                    </p>
-                                </li>
-                            ))}
-                        </ul>
-                    ) : (
-                        <p className="px-4 py-4 text-sm text-[var(--vms-ink-muted)]">
-                            No policy changes have been recorded for this site.
-                        </p>
-                    )}
-                </section>
             ) : null}
         </div>
     );

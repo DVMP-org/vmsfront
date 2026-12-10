@@ -65,6 +65,8 @@ export interface Column<T> {
   key: string;
   header: string;
   accessor?: (row: T) => ReactNode;
+  /** Canonical value for sorting and search when the accessor renders formatted text. */
+  sortValue?: (row: T) => string | number;
   sortable?: boolean;
   className?: string;
   /** Hide column at this breakpoint and below: 'sm' = <640px, 'md' = <768px, 'lg' = <1024px */
@@ -157,6 +159,8 @@ interface DataTableProps<T> {
   mobileSummary?: (row: T) => ReactNode;
   /** Optional card content for the card view. Falls back to the row summary. */
   renderCard?: (row: T) => ReactNode;
+  /** Activate a row without making it a second interactive element. */
+  onRowClick?: (row: T) => void;
   /** Show the table/card view toggle beside the column chooser. Defaults to true; pass false for table-only registers. */
   enableCardView?: boolean;
   /** Accessible name for the desktop comparison region. */
@@ -239,6 +243,7 @@ export function DataTable<T extends Record<string, any>>({
   isFetching = false,
   mobileSummary,
   renderCard,
+  onRowClick,
   enableCardView = true,
   tableLabel = "Data table",
   scrollHint,
@@ -578,6 +583,8 @@ export function DataTable<T extends Record<string, any>>({
 
   const getComparableValue = useCallback(
     (row: T, column: Column<T>): string => {
+      if (column.sortValue) return String(column.sortValue(row));
+
       const rawValue = row[column.key];
 
       if (rawValue !== undefined && rawValue !== null) {
@@ -1129,6 +1136,7 @@ export function DataTable<T extends Record<string, any>>({
         enableRowStriping={enableRowStriping}
         mobileSummary={mobileSummary}
         renderCard={renderCard}
+        onRowClick={onRowClick}
       />
 
       <DataTablePagination

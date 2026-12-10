@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/Button";
 import { DataTable, type Column } from "@/components/ui/DataTable";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { MetricStrip } from "@/features/dashboard/MetricStrip";
-import { AttentionQueueSection } from "@/features/dashboard/AttentionQueueSection";
+import { OperationsInsightRow } from "@/features/dashboard/OperationsInsightRow";
 import {
   PanelState,
   ReportPanel,
@@ -239,6 +239,15 @@ export default function CommercialOverview() {
                 ? "Known occupied spaces; full rate unavailable"
                 : `${occupancyRate}% occupied`
               : "No lettable spaces configured",
+            tone: "info",
+            progress:
+              relationshipsComplete && inventory.length
+                ? {
+                  value: occupiedCount,
+                  max: inventory.length,
+                  label: `${occupiedCount} of ${inventory.length} spaces occupied`,
+                }
+                : undefined,
             state:
               tree.isPending || relationships.isPending
                 ? "loading"
@@ -255,6 +264,13 @@ export default function CommercialOverview() {
             detail: relationshipsComplete
               ? `${leases.length} active relationships`
               : "Active relationships in loaded results",
+            tone: "info",
+            status: leaseAttention.length
+              ? {
+                label: `${leaseAttention.length} expiring`,
+                tone: "warning" as const,
+              }
+              : undefined,
             state:
               tree.isPending || relationships.isPending
                 ? "loading"
@@ -268,6 +284,13 @@ export default function CommercialOverview() {
             value: outstandingLabel,
             detail: `${outstandingAssignments.length} assignments with a positive balance`,
             attention: outstandingAssignments.length > 0,
+            tone: outstandingAssignments.length ? "warning" : "success",
+            status: outstandingAssignments.length
+              ? {
+                label: `${outstandingAssignments.length} open`,
+                tone: "warning" as const,
+              }
+              : undefined,
             state:
               tree.isPending || assignments.isPending
                 ? "loading"
@@ -285,6 +308,13 @@ export default function CommercialOverview() {
               ? `${maintenanceComplete ? "" : "At least "}${overdueWorkOrders.length} past their due date`
               : "No overdue orders in loaded results",
             attention: overdueWorkOrders.length > 0,
+            tone: overdueWorkOrders.length ? "danger" : "success",
+            status: openWorkOrders.length
+              ? {
+                label: `${overdueWorkOrders.length} overdue`,
+                tone: overdueWorkOrders.length ? "danger" : "neutral",
+              }
+              : undefined,
             state:
               tree.isPending || maintenance.isPending
                 ? "loading"
@@ -296,7 +326,7 @@ export default function CommercialOverview() {
       />
       )}
 
-      <AttentionQueueSection
+      <OperationsInsightRow
         useCase="commercial"
         propertyName={selectedSite?.name || "this property"}
       />
@@ -650,62 +680,7 @@ export default function CommercialOverview() {
         )}
       </ReportPanel> : null}
 
-      {!firstUse ? <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-3 sm:p-4">
-        <div className="mb-3 border-b border-[var(--vms-line)] pb-4">
-          <h2 className="text-base font-semibold">Lease attention</h2>
-          <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
-            Expiry is derived from the tenant relationship’s effective end date.
-          </p>
-          {!relationshipsComplete &&
-          !relationships.isPending &&
-          !relationships.isError ? (
-            <p
-              role="status"
-              className="mt-2 text-xs text-[var(--vms-ink-muted)]"
-            >
-              This list includes loaded relationships only.
-            </p>
-          ) : null}
-        </div>
-        <DataTable
-          data={leaseAttention}
-          columns={leaseColumns}
-          tableLabel="Commercial lease attention"
-          searchable
-          searchPlaceholder="Search tenants or spaces"
-          isLoading={tree.isPending || relationships.isPending}
-          errorMessage={
-            tree.isError || relationships.isError
-              ? parseApiError(tree.error || relationships.error).message
-              : null
-          }
-          onRetry={() => {
-            void tree.refetch();
-            void relationships.refetch();
-          }}
-          emptyMessage={
-            relationshipsComplete
-              ? "No leases expire in the next 60 days."
-              : "No expiring leases in the loaded relationships."
-          }
-          mobileSummary={(lease) => (
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <strong>{lease.tenant}</strong>
-                <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
-                  {lease.space} ·{" "}
-                  {lease.ends_at
-                    ? formatDate(lease.ends_at, siteTimezone)
-                    : "Open ended"}
-                </p>
-              </div>
-              <StatusBadge tone={leaseTone(lease.state)}>
-                {titleCase(lease.state)}
-              </StatusBadge>
-            </div>
-          )}
-        />
-      </section> : null}
+
     </CommercialShell>
   );
 }

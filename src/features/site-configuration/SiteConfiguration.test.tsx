@@ -16,7 +16,17 @@ const mocks = vi.hoisted(() => ({
       management: { is_administrator: true, mode: "local" },
     },
   },
+  url: new URLSearchParams(),
+  syncToUrl: vi.fn(),
   update: vi.fn(),
+}));
+
+vi.mock("@/hooks/use-url-query-sync", () => ({
+  useUrlQuerySync: () => ({
+    initializeFromUrl: (key: string) =>
+      key === "tab" ? mocks.url.get("tab") ?? "general" : undefined,
+    syncToUrl: mocks.syncToUrl,
+  }),
 }));
 
 vi.mock("@/store/app-store", () => ({
@@ -43,6 +53,9 @@ vi.mock("@/features/modules/SiteModulesPanel", () => ({
 vi.mock("@/features/sites/api", () => ({
   sitesApi: { get: vi.fn(), update: mocks.update },
 }));
+vi.mock("@/features/policies/components/SitePoliciesPanel", () => ({
+  SitePoliciesPanel: () => <div data-testid="site-policies" />,
+}));
 
 function mount() {
   return render(
@@ -60,6 +73,8 @@ function mount() {
 
 describe("SiteConfiguration", () => {
   beforeEach(() => {
+    mocks.url = new URLSearchParams();
+    mocks.syncToUrl.mockReset();
     mocks.selectedSite = { id: "site-1", name: "Harbour Campus" };
     vi.mocked(sitesApi.get).mockResolvedValue({
       id: "site-1",
@@ -102,6 +117,7 @@ describe("SiteConfiguration", () => {
       screen.getByRole("button", { name: "Operational settings" }),
     );
     expect(screen.getByTestId("site-modules")).toHaveTextContent("site-1:true");
+    expect(mocks.syncToUrl).toHaveBeenCalledWith({ tab: "operations" });
     expect(sitesApi.get).toHaveBeenCalledWith("site-1");
   });
 
@@ -110,6 +126,13 @@ describe("SiteConfiguration", () => {
     mount();
 
     expect(screen.getByText("Select a site workspace")).toBeVisible();
+  });
+
+  it("opens the policies section named by the URL", async () => {
+    mocks.url = new URLSearchParams("tab=policies");
+    mount();
+
+    expect(await screen.findByTestId("site-policies")).toBeInTheDocument();
   });
 
   it("persists Site-level notification preferences", async () => {

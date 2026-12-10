@@ -18,6 +18,58 @@ test.describe("@canonical @permissions management and tenant boundaries", () => 
     ).toBeVisible();
   });
 
+  test("management workspace returns to the lobby from the logo and sidebar", async ({
+    context,
+    page,
+  }) => {
+    await installCanonicalApi(page, { role: "admin" });
+    const tenant = await seedSession(context);
+    const workspaces = new WorkspacesPage(page);
+
+    await page.goto(`${tenant}/admin`);
+    await expect(
+      page.getByRole("link", { name: "Buildings & spaces" }),
+    ).toBeVisible();
+
+    await page.getByRole("link", { name: "Enfold workspace lobby" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Workspaces", exact: true }),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/\/\?lobby=1$/);
+
+    await workspaces.openManagement();
+    await page.getByRole("link", { name: "All workspaces" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Workspaces", exact: true }),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/\/\?lobby=1$/);
+  });
+
+  test("the selected organization in the switcher opens its workspace", async ({
+    context,
+    page,
+  }) => {
+    await installCanonicalApi(page, { role: "admin" });
+    const tenant = await seedSession(context);
+
+    await page.goto(`${tenant}/admin`);
+    await page
+      .getByRole("button", { name: /Open organization switcher$/ })
+      .click();
+    await expect(
+      page.getByText("Current organization", { exact: true }),
+    ).toBeVisible();
+
+    await page
+      .getByRole("button", { name: /^Open .+ organization workspace$/ })
+      .click();
+
+    await expect(page).toHaveURL(/\/organization\/?$/);
+    await expect(
+      page.getByRole("navigation", { name: "Organization navigation" }),
+    ).toBeVisible();
+  });
+
   test("occupant cannot enter management and sees no management workspace", async ({
     context,
     page,

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   Building2,
   CalendarClock,
+  FileSignature,
   FileText,
   History,
   Home,
@@ -47,6 +48,7 @@ const icons: Record<string, typeof Home> = {
   calendar: CalendarClock,
   wallet: Wallet,
   document: FileText,
+  lease: FileSignature,
 };
 
 export function PlaceSidebar({
@@ -95,7 +97,7 @@ export function PlaceSidebar({
                       className={cn(
                         "relative flex min-h-10 items-center gap-2.5 rounded-md px-3 text-[13px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]",
                         active
-                          ? "bg-[var(--vms-surface-subtle)] font-semibold text-[var(--vms-ink)]"
+                          ? "bg-[var(--vms-coral-soft)] font-semibold text-[var(--vms-focus)]"
                           : "text-[var(--vms-ink-muted)] hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)]",
                       )}
                     >
@@ -131,7 +133,7 @@ export function PlaceSidebar({
                       className={cn(
                         "relative flex min-h-10 items-center gap-2.5 rounded-md px-3 text-[13px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]",
                         active
-                          ? "bg-[var(--vms-surface-subtle)] font-semibold text-[var(--vms-ink)]"
+                          ? "bg-[var(--vms-coral-soft)] font-semibold text-[var(--vms-focus)]"
                           : "text-[var(--vms-ink-muted)] hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)]",
                       )}
                     >

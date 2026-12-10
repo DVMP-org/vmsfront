@@ -2,7 +2,7 @@
 
 import { queryKeys, type QueryContext } from "@/lib/query-keys";
 import type { FormEvent, ReactNode } from "react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -25,8 +25,9 @@ import { loadFacets } from "@/components/facets/client";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { DataTable, type Column } from "@/components/ui/DataTable";
+import { FinancialBarChart, type FinancialBarPoint } from "@/components/ui/FinancialBarChart";
 import { InlineAlert } from "@/components/ui/InlineAlert";
-import { Field, fieldControlClassName } from "@/components/ui/form/Field";
+import { Field, fieldControlClassName, SelectControl } from "@/components/ui/form/Field";
 import { FormDrawer } from "@/components/ui/form/FormDrawer";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { FormSection } from "@/components/ui/form/FormSection";
@@ -36,7 +37,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { MetricStrip } from "@/features/dashboard/MetricStrip";
 import { parseApiError } from "@/lib/error-utils";
 import { formatMoneyWithCode } from "@/lib/currency";
-import { formatCalendarDate, toDateInputValue } from "@/lib/datetime";
+import { formatCalendarDate, formatCalendarMonthYear, toDateInputValue } from "@/lib/datetime";
 import { humanize } from "@/lib/strings";
 import { useSiteAccess } from "@/features/context/use-site-access";
 import { placeGroupsApi, type PlaceGroup } from "@/features/place-groups/api";
@@ -1265,6 +1266,22 @@ function AssignmentDetail({
       });
     },
   });
+  const scheduleTrend = useMemo<FinancialBarPoint[]>(() => {
+    const buckets = new Map<string, FinancialBarPoint>();
+    for (const schedule of schedules.data?.items ?? []) {
+      const month = schedule.due_date.slice(0, 7);
+      const bucket = buckets.get(month) ?? {
+        label: formatCalendarMonthYear(`${month}-01`),
+        currency: schedule.currency,
+        primary: 0,
+      };
+      bucket.primary += Number(schedule.balance);
+      buckets.set(month, bucket);
+    }
+    return [...buckets.entries()]
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([, point]) => point);
+  }, [schedules.data]);
 
   if (query.isPending) return <PageSkeleton label="Loading assignment" />;
   if (query.isError && !query.data) {
@@ -1457,7 +1474,16 @@ function AssignmentDetail({
               ) : null}
             </div>
           ) : (
-            <DataTable
+            <div className="space-y-3 p-3 sm:p-4">
+              {scheduleTrend.length ? (
+                <FinancialBarChart
+                  title="Remaining balance by due month"
+                  description={`Outstanding amounts grouped by due month across the ${schedules.data?.items.length ?? 0} schedules on this page.`}
+                  points={scheduleTrend}
+                  primaryLabel="Remaining"
+                />
+              ) : null}
+              <DataTable
               data={schedules.data?.items || []}
               columns={scheduleColumns}
               searchable={false}
@@ -1520,7 +1546,8 @@ function AssignmentDetail({
                   </dl>
                 </div>
               )}
-            />
+              />
+            </div>
           )}
         </section>
 
@@ -1544,20 +1571,19 @@ function AssignmentDetail({
                 {isFlexible ? (
                   <Field id="charge-generate-cadence" label="Cadence" required>
                     {(control) => (
-                      <select
+                      <SelectControl
                         {...control}
                         value={billingCadence}
                         onChange={(event) =>
                           setScheduleCadence(event.target.value)
                         }
-                        className={fieldControlClassName}
                       >
                         {cadenceOptions.map((value) => (
                           <option key={value} value={value}>
                             {recurrenceLabel(value)}
                           </option>
                         ))}
-                      </select>
+                      </SelectControl>
                     )}
                   </Field>
                 ) : null}

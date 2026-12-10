@@ -30,6 +30,7 @@ import { useWorkspaceContext } from "@/features/context/use-workspace-context";
 import { workspacePermissions } from "@/features/context/api";
 import { sitesApi } from "@/features/sites/api";
 import { useAppStore } from "@/store/app-store";
+import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 import { humanize } from "@/lib/strings";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
@@ -39,17 +40,39 @@ import type {
 } from "@/features/sites/api";
 import PageLoader from "@/components/ui/PageLoader";
 
+type SiteConfigTab =
+  | "general"
+  | "gates"
+  | "access"
+  | "roles"
+  | "operations"
+  | "credentials"
+  | "policies"
+  | "notifications";
+
+const SITE_CONFIG_TABS: SiteConfigTab[] = [
+  "general",
+  "gates",
+  "access",
+  "roles",
+  "operations",
+  "credentials",
+  "policies",
+  "notifications",
+];
+
 export function SiteConfiguration() {
-  const [activeTab, setActiveTab] = useState<
-    | "general"
-    | "gates"
-    | "access"
-    | "roles"
-    | "operations"
-    | "credentials"
-    | "policies"
-    | "notifications"
-  >("general");
+  const { initializeFromUrl, syncToUrl } = useUrlQuerySync({
+    config: { tab: { defaultValue: "general" } },
+  });
+  const [activeTab, setActiveTab] = useState<SiteConfigTab>(() => {
+    const requested = initializeFromUrl("tab") as SiteConfigTab;
+    return SITE_CONFIG_TABS.includes(requested) ? requested : "general";
+  });
+  const selectTab = (id: SiteConfigTab) => {
+    setActiveTab(id);
+    syncToUrl({ tab: id });
+  };
   const [importOpen, setImportOpen] = useState(false);
   const selectedSite = useAppStore((state) => state.selectedSite);
   const workspace = useWorkspaceContext();
@@ -148,21 +171,7 @@ export function SiteConfiguration() {
     if (id === "policies") return allowed("places.show");
     if (id === "notifications") return allowed("places.update");
     return true;
-  }) as Array<
-    [
-      (
-        | "general"
-        | "gates"
-        | "access"
-        | "roles"
-        | "operations"
-        | "credentials"
-        | "policies"
-        | "notifications"
-      ),
-      string,
-    ]
-  >;
+  }) as Array<[SiteConfigTab, string]>;
 
   return (
     <main className="space-y-5 pb-10 text-[var(--vms-ink)]">
@@ -190,7 +199,7 @@ export function SiteConfiguration() {
               key={id}
               type="button"
               aria-current={activeTab === id ? "page" : undefined}
-              onClick={() => setActiveTab(id)}
+              onClick={() => selectTab(id)}
               className={[
                 "relative min-h-11 px-3 text-sm font-semibold",
                 activeTab === id

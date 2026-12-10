@@ -2,7 +2,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, usePathname } from "next/navigation";
 import { Header } from "@/components/layout/Header";
 import { Drawer } from "@/components/ui/Drawer";
 import { Button } from "@/components/ui/Button";
@@ -11,6 +11,7 @@ import { useAppStore } from "@/store/app-store";
 import { useAuthStore } from "@/store/auth-store";
 import { qualifiedPlaceName } from "@/features/workspaces/catalog";
 import { parseApiError } from "@/lib/error-utils";
+import { cn } from "@/lib/utils";
 import { placeWorkspaceApi, type PlaceContext } from "./api";
 import { PlaceSidebar } from "./PlaceSidebar";
 const Context = createContext<PlaceContext | null>(null);
@@ -25,6 +26,8 @@ export function PlaceWorkspaceShell({
   children: React.ReactNode;
 }) {
   const { placeId } = useParams<{ placeId: string }>();
+  const pathname = usePathname();
+  const isHome = pathname?.replace(/\/+$/, "") === `/workspace/${placeId}`;
   const user = useAuthStore((state) => state.user);
   const organization = useAppStore((state) => state.organization);
   const selectedSite = useAppStore((state) => state.selectedSite);
@@ -62,16 +65,17 @@ export function PlaceWorkspaceShell({
         type="select"
         onMenuClick={() => setOpen(true)}
         sidebarOpen={open}
+        logoHref="/?lobby=1"
       />
-      <div className="lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
+      <div className={cn("lg:grid", isHome ? "lg:grid-cols-[212px_minmax(0,1fr)]" : "lg:grid-cols-[248px_minmax(0,1fr)]")}>
         <aside className="sticky top-14 hidden h-[calc(100dvh-56px)] overflow-y-auto border-r border-[var(--vms-line)] bg-[var(--vms-surface)] lg:block">
           {!open && sidebar}
         </aside>
         <main
           id="place-workspace-content"
-          className="min-w-0 px-4 py-5 sm:px-6 lg:px-8 lg:py-7"
+          className={cn("min-w-0 px-4 py-5 sm:px-6 lg:py-7", isHome ? "lg:px-9" : "lg:px-8")}
         >
-          <div className="mx-auto max-w-6xl">
+          <div className={cn("mx-auto", isHome ? "max-w-[1260px]" : "max-w-6xl")}>
             {query.isPending ? (
               <PlaceContentSkeleton />
             ) : query.isError ? (

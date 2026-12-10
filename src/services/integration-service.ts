@@ -5,6 +5,7 @@ import {
   IntegrationAdminAction,
   IntegrationAdminActionResult,
   IntegrationCredentials,
+  PaymentEndpointOverrides,
   PaymentGatewaySelection,
   UpdateIntegrationRequest,
 } from "@/types/integration";
@@ -56,10 +57,16 @@ export const integrationService = {
   // Update integration (credentials/config)
   async updateIntegrationCredentials(
     integrationId: string,
-    credentials: IntegrationCredentials,
+    payload: {
+      credentials?: IntegrationCredentials;
+      payment_endpoints?: PaymentEndpointOverrides;
+    },
   ): Promise<ApiResponse<Integration>> {
     return apiClient.put(`/admin/integrations/${integrationId}/credentials`, {
-      credentials,
+      credentials: payload.credentials ?? {},
+      ...(payload.payment_endpoints
+        ? { payment_endpoints: payload.payment_endpoints }
+        : {}),
     });
   },
 

@@ -7,6 +7,7 @@ import {
   IntegrationAdminAction,
   IntegrationAdminActionResult,
   IntegrationCredentials,
+  PaymentEndpointOverrides,
 } from "@/types/integration";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -145,10 +146,13 @@ export function useSelectPaymentGateway() {
 
 export function useUpdateIntegrationCredentials(integrationId: string) {
   return useMutation({
-    mutationFn: async (credentials: IntegrationCredentials) => {
+    mutationFn: async (payload: {
+      credentials?: IntegrationCredentials;
+      payment_endpoints?: PaymentEndpointOverrides;
+    }) => {
       return integrationService.updateIntegrationCredentials(
         integrationId,
-        credentials,
+        payload,
       );
     },
     onSuccess: () => {

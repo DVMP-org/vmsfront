@@ -20,7 +20,9 @@ const m = vi.hoisted(() => ({
   request: vi.fn(),
   members: vi.fn(),
   charges: vi.fn(),
+  chargeHistory: vi.fn(),
   chargeDefinitions: vi.fn(),
+  leases: vi.fn(),
   acknowledge: vi.fn(),
   movements: vi.fn(),
   invitations: vi.fn(),
@@ -35,7 +37,9 @@ vi.mock("@/features/place-workspace/api", () => ({
     requestMaintenance: m.request,
     members: m.members,
     charges: m.charges,
+    chargeHistory: m.chargeHistory,
     chargeDefinitions: m.chargeDefinitions,
+    leases: m.leases,
     acknowledgeCharge: m.acknowledge,
     movements: m.movements,
   },
@@ -61,6 +65,7 @@ vi.mock("@/hooks/use-auth", () => ({
 }));
 beforeEach(() => {
   vi.resetAllMocks();
+  window.history.replaceState({}, "", "/workspace/unit");
   window.localStorage.clear();
   m.context = {
     place: { id: "unit", name: "APT 01", kind: "unit", is_active: true },
@@ -91,7 +96,9 @@ beforeEach(() => {
   m.announcements.mockResolvedValue([]);
   m.maintenance.mockResolvedValue({ items: [], total: 0 });
   m.charges.mockResolvedValue({ items: [], total: 0 });
+  m.chargeHistory.mockResolvedValue({ items: [], total: 0, truncated: false });
   m.chargeDefinitions.mockResolvedValue({ items: [], total: 0 });
+  m.leases.mockResolvedValue({ items: [], total: 0 });
   m.members.mockResolvedValue([]);
   m.movements.mockResolvedValue({ items: [], has_more: false });
   m.invitations.mockResolvedValue({ items: [], total: 0 });
@@ -113,12 +120,206 @@ function mount(section: string) {
     </QueryClientProvider>,
   );
 }
+
+const pendingLease = {
+  id: "lease-1",
+  reference: "LSE-2026-014",
+  kind: "lease",
+  status: "pending_signature",
+  starts_at: "2026-01-01T00:00:00Z",
+  ends_at: "2027-01-01T00:00:00Z",
+  rent_amount: "500000.00",
+  currency: "NGN",
+  rent_cadence: "monthly",
+  deposit_amount: "1000000.00",
+  notice_days: 30,
+  signed_at: null,
+  accepted_at: null,
+  activation_payment_requirement: "first_installment_required",
+  cadence_selection: "party_selectable",
+  charge_lines: [
+    {
+      id: "line-1",
+      name: "Rent",
+      amount: "500000.00",
+      currency: "NGN",
+      recurrence: "monthly",
+      status: "applied",
+    },
+  ],
+  documents: [],
+};
+
+it("summarizes the lease on the home and links to the lease workspace", async () => {
+  m.context.modules = [...m.context.modules, "leases"];
+  m.leases.mockResolvedValue({ items: [pendingLease], total: 1 });
+
+  mount("overview");
+
+  expect(await screen.findByText("Agreement")).toBeVisible();
+  expect((await screen.findAllByText(/LSE-2026-014/)).length).toBeGreaterThan(
+    0,
+  );
+  expect((await screen.findAllByText(/500,000/)).length).toBeGreaterThan(0);
+  expect(screen.getByText(/Pending Signature/i)).toBeVisible();
+  expect(
+    screen.getByRole("link", { name: /Review agreement/ }),
+  ).toHaveAttribute("href", "/workspace/unit/lease");
+});
+
+it("runs the lease cadence and activation flow on the lease workspace", async () => {
+  m.context.modules = [...m.context.modules, "leases"];
+  m.leases.mockResolvedValue({ items: [pendingLease], total: 1 });
+
+  mount("lease");
+
+  expect(
+    await screen.findByRole("heading", { name: /Lease · LSE-2026-014/ }),
+  ).toBeVisible();
+  expect(screen.getAllByText("Choose your payment cadence").length).toBeGreaterThan(0);
+  expect(screen.getByRole("list", { name: "Lease progress" })).toBeInTheDocument();
+  expect(screen.getByLabelText("Rent")).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "Accept lease" }),
+  ).toBeInTheDocument();
+});
 it("renders the configured resident dashboard with live empty states", async () => {
   mount("overview");
   expect((await screen.findAllByText("APT 01")).length).toBeGreaterThan(0);
-  expect(await screen.findByText("Nothing outstanding")).toBeVisible();
-  expect(screen.getByText("Upcoming visits")).toBeVisible();
+  expect(await screen.findByText("Nothing scheduled")).toBeVisible();
+  expect(screen.getByText("Coming up")).toBeVisible();
   expect(m.members).not.toHaveBeenCalled();
+});
+it("summarizes several due charges as readable dated installments", async () => {
+  m.charges.mockResolvedValue({
+    items: [
+      { id: "schedule-1", title: "Quarterly service charge", due_date: "2026-12-01T00:00:00Z", amount: "12000.00", balance: "12000.00", currency: "NGN", status: "overdue", can_pay: true },
+      { id: "schedule-2", title: "Water charge", due_date: "2026-12-10T00:00:00Z", amount: "3500.00", balance: "3500.00", currency: "NGN", status: "scheduled", can_pay: true },
+      { id: "schedule-3", title: "Security levy", due_date: "2027-01-01T00:00:00Z", amount: "5000.00", balance: "5000.00", currency: "NGN", status: "scheduled", can_pay: false },
+      { id: "schedule-4", title: "Waste collection", due_date: "2027-02-01T00:00:00Z", amount: "1800.00", balance: "1800.00", currency: "NGN", status: "scheduled", can_pay: false },
+    ],
+    total: 4,
+  });
+
+  mount("overview");
+
+  expect(await screen.findByText("Quarterly service charge")).toBeVisible();
+  expect(
+    screen.getByRole("link", { name: "3 other open charges" }),
+  ).toHaveAttribute("href", "/workspace/unit/charges");
+  expect(screen.getAllByText(/^Due /).length).toBeGreaterThan(0);
+  const comingUp = (await screen.findByText("Coming up")).closest("section");
+  expect(comingUp).not.toBeNull();
+  expect(
+    within(comingUp as HTMLElement).getByText(
+      /Charge — Quarterly service charge/,
+    ),
+  ).toBeVisible();
+});
+
+it("shows charge-definition balances on the Party charges register", async () => {
+  m.chargeDefinitions.mockResolvedValue({
+    items: [
+      {
+        definition_id: "rent-definition",
+        title: "Monthly rent",
+        recurrence: "monthly",
+        is_recurring: true,
+        is_flexible: false,
+        amount: "950000.00",
+        currency: "NGN",
+        schedule_count: 4,
+        open_count: 2,
+        outstanding: "950000.00",
+        paid: "2850000.00",
+        next_due_date: "2026-12-12T00:00:00Z",
+        can_pay: true,
+        status: "outstanding",
+      },
+    ],
+    total: 1,
+  });
+
+  m.chargeHistory.mockResolvedValue({
+    items: [
+      {
+        id: "rent-december",
+        title: "Monthly rent",
+        due_date: "2026-12-12T00:00:00Z",
+        amount: "950000.00",
+        balance: "700000.00",
+        currency: "NGN",
+        status: "scheduled",
+        can_pay: true,
+      },
+      {
+        id: "rent-november",
+        title: "Monthly rent",
+        due_date: "2026-11-12T00:00:00Z",
+        amount: "950000.00",
+        balance: "0.00",
+        currency: "NGN",
+        status: "paid",
+        can_pay: false,
+      },
+    ],
+    total: 2,
+    truncated: false,
+  });
+
+  mount("charges");
+
+  expect(
+    await screen.findByRole("heading", { name: "Charge activity · NGN" }),
+  ).toBeVisible();
+  expect(screen.getByRole("button", { name: /Outstanding:/ })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /Paid:/ })).toBeInTheDocument();
+});
+
+it("shows filtered schedule balances by due month in charge detail", async () => {
+  window.history.replaceState({}, "", "?charges_definition=rent-definition");
+  m.chargeDefinitions.mockResolvedValue({ items: [], total: 0 });
+  m.charges.mockResolvedValue({
+    items: [
+      {
+        id: "rent-schedule",
+        title: "Monthly rent",
+        due_date: "2026-12-12T00:00:00Z",
+        amount: "950000.00",
+        balance: "700000.00",
+        currency: "NGN",
+        status: "scheduled",
+        can_pay: true,
+      },
+    ],
+    total: 1,
+    page: 1,
+    page_size: 20,
+  });
+  m.chargeHistory.mockResolvedValue({
+    items: [
+      {
+        id: "rent-schedule",
+        title: "Monthly rent",
+        due_date: "2026-12-12T00:00:00Z",
+        amount: "950000.00",
+        balance: "700000.00",
+        currency: "NGN",
+        status: "scheduled",
+        can_pay: true,
+      },
+    ],
+    total: 1,
+    truncated: false,
+  });
+
+  mount("charges");
+
+  expect(
+    await screen.findByRole("heading", { name: "Charge activity · NGN" }),
+  ).toBeVisible();
+  expect(screen.getByRole("button", { name: /Outstanding:/ })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /Paid:/ })).toBeInTheDocument();
 });
 it("lists only visits that are still upcoming and not yet active", async () => {
   const future = new Date(Date.now() + 5 * 86_400_000).toISOString();
@@ -195,21 +396,15 @@ it("lists only visits that are still upcoming and not yet active", async () => {
 
   mount("overview");
 
-  const card = (await screen.findByText("Upcoming visits")).closest("section");
+  const card = (await screen.findByText("Coming up")).closest("section");
   expect(card).not.toBeNull();
   expect(
-    await within(card as HTMLElement).findByText("Upcoming Visitor"),
+    await within(card as HTMLElement).findByText(/Upcoming Visitor/),
   ).toBeVisible();
-  expect(
-    within(card as HTMLElement).getByText("Requested Visitor"),
-  ).toBeVisible();
-  expect(within(card as HTMLElement).getAllByText(/in \d+ days/)).toHaveLength(
-    2,
-  );
   expect(within(card as HTMLElement).queryByText("Active Visitor")).toBeNull();
 });
 
-it("shows announcements as priority alerts above the dashboard", async () => {
+it("shows the latest notice above the dashboard", async () => {
   m.announcements.mockResolvedValue([
     {
       id: "announcement-1",
@@ -230,32 +425,18 @@ it("shows announcements as priority alerts above the dashboard", async () => {
   ]);
 
   mount("overview");
+  expect(await screen.findByText("Latest notice")).toBeVisible();
   expect(await screen.findByText("Water supply maintenance")).toBeVisible();
-  expect(screen.getByText("Urgent")).toBeVisible();
-  expect(screen.getByText("Notice")).toBeVisible();
-  const more = screen.getAllByRole("link", { name: /View more/ });
-  expect(more[0]).toHaveAttribute("href", "/workspace/unit/announcements");
-  // Highest severity is stacked first.
-  const alerts = screen.getAllByRole("listitem");
-  const urgentRow = alerts.find(
-    (item) => item.querySelector('[data-priority="urgent"]') !== null,
-  );
-  expect(urgentRow).toBeDefined();
-  expect(alerts[0]).toContainElement(
-    urgentRow!.querySelector('[data-priority="urgent"]') as HTMLElement,
-  );
-  // Foreground card is widest and on top; the next layer is narrower and
-  // tucked underneath with a small offset.
-  expect((alerts[0] as HTMLElement).style.width).toBe("100%");
-  expect((alerts[0] as HTMLElement).style.marginTop).toBe("");
-  expect((alerts[1] as HTMLElement).style.width).toBe("calc(100% - 20px)");
-  expect(parseFloat((alerts[1] as HTMLElement).style.marginTop)).toBeLessThan(
-    0,
-  );
-  expect((alerts[1] as HTMLElement).style.transform).toBe("translateY(2px)");
-  expect(Number((alerts[0] as HTMLElement).style.zIndex)).toBeGreaterThan(
-    Number((alerts[1] as HTMLElement).style.zIndex),
-  );
+  expect(
+    screen.getByRole("link", {
+      name: "View notice: Water supply maintenance",
+    }),
+  ).toHaveAttribute("href", "/workspace/unit/announcements");
+  expect(
+    screen.getByRole("button", {
+      name: "Dismiss notice: Water supply maintenance",
+    }),
+  ).toBeInTheDocument();
 });
 
 it("renders a single announcement without layering", async () => {
@@ -271,11 +452,7 @@ it("renders a single announcement without layering", async () => {
   ]);
 
   mount("overview");
-  const item = await screen.findByText("Lift service");
-  const row = item.closest("li") as HTMLElement;
-  expect(row.style.width).toBe("100%");
-  expect(row.style.marginTop).toBe("");
-  expect(row.style.transform).toBe("");
+  expect(await screen.findByText("Lift service")).toBeVisible();
 });
 
 it("keeps a dismissed announcement off the dashboard after a reload", async () => {
@@ -292,7 +469,9 @@ it("keeps a dismissed announcement off the dashboard after a reload", async () =
 
   const view = mount("overview");
   fireEvent.click(
-    await screen.findByRole("button", { name: "Dismiss Water shutdown" }),
+    await screen.findByRole("button", {
+      name: "Dismiss notice: Water shutdown",
+    }),
   );
   await waitFor(() =>
     expect(screen.queryByText("Water shutdown")).not.toBeInTheDocument(),
@@ -306,7 +485,7 @@ it("keeps a dismissed announcement off the dashboard after a reload", async () =
 
   view.unmount();
   mount("overview");
-  expect(await screen.findByText("Upcoming visits")).toBeVisible();
+  expect(await screen.findByText("Latest notice")).toBeVisible();
   expect(screen.queryByText("Water shutdown")).not.toBeInTheDocument();
 });
 
@@ -411,7 +590,7 @@ it("lists charge definitions before opening the schedule ledger", async () => {
     ],
     total: 1,
   });
-  m.charges.mockResolvedValue({
+  m.chargeHistory.mockResolvedValue({
     items: [
       {
         id: "schedule",
@@ -431,20 +610,31 @@ it("lists charge definitions before opening the schedule ledger", async () => {
       },
     ],
     total: 1,
+    truncated: false,
   });
 
   mount("charges");
 
-  expect(await screen.findByText("Outstanding balance")).toBeVisible();
-  expect(await screen.findByText("1 open / 4")).toBeVisible();
+  expect(await screen.findByText("Paid to date")).toBeVisible();
+  expect((await screen.findAllByText("1 open / 4")).length).toBeGreaterThan(0);
   expect(m.charges).not.toHaveBeenCalled();
+  expect(
+    screen.getByPlaceholderText("Search charge definitions..."),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "Sort by Outstanding" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getAllByRole("combobox", { name: "Filter by Status" }).length,
+  ).toBeGreaterThan(0);
 
-  fireEvent.click(
-    await screen.findByRole("button", { name: "Service charge" }),
-  );
+  const openCharge = await screen.findAllByRole("button", {
+    name: "Open Service charge",
+  });
+  fireEvent.click(openCharge[0]);
 
   await waitFor(() =>
-    expect(m.charges).toHaveBeenCalledWith("unit", 1, "definition"),
+    expect(m.chargeHistory).toHaveBeenCalledWith("unit", "definition"),
   );
   expect(
     await screen.findByRole("button", { name: "All charges" }),
@@ -488,7 +678,7 @@ it("shows next payment details and acknowledges a flexible frequency", async () 
     ],
     total: 1,
   });
-  m.charges.mockResolvedValue({
+  m.chargeHistory.mockResolvedValue({
     items: [
       {
         id: "schedule",
@@ -507,17 +697,30 @@ it("shows next payment details and acknowledges a flexible frequency", async () 
       },
     ],
     total: 1,
+    truncated: false,
   });
 
   mount("charges");
-  fireEvent.click(
-    await screen.findByRole("button", { name: "Service charge" }),
-  );
+  const openCharge = await screen.findAllByRole("button", {
+    name: "Open Service charge",
+  });
+  fireEvent.click(openCharge[0]);
 
   expect(await screen.findByText(/Next payment/)).toBeVisible();
   expect(await screen.findByText(/not acknowledged yet/i)).toBeVisible();
   expect(await screen.findByText(/frequency not acknowledged/i)).toBeVisible();
   expect(screen.getAllByText(/Monthly/).length).toBeGreaterThan(0);
+  expect(
+    screen.getByPlaceholderText(
+      "Search due dates, amounts or status...",
+    ),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "Sort by Due date" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getAllByRole("combobox", { name: "Filter by Type" }).length,
+  ).toBeGreaterThan(0);
 
   fireEvent.click(
     screen.getByRole("button", { name: "Acknowledge frequency" }),

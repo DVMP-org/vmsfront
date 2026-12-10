@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { LeaseAgreement } from "./api";
@@ -93,5 +93,41 @@ describe("agreement card", () => {
     );
 
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("sends the chosen cadence when accepting an offer", () => {
+    mocks.accept.mockReset();
+    withLeases([
+      lease({
+        status: "pending_signature",
+        cadence_selection: "party_selectable",
+      }),
+    ]);
+    render(<AgreementCard placeId="place" partyId="party" />);
+
+    fireEvent.change(screen.getByLabelText("Rent"), {
+      target: { value: "quarterly" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Accept lease" }));
+
+    expect(mocks.accept).toHaveBeenCalledWith({
+      leaseId: "lease-1",
+      chargeLines: [{ line_id: "line-1", cadence: "quarterly" }],
+    });
+    expect(
+      screen.getByLabelText("Rent").parentElement?.querySelector("svg"),
+    ).toHaveClass("absolute", "right-3", "top-1/2");
+  });
+
+  it("shows the fixed cadence when the Site does not allow selection", () => {
+    withLeases([
+      lease({ status: "pending_signature", cadence_selection: "admin_only" }),
+    ]);
+    render(<AgreementCard placeId="place" partyId="party" />);
+
+    expect(
+      screen.getByText(/bills lease charges at the office's cadence/),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText("Rent")).not.toBeInTheDocument();
   });
 });

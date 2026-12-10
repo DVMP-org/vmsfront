@@ -25,6 +25,29 @@ vi.mock("./NotificationDropdown", () => ({ NotificationDropdown: () => null }));
 vi.mock("./OrganizationSwitcher", () => ({ OrganizationSwitcher: () => null }));
 
 describe("Header hydration", () => {
+  it("sends the workspace logo to the lobby when the shell asks for it", () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(
+      <QueryClientProvider client={client}>
+        <Header type="select" logoHref="/?lobby=1" />
+      </QueryClientProvider>,
+    );
+
+    const logo = container.querySelector<HTMLAnchorElement>(
+      'a[aria-label="Enfold workspace lobby"]',
+    );
+
+    expect(logo).not.toBeNull();
+    expect(logo).toHaveAttribute("href", "/?lobby=1");
+    expect(
+      container.querySelector('a[aria-label="Enfold organizations"]'),
+    ).toBeNull();
+    client.clear();
+  });
+
   it("hydrates the logo link after the reported host-editor annotations", async () => {
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false } },

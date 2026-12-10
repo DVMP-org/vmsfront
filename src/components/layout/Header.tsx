@@ -77,12 +77,21 @@ interface HeaderProps {
   onMenuClick?: () => void;
   sidebarOpen?: boolean;
   type: "resident" | "admin" | "select" | "auth";
+  /**
+   * Brand link target. Workspace shells pass ``/?lobby=1`` so the logo returns
+   * the signed-in user to their workspace lobby; non-workspace surfaces keep
+   * the organization chooser.
+   */
+  logoHref?: string;
 }
+
+const LOBBY_HREF = "/?lobby=1";
 
 export const Header = memo(function Header({
   onMenuClick,
   sidebarOpen,
   type,
+  logoHref = "/organizations",
 }: HeaderProps) {
   const { user, logout } = useAuth();
   // Fetch user profile if authenticated but user data is missing (cross-subdomain support)
@@ -157,8 +166,12 @@ export const Header = memo(function Header({
           </Button>
 
           <Link
-            href="/organizations"
-            aria-label="Enfold organizations"
+            href={logoHref}
+            aria-label={
+              logoHref === LOBBY_HREF
+                ? "Enfold workspace lobby"
+                : "Enfold organizations"
+            }
             className="shrink-0 items-center"
             // Keep these stable when a host editor annotates navigation links.
             contentEditable={false}

@@ -14,7 +14,7 @@ import {
 
 import { Button } from "@/components/ui/Button";
 import { contextualAdminLinks } from "@/config/admin-routes";
-import { AttentionQueueSection } from "@/features/dashboard/AttentionQueueSection";
+import { OperationsInsightRow } from "@/features/dashboard/OperationsInsightRow";
 import {
   PanelState,
   ReportPanel,
@@ -153,6 +153,7 @@ export function MixedUseOverview() {
       value: spaceCount,
       detail: "Buildings, units, rooms and shared spaces in this Site",
       icon: Building2,
+      tone: "info",
       state: tree.isPending ? "loading" : tree.isError ? "error" : "ready",
     });
   }
@@ -162,6 +163,7 @@ export function MixedUseOverview() {
       value: facilities.data?.total ?? 0,
       detail: "Facilities currently enabled for this Site",
       icon: Share2,
+      tone: "info",
       state: facilities.isPending
         ? "loading"
         : facilities.isError
@@ -175,6 +177,7 @@ export function MixedUseOverview() {
       value: allocations.data?.total ?? 0,
       detail: "Approved shared cost allocations at this Site",
       icon: Calculator,
+      tone: "neutral",
       state: allocations.isPending
         ? "loading"
         : allocations.isError
@@ -283,7 +286,7 @@ export function MixedUseOverview() {
         />
       ) : null}
 
-      <AttentionQueueSection
+      <OperationsInsightRow
         useCase="mixed_use"
         propertyName={selectedSite?.name || "this property"}
       />

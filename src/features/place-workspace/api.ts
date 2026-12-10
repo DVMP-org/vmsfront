@@ -54,7 +54,15 @@ export interface LeaseChargeSummary {
   amount: string;
   currency: string;
   recurrence: string;
+  /** The coarser cadence the Party accepted, when it differs. */
+  accepted_recurrence?: string | null;
   status: string;
+}
+
+/** One cadence choice supplied while accepting a lease offer. */
+export interface LeaseCadenceChoice {
+  line_id: string;
+  cadence: string;
 }
 
 /**
@@ -83,6 +91,8 @@ export interface LeaseAgreement {
     | "due_charges_required"
     | "no_prepayment_required"
     | null;
+  /** Whether the Site lets the Party choose a coarser cadence. */
+  cadence_selection?: "party_selectable" | "admin_only" | null;
   charge_lines: LeaseChargeSummary[];
   documents?: LeaseDocument[];
   document_folders?: Array<{ id: string; name: string }>;
@@ -106,6 +116,8 @@ export interface PlaceCharge {
   is_recurring?: boolean;
   /** Fees priced flexibly let the payer acknowledge a coarser cadence. */
   is_flexible?: boolean;
+  /** Whether the Site policy lets the payer choose the cadence. */
+  cadence_selectable?: boolean;
   acknowledged_cadence?: string | null;
   acknowledged_at?: string | null;
   responsible_party_id?: string | null;
@@ -117,6 +129,7 @@ export interface PlaceChargeDefinition {
   recurrence: string;
   is_recurring: boolean;
   is_flexible: boolean;
+  cadence_selectable?: boolean;
   amount: string;
   currency: string;
   schedule_count: number;
@@ -165,6 +178,30 @@ export interface MaintenanceInput {
 }
 const path = (id: string) => `/workspace/places/${encodeURIComponent(id)}`;
 
+interface ChargePage {
+  items: PlaceCharge[];
+  total: number;
+  page: number;
+  page_size: number;
+}
+
+async function fetchChargePage(
+  id: string,
+  page = 1,
+  definitionId?: string,
+  pageSize = 20,
+): Promise<ChargePage> {
+  return (
+    await apiClient.get<ApiResponse<ChargePage>>(`${path(id)}/charges`, {
+      params: {
+        page,
+        page_size: pageSize,
+        ...(definitionId ? { definition_id: definitionId } : {}),
+      },
+    })
+  ).data;
+}
+
 export const placeWorkspaceApi = {
   context: async (id: string) =>
     (await apiClient.get<ApiResponse<PlaceContext>>(`${path(id)}/context`))
@@ -205,23 +242,30 @@ export const placeWorkspaceApi = {
         },
       })
     ).data,
-  charges: async (id: string, page = 1, definitionId?: string) =>
-    (
-      await apiClient.get<
-        ApiResponse<{
-          items: PlaceCharge[];
-          total: number;
-          page: number;
-          page_size: number;
-        }>
-      >(`${path(id)}/charges`, {
-        params: {
-          page,
-          page_size: 20,
-          ...(definitionId ? { definition_id: definitionId } : {}),
-        },
-      })
-    ).data,
+  charges: async (id: string, page = 1, definitionId?: string, pageSize = 20) =>
+    fetchChargePage(id, page, definitionId, pageSize),
+  /**
+   * Every schedule for the Place (or one charge definition), used by the
+   * activity chart. The workspace list stays paginated; this bounded walk keeps
+   * the chart's monthly totals independent of the current table page.
+   */
+  chargeHistory: async (id: string, definitionId?: string) => {
+    const pageSize = 100;
+    const seen = new Map<string, PlaceCharge>();
+    let page = 1;
+    let total = 0;
+    do {
+      const result = await fetchChargePage(id, page, definitionId, pageSize);
+      total = result.total;
+      for (const item of result.items) seen.set(item.id, item);
+      page += 1;
+    } while (seen.size < total && page <= 10);
+    return {
+      items: [...seen.values()],
+      total,
+      truncated: seen.size < total,
+    };
+  },
   chargeDefinitions: async (id: string) =>
     (
       await apiClient.get<
@@ -251,11 +295,15 @@ export const placeWorkspaceApi = {
         ApiResponse<{ items: LeaseAgreement[]; total: number }>
       >(`${path(id)}/leases`)
     ).data,
-  acceptLease: async (id: string, leaseId: string) =>
+  acceptLease: async (
+    id: string,
+    leaseId: string,
+    body: { charge_lines?: LeaseCadenceChoice[] } = {},
+  ) =>
     (
       await apiClient.post<ApiResponse<LeaseAgreement>>(
         `${path(id)}/leases/${encodeURIComponent(leaseId)}/accept`,
-        {},
+        body,
       )
     ).data,
   activateLease: async (id: string, leaseId: string) =>

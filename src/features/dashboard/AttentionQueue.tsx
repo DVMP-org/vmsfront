@@ -1,188 +1,135 @@
 "use client";
 
-import Link from "next/link";
-import {
-  ArrowRight,
-  BedDouble,
-  CheckCircle2,
-  CreditCard,
-  FileClock,
-  FileText,
-  ShieldAlert,
-  Wrench,
-} from "lucide-react";
+import { useState } from "react";
+import { CheckCircle2 } from "lucide-react";
 
-import { formatMoney } from "@/lib/currency";
-import { formatDateTime } from "@/lib/datetime";
-import type {
-  AttentionCategory,
-  AttentionItem,
-  OperationsAttention,
-} from "@/types";
+import { cn } from "@/lib/utils";
+import { toneStyles } from "@/lib/tone";
+import { AttentionItemRow } from "@/features/attention/AttentionItemRow";
+import {
+  attentionCategoryHref,
+  attentionDistribution,
+  attentionKindMeta,
+} from "@/features/attention/lib";
+import type { AttentionCategory, OperationsAttention } from "@/types";
 import { PanelState, ReportPanel, SeeAllLink } from "./DashboardPrimitives";
 
-/**
- * The interface owns the sentence an operator reads; the API only sends a
- * machine code. Adding a new code on the server means adding its copy here.
- */
-const CODE_COPY: Record<string, string> = {
-  "billing.charge_overdue": "Charge past due",
-  "maintenance.past_due": "Maintenance past due",
-  "maintenance.awaiting_triage": "New maintenance request",
-  "maintenance.sla_response_breached": "Maintenance not picked up in time",
-  "maintenance.sla_resolution_breached":
-    "Maintenance past its resolution target",
-  "stay.expiring": "Guest stay ending soon",
-  "stay.extension_requested": "Guest requested a stay extension",
-  "lease.expiring": "Lease ending soon",
-  "document.expiring": "Document expiry needs review",
-};
+function DistributionRail({
+  categories,
+  total,
+}: {
+  categories: AttentionCategory[];
+  total: number;
+}) {
+  const segments = attentionDistribution(categories);
 
-const KIND_COPY: Record<
-  string,
-  { label: string; href: string; Icon: typeof ShieldAlert }
-> = {
-  billing: {
-    label: "Billing",
-    href: "/admin/charges",
-    Icon: CreditCard,
-  },
-  maintenance: {
-    label: "Maintenance",
-    href: "/admin/residential/maintenance",
-    Icon: Wrench,
-  },
-  stay: {
-    label: "Stays",
-    href: "/admin/hospitality/calendar",
-    Icon: BedDouble,
-  },
-  lease: {
-    label: "Leases",
-    href: "/admin/leases",
-    Icon: FileClock,
-  },
-  documents: {
-    label: "Documents",
-    href: "/admin/documents",
-    Icon: FileText,
-  },
-};
-
-function maintenanceSegment(
-  domain: string | null | undefined,
-  fallbackUseCase: string,
-) {
-  for (const candidate of [domain, fallbackUseCase]) {
-    if (!candidate) continue;
-    const key = candidate.trim().toLowerCase().replaceAll(" ", "_");
-    if (key === "mixed_use") return "mixed-use";
-    if (["residential", "commercial", "hospitality"].includes(key)) return key;
-  }
-  return null;
-}
-
-function maintenanceHref(
-  domain: string | null | undefined,
-  fallbackUseCase: string,
-) {
-  const segment = maintenanceSegment(domain, fallbackUseCase);
-  return segment ? `/admin/${segment}/maintenance` : "/admin";
-}
-
-function hrefFor(item: AttentionItem, useCase: string) {
-  if (item.code === "stay.extension_requested") {
-    return item.booking_id
-      ? `/admin/bookings/${item.booking_id}?tab=extension-request`
-      : `/admin/hospitality/calendar?stayId=${item.subject_id}`;
-  }
-  if (item.kind === "maintenance") return maintenanceHref(item.domain, useCase);
-  return KIND_COPY[item.kind]?.href ?? "/admin";
-}
-
-function categoryHref(kind: string, useCase: string) {
-  if (kind === "maintenance") return maintenanceHref(null, useCase);
-  return KIND_COPY[kind]?.href ?? "/admin";
-}
-
-function titleFor(item: AttentionItem) {
-  return CODE_COPY[item.code] ?? item.code.replaceAll("_", " ");
-}
-
-function contextFor(item: AttentionItem) {
-  const parts = [item.place_name, item.party_name].filter(
-    (part): part is string => Boolean(part),
+  return (
+    <div className="border-b border-[var(--vms-line)] px-4 py-3 sm:px-5">
+      <div
+        role="img"
+        aria-label={`${total} open items split by category: ${segments
+          .map(({ kind, category }) => `${kind.label} ${category.count}`)
+          .join(", ")}`}
+        className="flex h-1.5 w-full overflow-hidden rounded-full bg-[var(--vms-surface-subtle)]"
+      >
+        {segments.map(({ category, kind, percent }) => (
+          <span
+            key={category.kind}
+            aria-hidden
+            style={{ width: `${percent}%` }}
+            className={cn(
+              "h-full transition-[width] duration-[var(--vms-motion-slow)] motion-reduce:transition-none",
+              toneStyles[kind.tone].rail,
+            )}
+          />
+        ))}
+      </div>
+      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+        {segments.map(({ category, kind }) => (
+          <li
+            key={category.kind}
+            className="flex items-center gap-1.5 text-[11px] leading-4 text-[var(--vms-ink-muted)]"
+          >
+            <span
+              aria-hidden
+              className={cn("h-1.5 w-1.5 rounded-full", toneStyles[kind.tone].rail)}
+            />
+            {kind.label}
+            <span className="font-semibold tabular-nums text-[var(--vms-ink)]">
+              {category.count}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
-  return parts.length ? parts.join(" · ") : "Property-wide";
-}
-
-function detailFor(item: AttentionItem, timeZone?: string | null) {
-  const details: string[] = [];
-  if (item.due_at) details.push(formatDateTime(item.due_at, timeZone));
-  if (item.amount != null && item.currency) {
-    details.push(formatMoney(item.amount, item.currency));
-  }
-  return details.join(" · ");
 }
 
 function CategoryBlock({
   category,
   useCase,
-  propertyName,
   timeZone,
+  visibleItems,
 }: {
   category: AttentionCategory;
-  useCase: string;
-  propertyName: string;
+    useCase: string;
   timeZone?: string | null;
+    visibleItems: number;
 }) {
-  const copy = KIND_COPY[category.kind];
-  const Icon = copy?.Icon ?? ShieldAlert;
+  const meta = attentionKindMeta(category.kind);
+  const Icon = meta.Icon;
+  const items = category.items.slice(0, visibleItems);
+  const remaining = category.count - items.length;
 
   return (
     <div className="border-t border-[var(--vms-line)] first:border-t-0">
-      <div className="flex items-center justify-between gap-3 px-4 py-2.5 sm:px-5">
-        <span className="flex min-w-0 items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--vms-ink-muted)]">
-          <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
-          <span className="truncate">{copy?.label ?? category.kind}</span>
-        </span>
-        <span className="shrink-0 rounded-full bg-[var(--vms-warning-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--vms-warning)]">
+      <div className="flex items-start justify-between gap-3 px-4 pb-1.5 pt-3 sm:px-5">
+        <div className="flex min-w-0 items-start gap-2">
+          <span
+            aria-hidden
+            className={cn(
+              "mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md",
+              toneStyles[meta.tone].tile,
+              toneStyles[meta.tone].icon,
+            )}
+          >
+            <Icon className="h-3.5 w-3.5" aria-hidden />
+          </span>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--vms-ink)]">
+              {meta.label}
+            </p>
+            <p className="mt-0.5 truncate text-[11px] leading-4 text-[var(--vms-ink-muted)]">
+              {meta.purpose}
+            </p>
+          </div>
+        </div>
+        <span
+          className={cn(
+            "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums",
+            toneStyles[meta.tone].pill,
+            toneStyles[meta.tone].pillText,
+          )}
+        >
           {category.count}
         </span>
       </div>
       <ul className="divide-y divide-[var(--vms-line)]">
-        {category.items.map((item) => (
+        {items.map((item) => (
           <li key={`${item.code}-${item.subject_id}`}>
-            <Link
-              href={hrefFor(item, useCase)}
-              className="group flex min-h-16 items-start gap-3 px-4 py-3 transition-colors hover:bg-[var(--vms-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--vms-focus)] sm:px-5"
-            >
-              <span className="min-w-0 flex-1">
-                <strong className="block text-sm font-semibold leading-5 text-[var(--vms-ink)]">
-                  {titleFor(item)}
-                </strong>
-                <span className="mt-0.5 block truncate text-xs leading-5 text-[var(--vms-ink-muted)]">
-                  {contextFor(item) || propertyName}
-                </span>
-                {detailFor(item, timeZone) ? (
-                  <span className="mt-0.5 block text-[11px] text-[var(--vms-ink-muted)]">
-                    {detailFor(item, timeZone)}
-                  </span>
-                ) : null}
-              </span>
-              <ArrowRight
-                className="mt-1 h-4 w-4 shrink-0 text-[var(--vms-ink-muted)] transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
-                aria-hidden
-              />
-            </Link>
+            <AttentionItemRow
+              item={item}
+              useCase={useCase}
+              timeZone={timeZone}
+              dense
+            />
           </li>
         ))}
       </ul>
-      {category.count > category.items.length ? (
+      {remaining > 0 ? (
         <div className="px-4 pb-3 sm:px-5">
-          <SeeAllLink href={categoryHref(category.kind, useCase)}>
-            {category.count - category.items.length} more in{" "}
-            {copy?.label ?? category.kind}
+          <SeeAllLink href={attentionCategoryHref(category.kind, useCase)}>
+            {remaining} more in {meta.label}
           </SeeAllLink>
         </div>
       ) : null}
@@ -190,6 +137,11 @@ function CategoryBlock({
   );
 }
 
+/**
+ * The dashboard's attention panel. It opens minimal — one row per category plus
+ * a share-of-queue rail — because the full decision list lives on the attention
+ * board. Expanding keeps an operator in place without leaving the dashboard.
+ */
 export function AttentionQueue({
   queue,
   useCase,
@@ -209,9 +161,12 @@ export function AttentionQueue({
   onRetry: () => void;
   isRetrying?: boolean;
 }) {
-  const categories = (queue?.categories ?? []).filter(
-    (category) => category.count > 0,
-  );
+  const [expanded, setExpanded] = useState(false);
+  const categories = attentionDistribution(
+    (queue?.categories ?? []).filter((category) => category.count > 0),
+  ).map(({ category }) => category);
+  const total = categories.reduce((sum, category) => sum + category.count, 0);
+  const canExpand = categories.some((category) => category.items.length > 1);
 
   if (!isLoading && !isError && queue?.total === 0) {
     return (
@@ -232,7 +187,7 @@ export function AttentionQueue({
   return (
     <ReportPanel
       title="Attention required"
-      description="New requests, overdue work, decisions waiting and upcoming departures at this property."
+      description={`Decisions, overdue work and departures waiting at ${propertyName}.`}
       action={
         queue?.total ? (
           <span className="text-xs font-semibold text-[var(--vms-ink-muted)]">
@@ -259,18 +214,43 @@ export function AttentionQueue({
           compact
         />
       ) : (
-        <div>
-          {categories.map((category) => (
-            <CategoryBlock
-              key={category.kind}
-              category={category}
-              useCase={useCase}
-              propertyName={propertyName}
-              timeZone={timeZone}
-            />
-          ))}
-        </div>
+            <>
+              <DistributionRail categories={categories} total={total} />
+              <div>
+                {categories.map((category) => (
+                  <CategoryBlock
+                    key={category.kind}
+                    category={category}
+                    useCase={useCase}
+                timeZone={timeZone}
+                visibleItems={expanded ? category.items.length : 1}
+              />
+            ))}
+              </div>
+        </>
       )}
+      {!isLoading && !isError && queue?.total ? (
+        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--vms-line)] px-4 py-2.5 sm:px-5">
+          {canExpand ? (
+            <button
+              type="button"
+              onClick={() => setExpanded((value) => !value)}
+              aria-expanded={expanded}
+              className="inline-flex min-h-8 items-center rounded-[var(--vms-radius-control)] px-1 text-xs font-semibold text-[var(--vms-ink)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] focus-visible:ring-offset-2"
+            >
+              {expanded ? "Minimize queue" : "Show every returned item"}
+            </button>
+          ) : (
+            <span className="text-[11px] text-[var(--vms-ink-muted)]">
+              Ordered by urgency
+            </span>
+          )}
+          <SeeAllLink href="/admin/attention">
+            Open attention board
+          </SeeAllLink>
+        </footer>
+      ) : null}
     </ReportPanel>
   );
 }
+
