@@ -100,9 +100,9 @@ it("renders a Place sidebar, active page, and the workspace switcher", async () 
     name: "Place workspace navigation",
   });
   expect(navigation).toBeVisible();
-  expect(
-    await screen.findByRole("link", { name: "Home overview" }),
-  ).toHaveAttribute("aria-current", "page");
+  const activeLink = await screen.findByRole("link", { name: "Home overview" });
+  expect(activeLink).toHaveAttribute("aria-current", "page");
+  expect(activeLink).toHaveClass("bg-[var(--vms-coral-soft)]");
   expect(screen.queryByRole("link", { name: "Place settings" })).toBeNull();
   fireEvent.click(screen.getAllByRole("button", { name: /My home/ })[0]);
   expect(screen.getByText("Sunset Estate management")).toBeVisible();

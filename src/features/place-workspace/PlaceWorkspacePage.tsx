@@ -425,7 +425,7 @@ const sectionDescription: Record<string, (placeName: string) => string> = {
   movements: () => "Entry and exit activity recorded for your visitors.",
   announcements: (placeName) => `Notices published for ${placeName}.`,
   charges: (placeName) => `Charges and payment records for ${placeName}.`,
-  wallet: () => "Your wallet balance, top-ups and payment history.",
+  wallet: () => "Manage your wallet, track activity, and view transaction details.",
   maintenance: () => "Requests you raised and their current progress.",
   documents: (placeName) => `Shared documents and records for ${placeName}.`,
   profile: () => "Your shared identity, contact details and profile photo.",
@@ -454,7 +454,7 @@ const hospitalityGuestSectionDescription: Record<
   movements: () => "Entry and exit activity recorded for your guests.",
   announcements: (placeName) => `Notices for guests staying at ${placeName}.`,
   charges: () => "Your stay bill, charges and payment history.",
-  wallet: () => "Your wallet balance, top-ups and payment history.",
+  wallet: () => "Manage your wallet, track activity, and view transaction details.",
   maintenance: () => "Report a room issue and follow its progress.",
   profile: () => "Your shared identity and contact details.",
 };
@@ -1979,20 +1979,7 @@ function Charges() {
         </div>
       </div>
 
-      {scheduleChartGroups.length ? (
-        <div className="grid gap-4 xl:grid-cols-2">
-          {scheduleChartGroups.map(({ currency: chartCurrency, points }) => (
-            <FinancialBarChart
-              key={chartCurrency}
-              title={`Charge schedule · ${chartCurrency}`}
-              description={`Outstanding and paid amounts by due month from the ${filtered.length} visible schedules on this page. Current filters apply.`}
-              points={points}
-              primaryLabel="Outstanding"
-              secondaryLabel="Paid"
-            />
-          ))}
-        </div>
-      ) : null}
+
 
       <State query={query} rows={4}>
         {!items.length ? (

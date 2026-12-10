@@ -425,12 +425,14 @@ export async function installCanonicalApi(
         ],
         site_workspaces:
           state.role === "admin"
-            ? (state.sites.length ? state.sites : [defaultSite]).map((site) => ({
-                assignment_id: "site-admin-e2e",
-                role: "site_admin",
-                site,
-                effective_permissions: ["*"],
-              }))
+            ? (state.sites.length ? state.sites : [defaultSite]).map(
+                (site) => ({
+                  assignment_id: "site-admin-e2e",
+                  role: "site_admin",
+                  site,
+                  effective_permissions: ["*"],
+                }),
+              )
             : [],
       });
     }
@@ -443,6 +445,13 @@ export async function installCanonicalApi(
     }
     if (method === "GET" && path === "/organizations/me") {
       return fulfill(route, state.hasOrganizations ? [state.organization] : []);
+    }
+    const currentOrganizationMatch = path.match(/^\/organizations\/([^/]+)$/);
+    if (method === "GET" && currentOrganizationMatch) {
+      if (currentOrganizationMatch[1] === state.organization.slug) {
+        return fulfill(route, state.organization);
+      }
+      return fulfill(route, { message: "Organization not found" }, 404);
     }
     if (method === "GET" && path.startsWith("/organizations/check-slug/")) {
       return fulfill(route, { exists: false });
@@ -665,8 +674,8 @@ export async function installCanonicalApi(
           management_required: true,
           is_administrator: management,
           site_admin_id: management ? admin.id : null,
-          selected_site: management ? (state.sites[0] || defaultSite) : null,
-          authoritative_site: management ? (state.sites[0] || defaultSite) : null,
+          selected_site: management ? state.sites[0] || defaultSite : null,
+          authoritative_site: management ? state.sites[0] || defaultSite : null,
           administrators: [],
           roles: management ? [role] : [],
           effective_permissions: management ? ["*"] : [],
@@ -776,7 +785,9 @@ export async function installCanonicalApi(
     const sitePeopleMatch = path.match(/^\/admin\/sites\/([^/]+)\/people$/);
     if (sitePeopleMatch && method === "GET") {
       return fulfill(route, {
-        site: state.sites.find((site) => site.id === sitePeopleMatch[1]) || defaultSite,
+        site:
+          state.sites.find((site) => site.id === sitePeopleMatch[1]) ||
+          defaultSite,
         effective_use_case: "mixed_use",
         people: state.people,
       });

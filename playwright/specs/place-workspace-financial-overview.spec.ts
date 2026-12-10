@@ -53,6 +53,41 @@ const charges = [
     is_recurring: true,
   },
 ];
+let walletOpening = 1800000;
+const walletTrendDays = Array.from({ length: 30 }, (_, index) => {
+  const day = new Date(Date.UTC(2026, 10, 11 + index))
+    .toISOString()
+    .slice(0, 10);
+  const kind = index % 5 === 4 ? "funding" : index % 7 === 6 ? "refund" : index % 11 === 10 ? "adjustment" : "settlement";
+  const credits = kind === "funding" ? 250000 : kind === "refund" ? 12000 : 0;
+  const debits = kind === "settlement" ? 35000 : kind === "adjustment" ? 5000 : 0;
+  const opening = walletOpening;
+  walletOpening += credits - debits;
+  return {
+    date: day,
+    opening_minor: opening,
+    closing_minor: walletOpening,
+    credits_minor: credits,
+    debits_minor: debits,
+    categories: [{ kind, credits_minor: credits, debits_minor: debits, transaction_count: 1 }],
+  };
+});
+const walletJournalEntries = walletTrendDays.map((day, index) => {
+  const category = day.categories[0];
+  const credit = category.credits_minor > 0;
+  const amountMinor = credit ? category.credits_minor : category.debits_minor;
+  return {
+    id: `wallet-${index + 101}`,
+    reference: `WAL-${index + 101}`,
+    kind: category.kind,
+    description: { funding: "Wallet top-up", settlement: "Service charge payment", refund: "Charge refund", adjustment: "Wallet balance adjustment" }[category.kind],
+    amount: (amountMinor / 100).toFixed(2),
+    amount_minor: amountMinor,
+    currency: "NGN",
+    direction: credit ? "credit" : "debit",
+    created_at: `${day.date}T10:00:00Z`,
+  };
+}).reverse();
 const placeContext = {
   place: {
     id: placeId,
@@ -103,14 +138,27 @@ async function installPlaceWorkspaceRoutes(
           ? "chargeDefinitions"
           : path.endsWith("/charges")
             ? "charges"
-            : path.endsWith("/wallet/activity")
-              ? "walletActivity"
-              : path.endsWith("/wallet/funding-intents")
-                ? "fundingIntents"
-                : path.endsWith("/wallet")
-                  ? "wallet"
-                  : null;
-      const data = key === "context" ? placeContext : key ? responses[key] : undefined;
+            : path.endsWith("/wallet/activity/trend")
+              ? "walletActivityTrend"
+              : path.endsWith("/wallet/activity")
+                ? "walletActivity"
+                : path.endsWith("/wallet/funding-intents")
+                  ? "fundingIntents"
+                  : path.endsWith("/wallet")
+                    ? "wallet"
+                    : null;
+      let data =
+        key === "context" ? placeContext : key ? responses[key] : undefined;
+      if (key === "walletActivity" && data) {
+        const params = new URL(route.request().url()).searchParams;
+        const activity = data as { items: Array<{ created_at: string; kind: string }>; total: number; page: number; page_size: number };
+        const requestedDate = params.get("created_on");
+        const requestedKind = params.get("kind");
+        const page = Number(params.get("page") || 1);
+        const pageSize = Number(params.get("page_size") || 6);
+        const filtered = activity.items.filter((item) => (!requestedDate || item.created_at.slice(0, 10) === requestedDate) && (!requestedKind || item.kind === requestedKind));
+        data = { ...activity, items: filtered.slice((page - 1) * pageSize, page * pageSize), total: filtered.length, page, page_size: pageSize };
+      }
       if (data === undefined) {
         await route.fallback();
         return;
@@ -163,10 +211,16 @@ test.describe("@canonical @workspace resident financial overview", () => {
       page.getByRole("heading", { name: "Other open charges" }),
     ).toBeVisible();
     await expect(page.getByText("3 additional installments")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Monthly rent" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Water service" })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Monthly rent" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Water service" }),
+    ).toBeVisible();
     await expect(page.getByText("Overdue", { exact: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: "View all charges" })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "View all charges" }),
+    ).toBeVisible();
   });
 
   test("shows the Party charge register chart from charge definition totals", async ({
@@ -204,13 +258,16 @@ test.describe("@canonical @workspace resident financial overview", () => {
     await expect(
       page.getByRole("heading", { name: "Charge balances · NGN" }),
     ).toBeVisible();
-    await expect(page.getByRole("img", { name: /Outstanding: NGN/ })).toBeVisible();
+    await expect(
+      page.getByRole("img", { name: /Outstanding: NGN/ }),
+    ).toBeVisible();
     await expect(page.getByRole("img", { name: /Paid: NGN/ })).toBeVisible();
   });
 
-  test("shows posted Party wallet activity as daily credit and debit trends", async ({
+  test("shows wallet balance chart and transaction table", async ({
     context,
     page,
+    isMobile,
   }) => {
     await installCanonicalApi(page, { role: "occupant" });
     const tenant = await seedSession(context);
@@ -221,50 +278,62 @@ test.describe("@canonical @workspace resident financial overview", () => {
         party_id: "party-resident-e2e",
         currency: "NGN",
         status: "active",
-        posted_minor: 380000,
+        posted_minor: walletOpening,
         held_minor: 0,
-        available_minor: 380000,
-        posted: "3800.00",
+        available_minor: walletOpening,
+        posted: (walletOpening / 100).toFixed(2),
         held: "0.00",
-        available: "3800.00",
+        available: (walletOpening / 100).toFixed(2),
         as_of: "2026-12-08T11:00:00Z",
       },
       fundingIntents: { items: [], total: 0 },
+      walletActivityTrend: {
+        currency: "NGN",
+        timezone: "Africa/Lagos",
+        days: walletTrendDays,
+      },
       walletActivity: {
-        items: [
-          {
-            id: "wallet-credit",
-            reference: "WAL-101",
-            kind: "funding",
-            amount: "5000.00",
-            amount_minor: 500000,
-            currency: "NGN",
-            direction: "credit",
-            created_at: "2026-12-08T10:00:00Z",
-          },
-          {
-            id: "wallet-debit",
-            reference: "WAL-102",
-            kind: "settlement",
-            amount: "1200.00",
-            amount_minor: 120000,
-            currency: "NGN",
-            direction: "debit",
-            created_at: "2026-12-08T11:00:00Z",
-          },
-        ],
-        total: 2,
+        items: walletJournalEntries,
+        total: walletJournalEntries.length,
         page: 1,
-        page_size: 20,
+        page_size: 6,
       },
     });
 
     await page.goto(`${tenant}/workspace/${placeId}/wallet`);
 
+    const balanceCard = page.locator(
+      "section[aria-labelledby='wallet-balance-heading']",
+    );
     await expect(
-      page.getByRole("heading", { name: "Wallet activity by day" }),
+      balanceCard.getByRole("heading", { name: "Wallet Activity" }),
     ).toBeVisible();
-    await expect(page.getByRole("img", { name: /Credits: NGN/ })).toBeVisible();
-    await expect(page.getByRole("img", { name: /Debits: NGN/ })).toBeVisible();
+    await expect(
+      balanceCard.getByRole("group", {
+        name: "Wallet balance, posted closing balance by day",
+      }),
+    ).toBeVisible();
+    await expect(balanceCard.getByRole("button", { name: "Top Up Wallet" })).toBeVisible();
+    await expect(balanceCard.getByRole("link", { name: "Make Payment" })).toBeVisible();
+    const transactions = page.locator("section[aria-labelledby='wallet-transactions-heading']");
+    if (!isMobile) await expect(transactions.getByRole("columnheader", { name: "Date & Time" })).toBeVisible();
+    await expect(transactions.getByRole("button", { name: "WAL-130" })).toBeVisible();
+    await expect(transactions.getByText("Showing 6 of 30 transactions")).toBeVisible();
+    await transactions.getByRole("button", { name: "Page 2" }).click();
+    await expect(transactions.getByRole("button", { name: "WAL-124" })).toBeVisible();
+    await transactions.getByRole("button", { name: "Page 1" }).click();
+    await transactions.getByRole("combobox", { name: "Filter transaction category" }).selectOption("funding");
+    await expect(transactions.getByText("Showing 6 of 6 transactions")).toBeVisible();
+    await transactions.getByRole("combobox", { name: "Filter transaction category" }).selectOption("all");
+    await balanceCard.getByRole("button", { name: /Dec 8, 2026, closing balance/ }).click();
+    await expect(
+      page.getByText("Posted journals for 2026-12-08"),
+    ).toBeVisible();
+    await expect(transactions.getByRole("button", { name: "WAL-128" })).toBeVisible();
+    await expect(transactions.getByRole("button", { name: "WAL-129" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Clear date" }).click();
+    await transactions.getByRole("button", { name: "WAL-129" }).click();
+    await expect(page.getByText("WAL-129", { exact: true }).last()).toBeVisible();
+    await page.getByRole("button", { name: "Close", exact: true }).click();
   });
 });

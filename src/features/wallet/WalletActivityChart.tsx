@@ -424,60 +424,7 @@ export function WalletActivityChart({
         })}
       </div>
 
-      <details className="mt-3 text-xs text-[var(--vms-ink-muted)]">
-        <summary className="cursor-pointer py-2">
-          View daily wallet series data
-        </summary>
-        <div className="max-h-64 overflow-auto">
-          <table className="w-full min-w-[36rem] text-left">
-            <caption className="sr-only">
-              Wallet daily activity and balances
-            </caption>
-            <thead>
-              <tr>
-                <th className="py-1">Date</th>
-                <th className="text-right">Closing balance</th>
-                <th className="text-right">Money in</th>
-                <th className="text-right">Money out</th>
-                {CATEGORY_SERIES.map((item) => (
-                  <th key={item.key} className="text-right">
-                    {item.shortLabel}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {points.map((point, index) => (
-                <tr key={point.date} className="border-t border-[var(--vms-line)]">
-                  <th className="py-1 font-medium">
-                    {formatDay(point.date, { year: "numeric" })}
-                  </th>
-                  <td className="text-right tabular-nums">
-                    {formatMoney(point.closing_minor / 100, currency)}
-                  </td>
-                  <td className="text-right tabular-nums">
-                    {formatMoney(point.credits_minor / 100, currency)}
-                  </td>
-                  <td className="text-right tabular-nums">
-                    {formatMoney(point.debits_minor / 100, currency)}
-                  </td>
-                  {CATEGORY_SERIES.map((item) => {
-                    const row = series[item.key].daily[index];
-                    return (
-                      <td
-                        key={item.key}
-                        className="text-right tabular-nums"
-                      >
-                        {formatMoney(row.credits - row.debits, currency)}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </details>
+
     </div>
   );
 }

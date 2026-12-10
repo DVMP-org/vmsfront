@@ -23,6 +23,11 @@ export interface IntegrationCredentials {
   [key: string]: CredentialField;
 }
 
+export interface PaymentEndpointOverrides {
+  callback_url?: string;
+  webhook_url?: string;
+}
+
 export type IntegrationType =
   | "messaging"
   | "payment"
@@ -94,6 +99,8 @@ export interface Integration {
   configured_credentials?: string[];
   /** Stored values for non-secret fields (url, string, email, number, boolean). */
   credential_values?: Record<string, string | number | boolean>;
+  /** Organization overrides for the provider redirect and webhook URLs. */
+  payment_endpoints?: PaymentEndpointOverrides;
   /** Whether the provider driver is registered and running in this process. */
   is_running?: boolean;
   last_synced_at?: string | null;
