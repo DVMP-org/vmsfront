@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 const localBaseDomain = process.env.NEXT_PUBLIC_BASE_DOMAIN || "localhost";
 const nextConfig = {
+  distDir: process.env.VMS_NEXT_DIST_DIR || ".next",
   reactStrictMode: true,
   trailingSlash: true,
   output: "standalone",

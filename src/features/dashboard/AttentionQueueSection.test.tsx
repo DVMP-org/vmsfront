@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AttentionQueueSection } from "./AttentionQueueSection";
@@ -103,6 +103,54 @@ describe("attention queue section", () => {
 
     expect(
       screen.getByText("Nothing is overdue or waiting for a decision."),
+    ).toBeInTheDocument();
+  });
+
+  it("stays minimal and hands the full list to the attention board", () => {
+    mocks.attention.mockReturnValue({
+      data: {
+        ...queue,
+        total: 2,
+        categories: [
+          {
+            ...queue.categories[0],
+            count: 2,
+            items: [
+              ...queue.categories[0].items,
+              {
+                ...queue.categories[0].items[0],
+                subject_id: "request-2",
+                code: "maintenance.awaiting_triage",
+              },
+            ],
+          },
+        ],
+      },
+      isPending: false,
+      isError: false,
+      isFetching: false,
+      refetch: mocks.refetch,
+    });
+
+    mount();
+
+    const region = screen.getByRole("region", { name: "Attention required" });
+    expect(
+      within(region).getByRole("link", { name: /Open attention board/i }),
+    ).toHaveAttribute("href", "/admin/attention");
+    // One row per category until the operator asks for the rest.
+    expect(
+      within(region).queryByRole("link", { name: /New maintenance request/ }),
+    ).toBeNull();
+
+    fireEvent.click(
+      within(region).getByRole("button", { name: "Show every returned item" }),
+    );
+    expect(
+      within(region).getByRole("button", { name: "Minimize queue" }),
+    ).toBeInTheDocument();
+    expect(
+      within(region).getByRole("link", { name: /New maintenance request/ }),
     ).toBeInTheDocument();
   });
 

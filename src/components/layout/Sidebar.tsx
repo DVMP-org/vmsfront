@@ -7,6 +7,8 @@ import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   BarChart3,
+  Building2,
+  LayoutGrid,
   Shield,
   Scan,
   Activity,
@@ -982,9 +984,19 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
       {actualType === "admin" && (isMobile || !collapsed) ? (
         <div className="border-t border-[var(--vms-line)] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <Link
-            href="/organization"
-            className="flex min-h-11 items-center rounded-[var(--vms-radius-control)] px-2 text-xs font-medium text-[var(--vms-ink-muted)] transition-colors duration-[var(--vms-motion)] hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+            href="/?lobby=1"
+            onClick={handleLinkClick}
+            className="flex min-h-11 items-center gap-2 rounded-[var(--vms-radius-control)] px-2 text-xs font-semibold text-[var(--vms-ink)] transition-colors duration-[var(--vms-motion)] hover:bg-[var(--vms-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
           >
+            <LayoutGrid className="h-4 w-4 shrink-0" aria-hidden="true" />
+            All workspaces
+          </Link>
+          <Link
+            href="/organization"
+            onClick={handleLinkClick}
+            className="flex min-h-11 items-center gap-2 rounded-[var(--vms-radius-control)] px-2 text-xs font-medium text-[var(--vms-ink-muted)] transition-colors duration-[var(--vms-motion)] hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+          >
+            <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" />
             Organization home
           </Link>
         </div>

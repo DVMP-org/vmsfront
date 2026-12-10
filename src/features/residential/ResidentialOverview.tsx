@@ -36,7 +36,7 @@ import {
 } from "@/lib/datetime";
 import { formatMoneyWithCode } from "@/lib/currency";
 import { parseApiError } from "@/lib/error-utils";
-import { AttentionQueueSection } from "@/features/dashboard/AttentionQueueSection";
+import { OperationsInsightRow } from "@/features/dashboard/OperationsInsightRow";
 import { PanelState } from "@/features/dashboard/DashboardPrimitives";
 import { ResidentialShell, useResidentialAccess } from "./ResidentialShell";
 import { PendingHouseholdsPanel } from "./PendingHouseholdsPanel";
@@ -229,24 +229,24 @@ export default function ResidentialOverview() {
           ...(firstUse
             ? []
             : [
-                {
-                  icon: UsersRound,
-                  label: "Occupied",
-                  value: relationshipsComplete
-                    ? occupiedUnitIds.size
-                    : `≥${occupiedUnitIds.size}`,
-                  detail:
-                    occupancyPercent === null
-                      ? "Known occupied units; full rate unavailable"
-                      : `${occupancyPercent}% of units occupied`,
-                  state:
-                    tree.isPending || relationships.isPending
-                      ? ("loading" as const)
-                      : tree.isError || relationships.isError
-                        ? ("error" as const)
-                        : ("ready" as const),
-                },
-              ]),
+              {
+                icon: UsersRound,
+                label: "Occupied",
+                value: relationshipsComplete
+                  ? occupiedUnitIds.size
+                  : `≥${occupiedUnitIds.size}`,
+                detail:
+                  occupancyPercent === null
+                    ? "Known occupied units; full rate unavailable"
+                    : `${occupancyPercent}% of units occupied`,
+                state:
+                  tree.isPending || relationships.isPending
+                    ? ("loading" as const)
+                    : tree.isError || relationships.isError
+                      ? ("error" as const)
+                      : ("ready" as const),
+              },
+            ]),
           {
             icon: WalletCards,
             label: "Charges due",
@@ -273,7 +273,7 @@ export default function ResidentialOverview() {
         ]}
       />
 
-      <AttentionQueueSection
+      <OperationsInsightRow
         useCase="residential"
         propertyName={selectedSite?.name || "this property"}
       />

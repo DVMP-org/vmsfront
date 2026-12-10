@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/Button";
-import type { DashboardRange } from "@/features/dashboard/AccessTrendPanel";
+import type { DashboardRange } from "@/features/dashboard/domain-resources";
 import {
   DashboardSkeleton,
   PanelState,

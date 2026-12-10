@@ -238,8 +238,8 @@ describe("operating dashboard", () => {
     });
     expect(within(activityTable).getByText("Entry")).toBeInTheDocument();
     expect(within(activityTable).getByText("Allowed")).toBeInTheDocument();
-    expect(screen.getByText(/6 allowed/)).toBeInTheDocument();
-    expect(screen.getByText(/4 denied/)).toBeInTheDocument();
+    expect(screen.getAllByText(/6 allowed/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/4 denied/).length).toBeGreaterThan(0);
   });
 
   it("groups overdue work in the attention queue", () => {
@@ -321,13 +321,14 @@ describe("operating dashboard", () => {
       refetch: mocks.refetch,
     });
     render(<AdminDashboardPage />);
-    expect(screen.getByText("People")).toBeInTheDocument();
+    // The metric label and the resource chart lens both read "People".
+    expect(screen.getAllByText("People").length).toBeGreaterThan(0);
     expect(
       screen.queryByRole("link", { name: /active relationships/ }),
     ).toBeNull();
   });
 
-  it("keeps access reports usable when analytics partially fails", () => {
+  it("keeps the resource overview usable when analytics partially fails", () => {
     mocks.analyticsQuery.mockReturnValue({
       isPending: false,
       isError: true,
@@ -344,7 +345,7 @@ describe("operating dashboard", () => {
 
     render(<AdminDashboardPage />);
 
-    expect(screen.getByText("Access trend unavailable")).toBeInTheDocument();
+    expect(screen.getByText("Resource pulse unavailable")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(mocks.analyticsRefetch).toHaveBeenCalledOnce();
   });

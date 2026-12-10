@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   Building2,
   Home,
+  LayoutGrid,
   Menu,
   Plug,
   Puzzle,
@@ -153,6 +154,15 @@ function OrganizationNavigation({
       </nav>
       <div className="mx-3 mt-4 border-t border-[var(--vms-line)] pt-3">
         <Link
+          href="/?lobby=1"
+          {...navigationAnchorProps}
+          onClick={onNavigate}
+          className="flex min-h-11 items-center gap-3 rounded-[var(--vms-radius-control)] px-3 text-sm font-semibold text-[var(--vms-ink)] transition-colors duration-[var(--vms-motion)] hover:bg-[var(--vms-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+        >
+          <LayoutGrid className="h-4 w-4" aria-hidden="true" />
+          All workspaces
+        </Link>
+        <Link
           href="/organizations"
           {...navigationAnchorProps}
           onClick={onNavigate}
@@ -193,7 +203,7 @@ export function OrganizationShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-[var(--vms-canvas)] text-[var(--vms-ink)]">
-      <Header type="select" />
+      <Header type="select" logoHref="/?lobby=1" />
       <div className="flex min-h-[calc(100vh-3.5rem)]">
         <aside className="hidden w-64 shrink-0 border-r border-[var(--vms-line)] bg-[var(--vms-surface)] lg:block">
           <div className="border-b border-[var(--vms-line)] px-4 py-5">

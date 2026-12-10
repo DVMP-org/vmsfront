@@ -1,6 +1,10 @@
 {
   "compilerOptions": {
-    "lib": ["dom", "dom.iterable", "esnext"],
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
     "allowJs": true,
     "skipLibCheck": true,
     "noEmit": true,
@@ -17,20 +21,23 @@
       }
     ],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": [
+        "./src/*"
+      ]
     },
     "strict": false,
     "strictNullChecks": true,
     "target": "ES2017"
   },
   "include": [
-    "next-env.d.ts",
     "**/*.ts",
     "**/*.tsx",
     ".next/types/**/*.ts",
     "export/types/**/*.ts",
+    "next-env.d.ts",
     "src/plugins/electricity/index.js",
-    "src/plugins/electricity/routes.js"
+    "src/plugins/electricity/routes.js",
+    ".next-e2e/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",

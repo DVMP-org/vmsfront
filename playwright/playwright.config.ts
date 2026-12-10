@@ -18,6 +18,7 @@ const configuredPort = configuredBaseURL
   : undefined;
 const webPort = process.env.E2E_WEB_PORT || configuredPort || "3106";
 const webBaseURL = configuredBaseURL || `http://localhost:${webPort}`;
+const e2eBuildDir = ".next-e2e";
 
 export default defineConfig({
   testDir: "./specs",
@@ -100,7 +101,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `node "${nextBin}" build && rm -rf .next/standalone/.next/static .next/standalone/public && mkdir -p .next/standalone/.next/static .next/standalone/public && cp -R .next/static/. .next/standalone/.next/static/ && cp -R public/. .next/standalone/public/ && PORT=${webPort} HOSTNAME=0.0.0.0 node .next/standalone/server.js`,
+    command: `node "${nextBin}" build && rm -rf ${e2eBuildDir}/standalone/${e2eBuildDir}/static ${e2eBuildDir}/standalone/public && mkdir -p ${e2eBuildDir}/standalone/${e2eBuildDir}/static ${e2eBuildDir}/standalone/public && cp -R ${e2eBuildDir}/static/. ${e2eBuildDir}/standalone/${e2eBuildDir}/static/ && cp -R public/. ${e2eBuildDir}/standalone/public/ && PORT=${webPort} HOSTNAME=0.0.0.0 node ${e2eBuildDir}/standalone/server.js`,
     cwd: projectRoot,
     url: `${webBaseURL}/auth/login`,
     reuseExistingServer: process.env.E2E_REUSE_SERVER === "1",
@@ -112,6 +113,7 @@ export default defineConfig({
       PORT: webPort,
       HOSTNAME: "0.0.0.0",
       NEXT_TELEMETRY_DISABLED: "1",
+      VMS_NEXT_DIST_DIR: e2eBuildDir,
     },
   },
   globalSetup: "./globalSetup.ts",

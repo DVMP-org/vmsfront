@@ -117,6 +117,19 @@ vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
 
+// The overview's insight row reads the analytics summary; keep it settled so
+// the domain dashboard does not attempt a network read in unit tests.
+vi.mock("@/hooks/use-admin", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/hooks/use-admin")>()),
+  useAdminAnalyticsSummary: () => ({
+    data: undefined,
+    isPending: false,
+    isError: false,
+    isFetching: false,
+    refetch: vi.fn(),
+  }),
+}));
+
 vi.mock("@/features/maintenance/api", () => ({
   maintenanceApi: { list: mocks.maintenance },
 }));
@@ -354,6 +367,11 @@ describe("residential operations", () => {
     expect(
       screen.queryByRole("heading", { name: "Requires attention" }),
     ).toBeNull();
+    // The residential dashboard carries the shared insight row: resource chart
+    // beside the attention queue.
+    expect(
+      screen.getByRole("region", { name: "Resource pulse" }),
+    ).toBeInTheDocument();
   });
 
   it("withholds the occupancy percentage when relationships are paginated", async () => {

@@ -8,7 +8,6 @@ import {
   CalendarDays,
   Clock3,
   DoorOpen,
-  ListChecks,
   RefreshCcw,
   ShieldAlert,
   Users,
@@ -23,9 +22,13 @@ import { humanize } from "@/lib/strings";
 import type {
   AdminDashboard,
   AnalyticsSummary,
+  AnalyticsTimeSeries,
   OperationsAttention,
 } from "@/types";
-import { AccessTrendPanel, type DashboardRange } from "./AccessTrendPanel";
+import {
+  OperationsPulsePanel,
+} from "./OperationsPulsePanel";
+import type { DashboardRange } from "./domain-resources";
 import { AttentionQueue } from "./AttentionQueue";
 import {
   PanelState,
@@ -33,6 +36,19 @@ import {
   SeeAllLink,
   StaleDataBanner,
 } from "./DashboardPrimitives";
+
+/** Daily counts for a sparkline, oldest first; tolerant of a missing series. */
+function dailyCounts(
+  analytics: AnalyticsSummary | undefined,
+  key: keyof AnalyticsTimeSeries,
+  days = 7,
+) {
+  const points = analytics?.time_series?.[key];
+  if (!Array.isArray(points)) return [];
+  return points.slice(-days).map((point) =>
+    Number.isFinite(point?.count) ? point.count : 0,
+  );
+}
 
 function movementLabel(direction: string) {
   if (direction === "entry") return "Entry";
@@ -96,6 +112,8 @@ export function OperationsDashboard({
 }) {
   const metrics = data.metrics;
   const activeProperties = data.root_places.filter((place) => place.is_active);
+  const invitationTrend = dailyCounts(analytics, "visit_authorizations");
+  const checkpointTrend = dailyCounts(analytics, "checkpoint_events");
 
   return (
     <div className="space-y-4 pb-10 text-[var(--vms-ink)]">
@@ -124,9 +142,9 @@ export function OperationsDashboard({
         primaryAction={
           <>
             <Button variant="secondary" size="sm" asChild>
-              <Link href="/admin/invitations">
-                <ListChecks className="h-4 w-4" aria-hidden />
-                Work queue
+              <Link href="/admin/attention">
+                <ShieldAlert className="h-4 w-4" aria-hidden />
+                Attention board
               </Link>
             </Button>
             <Button size="sm" asChild>
@@ -191,18 +209,38 @@ export function OperationsDashboard({
             value: activeProperties.length,
             detail: `${data.root_places.length} portfolio roots`,
             icon: Building2,
+            tone: "success",
+            progress: {
+              value: activeProperties.length,
+              max: Math.max(data.root_places.length, 1),
+              label: `${activeProperties.length} of ${data.root_places.length} portfolio roots are active`,
+            },
           },
           {
             label: "People",
             value: metrics.total_parties,
             detail: `${metrics.active_relationships} active relationships`,
             icon: Users,
+            tone: "info",
+            progress: {
+              value: metrics.active_relationships,
+              max: Math.max(metrics.total_parties, 1),
+              label: `${metrics.active_relationships} of ${metrics.total_parties} people have an active relationship`,
+            },
           },
           {
             label: "Active invitations",
             value: metrics.active_visit_authorizations,
             detail: "Valid right now",
             icon: ShieldAlert,
+            tone: "warning",
+            sparkline:
+              invitationTrend.length > 1
+                ? {
+                  values: invitationTrend,
+                  label: "Invitations issued per day, last 7 recorded days",
+                }
+                : undefined,
           },
           {
             label: "On site",
@@ -210,6 +248,16 @@ export function OperationsDashboard({
             detail: `${metrics.active_visit_sessions} active visit sessions`,
             icon: UsersRound,
             href: "/admin/passages",
+            tone: "success",
+            progress: {
+              value: metrics.active_checkpoint_presences,
+              max: Math.max(
+                metrics.active_visit_sessions,
+                metrics.active_checkpoint_presences,
+                1,
+              ),
+              label: `${metrics.active_checkpoint_presences} people on site across ${metrics.active_visit_sessions} visit sessions`,
+            },
           },
           {
             label: "Recent entries",
@@ -217,6 +265,7 @@ export function OperationsDashboard({
             detail: `${countDirection(data, "exit")} exits in the recent feed`,
             icon: DoorOpen,
             href: "/admin/passages",
+            tone: "neutral",
           },
           {
             label: "Checkpoint events",
@@ -224,14 +273,23 @@ export function OperationsDashboard({
             detail: "Recorded today across the property",
             icon: Clock3,
             href: "/admin/passages",
+            tone: "info",
+            sparkline:
+              checkpointTrend.length > 1
+                ? {
+                  values: checkpointTrend,
+                  label: "Checkpoint events per day, last 7 recorded days",
+                }
+                : undefined,
           },
         ]}
       />
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(310px,0.75fr)]">
-        <AccessTrendPanel
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,7fr)_minmax(320px,3fr)]">
+        <OperationsPulsePanel
           analytics={analytics}
           range={range}
+          useCase={useCase}
           isLoading={analyticsPending}
           isError={analyticsError}
           isFetching={analyticsFetching}
@@ -247,6 +305,14 @@ export function OperationsDashboard({
           isError={attentionError}
           isRetrying={attentionFetching}
           onRetry={onRetryAttention}
+        />
+      </div>
+
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,7fr)_minmax(320px,3fr)]">
+        <ActivityRegister
+          data={data}
+          propertyName={propertyName}
+          timeZone={siteTimezone}
         />
 
         <ReportPanel
@@ -290,12 +356,6 @@ export function OperationsDashboard({
           )}
         </ReportPanel>
       </div>
-
-      <ActivityRegister
-        data={data}
-        propertyName={propertyName}
-        timeZone={siteTimezone}
-      />
     </div>
   );
 }
