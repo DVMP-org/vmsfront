@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
+import { DataTable, type Column } from "@/components/ui/DataTable";
 import { Drawer } from "@/components/ui/Drawer";
 import { Modal } from "@/components/ui/Modal";
 import { Avatar } from "@/components/ui/Avatar";
@@ -71,6 +72,7 @@ import {
   type MaintenanceInput,
   type PersonalMaintenance,
   type PlaceCharge,
+  type PlaceChargeDefinition,
 } from "./api";
 import { usePlaceWorkspace } from "./PlaceWorkspaceShell";
 import {
@@ -1496,7 +1498,6 @@ function Charges() {
     () => ({
       charges_definition: { defaultValue: "" },
       charge: { defaultValue: "" },
-      charges_page: { defaultValue: 1 },
       charges_tab: {
         defaultValue: "outstanding",
         deserialize: (value: string | null) =>
@@ -1504,8 +1505,6 @@ function Charges() {
             ? value
             : "outstanding",
       },
-      charges_period: { defaultValue: "all" },
-      charges_type: { defaultValue: "all" },
     }),
     [],
   );
@@ -1516,15 +1515,8 @@ function Charges() {
   const [definitionId, setDefinitionId] = useState<string | null>(
     () => initializeFromUrl("charges_definition") || null,
   );
-  const [page, setPage] = useState(() => initializeFromUrl("charges_page"));
   const [tab, setTab] = useState<"outstanding" | "paid" | "all">(
     () => initializeFromUrl("charges_tab") || "outstanding",
-  );
-  const [period, setPeriod] = useState(
-    () => initializeFromUrl("charges_period") || "all",
-  );
-  const [type, setType] = useState(
-    () => initializeFromUrl("charges_type") || "all",
   );
   const [selectedId, setSelectedId] = useState<string | null>(
     () => initializeFromUrl("charge") || null,
@@ -1533,12 +1525,9 @@ function Charges() {
   useEffect(() => {
     syncToUrl({
       charges_definition: definitionId ?? "",
-      charges_page: page,
       charges_tab: tab,
-      charges_period: period,
-      charges_type: type,
     });
-  }, [definitionId, page, period, syncToUrl, tab, type]);
+  }, [definitionId, syncToUrl, tab]);
   useEffect(() => {
     const linkedChargeId = initializeFromUrl("charge");
     if (!linkedChargeId) return;
@@ -1553,14 +1542,7 @@ function Charges() {
     queryFn: () => placeWorkspaceApi.chargeDefinitions(place.id),
     retry: false,
   });
-  const query = useQuery({
-    queryKey: ["place-charges", place.id, party.id, definitionId, page],
-    queryFn: () =>
-      placeWorkspaceApi.charges(place.id, page, definitionId ?? undefined),
-    retry: false,
-    enabled: definitionId !== null,
-  });
-  /** All schedules, not just the current table page, so chart totals stay true. */
+  /** All schedules, not just one table page, so chart totals stay true. */
   const history = useQuery({
     queryKey: ["place-charge-activity", place.id, party.id, definitionId],
     queryFn: () =>
@@ -1603,12 +1585,12 @@ function Charges() {
     mutationFn: myChargesApi.pay,
     onSuccess: (checkout) => window.location.assign(checkout.authorization_url),
   });
-  const items = useMemo(() => query.data?.items ?? [], [query.data]);
+  const items = historyItems;
   const definitionRows = useMemo(
     () => definitions.data?.items ?? [],
     [definitions.data],
   );
-  const openDefinition = definitionRows.find(
+  const selectedDefinition = definitionRows.find(
     (row) => row.definition_id === definitionId,
   );
   const currency = items[0]?.currency ?? definitionRows[0]?.currency;
@@ -1623,31 +1605,188 @@ function Charges() {
     (left, right) =>
       new Date(left.due_date).getTime() - new Date(right.due_date).getTime(),
   )[0];
-  const periods = Array.from(
-    new Set(items.map((item) => String(new Date(item.due_date).getFullYear()))),
-  ).sort();
   const types = Array.from(
     new Set(items.map((item) => item.recurrence).filter(Boolean)),
   ) as string[];
-  const filtered = items.filter((item) => {
-    const matchesTab =
-      tab === "all"
-        ? true
-        : tab === "outstanding"
-          ? isOpen(item)
-          : !isOpen(item);
-    const matchesPeriod =
-      period === "all" ||
-      String(new Date(item.due_date).getFullYear()) === period;
-    const matchesType = type === "all" || item.recurrence === type;
-    return matchesTab && matchesPeriod && matchesType;
-  });
+  const statuses = Array.from(
+    new Set(items.map((item) => item.status).filter(Boolean)),
+  ).sort();
+  const definitionTypes = Array.from(
+    new Set(definitionRows.map((row) => row.recurrence).filter(Boolean)),
+  ).sort();
+  const definitionStatuses = Array.from(
+    new Set(definitionRows.map((row) => row.status).filter(Boolean)),
+  ).sort();
+  const filtered = items.filter((item) =>
+    tab === "all" ? true : tab === "outstanding" ? isOpen(item) : !isOpen(item),
+  );
   const selected =
     filtered.find((item) => item.id === selectedId) ?? filtered[0] ?? null;
   const owed = (item: PlaceCharge) =>
     Number(item.amount) - Number(item.balance);
   const canPayItem = (item: PlaceCharge) =>
     item.can_pay && item.status === "scheduled" && Number(item.balance) > 0;
+  const selectDefinition = (id: string) => {
+    setDefinitionId(id);
+    setSelectedId(null);
+    setTab("outstanding");
+  };
+  const definitionColumns: Column<PlaceChargeDefinition>[] = [
+    {
+      key: "title",
+      header: "Charge",
+      sortable: true,
+      minWidth: 220,
+      accessor: (row) => (
+        <span className="min-w-0">
+          <button
+            type="button"
+            onClick={() => selectDefinition(row.definition_id)}
+            className="block max-w-[18rem] truncate text-left font-semibold text-[var(--vms-ink)] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+          >
+            {row.title}
+          </button>
+          <span className="mt-0.5 block text-[11px] text-[var(--vms-ink-muted)]">
+            {cadenceLabel(
+              row.is_flexible
+                ? (row.acknowledged_cadence ?? row.recurrence)
+                : row.recurrence,
+            )}
+            {row.is_flexible ? " · acknowledged" : ""}
+          </span>
+        </span>
+      ),
+    },
+    {
+      key: "outstanding",
+      header: "Outstanding",
+      sortable: true,
+      className: "text-right",
+      accessor: (row) => (
+        <span className="whitespace-nowrap font-semibold tabular-nums">
+          {formatMoney(row.outstanding, row.currency)}
+        </span>
+      ),
+    },
+    {
+      key: "next_due_date",
+      header: "Next due",
+      sortable: true,
+      responsiveHide: "sm",
+      accessor: (row) =>
+        row.next_due_date ? formatCalendarDate(row.next_due_date) : "—",
+    },
+    {
+      key: "open_count",
+      header: "Schedules",
+      sortable: true,
+      responsiveHide: "md",
+      className: "text-center",
+      accessor: (row) => `${row.open_count} open / ${row.schedule_count}`,
+    },
+    {
+      key: "status",
+      header: "Status",
+      sortable: true,
+      accessor: (row) => <StatusPill status={row.status} />,
+    },
+    {
+      key: "actions",
+      header: "Open",
+      className: "text-right",
+      minWidth: 72,
+      mobileHide: true,
+      mobileAction: true,
+      accessor: (row) => (
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={`Open ${row.title}`}
+          onClick={() => selectDefinition(row.definition_id)}
+        >
+          <ChevronRight aria-hidden className="h-4 w-4" />
+        </Button>
+      ),
+    },
+  ];
+  const scheduleColumns: Column<PlaceCharge>[] = [
+    {
+      key: "due_date",
+      header: "Due date",
+      sortable: true,
+      minWidth: 130,
+      accessor: (item) => (
+        <span className="whitespace-nowrap">
+          <span className="block text-xs text-[var(--vms-ink)]">
+            {formatCalendarDate(item.due_date)}
+          </span>
+          <span className="block text-[11px] text-[var(--vms-ink-muted)]">
+            {formatCalendarMonthYear(item.due_date)}
+          </span>
+        </span>
+      ),
+    },
+    {
+      key: "amount",
+      header: "Amount",
+      sortable: true,
+      className: "text-right",
+      accessor: (item) => (
+        <span className="whitespace-nowrap tabular-nums">
+          {formatMoney(item.amount, item.currency)}
+        </span>
+      ),
+    },
+    {
+      key: "paidAmount",
+      header: "Paid",
+      sortable: true,
+      responsiveHide: "md",
+      className: "text-right",
+      sortValue: (item) => owed(item),
+      accessor: (item) => (
+        <span className="whitespace-nowrap tabular-nums">
+          {formatMoney(owed(item), item.currency)}
+        </span>
+      ),
+    },
+    {
+      key: "balance",
+      header: "Balance",
+      sortable: true,
+      className: "text-right",
+      sortValue: (item) => Number(item.balance),
+      accessor: (item) => (
+        <span className="whitespace-nowrap font-semibold tabular-nums">
+          {formatMoney(item.balance, item.currency)}
+        </span>
+      ),
+    },
+    {
+      key: "status",
+      header: "Status",
+      sortable: true,
+      accessor: (item) => <StatusPill status={item.status} />,
+    },
+    {
+      key: "actions",
+      header: "View",
+      className: "text-right",
+      minWidth: 72,
+      mobileHide: true,
+      mobileAction: true,
+      accessor: (item) => (
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={`View charge due ${formatCalendarDate(item.due_date)}`}
+          onClick={() => setSelectedId(item.id)}
+        >
+          <ChevronRight aria-hidden className="h-4 w-4" />
+        </Button>
+      ),
+    },
+  ];
   const definitionOutstanding = definitionRows.reduce(
     (total, row) => total + Number(row.outstanding || 0),
     0,
@@ -1744,7 +1883,7 @@ function Charges() {
             {parseApiError(history.error).message}
           </p>
         ) : historyGroups.length ? (
-          <div className="grid gap-4 xl:grid-cols-2">
+          <div className="space-y-4">
             {historyGroups.map((group) => (
               <ChargesActivityChart
                 key={group.currency}
@@ -1759,109 +1898,48 @@ function Charges() {
           </div>
         ) : null}
 
-        <State query={definitions} rows={4}>
-          {!definitionRows.length ? (
-            <div className={cn(surfaceClass, "p-2")}>
-              <EmptyRow
-                icon={ReceiptText}
-                title="No charges assigned"
-                description="Bills raised against this Place will appear here."
-              />
-            </div>
-          ) : (
-            <div className={cn(surfaceClass, "overflow-x-auto")}>
-              <table className="w-full min-w-[38rem] border-collapse text-sm">
-                <caption className="sr-only">
-                  Charge definitions for {qualifiedPlaceName(place)}
-                </caption>
-                <thead>
-                  <tr className="border-b border-[var(--vms-line)] text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--vms-ink-muted)]">
-                    <th scope="col" className="px-3 py-2.5">
-                      Charge
-                    </th>
-                    <th scope="col" className="px-3 py-2.5 text-right">
-                      Outstanding
-                    </th>
-                    <th
-                      scope="col"
-                      className="hidden px-3 py-2.5 sm:table-cell"
-                    >
-                      Next due
-                    </th>
-                    <th
-                      scope="col"
-                      className="hidden px-3 py-2.5 text-center md:table-cell"
-                    >
-                      Schedules
-                    </th>
-                    <th scope="col" className="px-3 py-2.5">
-                      Status
-                    </th>
-                    <th scope="col" className="w-8 px-1 py-2.5">
-                      <span className="sr-only">Open</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {definitionRows.map((row) => (
-                    <tr
-                      key={row.definition_id}
-                      onClick={() => {
-                        setDefinitionId(row.definition_id);
-                        setPage(1);
-                        setSelectedId(null);
-                        setTab("outstanding");
-                        setPeriod("all");
-                        setType("all");
-                      }}
-                      className="cursor-pointer border-b border-[var(--vms-line)] transition last:border-b-0 hover:bg-[var(--vms-surface-subtle)]"
-                    >
-                      <td className="min-w-0 px-3 py-2.5">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setDefinitionId(row.definition_id);
-                            setPage(1);
-                            setSelectedId(null);
-                            setTab("outstanding");
-                            setPeriod("all");
-                            setType("all");
-                          }}
-                          className="block max-w-[16rem] truncate text-left font-semibold text-[var(--vms-ink)] underline-offset-4 hover:underline"
-                        >
-                          {row.title}
-                        </button>
-                        <span className="mt-0.5 block text-[11px] text-[var(--vms-ink-muted)]">
-                          {cadenceLabel(
-                            row.is_flexible
-                              ? (row.acknowledged_cadence ?? row.recurrence)
-                              : row.recurrence,
-                          )}
-                          {row.is_flexible ? " · acknowledged" : ""}
-                        </span>
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums text-[var(--vms-ink)]">
-                        {formatMoney(row.outstanding, row.currency)}
-                      </td>
-                      <td className="hidden whitespace-nowrap px-3 py-2.5 text-xs text-[var(--vms-ink-muted)] sm:table-cell">
-                        {row.next_due_date ? formatCalendarDate(row.next_due_date) : "—"}
-                      </td>
-                      <td className="hidden whitespace-nowrap px-3 py-2.5 text-center text-xs text-[var(--vms-ink-muted)] md:table-cell">
-                        {`${row.open_count} open / ${row.schedule_count}`}
-                      </td>
-                      <td className="px-3 py-2.5">
-                        <StatusPill status={row.status} />
-                      </td>
-                      <td className="px-1 py-2.5 text-right text-[var(--vms-ink-muted)]">
-                        <ChevronRight aria-hidden className="ml-auto h-4 w-4" />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </State>
+        <DataTable
+          data={definitionRows}
+          columns={definitionColumns}
+          searchPlaceholder="Search charge definitions..."
+          initialSort="outstanding:desc"
+          pageSize={10}
+          getRowId={(row) => row.definition_id}
+          onRowClick={(row) => selectDefinition(row.definition_id)}
+          emptyMessage="No charges assigned. Bills raised against this Place will appear here."
+          isLoading={definitions.isPending && !definitions.data}
+          isFetching={definitions.isFetching}
+          isStale={definitions.isError && Boolean(definitions.data)}
+          errorMessage={
+            definitions.isError
+              ? parseApiError(definitions.error).message
+              : null
+          }
+          onRetry={() => void definitions.refetch()}
+          availableFilters={[
+            {
+              field: "status",
+              label: "Status",
+              type: "select",
+              options: definitionStatuses.map((status) => ({
+                value: status,
+                label: titleCase(status),
+              })),
+            },
+            {
+              field: "recurrence",
+              label: "Cadence",
+              type: "select",
+              options: definitionTypes.map((recurrence) => ({
+                value: recurrence,
+                label: cadenceLabel(recurrence),
+              })),
+            },
+          ]}
+          tableLabel={`Charge definitions for ${qualifiedPlaceName(place)}`}
+          urlStateKey="charges-definitions"
+          enableCardView={false}
+        />
       </div>
     );
   }
@@ -1873,7 +1951,6 @@ function Charges() {
           type="button"
           onClick={() => {
             setDefinitionId(null);
-            setPage(1);
             setSelectedId(null);
           }}
           className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--vms-radius-control)] px-2 text-xs font-semibold text-[var(--vms-ink-muted)] transition-colors hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)]"
@@ -1882,12 +1959,12 @@ function Charges() {
           All charges
         </button>
         <p className="text-xs text-[var(--vms-ink-muted)]">
-          {openDefinition?.title ?? "Charge detail"} ·{" "}
+          {selectedDefinition?.title ?? "Charge detail"} ·{" "}
           {cadenceLabel(
-            openDefinition?.is_flexible
-              ? (openDefinition.acknowledged_cadence ??
-                  openDefinition.recurrence)
-              : (openDefinition?.recurrence ?? items[0]?.recurrence),
+            selectedDefinition?.is_flexible
+              ? (selectedDefinition.acknowledged_cadence ??
+                  selectedDefinition.recurrence)
+              : (selectedDefinition?.recurrence ?? items[0]?.recurrence),
           )}
         </p>
       </div>
@@ -2004,159 +2081,48 @@ function Charges() {
         ]}
       />
 
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <div className="flex items-center gap-2 rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface)] px-3 sm:w-56">
-          <Clock3
-            aria-hidden
-            className="h-4 w-4 shrink-0 text-[var(--vms-ink-muted)]"
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,23rem)] lg:items-start">
+        <div className="min-w-0">
+          <DataTable
+            data={filtered}
+            columns={scheduleColumns}
+            searchPlaceholder="Search due dates, amounts or status..."
+            initialSort="due_date:asc"
+            pageSize={20}
+            getRowId={(item) => item.id}
+            onRowClick={(item) => setSelectedId(item.id)}
+            emptyMessage="No due dates yet for this charge."
+            isLoading={history.isPending && !history.data}
+            isFetching={history.isFetching}
+            isStale={history.isError && Boolean(history.data)}
+            errorMessage={
+              history.isError ? parseApiError(history.error).message : null
+            }
+            onRetry={() => void history.refetch()}
+            availableFilters={[
+              {
+                field: "due_date",
+                label: "Due date",
+                type: "date-range",
+              },
+              {
+                field: "recurrence",
+                label: "Type",
+                type: "select",
+                options: types.map((recurrence) => ({
+                  value: recurrence,
+                  label: cadenceLabel(recurrence),
+                })),
+              },
+            ]}
+            tableLabel={`Charges for ${qualifiedPlaceName(place)}`}
+            urlStateKey="charges-schedules"
+            enableCardView={false}
+            rowClassName={(item) =>
+              selected?.id === item.id ? "bg-[var(--vms-surface-subtle)]" : ""
+            }
           />
-          <select
-            value={period}
-            aria-label="Filter by period"
-            onChange={(event) => setPeriod(event.target.value)}
-            className="min-h-10 min-w-0 flex-1 bg-transparent text-sm outline-none"
-          >
-            <option value="all">All periods</option>
-            {periods.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </select>
         </div>
-        <div className="flex items-center gap-2 rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface)] px-3 sm:w-56">
-          <ReceiptText
-            aria-hidden
-            className="h-4 w-4 shrink-0 text-[var(--vms-ink-muted)]"
-          />
-          <select
-            value={type}
-            aria-label="Filter by charge type"
-            onChange={(event) => setType(event.target.value)}
-            className="min-h-10 min-w-0 flex-1 bg-transparent text-sm outline-none"
-          >
-            <option value="all">All types</option>
-            {types.map((option) => (
-              <option key={option} value={option}>
-                {cadenceLabel(option)}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-
-
-      <State query={query} rows={4}>
-        {!items.length ? (
-          <div className={cn(surfaceClass, "py-2")}>
-            <EmptyRow
-              icon={ReceiptText}
-              title="No due dates yet"
-              description="This charge has no scheduled due dates for this Place."
-            />
-          </div>
-        ) : (
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,23rem)] lg:items-start">
-            <div className={cn(surfaceClass, "min-w-0 overflow-x-auto")}>
-              <table className="w-full min-w-[40rem] border-collapse text-sm">
-                <caption className="sr-only">
-                  Charges for {qualifiedPlaceName(place)}
-                </caption>
-                <thead>
-                  <tr className="border-b border-[var(--vms-line)] text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--vms-ink-muted)]">
-                    <th
-                      scope="col"
-                      className="hidden px-3 py-2.5 sm:table-cell"
-                    >
-                      Period
-                    </th>
-                    <th scope="col" className="px-3 py-2.5">
-                      Due date
-                    </th>
-                    <th scope="col" className="px-3 py-2.5 text-right">
-                      Amount
-                    </th>
-                    <th
-                      scope="col"
-                      className="hidden px-3 py-2.5 text-right md:table-cell"
-                    >
-                      Paid
-                    </th>
-                    <th scope="col" className="px-3 py-2.5 text-right">
-                      Balance
-                    </th>
-                    <th scope="col" className="px-3 py-2.5">
-                      Status
-                    </th>
-                    <th scope="col" className="w-8 px-1 py-2.5">
-                      <span className="sr-only">Open</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filtered.length ? (
-                    filtered.map((item) => {
-                      const active = selected?.id === item.id;
-                      return (
-                        <tr
-                          key={item.id}
-                          onClick={() => setSelectedId(item.id)}
-                          className={cn(
-                            "cursor-pointer border-b border-[var(--vms-line)] transition last:border-b-0",
-                            active
-                              ? "bg-[var(--vms-surface-subtle)]"
-                              : "hover:bg-[var(--vms-surface-subtle)]",
-                          )}
-                        >
-                          <td className="hidden whitespace-nowrap px-3 py-2.5 text-xs text-[var(--vms-ink-muted)] sm:table-cell">
-                            {formatCalendarMonthYear(item.due_date)}
-                          </td>
-                          <td className="whitespace-nowrap px-3 py-2.5 text-xs text-[var(--vms-ink-muted)]">
-                            {formatCalendarDate(item.due_date)}
-                          </td>
-                          <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-[var(--vms-ink)]">
-                            {formatMoney(item.amount, item.currency)}
-                          </td>
-                          <td className="hidden whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-[var(--vms-ink-muted)] md:table-cell">
-                            {formatMoney(owed(item), item.currency)}
-                          </td>
-                          <td className="whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums text-[var(--vms-ink)]">
-                            {formatMoney(item.balance, item.currency)}
-                          </td>
-                          <td className="px-3 py-2.5">
-                            <StatusPill status={item.status} />
-                          </td>
-                          <td className="px-1 py-2.5 text-right text-[var(--vms-ink-muted)]">
-                            <ChevronRight
-                              aria-hidden
-                              className="ml-auto h-4 w-4"
-                            />
-                          </td>
-                        </tr>
-                      );
-                    })
-                  ) : (
-                    <tr>
-                      <td
-                        colSpan={7}
-                        className="px-3 py-6 text-center text-xs text-[var(--vms-ink-muted)]"
-                      >
-                        No due dates match these filters.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-              <div className="px-3 pb-2">
-                <Pagination
-                  page={page}
-                  more={page * 20 < (query.data?.total ?? 0)}
-                  onPage={setPage}
-                  total={query.data?.total}
-                />
-              </div>
-            </div>
 
             {selected ? (
               <aside className="min-w-0 lg:sticky lg:top-4">
@@ -2281,8 +2247,6 @@ function Charges() {
               </aside>
             ) : null}
           </div>
-        )}
-      </State>
 
       {acknowledging ? (
         <ChargeCadenceModal

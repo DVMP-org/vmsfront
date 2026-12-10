@@ -538,7 +538,7 @@ it("lists charge definitions before opening the schedule ledger", async () => {
     ],
     total: 1,
   });
-  m.charges.mockResolvedValue({
+  m.chargeHistory.mockResolvedValue({
     items: [
       {
         id: "schedule",
@@ -558,20 +558,31 @@ it("lists charge definitions before opening the schedule ledger", async () => {
       },
     ],
     total: 1,
+    truncated: false,
   });
 
   mount("charges");
 
   expect(await screen.findByText("Paid to date")).toBeVisible();
-  expect(await screen.findByText("1 open / 4")).toBeVisible();
+  expect((await screen.findAllByText("1 open / 4")).length).toBeGreaterThan(0);
   expect(m.charges).not.toHaveBeenCalled();
+  expect(
+    screen.getByPlaceholderText("Search charge definitions..."),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "Sort by Outstanding" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getAllByRole("combobox", { name: "Filter by Status" }).length,
+  ).toBeGreaterThan(0);
 
-  fireEvent.click(
-    await screen.findByRole("button", { name: "Service charge" }),
-  );
+  const openCharge = await screen.findAllByRole("button", {
+    name: "Open Service charge",
+  });
+  fireEvent.click(openCharge[0]);
 
   await waitFor(() =>
-    expect(m.charges).toHaveBeenCalledWith("unit", 1, "definition"),
+    expect(m.chargeHistory).toHaveBeenCalledWith("unit", "definition"),
   );
   expect(
     await screen.findByRole("button", { name: "All charges" }),
@@ -615,7 +626,7 @@ it("shows next payment details and acknowledges a flexible frequency", async () 
     ],
     total: 1,
   });
-  m.charges.mockResolvedValue({
+  m.chargeHistory.mockResolvedValue({
     items: [
       {
         id: "schedule",
@@ -634,17 +645,30 @@ it("shows next payment details and acknowledges a flexible frequency", async () 
       },
     ],
     total: 1,
+    truncated: false,
   });
 
   mount("charges");
-  fireEvent.click(
-    await screen.findByRole("button", { name: "Service charge" }),
-  );
+  const openCharge = await screen.findAllByRole("button", {
+    name: "Open Service charge",
+  });
+  fireEvent.click(openCharge[0]);
 
   expect(await screen.findByText(/Next payment/)).toBeVisible();
   expect(await screen.findByText(/not acknowledged yet/i)).toBeVisible();
   expect(await screen.findByText(/frequency not acknowledged/i)).toBeVisible();
   expect(screen.getAllByText(/Monthly/).length).toBeGreaterThan(0);
+  expect(
+    screen.getByPlaceholderText(
+      "Search due dates, amounts or status...",
+    ),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "Sort by Due date" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getAllByRole("combobox", { name: "Filter by Type" }).length,
+  ).toBeGreaterThan(0);
 
   fireEvent.click(
     screen.getByRole("button", { name: "Acknowledge frequency" }),

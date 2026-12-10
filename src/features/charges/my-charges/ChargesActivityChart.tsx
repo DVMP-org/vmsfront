@@ -372,61 +372,7 @@ export function ChargesActivityChart({
             })}
           </div>
 
-          <details className="mt-3 text-xs text-[var(--vms-ink-muted)]">
-            <summary className="min-h-9 cursor-pointer content-center font-medium underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]">
-              View monthly charge data
-            </summary>
-            <div className="mt-2 overflow-x-auto">
-              <table className="w-full min-w-[30rem] text-left">
-                <caption className="sr-only">
-                  Monthly billed, paid and outstanding charge totals
-                </caption>
-                <thead>
-                  <tr>
-                    <th scope="col" className="py-1 font-medium">
-                      Month
-                    </th>
-                    <th scope="col" className="py-1 text-right font-medium">
-                      Billed
-                    </th>
-                    <th scope="col" className="py-1 text-right font-medium">
-                      Paid
-                    </th>
-                    <th scope="col" className="py-1 text-right font-medium">
-                      Outstanding
-                    </th>
-                    <th scope="col" className="py-1 text-right font-medium">
-                      Charges
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {points.map((point) => (
-                    <tr
-                      key={point.month}
-                      className="border-t border-[var(--vms-line)]"
-                    >
-                      <th scope="row" className="py-1 font-medium">
-                        {monthLabel(point.month)}
-                      </th>
-                      <td className="py-1 text-right tabular-nums">
-                        {formatMoney(point.billed, currency)}
-                      </td>
-                      <td className="py-1 text-right tabular-nums">
-                        {formatMoney(point.paid, currency)}
-                      </td>
-                      <td className="py-1 text-right tabular-nums">
-                        {formatMoney(point.outstanding, currency)}
-                      </td>
-                      <td className="py-1 text-right tabular-nums">
-                        {point.count}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </details>
+
         </>
       )}
     </section>
