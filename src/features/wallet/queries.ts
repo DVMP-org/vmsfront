@@ -8,6 +8,7 @@ import { parseApiError } from "@/lib/error-utils";
 import {
     walletApi,
     type WalletActivityFilters,
+    type WalletActivityTrend,
     type WalletTopUpRequest,
 } from "./api";
 
@@ -23,7 +24,11 @@ export const walletKeys = {
             page,
             filters.kind ?? "all",
             filters.sourceModule ?? "all",
+            filters.createdOn ?? "all-dates",
+            filters.timezone ?? "UTC",
         ] as const,
+    trend: (placeId: string, days: number, timezone: string) =>
+        ["wallet", placeId, "trend", days, timezone] as const,
 };
 
 /** The Party's wallet in this workspace. */
@@ -53,6 +58,19 @@ export function useWalletActivity(
     });
 }
 
+export function useWalletActivityTrend(
+    placeId: string | null | undefined,
+    days = 30,
+    timezone = "UTC",
+) {
+    return useQuery<WalletActivityTrend>({
+        queryKey: walletKeys.trend(placeId ?? "none", days, timezone),
+        queryFn: () => walletApi.activityTrend(placeId!, days, timezone),
+        enabled: Boolean(placeId),
+        retry: false,
+    });
+}
+
 /** Top-ups the gateway has not verified yet. */
 export function usePendingTopUps(placeId: string | null | undefined) {
     return useQuery({
@@ -73,7 +91,8 @@ export function usePendingTopUps(placeId: string | null | undefined) {
 export function useTopUpWallet(placeId: string | null | undefined) {
     const client = useQueryClient();
     return useMutation({
-        mutationFn: (body: WalletTopUpRequest) => walletApi.topUp(placeId!, body),
+        mutationFn: (body: WalletTopUpRequest) =>
+            walletApi.topUp(placeId!, body),
         onSuccess: async () => {
             // The credit lands asynchronously with the provider callback, so refetch
             // rather than assuming the balance changed.

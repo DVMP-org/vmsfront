@@ -66,6 +66,28 @@ export interface WalletActivity {
     page_size: number;
 }
 
+export interface WalletActivityTrendCategory {
+    kind: WalletJournalEntry["kind"];
+    credits_minor: number;
+    debits_minor: number;
+    transaction_count: number;
+}
+
+export interface WalletActivityTrendDay {
+    date: string;
+    opening_minor: number;
+    closing_minor: number;
+    credits_minor: number;
+    debits_minor: number;
+    categories: WalletActivityTrendCategory[];
+}
+
+export interface WalletActivityTrend {
+    currency: string;
+    timezone: string;
+    days: WalletActivityTrendDay[];
+}
+
 export interface WalletFundingIntent {
     id: string;
     reference: string;
@@ -87,6 +109,8 @@ export interface WalletFundingIntentList {
 export interface WalletActivityFilters {
     kind?: string;
     sourceModule?: string;
+    createdOn?: string;
+    timezone?: string;
 }
 
 const path = (placeId: string) =>
@@ -109,14 +133,26 @@ export const walletApi = {
         filters: WalletActivityFilters = {},
     ) =>
         (
-            await apiClient.get<ApiResponse<WalletActivity>>(`${path(placeId)}/activity`, {
-                params: {
-                    page,
-                    page_size: pageSize,
-                    kind: filters.kind || undefined,
-                    source_module: filters.sourceModule || undefined,
+            await apiClient.get<ApiResponse<WalletActivity>>(
+                `${path(placeId)}/activity`,
+                {
+                    params: {
+                        page,
+                        page_size: pageSize,
+                        kind: filters.kind || undefined,
+                        source_module: filters.sourceModule || undefined,
+                        created_on: filters.createdOn || undefined,
+                        timezone: filters.timezone || undefined,
+                    },
                 },
-            })
+            )
+        ).data,
+    activityTrend: async (placeId: string, days = 30, timezone = "UTC") =>
+        (
+            await apiClient.get<ApiResponse<WalletActivityTrend>>(
+                `${path(placeId)}/activity/trend`,
+                { params: { days, timezone } },
+            )
         ).data,
     fundingIntents: async (placeId: string) =>
         (

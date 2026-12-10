@@ -35,9 +35,19 @@ export function FundWalletDialog({
     const valid = Number.isFinite(numeric) && numeric > 0;
 
     return (
-        <Modal isOpen={open} onClose={() => onOpenChange(false)} title="Fund wallet" size="sm">
+        <Modal
+            isOpen={open}
+            onClose={() => onOpenChange(false)}
+            title="Fund wallet"
+            size="sm"
+            className="[--vms-action:#ff6b4a] [--vms-action-hover:#e85d3f] [--vms-on-action:#1f2933]"
+        >
             <div className="space-y-4">
-                <div className="flex flex-wrap gap-2" role="group" aria-label="Quick amounts">
+                <div
+                    className="flex flex-wrap gap-2"
+                    role="group"
+                    aria-label="Quick amounts"
+                >
                     {QUICK_AMOUNTS.map((value) => (
                         <button
                             key={value}
@@ -47,7 +57,7 @@ export function FundWalletDialog({
                             className={cn(
                                 "min-h-9 rounded-full border px-3 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]",
                                 amount === String(value)
-                                    ? "border-[var(--vms-ink)] bg-[var(--vms-ink)] text-[var(--vms-surface)]"
+                                    ? "border-[var(--vms-active-accent)] bg-[var(--vms-coral-soft)] text-[var(--vms-focus)]"
                                     : "border-[var(--vms-line)] bg-[var(--vms-surface)] text-[var(--vms-ink-muted)] hover:text-[var(--vms-ink)]",
                             )}
                         >
@@ -76,18 +86,25 @@ export function FundWalletDialog({
                 </Field>
 
                 {!valid ? (
-                    <p className="text-xs text-[var(--vms-danger)]" role="alert">
+                    <p
+                        className="text-xs text-[var(--vms-danger)]"
+                        role="alert"
+                    >
                         Enter an amount greater than zero.
                     </p>
                 ) : (
                     <p className="text-xs text-[var(--vms-ink-muted)]">
-                        You will be charged {formatMoney(numeric)}. If you close the gateway
-                        page, the top-up stays pending until it is verified or expires.
+                        You will be charged {formatMoney(numeric)}. If you close
+                        the gateway page, the top-up stays pending until it is
+                        verified or expires.
                     </p>
                 )}
 
                 <div className="flex justify-end gap-2">
-                    <Button variant="outline" onClick={() => onOpenChange(false)}>
+                    <Button
+                        variant="outline"
+                        onClick={() => onOpenChange(false)}
+                    >
                         Cancel
                     </Button>
                     <Button
@@ -103,9 +120,12 @@ export function FundWalletDialog({
                                         } | null;
                                         onOpenChange(false);
                                         if (payment?.authorization_url) {
-                                            window.location.href = payment.authorization_url;
+                                            window.location.href =
+                                                payment.authorization_url;
                                         } else {
-                                            toast.message("Complete the payment to fund your wallet");
+                                            toast.message(
+                                                "Complete the payment to fund your wallet",
+                                            );
                                         }
                                     },
                                 },
