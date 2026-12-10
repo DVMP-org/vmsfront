@@ -56,6 +56,33 @@ async function createApiWorkspace(request: APIRequestContext) {
   return { identity, user, organization, site };
 }
 
+test("@api-live @auth protected Place endpoints reject unauthenticated requests", async ({
+  page,
+  request,
+  scenario,
+}) => {
+  await captureApiState(
+    page,
+    "Unauthenticated API access",
+    "Checking the real API's authentication boundary without creating data.",
+  );
+
+  await scenario.step(
+    "Reject an unauthenticated Place register request",
+    async () => {
+      const response = await request.get("/admin/places");
+      const body = await response.json();
+      expect(response.status()).toBe(401);
+      expect(body.detail).toBe("Not authenticated");
+      await captureApiState(
+        page,
+        "Unauthenticated request rejected",
+        `GET /admin/places without credentials → 401\n${body.detail}`,
+      );
+    },
+  );
+});
+
 test("@api-live @places Site administrator can create, update, archive and restore a Place", async ({
   page,
   request,

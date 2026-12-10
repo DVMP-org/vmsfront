@@ -107,9 +107,10 @@ examples, the README or committed test data.
 The separate `api-live.config.ts` suite sends Playwright API requests directly
 to a real VMS Core API. It does not install `installCanonicalApi()` or use the
 fixture adapter. Each test creates its own synthetic user and tenant
-prerequisites, so scenarios can run independently or one at a time. Successful
-requests are awaited and checked for their expected HTTP status and response
-envelope. Account and tenant records remain in the target database; run these
+prerequisites when it needs them, so write scenarios can run independently or
+one at a time. Successful requests are awaited and checked for their expected
+HTTP status and response envelope. Account and tenant records remain in the
+target database; run these
 write scenarios against a disposable local database or isolated test tenant.
 
 Run all real API scenarios from `vmsfront/` after starting the API:
@@ -124,8 +125,20 @@ Run one scenario independently:
 ```bash
 env E2E_API_BASE_URL=http://localhost:8000 \
   pnpm --dir playwright test --config=api-live.config.ts \
-  --grep "registration, login and verification"
+  --grep "registration, login and token verification"
 ```
+
+Each scenario has an `@api-live` tag and a workflow tag. Run a workflow family
+with `--grep @wallet`, `--grep @modules`, `--grep @assignments` or
+`--grep @edge-cases`. Current real API scenarios cover:
+
+- registration, login, token verification, organization membership and first
+  Site creation
+- unauthenticated access rejection
+- Site module setting changes and persistence after a fresh read
+- Place create, read, update, archive and activate
+- Party assignment to a Place and confirmation in the Site people register
+- invalid Place input and the empty wallet trend for a timezone-aware date range
 
 The suite rejects non-local API targets unless you explicitly set
 `E2E_API_ALLOW_REMOTE_WRITES=1`; only use that opt-in with an isolated test

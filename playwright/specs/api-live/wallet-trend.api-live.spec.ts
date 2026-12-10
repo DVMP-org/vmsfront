@@ -41,7 +41,7 @@ async function createSiteAdminWorkspace(request: APIRequestContext) {
       data: {
         name: "Wallet Trend Site " + organization.slug.slice(-6),
         use_case: "residential",
-        admin_user_id: admin.user.id,
+        admin_user_id: admin.id,
         description: "Synthetic wallet trend API E2E workspace",
         address: "19 Marina Road, Lagos",
         timezone: "Africa/Lagos",
@@ -82,9 +82,14 @@ async function createSiteAdminWorkspace(request: APIRequestContext) {
       display_name:
         residentIdentity.firstName + " " + residentIdentity.lastName,
       email: residentIdentity.email,
+      user_id: residentAuth.user.id,
     },
   });
-  const party = await expectApiData<{ id: string }>(partyResponse, 201);
+  const party = await expectApiData<{ id: string; user_id: string }>(
+    partyResponse,
+    201,
+  );
+  expect(party.user_id).toBe(residentAuth.user.id);
   const relationshipResponse = await request.post(
     "/admin/place-relationships",
     {
@@ -97,7 +102,14 @@ async function createSiteAdminWorkspace(request: APIRequestContext) {
       },
     },
   );
-  await expectApiData(relationshipResponse, 201);
+  const relationship = await expectApiData<{
+    status: string;
+    party: { id: string };
+    place: { id: string };
+  }>(relationshipResponse, 201);
+  expect(relationship.status).toBe("active");
+  expect(relationship.party.id).toBe(party.id);
+  expect(relationship.place.id).toBe(place.id);
 
   return {
     admin,
