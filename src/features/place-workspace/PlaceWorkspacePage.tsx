@@ -27,15 +27,17 @@ import { Drawer } from "@/components/ui/Drawer";
 import { Modal } from "@/components/ui/Modal";
 import { Avatar } from "@/components/ui/Avatar";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
-import {
-  FinancialBarChart,
-  type FinancialBarPoint,
-} from "@/components/ui/FinancialBarChart";
 import { FormDrawer, FormRecordSummary } from "@/components/ui/form/FormDrawer";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { AccessWorkspace } from "@/features/access-journey/AccessWorkspace";
 import { accessJourneyApi } from "@/features/access-journey/api";
 import { myChargesApi } from "@/features/charges/my-charges/api";
+import { ChargesActivityChart } from "@/features/charges/my-charges/ChargesActivityChart";
+import {
+  ALL_CHARGE_SERIES_KEYS,
+  type ChargeSeriesKey,
+} from "@/features/charges/my-charges/chart";
+import { MetricStrip } from "@/features/dashboard/MetricStrip";
 import { GuestStayBill } from "@/features/guest-stay/GuestStayBill";
 import { HospitalityGuestOverview } from "./HospitalityGuestOverview";
 import { PlaceSettingsPage } from "@/features/place-settings/PlaceSettingsPage";
@@ -1558,6 +1560,45 @@ function Charges() {
     retry: false,
     enabled: definitionId !== null,
   });
+  /** All schedules, not just the current table page, so chart totals stay true. */
+  const history = useQuery({
+    queryKey: ["place-charge-activity", place.id, party.id, definitionId],
+    queryFn: () =>
+      placeWorkspaceApi.chargeHistory(
+        place.id,
+        definitionId ?? undefined,
+      ),
+    retry: false,
+  });
+  const [visibleSeries, setVisibleSeries] = useState<Set<ChargeSeriesKey>>(
+    () => new Set(ALL_CHARGE_SERIES_KEYS),
+  );
+  const toggleSeries = (key: ChargeSeriesKey) =>
+    setVisibleSeries((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  const historyItems = useMemo(
+    () => history.data?.items ?? [],
+    [history.data],
+  );
+  const historyGroups = useMemo(() => {
+    const byCurrency = new Map<string, PlaceCharge[]>();
+    for (const item of historyItems) {
+      const key = item.currency || "NGN";
+      const bucket = byCurrency.get(key) ?? [];
+      bucket.push(item);
+      byCurrency.set(key, bucket);
+    }
+    return [...byCurrency.entries()]
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([groupCurrency, items]) => ({
+        currency: groupCurrency,
+        items,
+      }));
+  }, [historyItems]);
   const pay = useMutation({
     mutationFn: myChargesApi.pay,
     onSuccess: (checkout) => window.location.assign(checkout.authorization_url),
@@ -1611,107 +1652,108 @@ function Charges() {
     (total, row) => total + Number(row.outstanding || 0),
     0,
   );
+  const definitionPaid = definitionRows.reduce(
+    (total, row) => total + Number(row.paid || 0),
+    0,
+  );
   const openDefinitionCount = definitionRows.filter(
     (row) => Number(row.outstanding || 0) > 0,
   ).length;
-  const definitionChartGroups = useMemo(() => {
-    const byCurrency = new Map<string, FinancialBarPoint[]>();
-    const ranked = [...definitionRows]
-      .filter((row) => Number(row.outstanding) > 0 || Number(row.paid) > 0)
-      .sort((left, right) => Number(right.outstanding) - Number(left.outstanding))
-      .slice(0, 8);
-
-    for (const row of ranked) {
-      const points = byCurrency.get(row.currency) ?? [];
-      points.push({
-        label: row.title,
-        currency: row.currency,
-        primary: Number(row.outstanding),
-        secondary: Number(row.paid),
-      });
-      byCurrency.set(row.currency, points);
-    }
-
-    return [...byCurrency.entries()].map(([currency, points]) => ({
-      currency,
-      points,
-    }));
-  }, [definitionRows]);
-  const scheduleChartGroups = useMemo(() => {
-    const byCurrency = new Map<
-      string,
-      Map<string, FinancialBarPoint & { timestamp: number }>
-    >();
-
-    for (const item of filtered) {
-      if (item.status === "void") continue;
-      const dueDate = new Date(item.due_date);
-      if (Number.isNaN(dueDate.getTime())) continue;
-      const monthKey = `${dueDate.getFullYear()}-${String(dueDate.getMonth() + 1).padStart(2, "0")}`;
-      const monthPoints = byCurrency.get(item.currency) ?? new Map();
-      const point = monthPoints.get(monthKey) ?? {
-        label: formatCalendarMonthYear(item.due_date),
-        currency: item.currency,
-        primary: 0,
-        secondary: 0,
-        timestamp: dueDate.getTime(),
-      };
-      const amount = Number(item.amount);
-      const balance = Number(item.balance);
-      point.primary += Number.isFinite(balance) ? Math.max(0, balance) : 0;
-      point.secondary =
-        (point.secondary ?? 0) +
-        (Number.isFinite(amount - balance)
-          ? Math.max(0, amount - balance)
-          : 0);
-      monthPoints.set(monthKey, point);
-      byCurrency.set(item.currency, monthPoints);
-    }
-
-    return [...byCurrency.entries()].map(([currency, monthPoints]) => ({
-      currency,
-      points: [...monthPoints.values()]
-        .sort((left, right) => left.timestamp - right.timestamp)
-        .map(({ timestamp: _timestamp, ...point }) => point),
-    }));
-  }, [filtered]);
+  const nextDefinitionDue = [...definitionRows]
+    .filter((row) => row.next_due_date)
+    .sort(
+      (left, right) =>
+        new Date(left.next_due_date!).getTime() -
+        new Date(right.next_due_date!).getTime(),
+    )[0];
+  const overdueCount = useMemo(() => {
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    return historyItems.filter(
+      (item) =>
+        item.status !== "void" &&
+        Number(item.balance) > 0 &&
+        new Date(item.due_date).getTime() < startOfToday.getTime(),
+    ).length;
+  }, [historyItems]);
+  const definitionsState = definitions.isPending
+    ? "loading"
+    : definitions.isError
+      ? "error"
+      : "ready";
+  const historyState = history.isPending
+    ? "loading"
+    : history.isError
+      ? "error"
+      : "ready";
 
   if (!definitionId) {
     return (
       <div className="space-y-4">
-        <div
-          className={cn(
-            surfaceClass,
-            "flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5",
-          )}
-        >
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--vms-ink-muted)]">
-              Outstanding balance
-            </p>
-            <p className="mt-1 text-2xl font-semibold tracking-[-0.02em] text-[var(--vms-ink)]">
-              {formatMoney(definitionOutstanding, currency)}
-            </p>
-            <p className="mt-0.5 text-xs text-[var(--vms-ink-muted)]">
-              across {openDefinitionCount} charge definition
-              {openDefinitionCount === 1 ? "" : "s"}
-            </p>
-          </div>
-          <p className="max-w-xs text-xs leading-5 text-[var(--vms-ink-muted)]">
-            Open a charge to see its due dates, balance and payment history.
-          </p>
-        </div>
+        <MetricStrip
+          label="Charge summary"
+          metrics={[
+            {
+              label: "Outstanding",
+              value: formatMoney(definitionOutstanding, currency),
+              detail: `Across ${openDefinitionCount} open charge definition${openDefinitionCount === 1 ? "" : "s"}`,
+              attention: definitionOutstanding > 0,
+              state: definitionsState,
+            },
+            {
+              label: "Paid to date",
+              value: formatMoney(definitionPaid, currency),
+              detail: "Settled against this Place",
+              state: definitionsState,
+            },
+            {
+              label: "Next due",
+              value: nextDefinitionDue
+                ? formatCalendarDate(nextDefinitionDue.next_due_date)
+                : "Nothing scheduled",
+              detail: nextDefinitionDue
+                ? `${nextDefinitionDue.title} · ${formatMoney(nextDefinitionDue.outstanding, nextDefinitionDue.currency)}`
+                : "No upcoming due date",
+              state: definitionsState,
+            },
+            {
+              label: "Overdue",
+              value: String(overdueCount),
+              detail:
+                overdueCount === 0
+                  ? "Nothing past due"
+                  : `Charge${overdueCount === 1 ? "" : "s"} past their due date`,
+              attention: overdueCount > 0,
+              state: historyState,
+            },
+          ]}
+        />
 
-        {definitionChartGroups.length ? (
+        {history.isPending && !history.data ? (
+          <div
+            role="status"
+            aria-label="Loading charge activity"
+            className="h-72 animate-pulse rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)]"
+          />
+        ) : history.isError && !history.data ? (
+          <p
+            role="alert"
+            className="rounded-lg border border-[var(--vms-warning-accent)] bg-[var(--vms-warning-subtle)] px-3 py-2.5 text-sm text-[var(--vms-ink)]"
+          >
+            Charge activity could not be loaded.{" "}
+            {parseApiError(history.error).message}
+          </p>
+        ) : historyGroups.length ? (
           <div className="grid gap-4 xl:grid-cols-2">
-            {definitionChartGroups.map(({ currency: chartCurrency, points }) => (
-              <FinancialBarChart
-                key={chartCurrency}
-                title={`Charge balances · ${chartCurrency}`}
-                description="Outstanding and paid totals for the largest eight charge definitions. The register below includes every charge."
-                points={points}
-                primaryLabel="Outstanding"
-                secondaryLabel="Paid"
+            {historyGroups.map((group) => (
+              <ChargesActivityChart
+                key={group.currency}
+                items={group.items}
+                currency={group.currency}
+                visible={visibleSeries}
+                onToggle={toggleSeries}
+                title={`Charge activity · ${group.currency}`}
+                description="Monthly billed, paid and outstanding balances across every charge for this Place."
               />
             ))}
           </div>
@@ -1906,6 +1948,30 @@ function Charges() {
           </Button>
         ) : null}
       </div>
+
+      {historyGroups.length ? (
+        <div className="space-y-4">
+          {historyGroups.map((group) => (
+            <ChargesActivityChart
+              key={group.currency}
+              items={group.items}
+              currency={group.currency}
+              visible={visibleSeries}
+              onToggle={toggleSeries}
+              title={`Charge activity · ${group.currency}`}
+              description="Monthly billed, paid and outstanding balances for this charge."
+            />
+          ))}
+        </div>
+      ) : history.isError ? (
+        <p
+          role="alert"
+          className="rounded-lg border border-[var(--vms-warning-accent)] bg-[var(--vms-warning-subtle)] px-3 py-2.5 text-sm text-[var(--vms-ink)]"
+        >
+          Charge activity could not be loaded.{" "}
+          {parseApiError(history.error).message}
+        </p>
+      ) : null}
 
       {pay.isError ? (
         <p
@@ -2256,6 +2322,7 @@ function ChargeCadenceModal({
     onSuccess: () => {
       client.invalidateQueries({ queryKey: ["place-charges"] });
       client.invalidateQueries({ queryKey: ["place-charge-definitions"] });
+      client.invalidateQueries({ queryKey: ["place-charge-activity"] });
       onClose();
     },
   });

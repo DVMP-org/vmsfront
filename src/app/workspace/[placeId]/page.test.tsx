@@ -20,6 +20,7 @@ const m = vi.hoisted(() => ({
   request: vi.fn(),
   members: vi.fn(),
   charges: vi.fn(),
+  chargeHistory: vi.fn(),
   chargeDefinitions: vi.fn(),
   acknowledge: vi.fn(),
   movements: vi.fn(),
@@ -35,6 +36,7 @@ vi.mock("@/features/place-workspace/api", () => ({
     requestMaintenance: m.request,
     members: m.members,
     charges: m.charges,
+    chargeHistory: m.chargeHistory,
     chargeDefinitions: m.chargeDefinitions,
     acknowledgeCharge: m.acknowledge,
     movements: m.movements,
@@ -92,6 +94,7 @@ beforeEach(() => {
   m.announcements.mockResolvedValue([]);
   m.maintenance.mockResolvedValue({ items: [], total: 0 });
   m.charges.mockResolvedValue({ items: [], total: 0 });
+  m.chargeHistory.mockResolvedValue({ items: [], total: 0, truncated: false });
   m.chargeDefinitions.mockResolvedValue({ items: [], total: 0 });
   m.members.mockResolvedValue([]);
   m.movements.mockResolvedValue({ items: [], has_more: false });
@@ -163,13 +166,40 @@ it("shows charge-definition balances on the Party charges register", async () =>
     total: 1,
   });
 
+  m.chargeHistory.mockResolvedValue({
+    items: [
+      {
+        id: "rent-december",
+        title: "Monthly rent",
+        due_date: "2026-12-12T00:00:00Z",
+        amount: "950000.00",
+        balance: "700000.00",
+        currency: "NGN",
+        status: "scheduled",
+        can_pay: true,
+      },
+      {
+        id: "rent-november",
+        title: "Monthly rent",
+        due_date: "2026-11-12T00:00:00Z",
+        amount: "950000.00",
+        balance: "0.00",
+        currency: "NGN",
+        status: "paid",
+        can_pay: false,
+      },
+    ],
+    total: 2,
+    truncated: false,
+  });
+
   mount("charges");
 
   expect(
-    await screen.findByRole("heading", { name: "Charge balances · NGN" }),
+    await screen.findByRole("heading", { name: "Charge activity · NGN" }),
   ).toBeVisible();
-  expect(screen.getByRole("img", { name: /Outstanding: NGN/ })).toBeInTheDocument();
-  expect(screen.getByRole("img", { name: /Paid: NGN/ })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /Outstanding:/ })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /Paid:/ })).toBeInTheDocument();
 });
 
 it("shows filtered schedule balances by due month in charge detail", async () => {
@@ -192,14 +222,30 @@ it("shows filtered schedule balances by due month in charge detail", async () =>
     page: 1,
     page_size: 20,
   });
+  m.chargeHistory.mockResolvedValue({
+    items: [
+      {
+        id: "rent-schedule",
+        title: "Monthly rent",
+        due_date: "2026-12-12T00:00:00Z",
+        amount: "950000.00",
+        balance: "700000.00",
+        currency: "NGN",
+        status: "scheduled",
+        can_pay: true,
+      },
+    ],
+    total: 1,
+    truncated: false,
+  });
 
   mount("charges");
 
   expect(
-    await screen.findByRole("heading", { name: "Charge schedule · NGN" }),
+    await screen.findByRole("heading", { name: "Charge activity · NGN" }),
   ).toBeVisible();
-  expect(screen.getByRole("img", { name: /Outstanding: NGN/ })).toBeInTheDocument();
-  expect(screen.getByRole("img", { name: /Paid: NGN/ })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /Outstanding:/ })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /Paid:/ })).toBeInTheDocument();
 });
 it("lists only visits that are still upcoming and not yet active", async () => {
   const future = new Date(Date.now() + 5 * 86_400_000).toISOString();
@@ -516,7 +562,7 @@ it("lists charge definitions before opening the schedule ledger", async () => {
 
   mount("charges");
 
-  expect(await screen.findByText("Outstanding balance")).toBeVisible();
+  expect(await screen.findByText("Paid to date")).toBeVisible();
   expect(await screen.findByText("1 open / 4")).toBeVisible();
   expect(m.charges).not.toHaveBeenCalled();
 
