@@ -70,3 +70,4 @@ certificates
 
 # E2E Test Artifacts
 ./test-results/**
+.next-e2e
