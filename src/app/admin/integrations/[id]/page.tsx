@@ -8,6 +8,7 @@ import { integrationService } from "@/services/integration-service";
 import {
   CredentialFormValues,
   IntegrationCredentials,
+  PaymentEndpointOverrides,
   INTEGRATION_TYPE_LABELS,
   INTEGRATION_CAPABILITY_LABELS,
 } from "@/types/integration";
@@ -58,6 +59,7 @@ import { formatDate, formatDateTime } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
 import { API_URL } from "@/lib/api-client";
 import { Input } from "@/components/ui/Input";
+import { humanize } from "@/lib/strings";
 
 export default function IntegrationDetailsPage() {
   const params = useParams();
@@ -76,6 +78,9 @@ export default function IntegrationDetailsPage() {
   const [hasChanges, setHasChanges] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [copiedPaymentUrl, setCopiedPaymentUrl] = useState<string | null>(null);
+  const [paymentEndpoints, setPaymentEndpoints] =
+    useState<PaymentEndpointOverrides>({});
+  const [endpointDirty, setEndpointDirty] = useState(false);
   const hasChangesRef = useRef(false);
   const loadedIntegrationIdRef = useRef(integrationId);
 
@@ -101,27 +106,43 @@ export default function IntegrationDetailsPage() {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
-  const paymentUrls =
+  const paymentUrls: Array<{
+    key: keyof PaymentEndpointOverrides;
+    label: string;
+    value: string;
+    description: string;
+  }> =
     integration?.provider === "payment"
       ? [
           {
-            key: "callback",
+          key: "callback_url",
             label: "Callback URL",
             value: `${paymentApiBase}/payment/callback`,
+          description:
+            "Where the provider returns the payer. Leave blank to use the generated API callback.",
           },
           {
-            key: "webhook",
+            key: "webhook_url",
             label: "Webhook URL",
             value: `${paymentApiBase}/payment/webhook/${providerSlug}`,
+            description:
+              "The public endpoint you register with the provider. Leave blank to use the generated API webhook.",
           },
         ]
       : [];
-  const copyPaymentUrl = async (key: string, value: string) => {
+  const effectivePaymentUrl = (
+    key: keyof PaymentEndpointOverrides,
+    fallback: string,
+  ) => paymentEndpoints[key]?.trim() || fallback;
+  const copyPaymentUrl = async (
+    key: keyof PaymentEndpointOverrides,
+    value: string,
+  ) => {
     try {
       await navigator.clipboard.writeText(value);
       setCopiedPaymentUrl(key);
       toast.success(
-        `${key === "callback" ? "Callback" : "Webhook"} URL copied`,
+        `${key === "callback_url" ? "Callback" : "Webhook"} URL copied`,
       );
       window.setTimeout(() => setCopiedPaymentUrl(null), 1800);
     } catch {
@@ -143,7 +164,13 @@ export default function IntegrationDetailsPage() {
       setDirtyKeys(new Set());
       setErrors({});
     }
-    if (!integration?.config?.credentials || hasChangesRef.current) return;
+    if (!integration || hasChangesRef.current) return;
+    setPaymentEndpoints({
+      callback_url: integration.payment_endpoints?.callback_url ?? "",
+      webhook_url: integration.payment_endpoints?.webhook_url ?? "",
+    });
+    setEndpointDirty(false);
+    if (!integration.config?.credentials) return;
     const prefilled: CredentialFormValues = {};
     Object.entries(integration.config.credentials).forEach(([key, field]) => {
       if (field.value !== undefined && field.value !== null) {
@@ -191,6 +218,23 @@ export default function IntegrationDetailsPage() {
     return response.data.is_healthy;
   };
 
+  const handlePaymentEndpointChange = (
+    key: keyof PaymentEndpointOverrides,
+    value: string,
+  ) => {
+    setPaymentEndpoints((prev) => ({ ...prev, [key]: value }));
+    setEndpointDirty(true);
+    hasChangesRef.current = true;
+    setHasChanges(true);
+    if (errors[key]) {
+      setErrors((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+    }
+  };
+
   const handleCredentialChange = (
     key: string,
     value: string | number | boolean,
@@ -211,37 +255,50 @@ export default function IntegrationDetailsPage() {
   };
 
   const validateCredentials = (): boolean => {
-    if (!integration?.config?.credentials) return true;
-
     const newErrors: Record<string, string> = {};
-    Object.entries(integration.config.credentials).forEach(([key, field]) => {
-      const isRequired = field.required !== false;
-      const value = credentialValues[key];
+    Object.entries(integration?.config?.credentials ?? {}).forEach(
+      ([key, field]) => {
+        const isRequired = field.required !== false;
+        const value = credentialValues[key];
 
-      // Check required fields
-      if (
-        isRequired &&
-        !configuredKeys.has(key) &&
-        (value === undefined || value === "" || value === null)
-      ) {
-        newErrors[key] = "This field is required";
-      }
-      // Validate email format (if value exists)
-      else if (field.type === "email" && value) {
-        const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-        if (!emailRegex.test(String(value))) {
-          newErrors[key] = "Please enter a valid email address";
+        // Check required fields
+        if (
+          isRequired &&
+          !configuredKeys.has(key) &&
+          (value === undefined || value === "" || value === null)
+        ) {
+          newErrors[key] = "This field is required";
         }
-      }
-      // Validate URL format (if value exists)
-      else if (field.type === "url" && value) {
-        try {
-          new URL(String(value));
-        } catch {
-          newErrors[key] = "Please enter a valid URL";
+        // Validate email format (if value exists)
+        else if (field.type === "email" && value) {
+          const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+          if (!emailRegex.test(String(value))) {
+            newErrors[key] = "Please enter a valid email address";
+          }
         }
+        // Validate URL format (if value exists)
+        else if (field.type === "url" && value) {
+          try {
+            new URL(String(value));
+          } catch {
+            newErrors[key] = "Please enter a valid URL";
+          }
+        }
+      },
+    );
+
+    for (const { key, label } of paymentUrls) {
+      const value = (paymentEndpoints[key] ?? "").trim();
+      if (!value) continue;
+      try {
+        const parsed = new URL(value);
+        if (!["http:", "https:"].includes(parsed.protocol)) {
+          throw new Error("invalid protocol");
+        }
+      } catch {
+        newErrors[key] = `${label} must be a valid http(s) URL`;
       }
-    });
+    }
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -265,19 +322,26 @@ export default function IntegrationDetailsPage() {
       });
     }
 
-    if (Object.keys(updatedCredentials).length === 0) {
+    if (Object.keys(updatedCredentials).length === 0 && !endpointDirty) {
       hasChangesRef.current = false;
       setHasChanges(false);
       return;
     }
 
-    updateMutation.mutate(updatedCredentials, {
-      onSuccess: () => {
-        hasChangesRef.current = false;
-        setHasChanges(false);
-        setDirtyKeys(new Set());
+    updateMutation.mutate(
+      {
+        credentials: updatedCredentials,
+        payment_endpoints: endpointDirty ? paymentEndpoints : undefined,
       },
-    });
+      {
+        onSuccess: () => {
+          hasChangesRef.current = false;
+          setHasChanges(false);
+          setDirtyKeys(new Set());
+          setEndpointDirty(false);
+        },
+      },
+    );
   };
 
   const handleToggle = () => {
@@ -406,7 +470,7 @@ export default function IntegrationDetailsPage() {
               logoUrl={integration.logo_url}
               className="h-10 w-10 shrink-0"
             />
-            <span className="break-words">{integration.name}</span>
+            <span className="break-words">{humanize(integration.name)}</span>
           </span>
         }
         description={integration.config?.description}
@@ -511,37 +575,40 @@ export default function IntegrationDetailsPage() {
 
               {paymentUrls.length > 0 ? (
                 <div className="mt-5 grid gap-4">
-                  {paymentUrls.map(({ key, label, value }) => (
-                    <Input
-                      key={key}
-                      label={label}
-                      value={value}
-                      readOnly
-                      description={
-                        key === "callback"
-                          ? "The backend returns the payer to the organization payment confirmation page."
-                          : "Add this endpoint in the provider dashboard to receive signed payment events."
-                      }
-                      rightNode={
-                        <button
-                          type="button"
-                          onClick={() => void copyPaymentUrl(key, value)}
-                          aria-label={`Copy ${label}`}
-                          title={`Copy ${label}`}
-                          className="inline-flex h-9 w-9 items-center justify-center rounded-md text-[var(--vms-ink-muted)] hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
-                        >
-                          {copiedPaymentUrl === key ? (
-                            <CheckCircle2
-                              className="h-4 w-4"
-                              aria-hidden="true"
-                            />
-                          ) : (
-                            <Copy className="h-4 w-4" aria-hidden="true" />
-                          )}
-                        </button>
-                      }
-                    />
-                  ))}
+                  {paymentUrls.map(({ key, label, value, description }) => {
+                    const effective = effectivePaymentUrl(key, value);
+                    return (
+                      <Input
+                        key={key}
+                        label={label}
+                        value={paymentEndpoints[key] ?? ""}
+                        placeholder={value}
+                        onChange={(event) =>
+                          handlePaymentEndpointChange(key, event.target.value)
+                        }
+                        error={errors[key]}
+                        description={description}
+                        rightNode={
+                          <button
+                            type="button"
+                            onClick={() => void copyPaymentUrl(key, effective)}
+                            aria-label={`Copy ${label}`}
+                            title={`Copy ${label}`}
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-md text-[var(--vms-ink-muted)] hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+                          >
+                            {copiedPaymentUrl === key ? (
+                              <CheckCircle2
+                                className="h-4 w-4"
+                                aria-hidden="true"
+                              />
+                            ) : (
+                              <Copy className="h-4 w-4" aria-hidden="true" />
+                            )}
+                          </button>
+                        }
+                      />
+                    );
+                  })}
                 </div>
               ) : null}
 
@@ -553,15 +620,16 @@ export default function IntegrationDetailsPage() {
                 >
                   <ul className="list-disc space-y-1 pl-5">
                     <li>
-                      <strong>Callback URL:</strong> This read-only address is
-                      sent to the provider when a payment is initialized. It
-                      returns the payer to the organization confirmation page
-                      and does not confirm or settle payment.
+                      <strong>Callback URL:</strong> Sent to the provider when a
+                      payment is initialized. Leave it blank to use the generated
+                      API callback, or set a URL when a custom confirmation page
+                      should receive the payer.
                     </li>
                     <li>
-                      <strong>Webhook URL:</strong> Copy the read-only address
-                      above into the provider dashboard. It receives signed
-                      payment events at the backend API.
+                      <strong>Webhook URL:</strong> The public address you register
+                      with the provider. Leave it blank to use the generated API
+                      webhook; the backend still verifies every signed event at
+                      its own route.
                     </li>
                     <li>
                       <strong>Payment authority:</strong> Only a valid signed
@@ -621,11 +689,11 @@ export default function IntegrationDetailsPage() {
 
                 <Button
                   onClick={handleSaveCredentials}
-                  disabled={!hasChanges || updateMutation.isPending}
+                  disabled={(!hasChanges && !endpointDirty) || updateMutation.isPending}
                   isLoading={updateMutation.isPending}
                   leftNode={<Save className="h-3.5 w-3.5" />}
                 >
-                  Save Credentials
+                  Save changes
                 </Button>
               </div>
             </CardContent>

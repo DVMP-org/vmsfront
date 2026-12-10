@@ -48,6 +48,17 @@ export function OrganizationSwitcher({
     window.location.assign(buildSubdomainUrl(slug, "/"));
   }
 
+  // The current organization is already selected, but its row is still an
+  // entry point: opening it enters that organization's workspace instead of
+  // leaving the picker inert.
+  function openOrganizationWorkspace() {
+    if (!organization?.slug) return;
+    setOpen(false);
+    window.location.assign(
+      buildSubdomainUrl(organization.slug, "/organization"),
+    );
+  }
+
   return (
     <div className="relative min-w-0" ref={containerRef}>
       <button
@@ -105,7 +116,12 @@ export function OrganizationSwitcher({
           <p className="px-2 pb-1.5 pt-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#667280]">
             Current organization
           </p>
-          <div className="flex items-center gap-2.5 rounded-md bg-[#F5F7F8] px-2.5 py-2">
+          <button
+            type="button"
+            onClick={openOrganizationWorkspace}
+            aria-label={`Open ${organization?.name || "current organization"} organization workspace`}
+            className="flex min-h-11 w-full items-center gap-2.5 rounded-md bg-[#F5F7F8] px-2.5 py-2 text-left transition hover:bg-[#EEF1F3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8402A]"
+          >
             <OrganizationMark
               name={organization?.name}
               logoUrl={organization?.logo_url}
@@ -116,8 +132,11 @@ export function OrganizationSwitcher({
             >
               {organization?.name || "Organization"}
             </span>
-            <Check className="h-4 w-4 text-[#137A4B]" aria-label="Selected" />
-          </div>
+            <Check
+              className="h-4 w-4 shrink-0 text-[#137A4B]"
+              aria-hidden="true"
+            />
+          </button>
 
           {isLoading ? (
             <p role="status" className="px-2 py-3 text-xs text-[#667280]">

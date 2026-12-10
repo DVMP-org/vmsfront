@@ -5,6 +5,21 @@ import type { LucideIcon } from "lucide-react";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { InfoHint } from "@/components/ui/Tooltip";
 import { cn } from "@/lib/utils";
+import { tonePill, toneStyles, type ToneName } from "@/lib/tone";
+
+export interface MetricSparkline {
+  /** Daily values, oldest first. Fewer than two points is not drawn. */
+  values: number[];
+  /** Accessible name for the trend, e.g. "Checkpoint events per day". */
+  label: string;
+}
+
+export interface MetricProgress {
+  value: number;
+  max: number;
+  /** Accessible name for the rail, e.g. "3 of 5 relationships active". */
+  label: string;
+}
 
 export interface MetricDefinition {
   label: string;
@@ -16,6 +31,14 @@ export interface MetricDefinition {
   attention?: boolean;
   icon?: LucideIcon;
   state?: "ready" | "loading" | "error";
+  /** Semantic tone for the icon tile, sparkline and progress rail. */
+  tone?: ToneName;
+  /** Share of a whole, drawn as a thin rail under the detail line. */
+  progress?: MetricProgress;
+  /** Daily trend drawn beside the value. */
+  sparkline?: MetricSparkline;
+  /** Small status pill stated next to the label (e.g. "3 overdue"). */
+  status?: { label: string; tone: ToneName };
 }
 
 const columns: Record<number, string> = {
@@ -26,6 +49,48 @@ const columns: Record<number, string> = {
   5: "grid-cols-1 sm:grid-cols-2 xl:grid-cols-5",
   6: "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6",
 };
+
+function Sparkline({
+  sparkline,
+  tone,
+}: {
+  sparkline: MetricSparkline;
+  tone: ToneName;
+}) {
+  const values = sparkline.values.filter((value) => Number.isFinite(value));
+  if (values.length < 2) return null;
+
+  const width = 72;
+  const height = 24;
+  const max = Math.max(1, ...values);
+  const points = values
+    .map((value, index) => {
+      const x = (index / (values.length - 1)) * width;
+      const y = height - (value / max) * height;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(" ");
+  const area = `0,${height} ${points} ${width},${height}`;
+
+  return (
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      role="img"
+      aria-label={sparkline.label}
+      className="h-6 w-[72px] shrink-0 overflow-visible"
+    >
+      <polygon points={area} fill={toneStyles[tone].stroke} opacity="0.1" />
+      <polyline
+        points={points}
+        fill="none"
+        stroke={toneStyles[tone].stroke}
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 
 export function MetricStrip({
   metrics,
@@ -47,11 +112,27 @@ export function MetricStrip({
       {metrics.map((metric, index) => {
         const Icon = metric.icon;
         const state = metric.state ?? "ready";
+        const tone = metric.tone ?? "neutral";
+        const progress = metric.progress;
+        const progressPercent =
+          progress && progress.max > 0
+            ? Math.min(100, Math.round((progress.value / progress.max) * 100))
+            : 0;
         const content = (
           <dl aria-busy={state === "loading"}>
             <dt className="flex items-center gap-2 text-xs font-medium leading-5 text-[var(--vms-ink-muted)]">
-              {Icon ? <Icon className="h-4 w-4 shrink-0" aria-hidden="true" /> : null}
-              {metric.label}
+              {Icon ? (
+                <span
+                  className={cn(
+                    "grid h-7 w-7 shrink-0 place-items-center rounded-md",
+                    toneStyles[tone].tile,
+                    toneStyles[tone].icon,
+                  )}
+                >
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                </span>
+              ) : null}
+              <span className="min-w-0 truncate">{metric.label}</span>
               {metric.hint ? (
                 <InfoHint
                   content={metric.hint}
@@ -59,16 +140,28 @@ export function MetricStrip({
                   className="relative z-[1]"
                 />
               ) : null}
+              {metric.status ? (
+                <span className={cn("ml-auto", tonePill(metric.status.tone))}>
+                  {metric.status.label}
+                </span>
+              ) : null}
             </dt>
-            <dd className="mt-2 min-h-8 break-words text-[26px] font-semibold leading-8 tracking-[-0.035em] tabular-nums text-[var(--vms-ink)]">
-              {state === "loading" ? (
-                <>
-                  <Skeleton className="h-8 w-24 max-w-full" />
-                  <span className="sr-only">Loading {metric.label}</span>
-                </>
-              ) : state === "error" ? (
-                <span className="text-lg tracking-normal">Unavailable</span>
-              ) : metric.value}
+            <dd className="mt-2 flex min-h-8 items-end justify-between gap-2">
+              <span className="min-w-0 break-words text-[26px] font-semibold leading-8 tracking-[-0.035em] tabular-nums text-[var(--vms-ink)]">
+                {state === "loading" ? (
+                  <>
+                    <Skeleton className="h-8 w-24 max-w-full" />
+                    <span className="sr-only">Loading {metric.label}</span>
+                  </>
+                ) : state === "error" ? (
+                  <span className="text-lg tracking-normal">Unavailable</span>
+                ) : (
+                  metric.value
+                )}
+              </span>
+              {state === "ready" && metric.sparkline ? (
+                <Sparkline sparkline={metric.sparkline} tone={tone} />
+              ) : null}
             </dd>
             <dd
               className={cn(
@@ -84,6 +177,23 @@ export function MetricStrip({
                   ? "Could not load this metric."
                   : metric.detail}
             </dd>
+            {state === "ready" && progress ? (
+              <dd className="mt-2">
+                <span
+                  role="img"
+                  aria-label={progress.label}
+                  className="block h-1 w-full overflow-hidden rounded-full bg-[var(--vms-surface-subtle)]"
+                >
+                  <span
+                    className={cn(
+                      "block h-full rounded-full",
+                      toneStyles[tone].rail,
+                    )}
+                    style={{ width: `${progressPercent}%` }}
+                  />
+                </span>
+              </dd>
+            ) : null}
           </dl>
         );
         const classes = cn(
@@ -117,3 +227,4 @@ export function MetricStrip({
     </section>
   );
 }
+

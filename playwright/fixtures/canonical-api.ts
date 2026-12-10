@@ -97,6 +97,40 @@ const defaultSite = {
   updated_at: "2026-01-01T00:00:00Z",
 };
 
+/** Baseline per metric, so the analytics fixture is deterministic. */
+const ANALYTICS_SEED: Record<string, number> = {
+  places: 1,
+  parties: 0,
+  relationships: 0,
+  visit_authorizations: 1,
+  visit_sessions: 0,
+  checkpoint_events: 2,
+  allowed_passages: 2,
+  denied_passages: 0,
+};
+
+const ANALYTICS_NOUNS: Record<string, string> = {
+  places: "Registered place",
+  parties: "Directory person",
+  relationships: "Relationship",
+  visit_authorizations: "Visit authorization",
+  visit_sessions: "Visit session",
+  checkpoint_events: "Checkpoint event",
+  allowed_passages: "Allowed passage",
+  denied_passages: "Denied passage",
+};
+
+/** Deterministic daily values for the requested metrics. */
+function analyticsDays(metrics: string[], length: number) {
+  const start = new Date("2026-09-10T00:00:00Z").getTime();
+  return Array.from({ length }, (_, index) => ({
+    date: new Date(start + index * 86_400_000).toISOString().slice(0, 10),
+    values: Object.fromEntries(
+      metrics.map((metric) => [metric, (ANALYTICS_SEED[metric] ?? 0) + (index % 4)]),
+    ),
+  }));
+}
+
 const defaultInvitation = {
   id: "invitation-e2e",
   host_party_id: party.id,
@@ -425,12 +459,14 @@ export async function installCanonicalApi(
         ],
         site_workspaces:
           state.role === "admin"
-            ? (state.sites.length ? state.sites : [defaultSite]).map((site) => ({
-                assignment_id: "site-admin-e2e",
-                role: "site_admin",
-                site,
-                effective_permissions: ["*"],
-              }))
+            ? (state.sites.length ? state.sites : [defaultSite]).map(
+                (site) => ({
+                  assignment_id: "site-admin-e2e",
+                  role: "site_admin",
+                  site,
+                  effective_permissions: ["*"],
+                }),
+              )
             : [],
       });
     }
@@ -443,6 +479,13 @@ export async function installCanonicalApi(
     }
     if (method === "GET" && path === "/organizations/me") {
       return fulfill(route, state.hasOrganizations ? [state.organization] : []);
+    }
+    const currentOrganizationMatch = path.match(/^\/organizations\/([^/]+)$/);
+    if (method === "GET" && currentOrganizationMatch) {
+      if (currentOrganizationMatch[1] === state.organization.slug) {
+        return fulfill(route, state.organization);
+      }
+      return fulfill(route, { message: "Organization not found" }, 404);
     }
     if (method === "GET" && path.startsWith("/organizations/check-slug/")) {
       return fulfill(route, { exists: false });
@@ -665,8 +708,8 @@ export async function installCanonicalApi(
           management_required: true,
           is_administrator: management,
           site_admin_id: management ? admin.id : null,
-          selected_site: management ? (state.sites[0] || defaultSite) : null,
-          authoritative_site: management ? (state.sites[0] || defaultSite) : null,
+          selected_site: management ? state.sites[0] || defaultSite : null,
+          authoritative_site: management ? state.sites[0] || defaultSite : null,
           administrators: [],
           roles: management ? [role] : [],
           effective_permissions: management ? ["*"] : [],
@@ -694,19 +737,307 @@ export async function installCanonicalApi(
       });
     }
     if (method === "GET" && path === "/admin/analytics/summary") {
+      // Deterministic 30-day series in the real AnalyticsSummary shape, so the
+      // dashboard chart and the analytics studio both exercise real data.
+      const start = new Date("2026-10-10T00:00:00Z").getTime();
+      const series = (base: number) =>
+        Array.from({ length: 30 }, (_, index) => ({
+          date: new Date(start + index * 86_400_000).toISOString().slice(0, 10),
+          count: base + (index % 4),
+        }));
       return fulfill(route, {
-        metrics: {
-          total_places: state.places.length,
-          total_parties: 28,
-          active_relationships: 20,
-          active_visit_authorizations: 8,
-          pending_visit_authorizations: 0,
-          active_visit_sessions: 5,
-          active_checkpoint_presences: 5,
-          checkpoint_events_today: 17,
+        total_places: state.places.length,
+        total_parties: 28,
+        total_relationships: 11,
+        total_active_relationships: 9,
+        total_visit_authorizations: 8,
+        total_visit_sessions: 5,
+        total_checkpoint_events: 96,
+        total_checkpoint_events_allowed: 84,
+        total_checkpoint_events_denied: 12,
+        total_active_presences: 3,
+        total_admins: 2,
+        total_roles: 3,
+        time_series: {
+          places: series(1),
+          parties: series(0),
+          relationships: series(0),
+          visit_authorizations: series(1),
+          visit_sessions: series(0),
+          checkpoint_events: series(2),
+          allowed_passages: series(2),
+          denied_passages: series(0),
         },
-        trends: [],
+      });
+    }
+    if (method === "GET" && path === "/admin/analytics/query") {
+      // Server-shaped analytics query: the window, the bucket and the previous
+      // window's totals are all decided here, never in the page.
+      const metrics = (url.searchParams.get("metrics") || "places,parties")
+        .split(",")
+        .map((value) => value.trim())
+        .filter(Boolean);
+      const days = Number(url.searchParams.get("days") || 14);
+      const groupBy = url.searchParams.get("group_by") === "week" ? "week" : "day";
+      const window = analyticsDays(metrics, 60).slice(-days);
+      const previousWindow = analyticsDays(metrics, 60).slice(-days * 2, -days);
+      const bucket = (points: { date: string; values: Record<string, number> }[]) => {
+        if (groupBy === "day") return points;
+        const weeks = new Map<string, Record<string, number>>();
+        for (const point of points) {
+          const date = new Date(`${point.date}T00:00:00Z`);
+          const offset = (date.getUTCDay() + 6) % 7;
+          date.setUTCDate(date.getUTCDate() - offset);
+          const key = date.toISOString().slice(0, 10);
+          const current = weeks.get(key) ?? {};
+          for (const [metric, value] of Object.entries(point.values)) {
+            current[metric] = (current[metric] ?? 0) + value;
+          }
+          weeks.set(key, current);
+        }
+        return Array.from(weeks.entries())
+          .sort(([left], [right]) => left.localeCompare(right))
+          .map(([date, values]) => ({ date, values }));
+      };
+      const sum = (points: { values: Record<string, number> }[]) =>
+        Object.fromEntries(
+          metrics.map((metric) => [
+            metric,
+            points.reduce((total, point) => total + (point.values[metric] ?? 0), 0),
+          ]),
+        );
+      const site = state.sites[0] || defaultSite;
+      return fulfill(route, {
+        site_id: site.id,
+        site_name: site.name,
         generated_at: "2026-11-08T08:00:00Z",
+        days,
+        group_by: groupBy,
+        metrics,
+        points: bucket(window),
+        totals: sum(window),
+        previous_totals: sum(previousWindow),
+        recorded_days: window.length,
+      });
+    }
+    if (method === "GET" && path === "/admin/analytics/drilldown") {
+      const metric = url.searchParams.get("metric") || "places";
+      const date = url.searchParams.get("date") || "2026-11-08";
+      const pageNumber = Number(url.searchParams.get("page") || 1);
+      const pageSize = Number(url.searchParams.get("page_size") || 10);
+      const noun = ANALYTICS_NOUNS[metric] ?? "Record";
+      const total = (ANALYTICS_SEED[metric] ?? 0) + 4;
+      const start = (pageNumber - 1) * pageSize;
+      const items = Array.from(
+        { length: Math.max(0, Math.min(pageSize, total - start)) },
+        (_, offset) => {
+          const ordinal = start + offset + 1;
+          return {
+            id: `${metric}-${ordinal}`,
+            occurred_at: `${date}T${String(8 + (ordinal % 9)).padStart(2, "0")}:15:00Z`,
+            title: `${noun} ${ordinal}`,
+            subtitle: `${defaultPlace.name} · ${date}`,
+            place_name: defaultPlace.name,
+            party_name: "Ada Payer",
+            status: metric === "denied_passages" ? "denied" : "recorded",
+          };
+        },
+      );
+      return fulfill(route, {
+        metric,
+        date,
+        total,
+        items,
+        page: pageNumber,
+        page_size: pageSize,
+        has_next: start + items.length < total,
+      });
+    }
+    if (method === "GET" && path === "/admin/analytics/insights") {
+      // Preview insights in the real response shape: baseline, ranked findings,
+      // anomalies, projection and method, all labelled as interpretation.
+      const metrics = (url.searchParams.get("metrics") || "places,parties")
+        .split(",")
+        .map((value) => value.trim())
+        .filter(Boolean);
+      const days = Number(url.searchParams.get("days") || 14);
+      const observedDays = analyticsDays(metrics, 60).slice(-days);
+      const previousDays = analyticsDays(metrics, 60).slice(-days * 2, -days);
+      const site = state.sites[0] || defaultSite;
+      const observedSeries = metrics.flatMap((metric) =>
+        observedDays.map((point) => ({
+          metric,
+          date: point.date,
+          value: point.values[metric],
+        })),
+      );
+      const observedTotals = Object.fromEntries(
+        metrics.map((metric) => [
+          metric,
+          observedDays.reduce((total, point) => total + point.values[metric], 0),
+        ]),
+      );
+      const baselineTotals = Object.fromEntries(
+        metrics.map((metric) => [
+          metric,
+          previousDays.reduce((total, point) => total + point.values[metric], 0),
+        ]),
+      );
+      const peak = [...observedDays].sort(
+        (left, right) =>
+          right.values[metrics[0]] - left.values[metrics[0]],
+      )[0];
+      const anomalyMetric = metrics.includes("denied_passages")
+        ? "denied_passages"
+        : metrics[0];
+      const anomalyDate = peak?.date ?? "2026-11-08";
+      const anomalyValue = peak?.values[anomalyMetric] ?? 3;
+      const forecast = metrics.flatMap((metric) =>
+        Array.from({ length: 7 }, (_, index) => {
+          const value = (observedDays.at(-1)?.values[metric] ?? 1) + index;
+          return {
+            metric,
+            date: new Date(
+              new Date("2026-11-08T00:00:00Z").getTime() + (index + 1) * 86_400_000,
+            )
+              .toISOString()
+              .slice(0, 10),
+            value,
+            lower: Math.max(0, value - 2),
+            upper: value + 2,
+          };
+        }),
+      );
+      return fulfill(route, {
+        site_id: site.id,
+        site_name: site.name,
+        generated_at: "2026-11-08T08:00:00Z",
+        days,
+        metrics,
+        engine: "heuristic-preview",
+        is_preview: true,
+        baseline: {
+          days,
+          label: `previous ${days} days`,
+          note: "Compared against the equally sized window immediately before the current lookback.",
+        },
+        insights: [
+          {
+            id: `anomaly:${anomalyMetric}:${anomalyDate}`,
+            category: "anomaly",
+            severity: "warning",
+            metric: anomalyMetric,
+            title: `${anomalyMetric.replace(/_/g, " ")} spiked on ${anomalyDate}`,
+            takeaway: `${anomalyValue} recorded on ${anomalyDate} against a 1.5/day baseline. Check the operator queue before treating this as a policy change.`,
+            direction: "up",
+            change_pct: 120,
+            confidence: 0.82,
+            observed_total: observedTotals[anomalyMetric] ?? 0,
+            baseline_total: baselineTotals[anomalyMetric] ?? 0,
+            window_days: days,
+            driver: {
+              label: `${anomalyMetric.replace(/_/g, " ")} on ${anomalyDate}`,
+              detail: `${anomalyValue} observed vs 1.5 expected (z 2.4)`,
+            },
+            evidence: [
+              { date: anomalyDate, value: anomalyValue, expected: 1.5 },
+            ],
+          },
+          {
+            id: `shift:${metrics[0]}`,
+            category: "shift",
+            severity: "info",
+            metric: metrics[0],
+            title: `${metrics[0].replace(/_/g, " ")} up 18% against the previous ${days} days`,
+            takeaway: `${observedTotals[metrics[0]] ?? 0} in this window against ${baselineTotals[metrics[0]] ?? 0} before it.`,
+            direction: "up",
+            change_pct: 18,
+            confidence: 0.71,
+            observed_total: observedTotals[metrics[0]] ?? 0,
+            baseline_total: baselineTotals[metrics[0]] ?? 0,
+            window_days: days,
+            driver: {
+              label: `${metrics[0]} window total`,
+              detail: `${observedTotals[metrics[0]] ?? 0} observed vs ${baselineTotals[metrics[0]] ?? 0} in the baseline`,
+            },
+            evidence: [],
+          },
+        ],
+        anomalies: [
+          {
+            metric: anomalyMetric,
+            date: anomalyDate,
+            value: anomalyValue,
+            expected: 1.5,
+            z_score: 2.4,
+            severity: "warning",
+          },
+        ],
+        forecast,
+        observed_series: observedSeries,
+        observed_totals: observedTotals,
+        baseline_totals: baselineTotals,
+        suggested_questions: [
+          `Why did ${anomalyMetric.replace(/_/g, " ")} change in this window?`,
+          "Which days drive most of the volume?",
+        ],
+        method: {
+          summary:
+            "Baseline comparison, z-score anomaly detection and a linear projection over the Site-scoped series.",
+          model: "No language model is applied yet",
+          limitations: [
+            "Counts only: no causal analysis of why a signal moved.",
+            "Projections assume the recent trend continues linearly.",
+            "Confidence reflects coverage and volatility, not model certainty.",
+          ],
+        },
+      });
+    }
+    if (method === "GET" && path === "/admin/operations/attention") {
+      const site = state.sites[0] || defaultSite;
+      return fulfill(route, {
+        site_id: site.id,
+        site_name: site.name,
+        generated_at: "2026-11-08T08:00:00Z",
+        total: 4,
+        categories: [
+          {
+            kind: "billing",
+            count: 3,
+            items: [
+              {
+                code: "billing.charge_overdue",
+                kind: "billing",
+                subject_type: "charge_schedule",
+                subject_id: "charge-overdue",
+                site_id: site.id,
+                place_id: defaultPlace.id,
+                place_name: defaultPlace.name,
+                party_name: "Ada Payer",
+                due_at: "2026-11-01T09:00:00Z",
+                amount: "250.00",
+                currency: "NGN",
+              },
+            ],
+          },
+          {
+            kind: "maintenance",
+            count: 1,
+            items: [
+              {
+                code: "maintenance.past_due",
+                kind: "maintenance",
+                subject_type: "maintenance_request",
+                subject_id: "work-order-1",
+                site_id: site.id,
+                place_id: defaultPlace.id,
+                place_name: defaultPlace.name,
+                domain: "mixed_use",
+                due_at: "2026-11-06T09:00:00Z",
+              },
+            ],
+          },
+        ],
       });
     }
     if (path === "/admin/places" && method === "GET") {
@@ -776,7 +1107,9 @@ export async function installCanonicalApi(
     const sitePeopleMatch = path.match(/^\/admin\/sites\/([^/]+)\/people$/);
     if (sitePeopleMatch && method === "GET") {
       return fulfill(route, {
-        site: state.sites.find((site) => site.id === sitePeopleMatch[1]) || defaultSite,
+        site:
+          state.sites.find((site) => site.id === sitePeopleMatch[1]) ||
+          defaultSite,
         effective_use_case: "mixed_use",
         people: state.people,
       });

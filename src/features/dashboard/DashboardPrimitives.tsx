@@ -17,6 +17,7 @@ export function ReportPanel({
   className,
   bodyClassName,
   footer,
+  dense = false,
 }: {
   eyebrow?: string;
   title: string;
@@ -27,6 +28,8 @@ export function ReportPanel({
   className?: string;
   bodyClassName?: string;
   footer?: ReactNode;
+    /** Console-density header for analysis screens that stack many panels. */
+    dense?: boolean;
 }) {
   return (
     <section
@@ -36,7 +39,14 @@ export function ReportPanel({
         className,
       )}
     >
-      <header className="flex min-h-16 items-start justify-between gap-4 border-b border-[var(--vms-line)] px-4 py-3.5 sm:px-5">
+      <header
+        className={cn(
+          "flex items-start justify-between gap-4 border-b border-[var(--vms-line)]",
+          dense
+            ? "min-h-0 px-3.5 py-2"
+            : "min-h-16 px-4 py-3.5 sm:px-5",
+        )}
+      >
         <div className="min-w-0">
           {eyebrow ? (
             <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--vms-ink-muted)]">
@@ -45,11 +55,19 @@ export function ReportPanel({
           ) : null}
           <h2
             id={titleId}
-            className="text-base font-semibold leading-6 text-[var(--vms-ink)]"
+            className={cn(
+              "font-semibold leading-6 text-[var(--vms-ink)]",
+              dense ? "text-sm" : "text-base",
+            )}
           >
             {title}
           </h2>
-          <p className="mt-0.5 text-xs leading-5 text-[var(--vms-ink-muted)]">
+          <p
+            className={cn(
+              "mt-0.5 text-[var(--vms-ink-muted)]",
+              dense ? "text-[11px] leading-4" : "text-xs leading-5",
+            )}
+          >
             {description}
           </p>
         </div>

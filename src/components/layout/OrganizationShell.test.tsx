@@ -88,6 +88,9 @@ describe("OrganizationShell", () => {
       "page",
     );
     expect(within(drawer).queryByRole("link", { name: "Plugins" })).toBeNull();
+    expect(
+      within(drawer).getByRole("link", { name: "All workspaces" }),
+    ).toHaveAttribute("href", "/?lobby=1");
     expect(within(drawer).getByRole("link", { name: "All organizations" })).toHaveAttribute(
       "href",
       "/organizations",
@@ -107,7 +110,7 @@ describe("OrganizationShell", () => {
     container.innerHTML = renderToString(tree);
     document.body.appendChild(container);
     const anchors = Array.from(container.querySelectorAll("a"));
-    expect(anchors).toHaveLength(3);
+    expect(anchors).toHaveLength(4);
     for (const anchor of anchors) {
       anchor.setAttribute("contenteditable", "false");
       anchor.style.cursor = "pointer";

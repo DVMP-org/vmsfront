@@ -165,6 +165,7 @@ export function DataTableResults<T extends Record<string, any>>({
   enableRowStriping,
   mobileSummary,
   renderCard,
+  onRowClick,
 }: {
   data: T[];
   visibleColumns: Column<T>[];
@@ -195,6 +196,7 @@ export function DataTableResults<T extends Record<string, any>>({
   enableRowStriping: boolean;
   mobileSummary?: (row: T) => ReactNode;
   renderCard?: (row: T) => ReactNode;
+  onRowClick?: (row: T) => void;
 }) {
   const empty = (
     <EmptyState
@@ -327,8 +329,42 @@ export function DataTableResults<T extends Record<string, any>>({
                     return (
                       <TableRow
                         key={rowId || index}
+                        onClick={
+                          onRowClick
+                            ? (event) => {
+                                if (
+                                  (event.target as HTMLElement).closest(
+                                    "button,a,input,select,textarea",
+                                  )
+                                ) {
+                                  return;
+                                }
+                                onRowClick(row);
+                              }
+                            : undefined
+                        }
+                        onKeyDown={
+                          onRowClick
+                            ? (event) => {
+                                if (
+                                  (event.target as HTMLElement).closest(
+                                    "button,a,input,select,textarea",
+                                  )
+                                ) {
+                                  return;
+                                }
+                                if (event.key === "Enter" || event.key === " ") {
+                                  event.preventDefault();
+                                  onRowClick(row);
+                                }
+                              }
+                            : undefined
+                        }
+                        tabIndex={onRowClick ? 0 : undefined}
                         className={cn(
                           "transition-colors hover:bg-[color-mix(in_srgb,var(--vms-surface-subtle)_50%,transparent)]",
+                          onRowClick &&
+                            "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--vms-focus)]",
                           enableRowStriping && index % 2 === 0 && "bg-[color-mix(in_srgb,var(--vms-surface-subtle)_30%,transparent)]",
                           rowClassName?.(row),
                           isSelected && "bg-[color-mix(in_srgb,var(--vms-action)_8%,transparent)]",

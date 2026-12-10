@@ -447,6 +447,37 @@ describe("DataTable register foundation", () => {
       expect(params.get("site")).toBe("site-1");
     });
   });
+
+  it("sorts formatted columns by their canonical value", () => {
+    type Invoice = { id: string; name: string; amount: number };
+    const invoiceColumns: Column<Invoice>[] = [
+      { key: "name", header: "Invoice" },
+      {
+        key: "amountLabel",
+        header: "Amount",
+        sortable: true,
+        sortValue: (row) => row.amount,
+        accessor: (row) => `$${row.amount}`,
+      },
+    ];
+
+    render(
+      <DataTable
+        data={[
+          { id: "large", name: "Large", amount: 1000 },
+          { id: "small", name: "Small", amount: 200 },
+        ]}
+        columns={invoiceColumns}
+        tableLabel="Invoices"
+        initialSort="amountLabel:asc"
+      />,
+    );
+
+    const table = screen.getByRole("table", { name: "Invoices" });
+    const rows = within(table).getAllByRole("row");
+    expect(within(rows[1]).getByText("$200")).toBeInTheDocument();
+    expect(within(rows[2]).getByText("$1000")).toBeInTheDocument();
+  });
 });
 
 afterEach(() => {

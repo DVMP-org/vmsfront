@@ -696,6 +696,107 @@ export interface AnalyticsSummary {
   time_series?: AnalyticsTimeSeries | null;
 }
 
+/** One validated bucket of an analytics query: a day or a calendar week. */
+export interface AnalyticsQueryPoint {
+  date: string;
+  values: Record<string, number>;
+}
+
+export interface AnalyticsQueryResult {
+  site_id: string;
+  site_name: string;
+  generated_at: string;
+  days: number;
+  group_by: "day" | "week";
+  metrics: string[];
+  points: AnalyticsQueryPoint[];
+  totals: Record<string, number>;
+  previous_totals: Record<string, number>;
+  recorded_days: number;
+}
+
+/** One record behind a metric bucket, named for the operator. */
+export interface AnalyticsDrilldownItem {
+  id: string;
+  occurred_at: string;
+  title: string;
+  subtitle?: string | null;
+  place_name?: string | null;
+  party_name?: string | null;
+  status?: string | null;
+}
+
+export interface AnalyticsDrilldownResult {
+  metric: string;
+  date: string;
+  total: number;
+  items: AnalyticsDrilldownItem[];
+  page: number;
+  page_size: number;
+  has_next: boolean;
+}
+
+/** One derived finding. Never mixed into the observed series. */
+export interface AnalyticsInsight {
+  id: string;
+  category: "anomaly" | "shift" | "forecast" | "baseline";
+  severity: "critical" | "warning" | "info" | "positive";
+  metric: string;
+  title: string;
+  takeaway: string;
+  direction: "up" | "down" | "flat";
+  change_pct: number | null;
+  confidence: number;
+  observed_total: number;
+  baseline_total: number;
+  window_days: number;
+  driver: { label: string; detail: string };
+  evidence: { date: string; value: number; expected: number }[];
+}
+
+export interface AnalyticsAnomalyPoint {
+  metric: string;
+  date: string;
+  value: number;
+  expected: number;
+  z_score: number;
+  severity: string;
+}
+
+export interface AnalyticsForecastPoint {
+  metric: string;
+  date: string;
+  value: number;
+  lower: number;
+  upper: number;
+}
+
+export interface AnalyticsObservedPoint {
+  metric: string;
+  date: string;
+  value: number;
+}
+
+/** Preview insight payload: interpretation, method and the observed series. */
+export interface AnalyticsInsights {
+  site_id: string;
+  site_name: string;
+  generated_at: string;
+  days: number;
+  metrics: string[];
+  engine: string;
+  is_preview: boolean;
+  baseline: { days: number; label: string; note: string };
+  insights: AnalyticsInsight[];
+  anomalies: AnalyticsAnomalyPoint[];
+  forecast: AnalyticsForecastPoint[];
+  observed_series: AnalyticsObservedPoint[];
+  observed_totals: Record<string, number>;
+  baseline_totals: Record<string, number>;
+  suggested_questions: string[];
+  method: { summary: string; model: string; limitations: string[] };
+}
+
 export interface PaginatedResponse<T> {
   items: T[];
   total: number;

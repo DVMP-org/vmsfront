@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Building2, Plus, CheckCircle2, ArrowRight } from "lucide-react";
 import { Header } from "@/components/layout/Header";
-import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { CardSkeleton } from "@/components/ui/Skeleton";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -13,19 +12,20 @@ import { resolvePostAuthDestination } from "@/lib/post-auth-routing";
 import { useAuthStore } from "@/store/auth-store";
 import { useProfile } from "@/hooks/use-auth";
 import {
+  useCurrentOrganization,
   useMyOrganizations,
   useSelectOrganization,
 } from "@/hooks/use-organization";
-import type { Organization, OrganizationMembership } from "@/types";
+import type { Organization } from "@/types";
 
 export default function OrganizationsPage() {
   const router = useRouter();
   const { user } = useAuthStore();
   const profile = useProfile();
   const authUser = profile.data ?? user;
-  const [selectedCard, setSelectedCard] = useState<string | null>(null);
 
   const { data: organizations, isLoading } = useMyOrganizations();
+  const { organization: currentOrganization } = useCurrentOrganization();
   const { selectOrganization } = useSelectOrganization();
 
   // A single-organization account has nothing to choose between. Opening the
@@ -61,7 +61,8 @@ export default function OrganizationsPage() {
   }, [singleOrganization, router]);
 
   const handleSelectOrganization = (organization: Organization) => {
-    setSelectedCard(`org-${organization.slug}`);
+    // Every card hands off to that organization's own subdomain and lands on
+    // its workspace, including the organization this browser is already in.
     selectOrganization(organization);
   };
 
@@ -143,25 +144,20 @@ export default function OrganizationsPage() {
               </div>
 
               <div className="grid grid-cols-1 gap-3">
-                {organizations?.map((organization, index) => {
-                  const cardId = `org-${organization.id}`;
-
-                  return (
-                    <div key={cardId}>
+                    {organizations?.map((organization) => (
                       <OrganizationCard
-                        icon={
-                          <div className="flex h-11 w-11 items-center justify-center rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] text-[var(--vms-action)]">
-                            <Building2 className="h-6 w-6" />
-                          </div>
-                        }
-                        title={organization.name}
-                        subtitle={organization.slug}
-                        selected={selectedCard === cardId}
-                        onClick={() => handleSelectOrganization(organization)}
-                      ></OrganizationCard>
-                    </div>
-                  );
-                })}
+                    key={organization.id}
+                    icon={
+                      <div className="flex h-11 w-11 items-center justify-center rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] text-[var(--vms-action)]">
+                        <Building2 className="h-6 w-6" />
+                      </div>
+                    }
+                    title={organization.name}
+                    subtitle={organization.slug}
+                    current={organization.id === currentOrganization?.id}
+                    onClick={() => handleSelectOrganization(organization)}
+                  />
+                ))}
               </div>
             </div>
           )}
@@ -179,7 +175,8 @@ interface OrganizationCardProps {
   icon: React.ReactNode;
   title: string;
   subtitle: string;
-  selected?: boolean;
+  /** The organization this browser is already in. Clicking still opens it. */
+  current?: boolean;
   onClick: () => void;
   children?: React.ReactNode;
 }
@@ -188,7 +185,7 @@ function OrganizationCard({
   icon,
   title,
   subtitle,
-  selected = false,
+  current = false,
   onClick,
   children,
 }: OrganizationCardProps) {
@@ -196,20 +193,26 @@ function OrganizationCard({
     <button
       type="button"
       onClick={onClick}
+      aria-label={`Open ${title} organization workspace`}
       className={cn(
         "group relative flex w-full items-center justify-between gap-4 rounded-[var(--vms-radius-surface)] border p-4 text-left transition-colors sm:p-5",
         "border-[var(--vms-line)] bg-[var(--vms-surface)] hover:border-[var(--vms-line-strong)] hover:bg-[var(--vms-surface-subtle)]",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] focus-visible:ring-offset-2",
-        selected && "border-[var(--vms-focus)] bg-[var(--vms-surface-subtle)]",
+        current && "border-[var(--vms-focus)] bg-[var(--vms-surface-subtle)]",
       )}
     >
       <div className="flex min-w-0 items-center gap-4">
         <div className="shrink-0">{icon}</div>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <p className="truncate text-base font-semibold leading-6 text-[var(--vms-ink)]">
               {title}
             </p>
+            {current ? (
+              <span className="inline-flex shrink-0 items-center rounded-full border border-[var(--vms-line)] bg-[var(--vms-surface)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--vms-ink-muted)]">
+                Current
+              </span>
+            ) : null}
           </div>
           <p className="mt-1 truncate text-sm text-[var(--vms-ink-muted)]">
             {subtitle}
@@ -221,15 +224,18 @@ function OrganizationCard({
         <div
           className={cn(
             "flex h-10 w-10 items-center justify-center rounded-full border border-[var(--vms-line)]",
-            selected
+            current
               ? "bg-[var(--vms-action)] text-[var(--vms-on-action)]"
               : "bg-[var(--vms-surface-subtle)] text-[var(--vms-ink-muted)]",
           )}
         >
-          {selected ? (
-            <CheckCircle2 className="h-5 w-5" />
+          {current ? (
+            <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
           ) : (
-            <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-0.5" />
+              <ArrowRight
+                className="h-5 w-5 transition-transform group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
           )}
         </div>
       </div>

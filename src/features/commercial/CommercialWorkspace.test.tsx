@@ -281,10 +281,11 @@ describe("commercial operations", () => {
       await screen.findByRole("heading", { name: "Overview" }),
     ).toBeInTheDocument();
     expect(await screen.findByText("100% occupied")).toBeInTheDocument();
-    expect((await screen.findAllByText("Acme Studio")).length).toBeGreaterThan(
-      0,
+    expect(screen.getByRole("link", { name: "Parties" })).toHaveAttribute(
+      "href",
+      "/admin/commercial/tenants",
     );
-    expect(screen.getAllByText("Lease attention").length).toBeGreaterThan(0);
+    expect(screen.getByText("Lease expiry")).toBeInTheDocument();
     expect(screen.getByText("Occupancy by building")).toBeInTheDocument();
     expect(screen.getByText("Contractor access")).toBeInTheDocument();
   });
@@ -303,7 +304,7 @@ describe("commercial operations", () => {
       ),
     ).toBeVisible();
     expect(
-      screen.getByText("This list includes loaded relationships only."),
+      screen.getByText(/Occupied counts below are lower bounds/),
     ).toBeVisible();
   });
 

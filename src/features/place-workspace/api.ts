@@ -178,6 +178,30 @@ export interface MaintenanceInput {
 }
 const path = (id: string) => `/workspace/places/${encodeURIComponent(id)}`;
 
+interface ChargePage {
+  items: PlaceCharge[];
+  total: number;
+  page: number;
+  page_size: number;
+}
+
+async function fetchChargePage(
+  id: string,
+  page = 1,
+  definitionId?: string,
+  pageSize = 20,
+): Promise<ChargePage> {
+  return (
+    await apiClient.get<ApiResponse<ChargePage>>(`${path(id)}/charges`, {
+      params: {
+        page,
+        page_size: pageSize,
+        ...(definitionId ? { definition_id: definitionId } : {}),
+      },
+    })
+  ).data;
+}
+
 export const placeWorkspaceApi = {
   context: async (id: string) =>
     (await apiClient.get<ApiResponse<PlaceContext>>(`${path(id)}/context`))
@@ -218,23 +242,30 @@ export const placeWorkspaceApi = {
         },
       })
     ).data,
-  charges: async (id: string, page = 1, definitionId?: string) =>
-    (
-      await apiClient.get<
-        ApiResponse<{
-          items: PlaceCharge[];
-          total: number;
-          page: number;
-          page_size: number;
-        }>
-      >(`${path(id)}/charges`, {
-        params: {
-          page,
-          page_size: 20,
-          ...(definitionId ? { definition_id: definitionId } : {}),
-        },
-      })
-    ).data,
+  charges: async (id: string, page = 1, definitionId?: string, pageSize = 20) =>
+    fetchChargePage(id, page, definitionId, pageSize),
+  /**
+   * Every schedule for the Place (or one charge definition), used by the
+   * activity chart. The workspace list stays paginated; this bounded walk keeps
+   * the chart's monthly totals independent of the current table page.
+   */
+  chargeHistory: async (id: string, definitionId?: string) => {
+    const pageSize = 100;
+    const seen = new Map<string, PlaceCharge>();
+    let page = 1;
+    let total = 0;
+    do {
+      const result = await fetchChargePage(id, page, definitionId, pageSize);
+      total = result.total;
+      for (const item of result.items) seen.set(item.id, item);
+      page += 1;
+    } while (seen.size < total && page <= 10);
+    return {
+      items: [...seen.values()],
+      total,
+      truncated: seen.size < total,
+    };
+  },
   chargeDefinitions: async (id: string) =>
     (
       await apiClient.get<

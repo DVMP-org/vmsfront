@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
-import { Field, fieldControlClassName } from "@/components/ui/form/Field";
+import { Field, SelectControl } from "@/components/ui/form/Field";
 import { attachmentUrl } from "@/features/files/api";
 import { formatMoney } from "@/lib/currency";
 import { formatDate, formatDateRange } from "@/lib/datetime";
@@ -133,20 +133,19 @@ function CadenceSelection({
                   description={`Baseline ${cadenceLabel(line.recurrence)}`}
                 >
                   {(control) => (
-                    <select
+                    <SelectControl
                       {...control}
                       value={value}
                       onChange={(event) =>
                         onChange(line.id, event.target.value)
                       }
-                      className={fieldControlClassName}
                     >
                       {allowedCadences(line.recurrence).map((option) => (
                         <option key={option} value={option}>
                           {cadenceLabel(option)}
                         </option>
                       ))}
-                    </select>
+                    </SelectControl>
                   )}
                 </Field>
               );
@@ -232,9 +231,14 @@ function LeaseDocuments({
 export function AgreementCard({
   placeId,
   partyId,
+  compact = false,
+  alwaysExpanded = false,
 }: {
   placeId: string;
   partyId: string;
+  compact?: boolean;
+  /** On the lease workspace the full record stays open. */
+  alwaysExpanded?: boolean;
 }) {
   const agreements = useLeaseAgreements(placeId, partyId);
   const accept = useAcceptLease(placeId, partyId);
@@ -273,6 +277,10 @@ export function AgreementCard({
   };
 
   useEffect(() => {
+    if (alwaysExpanded) {
+      setIsExpanded(true);
+      return;
+    }
     if (!hasAgreements) return;
     const firstViewKey = `vms:place-agreement-seen:${placeId}:${partyId}`;
     let isFirstView = true;
@@ -283,31 +291,48 @@ export function AgreementCard({
       // Storage can be unavailable in private browsing; keep the first-view
       // expanded state for this render and let the user control it manually.
     }
-    setIsExpanded(isFirstView || hasOpenTask);
-  }, [hasAgreements, hasOpenTask, partyId, placeId]);
+    setIsExpanded(compact ? false : isFirstView || hasOpenTask);
+  }, [alwaysExpanded, compact, hasAgreements, hasOpenTask, partyId, placeId]);
 
-  if (agreements.isError || leases.length === 0) return null;
+  if (agreements.isError || leases.length === 0) {
+    if (!compact || agreements.isPending) return null;
+    return (
+      <section className="rounded-2xl border border-[var(--vms-line)] bg-white px-5 py-4 shadow-sm sm:px-6">
+        <h2 className="text-xl font-semibold tracking-[-0.025em]">Agreement</h2>
+        <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
+          {agreements.isError ? "Agreement details are unavailable." : "No agreement is available for this Place."}
+        </p>
+      </section>
+    );
+  }
 
   return (
     <SectionCard
-      title="Your agreement"
-      description="Lease terms, documents and next steps for this Place."
+      title={compact ? "Agreement" : "Your agreement"}
+      description={compact ? "Your lease agreement and next steps." : "Lease terms, documents and next steps for this Place."}
+      className={compact ? "rounded-2xl shadow-sm" : undefined}
       action={
         <div className="flex shrink-0 items-center gap-2">
           {leases.length === 1 ? <StatusPill status={leases[0].status} /> : null}
-          <button
-            type="button"
-            aria-expanded={isExpanded}
-            aria-controls="place-agreement-details"
-            onClick={() => setIsExpanded((expanded) => !expanded)}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-xs font-semibold text-[var(--vms-ink)] transition-colors hover:bg-[var(--vms-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
-          >
-            {isExpanded ? "Hide details" : "View agreement"}
-            <ChevronDown
-              aria-hidden
-              className={`size-4 transition-transform duration-150 motion-reduce:transition-none ${isExpanded ? "rotate-180" : ""}`}
-            />
-          </button>
+          {alwaysExpanded ? null : (
+            <button
+              type="button"
+              aria-expanded={isExpanded}
+              aria-controls="place-agreement-details"
+              onClick={() => setIsExpanded((expanded) => !expanded)}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-xs font-semibold text-[var(--vms-ink)] transition-colors hover:bg-[var(--vms-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+            >
+              {isExpanded
+                ? "Hide details"
+                : compact
+                  ? "Review agreement"
+                  : "View agreement"}
+              <ChevronDown
+                aria-hidden
+                className={`size-4 transition-transform duration-150 motion-reduce:transition-none ${isExpanded ? "rotate-180" : ""}`}
+              />
+            </button>
+          )}
         </div>
       }
       bodyClassName={isExpanded ? undefined : "hidden"}

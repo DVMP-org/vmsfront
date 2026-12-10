@@ -20,6 +20,9 @@ import {
   ApiResponse,
   AdminDashboard,
   AnalyticsSummary,
+  AnalyticsQueryResult,
+  AnalyticsDrilldownResult,
+  AnalyticsInsights,
   AllPermissionsResponse,
   PaginatedResponse,
   User,
@@ -78,6 +81,47 @@ export const adminService = {
 
   async getAnalyticsSummary(): Promise<ApiResponse<AnalyticsSummary>> {
     return apiClient.get("/admin/analytics/summary");
+  },
+
+  async getAnalyticsQuery(params: {
+    metrics: string[];
+    days: number;
+    groupBy: "day" | "week";
+  }): Promise<ApiResponse<AnalyticsQueryResult>> {
+    const query = new URLSearchParams({
+      metrics: params.metrics.join(","),
+      days: String(params.days),
+      group_by: params.groupBy,
+    });
+    return apiClient.get(`/admin/analytics/query?${query.toString()}`);
+  },
+
+  async getAnalyticsDrilldown(params: {
+    metric: string;
+    date: string;
+    page?: number;
+    pageSize?: number;
+  }): Promise<ApiResponse<AnalyticsDrilldownResult>> {
+    const query = new URLSearchParams({
+      metric: params.metric,
+      date: params.date,
+      page: String(params.page ?? 1),
+      page_size: String(params.pageSize ?? 10),
+    });
+    return apiClient.get(`/admin/analytics/drilldown?${query.toString()}`);
+  },
+
+  async getAnalyticsInsights(params: {
+    metrics: string[];
+    days: number;
+    useCase?: string;
+  }): Promise<ApiResponse<AnalyticsInsights>> {
+    const query = new URLSearchParams({
+      metrics: params.metrics.join(","),
+      days: String(params.days),
+    });
+    if (params.useCase) query.set("use_case", params.useCase);
+    return apiClient.get(`/admin/analytics/insights?${query.toString()}`);
   },
 
   async getAdminProfile(): Promise<ApiResponse<Admin>> {

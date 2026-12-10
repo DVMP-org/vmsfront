@@ -56,6 +56,15 @@ export function HospitalityMetricStrip({
             detail: "Available, clean and without open issues",
             hint: "Rooms that are available, clean or inspected, and have no open maintenance request.",
             href: "/admin/hospitality/rooms",
+          tone: "success",
+          progress:
+            roomState === "ready" && rooms.length
+              ? {
+                value: readiness.ready,
+                max: rooms.length,
+                label: `${readiness.ready} of ${rooms.length} rooms ready`,
+              }
+              : undefined,
             state: roomState,
           },
           {
@@ -65,6 +74,14 @@ export function HospitalityMetricStrip({
             detail: "Cleaning, maintenance or out of service",
             hint: "Rooms that are dirty or in progress, out of service, or have open maintenance.",
             href: "/admin/hospitality/rooms",
+            tone: readiness.issues.length ? "danger" : "success",
+            status:
+              roomState === "ready" && readiness.issues.length
+                ? {
+                  label: `${readiness.issues.length} open`,
+                  tone: "danger" as const,
+                }
+                : undefined,
             state: roomState,
           },
         ];
@@ -78,6 +95,7 @@ export function HospitalityMetricStrip({
           value: reservedCount,
           detail: "Awaiting arrival review at this Site",
           href: "#stays",
+          tone: "info",
           state: staysLoading ? "loading" : staysError ? "error" : "ready",
         },
         {
@@ -86,6 +104,7 @@ export function HospitalityMetricStrip({
           value: checkedInCount,
           detail: "Active guest stays at this Site",
           href: "#stays",
+          tone: "success",
           state: checkedInLoading
             ? "loading"
             : checkedInError
@@ -97,6 +116,7 @@ export function HospitalityMetricStrip({
           label: "Arrivals today",
           value: arrivalsToday,
           detail: "Reserved stays due to check in today",
+          tone: "info",
           state: dailyFlowLoading
             ? "loading"
             : dailyFlowError
@@ -108,6 +128,7 @@ export function HospitalityMetricStrip({
           label: "Departures today",
           value: departuresToday,
           detail: "Guests due to depart the hotel today",
+          tone: "neutral",
           state: dailyFlowLoading
             ? "loading"
             : dailyFlowError
