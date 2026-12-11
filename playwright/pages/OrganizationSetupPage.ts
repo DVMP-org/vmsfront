@@ -89,7 +89,10 @@ export class OrganizationSetupPage {
       this.page.getByRole("heading", { name: "Create your first Site" }),
     ).toBeVisible();
     await this.page.getByLabel("Site name").fill(name);
-    await this.page.getByLabel("Address").fill(address);
+    // The map preview also carries "address" in its label.
+    await this.page
+      .getByRole("combobox", { name: "Address" })
+      .fill(address);
     if (description) {
       await this.page.getByLabel("Description").fill(description);
     }

@@ -17,7 +17,11 @@ const configuredPort = configuredBaseURL
   ? new URL(configuredBaseURL).port
   : undefined;
 const webPort = process.env.E2E_WEB_PORT || configuredPort || "3106";
-const webBaseURL = configuredBaseURL || `http://localhost:${webPort}`;
+// `localhost` cannot hold a Domain cookie, so tenant requests would lose the
+// auth token. lvh.me resolves to 127.0.0.1 and supports `.lvh.me` cookies.
+const defaultBaseDomain = "lvh.me";
+const webBaseURL =
+  configuredBaseURL || `http://${defaultBaseDomain}:${webPort}`;
 const e2eBuildDir = process.env.E2E_BUILD_DIR || ".next-e2e";
 if (!/^\.next-e2e(?:-[a-z0-9]+(?:-[a-z0-9]+)*)?$/.test(e2eBuildDir)) {
   throw new Error(
@@ -113,7 +117,7 @@ export default defineConfig({
     timeout: 480_000,
     env: {
       NEXT_PUBLIC_API_URL: process.env.API_BASE_URL || "https://enfoldapi.to",
-      NEXT_PUBLIC_BASE_DOMAIN: process.env.VMS_BASE_DOMAIN || "localhost",
+      NEXT_PUBLIC_BASE_DOMAIN: process.env.VMS_BASE_DOMAIN || defaultBaseDomain,
       NEXT_PUBLIC_ENFORCE_SUBSCRIPTIONS: "false",
       PORT: webPort,
       HOSTNAME: "0.0.0.0",
