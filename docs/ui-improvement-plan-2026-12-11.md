@@ -68,7 +68,13 @@ fixture generated screenshots for both viewports under
 The `attention.spec.ts` Desktop Chromium run reached a Mixed-use dashboard but
 failed both cases on existing assertions: the attention summary expects the
 wrong remaining Billing count, and the URL check rejects a trailing slash and
-preserved `site_id` query. Mobile screenshot review shows the existing metric
+preserved `site_id` query. Both were stale expectations, not product defects.
+The fixture returns three Billing items and the collapsed panel shows one, so
+the panel remainder is `2 more in Billing`; `AttentionQueueSection.test.tsx`
+now pins the remainder rule (count minus shown) and the board link. The app
+sets `trailingSlash: true` and may preserve a workspace query, so the spec now
+accepts `/admin/attention/` with an optional query. Browser re-run and
+screenshots are pending. Mobile screenshot review shows the existing metric
 cards stack and use large type; that is outside this focused assertion and
 needs a separate responsive design pass.
 
