@@ -1330,7 +1330,7 @@ export async function installCanonicalApi(
     if (method === "GET" && path === "/admin/gates") {
       return fulfill(route, paginated(state.gates));
     }
-    if (method === "POST" && path === "/admin/gates") {
+    if (method === "POST" && path === "/admin/gate/create") {
       state.mutations.push("gate.create");
       const gate = {
         ...defaultGate,
