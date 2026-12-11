@@ -2,7 +2,7 @@
 
 Date: 2026-12-11  
 Scope: `vmsfront`, with emphasis on Site Admin and Party/Place UI  
-Status: UI-1 merged as Front PR #238; UI-2 open as Front PR #239
+Status: UI-1 merged as Front PR #238; UI-2 and UI-3a open for review as Front PRs #239 and #242
 
 ## Summary
 
@@ -99,7 +99,8 @@ create a second UI action ledger.
 | UI-0 | Planning and baseline | Preserve the residential fix, route evidence, and phase acceptance criteria | Logged; prior changes are already on `master` |
 | UI-1 | Analytics clarity | Honest query language, readable controls, responsive insight-card layout, focused tests and screenshots | Merged as Front PR #238 |
 | UI-2 | Workspace navigation | Place active-parent routing, accessible selected state, and drawer behavior | Open for review as Front PR #239; implementation and evidence pass |
-| UI-3 | Mobile operations | Chart data access and decision-critical mobile register summaries | Queued behind UI-2 |
+| UI-3a | Mobile operations: chart data | Exact plotted values in an accessible responsive table, synced to selected period and visible legend series | Open for review as Front PR [#242](https://github.com/DVMP-org/vmsfront/pull/242), stacked on #239 from `ui/operations-chart-data`; focused checks pass |
+| UI-3b | Mobile operations: register summaries | Decision-critical fields and actions on compact registers | Follow-up audit; not included in UI-3a |
 | UI-4+ | Refactor slices | One behavior-covered section or module per PR | Queued; select boundaries after UI-1 to UI-3 evidence |
 
 Do not combine these PRs into a broad redesign. If a phase discovers a separate
@@ -198,22 +199,34 @@ but does not expose all plotted daily values in an equivalent data table.
 Generic DataTable mobile summaries may omit task-critical fields or actions on
 some operational registers.
 
-**Changes to consider:**
+**UI-3a completed locally:**
 
-- Provide an accessible “View data” table for the selected chart period, with
-  exact series labels and plotted values.
+- The chart now has a “View data” disclosure with a semantic daily table built
+  directly from its existing plotted series. Dates, domain-specific labels,
+  formatted values and visible legend series stay in sync with the chart.
+- Browser coverage opens the data table, checks the first date/value, hides a
+  series and confirms its column disappears. The shared fixture refreshed
+  desktop and mobile screenshots for both the disclosure and filtered states.
+- Focused component tests pass 9/9; ESLint and `git diff --check` pass; the
+  residential overview spec passes 2/2 targeted desktop/mobile scenarios and
+  its existing compact-panel case passes 2/2 from the same full-spec run.
+
+**UI-3b follow-up:**
+
 - Audit mobile summaries for finance, access, leases, guests, visitors, and
   maintenance. Add explicit summaries where identity, status, key amount/date,
-  and next action are not preserved by generic column selection.
+  and next action are not preserved by generic column selection. Keep this as a
+  separate behavior-covered slice after the chart data change is reviewed.
 
 **Likely files:** `src/features/dashboard/OperationsPulsePanel.tsx`,
 `src/components/ui/DataTable.tsx`, `src/components/ui/DataTableResults.tsx`,
 and the relevant route specs.
 
-**Acceptance:** table values match the chart and selected date range; hidden
-series and zero-activity states remain understandable; register summaries
-show decision-critical fields and usable actions at 320px and 390px, across
-populated, empty, filtered, and error/denied states.
+**Acceptance:** UI-3a's table values match the chart and selected date range;
+hidden series are removed from the table, with at least one series remaining
+plotted. UI-3b still needs to prove decision-critical register fields and usable
+actions at 320px and 390px across populated, empty, filtered, and error/denied
+states.
 
 ### Phase 4 — Refactor page modules behind behavior baselines
 
