@@ -13,6 +13,11 @@ export interface FixtureOptions {
   slug?: string;
   organizationName?: string;
   emptyOrganizationIndex?: boolean;
+  /**
+   * The signed-in user is not a member of the current tenant. The organization
+   * index still lists it, so the guard must fail closed on the 403 alone.
+   */
+  organizationAccessDenied?: boolean;
   places?: Json[];
   sites?: Json[];
   invitations?: Json[];
@@ -56,6 +61,17 @@ const admin = {
   role_ids: [role.id],
   permissions: null,
   effective_permissions: ["*"],
+  created_at: "2026-01-01T00:00:00Z",
+  updated_at: "2026-01-01T00:00:00Z",
+};
+
+const memberRole = {
+  id: "role-member",
+  name: "Member",
+  code: "member",
+  description: "Organization member without administration grants",
+  permissions: [],
+  permissions_parsed: ["profile.show"],
   created_at: "2026-01-01T00:00:00Z",
   updated_at: "2026-01-01T00:00:00Z",
 };
@@ -367,6 +383,27 @@ export async function installCanonicalApi(
     const url = new URL(request.url());
     const path = url.pathname.replace(/\/+$/, "") || "/";
     const method = request.method();
+
+    // Any request that carries an Authorization header is preflighted. Answer
+    // the preflight the way the API does, otherwise the browser blocks the
+    // real call before a route handler can fulfil it.
+    if (method === "OPTIONS") {
+      const origin = request.headers().origin;
+      await route.fulfill({
+        status: 204,
+        headers: {
+          ...(origin ? { "access-control-allow-origin": origin } : {}),
+          "access-control-allow-credentials": "true",
+          "access-control-allow-methods":
+            "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+          "access-control-allow-headers":
+            request.headers()["access-control-request-headers"] || "*",
+          "access-control-max-age": "600",
+        },
+      });
+      return;
+    }
+
     const payload =
       method === "GET" || method === "HEAD"
         ? null
@@ -485,10 +522,20 @@ export async function installCanonicalApi(
       });
     }
     if (method === "GET" && path === "/admin/me") {
+      // Only an administratorship carries the super-admin role. A member,
+      // occupant or guest reached through a Place relationship keeps the
+      // profile but must never inherit administration grants.
+      if (state.role === "admin") {
+        return fulfill(route, { ...admin, effective_permissions: ["*"] });
+      }
       return fulfill(route, {
         ...admin,
-        effective_permissions:
-          state.role === "admin" ? ["*"] : ["profile.show"],
+        role: memberRole,
+        role_id: memberRole.id,
+        roles: [memberRole],
+        role_ids: [memberRole.id],
+        permissions: null,
+        effective_permissions: ["profile.show"],
       });
     }
     if (method === "GET" && path === "/organizations/me") {
@@ -497,6 +544,13 @@ export async function installCanonicalApi(
     const currentOrganizationMatch = path.match(/^\/organizations\/([^/]+)$/);
     if (method === "GET" && currentOrganizationMatch) {
       if (currentOrganizationMatch[1] === state.organization.slug) {
+        if (options.organizationAccessDenied) {
+          return fulfill(
+            route,
+            { message: "You are not a member of this organization." },
+            403,
+          );
+        }
         return fulfill(route, state.organization);
       }
       return fulfill(route, { message: "Organization not found" }, 404);

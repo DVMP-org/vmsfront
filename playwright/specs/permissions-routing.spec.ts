@@ -106,18 +106,12 @@ test.describe("@canonical @permissions management and tenant boundaries", () => 
     context,
     page,
   }) => {
-    await installCanonicalApi(page, { slug: "foreign" });
+    // The index still advertises the tenant, so the 403 alone has to deny it.
+    await installCanonicalApi(page, {
+      slug: "foreign",
+      organizationAccessDenied: true,
+    });
     const tenant = await seedSession(context, { slug: "foreign" });
-    await page.route("https://enfoldapi.to/organizations/foreign", (route) =>
-      route.fulfill({
-        status: 403,
-        contentType: "application/json",
-        body: JSON.stringify({
-          success: false,
-          message: "You are not a member of this organization.",
-        }),
-      }),
-    );
 
     await page.goto(`${tenant}/organization`);
 
@@ -131,15 +125,9 @@ test.describe("@canonical @permissions management and tenant boundaries", () => 
     context,
     page,
   }) => {
-    await installCanonicalApi(page);
+    // The user holds no active organization membership in this tenant.
+    await installCanonicalApi(page, { emptyOrganizationIndex: true });
     const tenant = await seedSession(context);
-    await page.route("https://enfoldapi.to/organizations/me", (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({ success: true, data: [] }),
-      }),
-    );
 
     await page.goto(`${tenant}/organization`);
 
