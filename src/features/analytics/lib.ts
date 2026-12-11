@@ -36,6 +36,7 @@ export const SERIES_KEYS: AnalyticsSeriesKey[] = [
     "parties",
     "relationships",
     "visit_authorizations",
+    "visit_guests",
     "visit_sessions",
     "checkpoint_events",
     "allowed_passages",
@@ -65,13 +66,13 @@ function seriesMeta(useCase: string | null | undefined): AnalyticsSeriesMeta[] {
         {
             key: "parties",
             label: copy.parties,
-            description: "People added to the directory per day.",
+            description: "Organization directory records added per day, including invited visitor parties.",
             color: "var(--vms-info)",
         },
         {
             key: "relationships",
-            label: "Relationships",
-            description: "Place relationships created per day.",
+            label: copy.relationships,
+            description: "Place relationships created per day. A visitor invitation does not create a resident or tenant relationship.",
             color: "var(--vms-data-secondary)",
         },
         {
@@ -80,6 +81,12 @@ function seriesMeta(useCase: string | null | undefined): AnalyticsSeriesMeta[] {
             description: "Visitor invitations issued per day.",
             color: "var(--vms-data-tertiary)",
             register: { label: "Open invitations", href: "/admin/invitations" },
+        },
+        {
+            key: "visit_guests",
+            label: copy.visitors,
+            description: "Visitor pass records attached to Site invitations per day.",
+            color: "var(--vms-active-accent)",
         },
         {
             key: "visit_sessions",
@@ -150,24 +157,24 @@ const DOMAIN_DEFAULTS: Record<
     { metrics: AnalyticsSeriesKey[]; description: string }
 > = {
     residential: {
-        metrics: ["places", "parties", "visit_authorizations"],
+        metrics: ["places", "relationships", "visit_authorizations", "visit_guests"],
         description:
-            "Units, residents and visitor flow across the selected property.",
+            "Units, place relationships, invitations and visitor passes across the selected property.",
     },
     commercial: {
-        metrics: ["places", "parties", "relationships"],
+        metrics: ["places", "parties", "relationships", "visit_guests"],
         description:
-            "Buildings, tenants and contracted relationships across the selected property.",
+            "Buildings, directory people, tenancies and visitor passes across the selected property.",
     },
     hospitality: {
-        metrics: ["places", "parties", "visit_sessions"],
+        metrics: ["places", "parties", "visit_sessions", "visit_guests"],
         description:
-            "Rooms, guests and stay activity across the selected property.",
+            "Rooms, directory people, stay activity and visitor passes across the selected property.",
     },
     mixed_use: {
-        metrics: ["places", "parties", "checkpoint_events"],
+        metrics: ["places", "parties", "checkpoint_events", "visit_guests"],
         description:
-            "Places, people and access activity across the selected property.",
+            "Places, directory people, checkpoint activity and visitor passes across the selected property.",
     },
 };
 
@@ -224,7 +231,7 @@ export function analyticsPresets(
             name: "Traffic flow",
             description: "Invitations issued against visit sessions opened.",
             query: {
-                metrics: ["visit_authorizations", "visit_sessions"],
+                metrics: ["visit_authorizations", "visit_guests", "visit_sessions"],
                 range: 30,
                 bucket: "day",
                 chart: "bar",
@@ -477,9 +484,10 @@ const QUESTION_METRICS: { pattern: RegExp; metric: AnalyticsSeriesKey }[] = [
     { pattern: /\ballowed|approved|granted/, metric: "allowed_passages" },
     { pattern: /\bcheckpoint|decision|gate event|access event/, metric: "checkpoint_events" },
     { pattern: /\bstay|visit session|check[- ]?in/, metric: "visit_sessions" },
-    { pattern: /\binvitation|authori[sz]ation|visitor/, metric: "visit_authorizations" },
-    { pattern: /\brelationship|lease|tenanc|occupanc/, metric: "relationships" },
-    { pattern: /\bpeople|person|party|resident|tenant|guest|directory/, metric: "parties" },
+    { pattern: /\binvitation|authori[sz]ation/, metric: "visit_authorizations" },
+    { pattern: /\bvisitor|guest pass/, metric: "visit_guests" },
+    { pattern: /\brelationship|lease|tenanc|occupanc|resident|tenant/, metric: "relationships" },
+    { pattern: /\bpeople|person|party|directory/, metric: "parties" },
     { pattern: /\bplace|unit|room|building|space|inventory|property/, metric: "places" },
 ];
 

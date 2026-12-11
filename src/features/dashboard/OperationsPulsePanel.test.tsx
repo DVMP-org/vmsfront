@@ -69,6 +69,7 @@ describe("domain resources", () => {
       expect.objectContaining({
         date: "2026-11-01",
         places: 1,
+        parties: 3,
         relationships: 0,
         invitations: 4,
         visitors: 5,
@@ -103,17 +104,17 @@ describe("domain resources", () => {
 
   it("names the same series for each domain", () => {
     expect(resourceCopy("residential")).toEqual(
-      expect.objectContaining({ places: "Units & places", parties: "People added", relationships: "Occupancies" }),
+      expect.objectContaining({ places: "Units & places", parties: "People in directory", relationships: "Occupancies" }),
     );
     expect(resourceCopy("commercial")).toEqual(
       expect.objectContaining({
         places: "Buildings & spaces",
-        parties: "People added",
+        parties: "People in directory",
         relationships: "Tenancies & roles",
       }),
     );
     expect(resourceCopy("hospitality")).toEqual(
-      expect.objectContaining({ places: "Rooms & places", visitors: "Invited visitors", parties: "People added" }),
+      expect.objectContaining({ places: "Rooms & places", visitors: "Invited visitors", parties: "People in directory" }),
     );
     expect(resourceCopy("Mixed use").places).toBe("Places");
   });
@@ -135,6 +136,9 @@ describe("OperationsPulsePanel", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Invited visitors" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "People in directory" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Invitations" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Visit sessions" })).toHaveAttribute(
@@ -195,7 +199,11 @@ describe("OperationsPulsePanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Checkpoint decisions" }));
     expect(
       screen.getByRole("button", { name: "Checkpoint decisions" }),
-    ).toHaveAttribute("aria-pressed", "true");
+    ).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "People in directory" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   });
 
   it("shows an empty state when the period has no activity", () => {

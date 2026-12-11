@@ -2,7 +2,7 @@
 
 Date: 2026-12-11  
 Scope: `vmsfront`, with emphasis on Site Admin and Party/Place UI  
-Status: UI-1 merged as Front PR #238; UI-2 and UI-3a open for review as Front PRs #239 and #242; UI-3b register summaries local
+Status: UI-1 merged as Front PR #238; UI-2 open as Front PR #239
 
 ## Summary
 
@@ -68,7 +68,13 @@ fixture generated screenshots for both viewports under
 The `attention.spec.ts` Desktop Chromium run reached a Mixed-use dashboard but
 failed both cases on existing assertions: the attention summary expects the
 wrong remaining Billing count, and the URL check rejects a trailing slash and
-preserved `site_id` query. Mobile screenshot review shows the existing metric
+preserved `site_id` query. Both were stale expectations, not product defects.
+The fixture returns three Billing items and the collapsed panel shows one, so
+the panel remainder is `2 more in Billing`; `AttentionQueueSection.test.tsx`
+now pins the remainder rule (count minus shown) and the board link. The app
+sets `trailingSlash: true` and may preserve a workspace query, so the spec now
+accepts `/admin/attention/` with an optional query. Browser re-run and
+screenshots are pending. Mobile screenshot review shows the existing metric
 cards stack and use large type; that is outside this focused assertion and
 needs a separate responsive design pass.
 
@@ -99,8 +105,7 @@ create a second UI action ledger.
 | UI-0 | Planning and baseline | Preserve the residential fix, route evidence, and phase acceptance criteria | Logged; prior changes are already on `master` |
 | UI-1 | Analytics clarity | Honest query language, readable controls, responsive insight-card layout, focused tests and screenshots | Merged as Front PR #238 |
 | UI-2 | Workspace navigation | Place active-parent routing, accessible selected state, and drawer behavior | Open for review as Front PR #239; implementation and evidence pass |
-| UI-3a | Mobile operations: chart data | Exact plotted values in an accessible responsive table, synced to selected period and visible legend series | Open for review as Front PR [#242](https://github.com/DVMP-org/vmsfront/pull/242), stacked on #239 from `ui/operations-chart-data`; focused checks pass |
-| UI-3b | Mobile operations: register summaries | Decision-critical fields and actions on compact registers | Local on `ui/register-summaries`; finance assignment cards now carry due date, schedule count and collection state; focused suites, typecheck, lint and boundaries pass; mobile screenshots pending |
+| UI-3 | Mobile operations | Chart data access and decision-critical mobile register summaries | Queued behind UI-2 |
 | UI-4+ | Refactor slices | One behavior-covered section or module per PR | Queued; select boundaries after UI-1 to UI-3 evidence |
 
 Do not combine these PRs into a broad redesign. If a phase discovers a separate

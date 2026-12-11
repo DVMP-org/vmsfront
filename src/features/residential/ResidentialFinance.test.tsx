@@ -102,9 +102,9 @@ describe("residential Finance views", () => {
   it("keeps the register's currency totals separate", async () => {
     renderPage(<ResidentialFinance />);
     await screen.findAllByText("Charge future-ngn");
-    const summary = screen
-      .getByText("Open balance by currency")
-      .closest("dl");
+    const summary = screen.getByRole("region", {
+      name: "Residential finance summary",
+    });
     expect(summary).toHaveTextContent(/NGN\s*30/);
     expect(summary).toHaveTextContent(/USD\s*5/);
   });

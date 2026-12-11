@@ -217,9 +217,9 @@ export function OperationsDashboard({
             },
           },
           {
-            label: "People",
+            label: "People in directory",
             value: metrics.total_parties,
-            detail: `${metrics.active_relationships} active relationships`,
+            detail: `${metrics.active_relationships} active place relationships`,
             icon: Users,
             tone: "info",
           },
