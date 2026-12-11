@@ -11,7 +11,7 @@ Routes: **133**
 | `/` | Public / shared | Partial | `onboarding.spec.ts` — completed first Site setup returns to Workspaces | `src/app/page.tsx` |
 | `/admin/` | Site administration | Partial | `permissions-routing.spec.ts` — authorized Site administrator workspace entry | `src/app/admin/page.tsx` |
 | `/admin/ai-assistant/` | Site administration | Pending | — | `src/app/admin/ai-assistant/page.tsx` |
-| `/admin/analytics/` | Site administration | Pending | — | `src/app/admin/analytics/page.tsx` |
+| `/admin/analytics/` | Site administration | Partial | `analytics.spec.ts` — bounded query controls, insight layout, investigation and method drawer | `src/app/admin/analytics/page.tsx` |
 | `/admin/bookings/` | Site administration | Pending | — | `src/app/admin/bookings/page.tsx` |
 | `/admin/bookings/:bookingId/` | Site administration | Pending | — | `src/app/admin/bookings/[bookingId]/page.tsx` |
 | `/admin/charges/` | Site administration | Pending | — | `src/app/admin/charges/page.tsx` |

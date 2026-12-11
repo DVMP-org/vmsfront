@@ -469,7 +469,7 @@ export const ANALYTICS_COPY = {
     anomalies: "Anomalies",
     projection: "Projection",
     investigator: "Event inspector",
-    ask: "Ask your data",
+    ask: "Quick query",
 } as const;
 
 const QUESTION_METRICS: { pattern: RegExp; metric: AnalyticsSeriesKey }[] = [
