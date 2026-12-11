@@ -2,7 +2,7 @@
 
 Date: 2026-12-11  
 Scope: `vmsfront`, with emphasis on Site Admin and Party/Place UI  
-Status: UI-1 is open as Front PR #238; UI-2 is queued
+Status: UI-1 merged as Front PR #238; UI-2 verified locally and ready for review
 
 ## Summary
 
@@ -78,8 +78,8 @@ targets, and uses two columns when the briefing contains two findings. The
 Analytics component and library suites pass (34/34), the focused desktop/mobile
 Playwright scenarios pass (6/6), app typecheck passes, and screenshots were
 refreshed in the shared fixture evidence folders. Three stale copy expectations
-were aligned with the existing domain vocabulary. Remote PR creation is blocked
-because GitHub CLI authentication is unavailable and remote DNS failed.
+were aligned with the existing domain vocabulary. Front PR #238 merged to
+master after its focused checks passed.
 
 A follow-up against the already running `localhost:3000` server did not reach
 the fixture's authenticated Site Admin screen because that server uses a
@@ -97,8 +97,8 @@ create a second UI action ledger.
 | PR | Phase | Scope | Status |
 | --- | --- | --- | --- |
 | UI-0 | Planning and baseline | Preserve the residential fix, route evidence, and phase acceptance criteria | Logged; prior changes are already on `master` |
-| UI-1 | Analytics clarity | Honest query language, readable controls, responsive insight-card layout, focused tests and screenshots | Open for review as Front PR #238; implementation and evidence pass |
-| UI-2 | Workspace navigation | Place active-parent routing, accessible selected state, and drawer behavior | Queued behind UI-1 |
+| UI-1 | Analytics clarity | Honest query language, readable controls, responsive insight-card layout, focused tests and screenshots | Merged as Front PR #238 |
+| UI-2 | Workspace navigation | Place active-parent routing, accessible selected state, and drawer behavior | Implemented and verified in the review branch |
 | UI-3 | Mobile operations | Chart data access and decision-critical mobile register summaries | Queued behind UI-2 |
 | UI-4+ | Refactor slices | One behavior-covered section or module per PR | Queued; select boundaries after UI-1 to UI-3 evidence |
 
@@ -184,10 +184,12 @@ navigation direction.
 `src/features/place-workspace/navigation.ts`, `src/components/layout/Sidebar.tsx`,
 `src/components/layout/OrganizationShell.tsx`, and the mobile drawer helpers.
 
-**Acceptance:** active parent state is correct on overview, nested forum topic,
-and movement journey routes at desktop and mobile sizes; allowed and denied
-navigation is covered; drawer focus and background behavior pass keyboard and
-accessibility-tree checks.
+**Acceptance:** overview links remain active only on the overview; nested forum
+topic and movement journey routes select their owning links; selected state uses
+`aria-current`; denied routes remain hidden; the mobile drawer isolates the
+background, contains focus, closes by Escape and backdrop, and restores focus.
+Focused Vitest coverage passes 12/12; desktop/mobile Chromium scenarios pass
+3/3 executed cases and refresh shared screenshots.
 
 ### Phase 3 — Improve chart and mobile register access
 

@@ -27,6 +27,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { cn } from "@/lib/utils";
 import type { PlaceContext } from "./api";
 import {
+  isWorkspaceNavigationActive,
   pluginWorkspaceNavigation,
   placeWorkspaceNavigation,
 } from "./navigation";
@@ -81,13 +82,13 @@ export function PlaceSidebar({
         {!context ? <NavSkeleton /> : null}
         {groups.map((group) => (
           <div key={group.id}>
-            <p className="mb-1 px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--vms-ink-muted)]">
+            <p className="mb-1 px-3 text-xs font-medium text-[var(--vms-ink-muted)]">
               {group.label}
             </p>
             <ul className="space-y-0.5">
               {group.items.map((item) => {
                 const Icon = icons[item.icon] ?? Home;
-                const active = pathname === item.href.replace(/\/+$/, "");
+                const active = isWorkspaceNavigationActive(pathname, item.href);
                 return (
                   <li key={item.href}>
                     <Link
@@ -95,18 +96,12 @@ export function PlaceSidebar({
                       onClick={onNavigate}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "relative flex min-h-10 items-center gap-2.5 rounded-md px-3 text-[13px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]",
+                        "relative flex min-h-11 items-center gap-2.5 rounded-[var(--vms-radius-control)] px-3 text-sm transition-colors duration-[var(--vms-motion)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]",
                         active
-                          ? "bg-[var(--vms-coral-soft)] font-semibold text-[var(--vms-focus)]"
+                          ? "font-semibold text-[var(--vms-ink)] before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-[var(--vms-active-accent)]"
                           : "text-[var(--vms-ink-muted)] hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)]",
                       )}
                     >
-                      {active ? (
-                        <span
-                          aria-hidden
-                          className="absolute w-[3px] rounded-full bg-[var(--vms-active-accent)]"
-                        />
-                      ) : null}
                       <Icon aria-hidden className="h-4 w-4 shrink-0" />
                       <span className="min-w-0 truncate">{item.label}</span>
                     </Link>
@@ -118,12 +113,12 @@ export function PlaceSidebar({
         ))}
         {pluginItems.length ? (
           <div>
-            <p className="mb-1 px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--vms-ink-muted)]">
+            <p className="mb-1 px-3 text-xs font-medium text-[var(--vms-ink-muted)]">
               Extensions
             </p>
             <ul className="space-y-0.5">
               {pluginItems.map((item) => {
-                const active = pathname === item.href;
+                const active = isWorkspaceNavigationActive(pathname, item.href);
                 return (
                   <li key={`${item.plugin}-${item.key}`}>
                     <Link
@@ -131,18 +126,12 @@ export function PlaceSidebar({
                       onClick={onNavigate}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "relative flex min-h-10 items-center gap-2.5 rounded-md px-3 text-[13px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]",
+                        "relative flex min-h-11 items-center gap-2.5 rounded-[var(--vms-radius-control)] px-3 text-sm transition-colors duration-[var(--vms-motion)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]",
                         active
-                          ? "bg-[var(--vms-coral-soft)] font-semibold text-[var(--vms-focus)]"
+                          ? "font-semibold text-[var(--vms-ink)] before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-[var(--vms-active-accent)]"
                           : "text-[var(--vms-ink-muted)] hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)]",
                       )}
                     >
-                      {active ? (
-                        <span
-                          aria-hidden
-                          className="absolute w-[3px] rounded-full bg-[var(--vms-active-accent)]"
-                        />
-                      ) : null}
                       <Zap aria-hidden className="h-4 w-4 shrink-0" />
                       <span className="min-w-0 truncate">{item.label}</span>
                     </Link>
@@ -158,7 +147,7 @@ export function PlaceSidebar({
         <Link
           href="/?lobby=1"
           onClick={onNavigate}
-          className="flex min-h-10 items-center gap-2.5 rounded-md px-3 text-[13px] font-semibold text-[var(--vms-ink)] transition hover:bg-[var(--vms-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+          className="flex min-h-11 items-center gap-2.5 rounded-[var(--vms-radius-control)] px-3 text-sm font-semibold text-[var(--vms-ink)] transition-colors duration-[var(--vms-motion)] hover:bg-[var(--vms-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
         >
           <LayoutGrid aria-hidden className="h-4 w-4 shrink-0" />
           All workspaces
@@ -175,7 +164,7 @@ function NavSkeleton() {
         <div key={group} className="space-y-1.5">
           <Skeleton className="mx-3 h-2.5 w-20" />
           {[0, 1].map((row) => (
-            <Skeleton key={row} className="h-10 w-full rounded-md" />
+            <Skeleton key={row} className="h-11 w-full rounded-md" />
           ))}
         </div>
       ))}
