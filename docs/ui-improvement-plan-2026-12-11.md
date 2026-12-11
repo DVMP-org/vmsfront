@@ -192,12 +192,11 @@ canonical suite produced 32 passed, 15 failed, 1 flaky and 1 skipped in 29.2m.
      failed verification. The fixture owns both denial shapes
      (`organizationAccessDenied`, `emptyOrganizationIndex`) and answers
      preflights the way the API does.
-- **Remaining:** the charge-definition journey still fills the `Amount` field.
-  The in-flight charges tenure form renames it to `Total for the tenure`, so that
-  scenario stays red until the charges slice and its page object land together.
-- **Result after the fixes:** 46 passed, 1 flaky (the organization switcher
-  action, since made deterministic), 1 skipped and the one charge-label failure
-  above, in 5.8m.
+- **Test drift, closed:** the charge-definition journey now follows the
+  tenure-shaped form — the amount is the total for the tenure and the drawer
+  asks when the tenure ends instead of carrying the old cadence fields — and the
+  fixture serves the definition detail so the journey reads back what it wrote.
+- **Result after the fixes:** 49 passed, 0 failed, 0 flaky, in 56s.
 
 ### Phase 1 — Make Analytics clear and comfortable to operate
 
