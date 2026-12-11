@@ -1,0 +1,240 @@
+# VMS web UI improvement plan
+
+Date: 2026-12-11  
+Scope: `vmsfront`, with emphasis on Site Admin and Party/Place UI  
+Status: first residential layout slice verified locally; remaining phases proposed
+
+## Summary
+
+Keep the existing Operations Hub dashboard structure. The strongest near-term
+improvements are to make Analytics controls honest and easier to use, establish
+reliable browser evidence for high-value workflows, and make navigation and
+mobile register behavior consistent across Organization, Site Admin, and
+Party/Place workspaces. Refactor large page components only after behavior is
+covered.
+
+The residential overview panel alignment is a local application change.
+Existing edits in `src/components/layout/Sidebar.tsx` and
+`src/features/dashboard/OperationsDashboard.tsx` are preserved.
+
+## Evidence and limits
+
+- A synthetic fixture-backed Desktop Chromium run completed with **25 passing
+  and 17 failing tests**. It ran the whole `desktop-chromium` project; it is not
+  a release acceptance run. Some failures look like stale assertions (for
+  example, an expected attention count and a URL assertion that omits query
+  state). Other failures involve tenant routing, gate creation, and Place
+  workspace content; those need investigation before classifying them as test
+  drift or product defects.
+- The shared fixture produced screenshots under
+  `playwright/evidence/scenarios/desktop-chromium/`. The Operations Hub reads
+  as a coherent dashboard. The Analytics page shows a purple “Ask your data”
+  affordance for a rule-based query and an empty third grid track when the
+  briefing has two insight cards.
+- The route manifest has 133 entries: 122 `Pending`, 11 `Partial`. These are
+  documentation statuses, not a count of routes with no tests; tests exist
+  for some routes still marked pending.
+- The Organization picker was visible after sign-in. Choosing an organization
+  opened its tenant subdomain at sign-in again. The session handoff is
+  unresolved in the earlier in-app browser attempt. External Chrome later
+  opened the requested tenant domain and displayed the Site Admin dashboard.
+- The live dashboard retains the approved light Operations Hub, dark utility
+  header, restrained accent, domain metrics, resource pulse, attention queue,
+  and unit activity. At the captured desktop width, the empty Pending
+  households panel stretches to the occupancy panel's height, leaving unused
+  space. A fixed install prompt overlays the lower dashboard. Business values
+  and identities from the live page are excluded from this plan.
+- Screen-reader review and performance measurements remain unverified. Mobile
+  has a focused viewport overflow check and screenshot, but the wider mobile
+  dashboard layout still needs design review.
+
+## Local refinement
+
+The existing Site Admin sidebar edits use a thin accent marker with ink text
+for the active route, following the approved navigation contract. The
+residential overview now aligns panels to their content height so an empty
+pending-households state does not grow to match the occupancy chart. The
+install prompt remains a follow-up; it needs a compact, non-obstructive
+presentation that keeps the install action available.
+
+This is a verified local refinement, not a deployed or accepted release.
+
+The focused Residential workspace component suite passes (16/16). The
+synthetic `residential-overview.spec.ts` passes in desktop and mobile Chromium
+(2/2): it asserts the empty household state, confirms the desktop panel is
+shorter than occupancy, and checks for mobile horizontal overflow. The shared
+fixture generated screenshots for both viewports under
+`playwright/evidence/scenarios/{desktop-chromium,mobile-chromium}/residential-overview/`.
+The `attention.spec.ts` Desktop Chromium run reached a Mixed-use dashboard but
+failed both cases on existing assertions: the attention summary expects the
+wrong remaining Billing count, and the URL check rejects a trailing slash and
+preserved `site_id` query. Mobile screenshot review shows the existing metric
+cards stack and use large type; that is outside this focused assertion and
+needs a separate responsive design pass.
+
+A follow-up against the already running `localhost:3000` server did not reach
+the fixture's authenticated Site Admin screen because that server uses a
+different tenant-domain configuration. That run is not valid E2E evidence.
+
+## Work sequence
+
+### Phase 0 — Establish the trustworthy baseline
+
+**Purpose:** sort real behavior issues from stale or incomplete assertions
+before broad UI changes.
+
+**Scope:**
+
+- Investigate base-domain sign-in through organization choice into the tenant
+  subdomain. Confirm expected cookie/session scope and redirects with a
+  synthetic identity.
+- Triage the 17 desktop failures. For each, compare the intended product
+  contract, fixture/API state, route behavior, and selector. Update a test only
+  when its expectation is stale; fix product behavior when the contract is
+  violated.
+- Reconcile route manifest entries with existing specs. Add isolated,
+  synthetic scenarios for the most important gaps: one overview for each
+  operating domain, a Party/Place nested route, Analytics, and Attention.
+- Record current screenshots at desktop and 390px mobile through the shared
+  Playwright fixture.
+
+**Likely files:** `playwright/specs/**`, `playwright/ROUTE_MANIFEST.md`,
+`playwright/ROUTE_COVERAGE_PLAN.md`, and only the source files implicated by a
+confirmed behavior defect.
+
+**Acceptance:** each triaged failure has a documented classification; focused
+journeys pass alone with synthetic setup; each covered route has an asserted
+ready state and outcome; screenshots come from the shared fixture. Do not
+mark manifest rows complete from route visits alone.
+
+### Phase 1 — Make Analytics clear and comfortable to operate
+
+**Observed issue:** “Ask your data” plus a sparkle suggests generative
+interpretation, while `interpretQuestion` handles a bounded set of rules. The
+filter labels and signal chips are very small, and the segmented control is
+short. Two insight cards also leave a visually prominent empty third column.
+
+**Changes to consider:**
+
+- Describe the supported query behavior plainly while preserving its useful
+  shortcuts, URL state, “Read as…” confirmation, and methodology disclosure.
+- Replace the AI-coded sparkle/purple treatment with a neutral query or filter
+  cue.
+- Raise interactive copy to at least 12px, common control heights toward
+  36–40px, and mobile touch targets toward 44px.
+- Make the insight grid adapt to the number of cards so two cards use the
+  available width without an empty track.
+
+**Likely files:** `src/features/analytics/AnalyticsControlBar.tsx`,
+`src/features/analytics/lib.ts`, `src/features/analytics/AnalyticsInsightBriefing.tsx`,
+and their component and Playwright specs.
+
+**Acceptance:** supported and unsupported query behavior is explicit; selected
+query state remains readable and persists as designed; keyboard focus and
+wrapping work at 320, 390, 768, 1024, and 1440px; no horizontal overflow; the
+two-card layout has no unused third track; shared fixture screenshots are
+refreshed.
+
+### Phase 2 — Make workspace navigation preserve orientation
+
+**Observed issue:** Place navigation uses exact-path matching, so nested topic
+and movement routes can lose their selected parent. Place active rows also use
+a filled coral style that differs from the text-led Site Admin and Organization
+navigation direction.
+
+**Changes to consider:**
+
+- Match nested detail routes to their owning Place section and expose the
+  selected link accessibly.
+- Align selected-state, label case, spacing, and touch size across workspace
+  shells while retaining distinct Organization, Site Admin, and Party/Place
+  navigation and permission boundaries.
+- Verify mobile drawer background isolation, focus containment/restoration,
+  Escape, backdrop dismissal, and nested-overlay behavior. Reuse the shared
+  dialog focus behavior if the current drawer fails those checks.
+
+**Likely files:** `src/features/place-workspace/PlaceSidebar.tsx`,
+`src/features/place-workspace/navigation.ts`, `src/components/layout/Sidebar.tsx`,
+`src/components/layout/OrganizationShell.tsx`, and the mobile drawer helpers.
+
+**Acceptance:** active parent state is correct on overview, nested forum topic,
+and movement journey routes at desktop and mobile sizes; allowed and denied
+navigation is covered; drawer focus and background behavior pass keyboard and
+accessibility-tree checks.
+
+### Phase 3 — Improve chart and mobile register access
+
+**Observed issue:** the Operations Pulse chart identifies its topic and series
+but does not expose all plotted daily values in an equivalent data table.
+Generic DataTable mobile summaries may omit task-critical fields or actions on
+some operational registers.
+
+**Changes to consider:**
+
+- Provide an accessible “View data” table for the selected chart period, with
+  exact series labels and plotted values.
+- Audit mobile summaries for finance, access, leases, guests, visitors, and
+  maintenance. Add explicit summaries where identity, status, key amount/date,
+  and next action are not preserved by generic column selection.
+
+**Likely files:** `src/features/dashboard/OperationsPulsePanel.tsx`,
+`src/components/ui/DataTable.tsx`, `src/components/ui/DataTableResults.tsx`,
+and the relevant route specs.
+
+**Acceptance:** table values match the chart and selected date range; hidden
+series and zero-activity states remain understandable; register summaries
+show decision-critical fields and usable actions at 320px and 390px, across
+populated, empty, filtered, and error/denied states.
+
+### Phase 4 — Refactor page modules behind behavior baselines
+
+**Observed structure:** `PlaceWorkspacePage.tsx` and several domain overview
+components combine multiple visible sections and data/UI concerns. `DataTable`
+also owns substantial state and assembly logic.
+
+**Changes to consider:**
+
+- Extract one visible section or stable ownership boundary at a time, beginning
+  with a self-contained Place workspace section and then the largest overview
+  modules.
+- Keep authorization, query ownership, domain-specific empty/error states,
+  and public component behavior with their current owners.
+- Split DataTable state transitions only where a clear boundary improves
+  maintainability; preserve URL, selection, filtering, sorting, and pagination
+  behavior.
+
+**Likely files:** `src/features/place-workspace/PlaceWorkspacePage.tsx`,
+`src/features/{residential,commercial,hospitality,mixed-use}/*Overview.tsx`,
+and `src/components/ui/DataTable.tsx`.
+
+**Acceptance:** refactors have no intended visual or behavior change; focused
+component and route scenarios pass; shared screenshots show equivalent
+content and state; no new generic dashboard engine is introduced to erase
+domain distinctions.
+
+## Measurement and regression gates
+
+Capture a pre-change baseline in Phase 0 before performance comparisons.
+For each UI phase, run the focused component suite and its Playwright journeys
+on desktop and mobile, then refresh screenshots using the shared fixture.
+For broad shell, routing, or authorization changes, run the full route/workflow
+suite. Run typecheck, lint, and production build as separate acceptance checks
+when implementation begins.
+
+Record mobile page LCP for the Analytics and primary workspace journey at
+390px, and desktop at 1440px, using the same synthetic fixture and environment
+before and after each relevant phase. Use the median of five runs; flag a
+regression above 10% from baseline. If baseline is above 2.5 seconds, also
+require improvement or a written cause before claiming performance acceptance.
+No performance sample was collected for this audit.
+
+## PStack review principles applied
+
+- **Experience First:** keep the coherent Operations Hub and prioritize clear
+  query behavior, readable controls, and orientation in a task over a broad
+  visual redesign.
+- **Prove It Works:** distinguish source observations, synthetic browser
+  evidence, and authenticated tenant behavior; do not call unresolved test
+  failures fixed or accepted.
+- **Sequence Verifiable Units:** establish baselines first, make focused UI
+  improvements next, and refactor only behind passing behavior coverage.

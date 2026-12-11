@@ -309,8 +309,8 @@ export default function ResidentialOverview() {
       <div
         className={
           firstUse
-            ? "grid items-stretch gap-4"
-            : "grid items-stretch gap-4 lg:grid-cols-2"
+            ? "grid items-start gap-4"
+            : "grid items-start gap-4 lg:grid-cols-2"
         }
       >
         {!firstUse ? (

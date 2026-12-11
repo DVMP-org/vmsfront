@@ -160,18 +160,23 @@ describe("PassagesDirectory", () => {
 
   it("opens event details and sends collection search to the server", async () => {
     mount();
-    fireEvent.click(await screen.findByText("Ada Okafor"));
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "View movement details for Ada Okafor",
+      }),
+    );
     expect(
       await screen.findByRole("dialog", { name: "Movement details" }),
     ).toBeVisible();
-    expect(screen.getByRole("heading", { name: "Movement" })).toBeVisible();
-    expect(screen.getByRole("link", { name: "View full details" })).toHaveAttribute(
-      "href",
-      "/admin/passages/event-1",
-    );
+    expect(
+      screen.getByRole("heading", { name: "Movement record" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "View full details" }),
+    ).toHaveAttribute("href", "/admin/passages/event-1");
     fireEvent.change(
       await screen.findByPlaceholderText(
-        "Search by name, credential or checkpoint...",
+        "Search name, credential or checkpoint",
       ),
       { target: { value: "Ada" } },
     );

@@ -18,7 +18,12 @@ const configuredPort = configuredBaseURL
   : undefined;
 const webPort = process.env.E2E_WEB_PORT || configuredPort || "3106";
 const webBaseURL = configuredBaseURL || `http://localhost:${webPort}`;
-const e2eBuildDir = ".next-e2e";
+const e2eBuildDir = process.env.E2E_BUILD_DIR || ".next-e2e";
+if (!/^\.next-e2e(?:-[a-z0-9]+(?:-[a-z0-9]+)*)?$/.test(e2eBuildDir)) {
+  throw new Error(
+    "E2E_BUILD_DIR must be .next-e2e or a .next-e2e-* directory name",
+  );
+}
 
 export default defineConfig({
   testDir: "./specs",

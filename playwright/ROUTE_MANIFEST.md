@@ -70,7 +70,7 @@ Routes: **133**
 | `/admin/plugins/` | Site administration | Pending | — | `src/app/admin/plugins/page.tsx` |
 | `/admin/reservations/` | Site administration | Pending | — | `src/app/admin/reservations/page.tsx` |
 | `/admin/reservations/:bookingId/` | Site administration | Pending | — | `src/app/admin/reservations/[bookingId]/page.tsx` |
-| `/admin/residential/` | Site administration | Pending | — | `src/app/admin/residential/page.tsx` |
+| `/admin/residential/` | Site administration | Partial | `residential-overview.spec.ts` — synthetic empty household state and desktop/mobile layout | `src/app/admin/residential/page.tsx` |
 | `/admin/residential/announcements/` | Site administration | Pending | — | `src/app/admin/residential/announcements/page.tsx` |
 | `/admin/residential/arrears/` | Site administration | Pending | — | `src/app/admin/residential/arrears/page.tsx` |
 | `/admin/residential/finance/` | Site administration | Pending | — | `src/app/admin/residential/finance/page.tsx` |

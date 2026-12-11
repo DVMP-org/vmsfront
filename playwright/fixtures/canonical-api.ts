@@ -3,10 +3,12 @@ import type { BrowserContext, Page, Route } from "@playwright/test";
 import { vmsConfig } from "../configs/vms.config";
 
 type Role = "admin" | "member" | "occupant" | "guest";
+type FixtureUseCase = "residential" | "commercial" | "mixed_use" | "hospitality";
 type Json = Record<string, unknown>;
 
 export interface FixtureOptions {
   role?: Role;
+  useCase?: FixtureUseCase;
   needsFirstSite?: boolean;
   slug?: string;
   organizationName?: string;
@@ -236,9 +238,11 @@ export async function seedSession(
   options: FixtureOptions = {},
 ) {
   const slug = options.slug || vmsConfig.organizationSlug;
+  const useCase = options.useCase || "mixed_use";
   const organization = makeOrganization({
     needsFirstSite: options.needsFirstSite ?? false,
     slug,
+    useCase,
   });
   await context.addCookies([
     {
@@ -288,7 +292,11 @@ export async function seedSession(
         }),
       );
     },
-    { organization, user, selectedSite: defaultPlace },
+    {
+      organization,
+      user,
+      selectedSite: { ...defaultPlace, use_case: useCase },
+    },
   );
   return vmsConfig.tenantURL(slug);
 }
@@ -297,16 +305,18 @@ export function makeOrganization({
   needsFirstSite = false,
   slug = vmsConfig.organizationSlug,
   name = vmsConfig.organizationName,
+  useCase = "mixed_use",
 }: {
   needsFirstSite?: boolean;
   slug?: string;
   name?: string;
+  useCase?: FixtureUseCase;
 } = {}) {
   return {
     id: `org-${slug}`,
     name,
     slug,
-    use_case: "mixed_use",
+    use_case: useCase,
     description: "Integrated E2E organization",
     needs_first_site: needsFirstSite,
     subscription: needsFirstSite ? null : { status: "active" },
@@ -317,6 +327,7 @@ export async function installCanonicalApi(
   page: Page,
   options: FixtureOptions = {},
 ) {
+  const useCase = options.useCase || "mixed_use";
   const state = {
     authenticated: false,
     hasOrganizations: !options.emptyOrganizationIndex,
@@ -325,17 +336,18 @@ export async function installCanonicalApi(
       needsFirstSite: options.needsFirstSite ?? false,
       slug: options.slug || vmsConfig.organizationSlug,
       name: options.organizationName || vmsConfig.organizationName,
+      useCase,
     }),
     places: [
       ...(options.places ||
         (options.needsFirstSite || options.emptyOrganizationIndex
           ? []
-          : [defaultPlace])),
+          : [{ ...defaultPlace, use_case: useCase }])),
     ],
     sites: [
       ...(options.sites ??
         (!options.needsFirstSite && !options.emptyOrganizationIndex
-          ? [defaultSite]
+          ? [{ ...defaultSite, use_case: useCase }]
           : [])),
     ] as Json[],
     people: [] as Json[],
@@ -682,8 +694,8 @@ export async function installCanonicalApi(
       return fulfill(route, {
         contract_version: "vmscore.context/v2",
         organization_id: state.organization.id,
-        organization_use_case: "mixed_use",
-        effective_use_case: "mixed_use",
+        organization_use_case: state.organization.use_case,
+        effective_use_case: String(state.sites[0]?.use_case || useCase),
         site_id: state.sites[0]?.id || defaultSite.id,
         site_slug: state.sites[0]?.slug || defaultSite.slug,
         site_timezone: "Africa/Lagos",
