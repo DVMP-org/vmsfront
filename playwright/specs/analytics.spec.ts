@@ -3,6 +3,42 @@ import { expect, test } from "../fixtures/test";
 import { installCanonicalApi, seedSession } from "../fixtures/canonical-api";
 
 test.describe("@canonical @analytics analytics studio", () => {
+    test("keeps query limits clear and fits the insight cards to the viewport", async ({
+        context,
+        page,
+    }) => {
+        await installCanonicalApi(page, { role: "admin" });
+        const tenant = await seedSession(context);
+
+        await page.goto(`${tenant}/admin/analytics`);
+        const controls = page.getByRole("region", { name: "Query controls" });
+        await expect(controls).toContainText(/Matches signal names/);
+        await expect(controls.getByPlaceholder(/Try denied decisions/)).toBeVisible();
+
+        const grid = page.getByTestId("analytics-insight-grid");
+        const cards = grid.locator(":scope > li");
+        await expect(cards).toHaveCount(2);
+        const originalViewport = page.viewportSize();
+        const mobileViewportWidths =
+            test.info().project.name === "mobile-chromium"
+                ? [320, 390, 768, 1024, 1440]
+                : [originalViewport?.width ?? 1440];
+        for (const width of mobileViewportWidths) {
+            await page.setViewportSize({ width, height: 960 });
+            const overflow = await page.evaluate(
+                () => document.documentElement.scrollWidth - window.innerWidth,
+            );
+            expect(overflow, `horizontal overflow at ${width}px`).toBeLessThanOrEqual(0);
+            if (width >= 768) {
+                const columnCount = await grid.evaluate((element) =>
+                    getComputedStyle(element).gridTemplateColumns.split(" ").length,
+                );
+                expect(columnCount).toBe(2);
+            }
+        }
+        if (originalViewport) await page.setViewportSize(originalViewport);
+    });
+
     test("briefs the operator, plots the signals and investigates a finding", async ({
         context,
         page,
@@ -39,9 +75,9 @@ test.describe("@canonical @analytics analytics studio", () => {
 
         // A plain-language question is read back to the operator.
         await page
-            .getByPlaceholder(/Ask your data/)
+            .getByPlaceholder(/Try denied decisions/)
             .fill("denied decisions last 30 days weekly");
-        await page.getByRole("button", { name: "Run question" }).click();
+        await page.getByRole("button", { name: "Apply query" }).click();
         await expect(controls).toContainText(/Read as 1 signal/);
         await expect(
             controls.getByRole("button", { name: "Denied decisions" }),

@@ -212,6 +212,9 @@ describe("analytics studio", () => {
         expect(screen.getByRole("heading", { name: "Analytics" })).toBeInTheDocument();
 
         const briefing = screen.getByRole("region", { name: "Executive briefing" });
+        expect(within(briefing).getByTestId("analytics-insight-grid")).toHaveClass(
+            "md:grid-cols-2",
+        );
         expect(within(briefing).getByText("Units spiked on 2026-11-09")).toBeInTheDocument();
         expect(within(briefing).getByText(/High confidence/)).toBeInTheDocument();
         expect(within(briefing).getByText("Anomaly")).toBeInTheDocument();
@@ -258,13 +261,17 @@ describe("analytics studio", () => {
     it("reads a plain-language question and updates the query", () => {
         mount();
 
+        const controls = screen.getByRole("region", { name: "Query controls" });
+        expect(controls).toHaveTextContent(
+            "Matches signal names, 7/14/30/90-day windows, daily or weekly grouping, and line, bar or area charts.",
+        );
+
         fireEvent.change(
-            screen.getByPlaceholderText(/Ask your data/),
+            screen.getByPlaceholderText(/Try denied decisions/),
             { target: { value: "denied decisions last 30 days weekly" } },
         );
-        fireEvent.click(screen.getByRole("button", { name: "Run question" }));
+        fireEvent.click(screen.getByRole("button", { name: "Apply query" }));
 
-        const controls = screen.getByRole("region", { name: "Query controls" });
         expect(
             within(controls).getByRole("button", { name: "Denied decisions" }),
         ).toHaveAttribute("aria-pressed", "true");
@@ -286,10 +293,10 @@ describe("analytics studio", () => {
     it("keeps an unmatched question honest", () => {
         mount();
 
-        fireEvent.change(screen.getByPlaceholderText(/Ask your data/), {
+        fireEvent.change(screen.getByPlaceholderText(/Try denied decisions/), {
             target: { value: "hello" },
         });
-        fireEvent.click(screen.getByRole("button", { name: "Run question" }));
+        fireEvent.click(screen.getByRole("button", { name: "Apply query" }));
 
         expect(
             within(screen.getByRole("region", { name: "Query controls" })).getByRole(

@@ -2,7 +2,7 @@
 
 Date: 2026-12-11  
 Scope: `vmsfront`, with emphasis on Site Admin and Party/Place UI  
-Status: first residential layout slice verified locally; remaining phases proposed
+Status: UI-1 is open as Front PR #238; UI-2 is queued
 
 ## Summary
 
@@ -31,7 +31,7 @@ Existing edits in `src/components/layout/Sidebar.tsx` and
   as a coherent dashboard. The Analytics page shows a purple “Ask your data”
   affordance for a rule-based query and an empty third grid track when the
   briefing has two insight cards.
-- The route manifest has 133 entries: 122 `Pending`, 11 `Partial`. These are
+- The route manifest has 133 entries: 121 `Pending`, 12 `Partial`. These are
   documentation statuses, not a count of routes with no tests; tests exist
   for some routes still marked pending.
 - The Organization picker was visible after sign-in. Choosing an organization
@@ -72,11 +72,38 @@ preserved `site_id` query. Mobile screenshot review shows the existing metric
 cards stack and use large type; that is outside this focused assertion and
 needs a separate responsive design pass.
 
+UI-1 replaces the query field's AI-coded prompt and sparkle with a Quick query
+control, states the supported filter terms, enlarges common control text and
+targets, and uses two columns when the briefing contains two findings. The
+Analytics component and library suites pass (34/34), the focused desktop/mobile
+Playwright scenarios pass (6/6), app typecheck passes, and screenshots were
+refreshed in the shared fixture evidence folders. Three stale copy expectations
+were aligned with the existing domain vocabulary. Remote PR creation is blocked
+because GitHub CLI authentication is unavailable and remote DNS failed.
+
 A follow-up against the already running `localhost:3000` server did not reach
 the fixture's authenticated Site Admin screen because that server uses a
 different tenant-domain configuration. That run is not valid E2E evidence.
 
 ## Work sequence
+
+## PR sequence and action log
+
+Keep each phase independently reviewable and mergeable. The delivery ledger in
+`vmscore/project-plans/ACTIONS.md` is the canonical action log; update it when a
+phase starts, reaches review, merges, or gains deployment evidence. Do not
+create a second UI action ledger.
+
+| PR | Phase | Scope | Status |
+| --- | --- | --- | --- |
+| UI-0 | Planning and baseline | Preserve the residential fix, route evidence, and phase acceptance criteria | Logged; prior changes are already on `master` |
+| UI-1 | Analytics clarity | Honest query language, readable controls, responsive insight-card layout, focused tests and screenshots | Open for review as Front PR #238; implementation and evidence pass |
+| UI-2 | Workspace navigation | Place active-parent routing, accessible selected state, and drawer behavior | Queued behind UI-1 |
+| UI-3 | Mobile operations | Chart data access and decision-critical mobile register summaries | Queued behind UI-2 |
+| UI-4+ | Refactor slices | One behavior-covered section or module per PR | Queued; select boundaries after UI-1 to UI-3 evidence |
+
+Do not combine these PRs into a broad redesign. If a phase discovers a separate
+behavior or authorization defect, log it and give it its own acceptance case.
 
 ### Phase 0 — Establish the trustworthy baseline
 
