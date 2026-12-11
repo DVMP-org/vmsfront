@@ -119,6 +119,7 @@ export function OperationsPulsePanel({
         sessions: true,
         decisions: true,
     });
+    const [showData, setShowData] = useState(false);
 
     const series = useMemo(
         () => buildResourceSeries(analytics, range),
@@ -342,6 +343,51 @@ export function OperationsPulsePanel({
                                 ) : null}
                             </ComposedChart>
                         </ResponsiveContainer>
+                    </div>
+
+                    <div className="border-t border-[var(--vms-line)] px-4 py-3 sm:px-5">
+                        <button
+                            type="button"
+                            onClick={() => setShowData((current) => !current)}
+                            aria-expanded={showData}
+                            aria-controls={`${areaId}-data`}
+                            className="min-h-10 rounded-[var(--vms-radius-control)] px-2 text-sm font-semibold text-[var(--vms-focus)] hover:bg-[var(--vms-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+                        >
+                            {showData ? "Hide data" : "View data"}
+                        </button>
+                        <div id={`${areaId}-data`} hidden={!showData} className="mt-3">
+                            <div className="overflow-x-auto rounded-[var(--vms-radius-control)] border border-[var(--vms-line)]">
+                                <table
+                                    aria-label="Daily resource activity"
+                                    className="w-full min-w-max border-collapse text-left text-sm"
+                                >
+                                    <thead className="bg-[var(--vms-surface-subtle)] text-xs text-[var(--vms-ink-muted)]">
+                                        <tr>
+                                            <th scope="col" className="px-3 py-2 font-semibold">Date</th>
+                                            {enabled.map((key) => (
+                                                <th key={key} scope="col" className="px-3 py-2 text-right font-semibold">
+                                                    {copy[key]}
+                                                </th>
+                                            ))}
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-[var(--vms-line)] text-[var(--vms-ink)]">
+                                        {series.map((point) => (
+                                            <tr key={point.date}>
+                                                <th scope="row" className="whitespace-nowrap px-3 py-2 font-medium">
+                                                    {point.label}
+                                                </th>
+                                                {enabled.map((key) => (
+                                                    <td key={key} className="px-3 py-2 text-right tabular-nums">
+                                                        {formatNumber(point[key])}
+                                                    </td>
+                                                ))}
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
                     </div>
 
                     <p className="border-t border-[var(--vms-line)] px-4 py-2.5 text-xs text-[var(--vms-ink-muted)] sm:px-5">

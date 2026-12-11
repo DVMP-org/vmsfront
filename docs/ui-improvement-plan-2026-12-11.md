@@ -204,22 +204,44 @@ but does not expose all plotted daily values in an equivalent data table.
 Generic DataTable mobile summaries may omit task-critical fields or actions on
 some operational registers.
 
-**Changes to consider:**
+**UI-3a completed locally:**
 
-- Provide an accessible “View data” table for the selected chart period, with
-  exact series labels and plotted values.
+- The chart now has a “View data” disclosure with a semantic daily table built
+  directly from its existing plotted series. Dates, domain-specific labels,
+  formatted values and visible legend series stay in sync with the chart.
+- Browser coverage opens the data table, checks the first date/value, hides a
+  series and confirms its column disappears. The shared fixture refreshed
+  desktop and mobile screenshots for both the disclosure and filtered states.
+- Focused component tests pass 9/9; ESLint and `git diff --check` pass; the
+  residential overview spec passes 2/2 targeted desktop/mobile scenarios and
+  its existing compact-panel case passes 2/2 from the same full-spec run.
+
+**UI-3b follow-up:**
+
 - Audit mobile summaries for finance, access, leases, guests, visitors, and
   maintenance. Add explicit summaries where identity, status, key amount/date,
-  and next action are not preserved by generic column selection.
+  and next action are not preserved by generic column selection. Keep this as a
+  separate behavior-covered slice after the chart data change is reviewed.
+- Audit result: maintenance, leases, guests, visitors, employee access,
+  invitations, checkpoints and billed schedules already show identity, status,
+  a key date or amount, and an action. The residential and commercial finance
+  assignment cards lacked the due date/schedule count and collection label the
+  desktop register shows. Both now state the collection badge, balance, open
+  schedule count or next due date, assignment status and an `Open assignment`
+  action. The residential finance suite passes (3/3, including a new row-summary
+  assertion), the adjacent residential/commercial suites pass (52/52), and
+  typecheck, ESLint and package boundaries pass. Playwright mobile summaries and
+  320/390px screenshots are not yet refreshed.
 
 **Likely files:** `src/features/dashboard/OperationsPulsePanel.tsx`,
 `src/components/ui/DataTable.tsx`, `src/components/ui/DataTableResults.tsx`,
 and the relevant route specs.
 
-**Acceptance:** table values match the chart and selected date range; hidden
-series and zero-activity states remain understandable; register summaries
-show decision-critical fields and usable actions at 320px and 390px, across
-populated, empty, filtered, and error/denied states.
+**Acceptance:** UI-3a's table values match the chart and selected date range;
+hidden series are removed from the table, with at least one series remaining
+plotted. UI-3b still needs to prove decision-critical register fields and usable
+actions at 320px and 390px across populated, empty, filtered, and error/denied
+states.
 
 ### Phase 4 — Refactor page modules behind behavior baselines
 

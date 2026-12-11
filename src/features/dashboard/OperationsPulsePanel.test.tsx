@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { AnalyticsSummary } from "@/types";
@@ -148,13 +148,32 @@ describe("OperationsPulsePanel", () => {
     expect(screen.getByTestId("chart")).toBeInTheDocument();
   });
 
-  it("keeps the panel short: no metric cells and no data table", () => {
+  it("shows exact daily values in a collapsible data table", () => {
     mount();
 
     expect(
       screen.queryByRole("table", { name: /daily resource activity/i }),
     ).toBeNull();
-    expect(screen.queryByText("View exact data table")).toBeNull();
+    const disclosure = screen.getByRole("button", { name: "View data" });
+    expect(disclosure).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(disclosure);
+
+    const table = screen.getByRole("table", { name: "Daily resource activity" });
+    expect(disclosure).toHaveAttribute("aria-expanded", "true");
+    expect(within(table).getByRole("columnheader", { name: "Places" })).toBeInTheDocument();
+    expect(within(table).getByRole("columnheader", { name: "Place relationships" })).toBeInTheDocument();
+    const dataCells = within(table).getAllByRole("row")[1].querySelectorAll("td");
+    expect(Array.from(dataCells, (cell) => cell.textContent)).toEqual([
+      "1",
+      "0",
+      "4",
+      "5",
+      "2",
+      "3",
+    ]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Hide data" }));
+    expect(screen.queryByRole("table", { name: "Daily resource activity" })).toBeNull();
     expect(
       screen.getByText(/checkpoint decisions in the selected period/),
     ).toBeInTheDocument();
@@ -166,9 +185,13 @@ describe("OperationsPulsePanel", () => {
   it("toggles a lens and never plots nothing", () => {
     mount();
 
+    fireEvent.click(screen.getByRole("button", { name: "View data" }));
+    const table = screen.getByRole("table", { name: "Daily resource activity" });
+
     const invitations = screen.getByRole("button", { name: "Invitations" });
     fireEvent.click(invitations);
     expect(invitations).toHaveAttribute("aria-pressed", "false");
+    expect(within(table).queryByRole("columnheader", { name: "Invitations" })).toBeNull();
 
     for (const name of ["Places", "Visit sessions", "Place relationships", "Invited visitors"]) {
       fireEvent.click(screen.getByRole("button", { name }));
