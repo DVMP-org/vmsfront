@@ -161,10 +161,12 @@ describe("OperationsPulsePanel", () => {
     const table = screen.getByRole("table", { name: "Daily resource activity" });
     expect(disclosure).toHaveAttribute("aria-expanded", "true");
     expect(within(table).getByRole("columnheader", { name: "Places" })).toBeInTheDocument();
+    expect(within(table).getByRole("columnheader", { name: "People in directory" })).toBeInTheDocument();
     expect(within(table).getByRole("columnheader", { name: "Place relationships" })).toBeInTheDocument();
     const dataCells = within(table).getAllByRole("row")[1].querySelectorAll("td");
     expect(Array.from(dataCells, (cell) => cell.textContent)).toEqual([
       "1",
+      "3",
       "0",
       "4",
       "5",
