@@ -167,7 +167,7 @@ export interface AccessPresence {
   subject_type: string;
   party_id?: string | null;
   person_name: string;
-  place_id: string;
+  place_id: string | null;
   place_name: string;
   gate_id?: string | null;
   gate_name?: string | null;
