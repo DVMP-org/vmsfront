@@ -175,6 +175,14 @@ export function ChargeRegister() {
         metadata={
           site ? <span className="text-xs">Site · {site.name}</span> : null
         }
+        secondaryActions={
+          <Button asChild variant="outline">
+            <Link href="/admin/charges">
+              <ArrowRight className="h-4 w-4 rotate-180" aria-hidden="true" />
+              Charge definitions
+            </Link>
+          </Button>
+        }
       />
 
       {access.workspace.isError ? (
@@ -225,6 +233,8 @@ export function ChargeRegister() {
                   "",
               );
               setStatus(nextStatus);
+              // A filtered result can be shorter than the current page.
+              setPage(1);
             }}
             urlStateKey="charge-schedules"
             pageSize={20}

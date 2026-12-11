@@ -138,13 +138,6 @@ export function buildWalletSeries(
   return result;
 }
 
-export function compactAmount(value: number) {
-  return new Intl.NumberFormat(undefined, {
-    notation: "compact",
-    maximumFractionDigits: 1,
-  }).format(value);
-}
-
 export function formatDay(value: string, options: Intl.DateTimeFormatOptions = {}) {
   return new Intl.DateTimeFormat(undefined, {
     month: "short",

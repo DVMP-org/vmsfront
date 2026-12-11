@@ -40,33 +40,35 @@ function renderPage() {
   );
 }
 
+const schedule = {
+  id: "schedule-1",
+  charge_assignment_id: "assignment-1",
+  due_date: "2026-12-01T00:00:00Z",
+  amount: "120.00",
+  amount_paid: "20.00",
+  balance: "100.00",
+  currency: "NGN",
+  status: "scheduled",
+  charge_definition: {
+    id: "definition-1",
+    site_id: "site-1",
+    name: "Service charge",
+    description: null,
+    amount: "120.00",
+    currency: "NGN",
+    recurrence: "monthly",
+    is_active: true,
+  },
+  target_place: { id: "unit-1", name: "Unit 1" },
+  current_responsibility: null,
+};
+
 describe("charge register", () => {
   beforeEach(() => {
+    // The register syncs filters into the URL; start each case clean.
+    window.history.replaceState({}, "", "/");
     vi.mocked(chargesApi.allSchedules).mockResolvedValue({
-      items: [
-        {
-          id: "schedule-1",
-          charge_assignment_id: "assignment-1",
-          due_date: "2026-12-01T00:00:00Z",
-          amount: "120.00",
-          amount_paid: "20.00",
-          balance: "100.00",
-          currency: "NGN",
-          status: "scheduled",
-          charge_definition: {
-            id: "definition-1",
-            site_id: "site-1",
-            name: "Service charge",
-            description: null,
-            amount: "120.00",
-            currency: "NGN",
-            recurrence: "monthly",
-            is_active: true,
-          },
-          target_place: { id: "unit-1", name: "Unit 1" },
-          current_responsibility: null,
-        },
-      ],
+      items: [schedule],
       total: 1,
       page: 1,
       page_size: 20,
@@ -90,6 +92,44 @@ describe("charge register", () => {
     });
     await waitFor(() =>
       expect(chargesApi.allSchedules).toHaveBeenCalledWith(1, "paid", undefined),
+    );
+  });
+
+  it("returns to the first page when the status filter changes", async () => {
+    vi.mocked(chargesApi.allSchedules).mockResolvedValue({
+      items: Array.from({ length: 20 }, (_, index) => ({
+        ...schedule,
+        id: `schedule-${index + 1}`,
+      })),
+      total: 45,
+      page: 1,
+      page_size: 20,
+      total_pages: 3,
+      has_next: true,
+      has_previous: false,
+    });
+    renderPage();
+    await screen.findAllByText("Service charge");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Next page" }));
+    await waitFor(() =>
+      expect(chargesApi.allSchedules).toHaveBeenLastCalledWith(
+        2,
+        undefined,
+        undefined,
+      ),
+    );
+
+    fireEvent.change(
+      screen.getAllByRole("combobox", { name: "Filter by Status" })[0],
+      { target: { value: "paid" } },
+    );
+    await waitFor(() =>
+      expect(chargesApi.allSchedules).toHaveBeenLastCalledWith(
+        1,
+        "paid",
+        undefined,
+      ),
     );
   });
 });
