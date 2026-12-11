@@ -68,6 +68,24 @@ export function WalletSummaryCard({
   ) : null;
 
   if (!wallet) {
+    if (walletQuery.isLoading && variant === "full") {
+      return (
+        <section className={cn(surfaceClass, "overflow-hidden", className)} role="status" aria-label="Loading wallet" aria-busy="true">
+          <div className="space-y-6 p-4 sm:p-6">
+            <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-start">
+              <div className="space-y-3"><div className="h-5 w-32 animate-pulse rounded bg-[var(--vms-surface-subtle)]" /><div className="h-10 w-56 animate-pulse rounded bg-[var(--vms-surface-subtle)]" /><div className="h-3 w-48 animate-pulse rounded bg-[var(--vms-surface-subtle)]" /></div>
+              <div className="flex gap-2"><div className="h-9 w-28 animate-pulse rounded-md bg-[var(--vms-surface-subtle)]" /><div className="h-9 w-28 animate-pulse rounded-md bg-[var(--vms-surface-subtle)]" /></div>
+            </div>
+            <div className="rounded-lg border border-[var(--vms-line)] p-4">
+              <div className="flex justify-between gap-3"><div className="h-4 w-28 animate-pulse rounded bg-[var(--vms-surface-subtle)]" /><div className="h-8 w-36 animate-pulse rounded-full bg-[var(--vms-surface-subtle)]" /></div>
+              <div className="relative mt-4 h-44 overflow-hidden rounded-md bg-[var(--vms-surface-subtle)]"><svg aria-hidden="true" viewBox="0 0 640 150" preserveAspectRatio="none" className="absolute inset-0 h-full w-full opacity-60"><path d="M0 118 C54 110 63 100 108 104 S179 65 224 78 S295 91 333 58 S410 82 448 54 S514 42 553 52 S604 20 640 27" fill="none" stroke="var(--vms-line-strong)" strokeWidth="3" strokeDasharray="7 7" /></svg></div>
+            </div>
+            <div className="border-t border-[var(--vms-line)] pt-4"><div className="h-3 w-64 animate-pulse rounded bg-[var(--vms-surface-subtle)]" /></div>
+          </div>
+          <span className="sr-only">Loading wallet balance and activity trend</span>
+        </section>
+      );
+    }
     return (
       <SectionCard
         title="Wallet"

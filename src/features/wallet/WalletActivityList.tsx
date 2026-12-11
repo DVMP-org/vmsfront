@@ -14,6 +14,27 @@ import { useWalletActivity } from "./queries";
 import { WalletReceiptDrawer } from "./WalletReceiptDrawer";
 
 const PAGE_SIZE = 6;
+function WalletActivitySkeleton() {
+  return (
+    <div className="mt-4 overflow-hidden rounded-md border border-[var(--vms-line)]" role="status" aria-label="Loading transactions" aria-busy="true">
+      <div className="hidden grid-cols-[19%_15%_13%_1fr_15%] gap-3 bg-[var(--vms-surface-subtle)] px-3 py-3 md:grid">
+        {[0, 1, 2, 3, 4].map((item) => <span key={item} className="h-3 w-16 animate-pulse rounded bg-[var(--vms-line)]" />)}
+      </div>
+      <div className="divide-y divide-[var(--vms-line)]">
+        {[0, 1, 2, 3, 4, 5].map((item) => (
+          <div key={item} className="grid gap-2 px-3 py-3 md:grid-cols-[19%_15%_13%_1fr_15%] md:items-center md:gap-3">
+            <div className="h-3 w-28 animate-pulse rounded bg-[var(--vms-surface-subtle)]" />
+            <div className="h-3 w-24 animate-pulse rounded bg-[var(--vms-surface-subtle)]" />
+            <div className="h-5 w-20 animate-pulse rounded-full bg-[var(--vms-surface-subtle)]" />
+            <div className="h-3 w-4/5 animate-pulse rounded bg-[var(--vms-surface-subtle)]" />
+            <div className="ml-auto h-3 w-24 animate-pulse rounded bg-[var(--vms-surface-subtle)] md:ml-0 md:justify-self-end" />
+          </div>
+        ))}
+      </div>
+      <span className="sr-only">Loading posted wallet transaction rows</span>
+    </div>
+  );
+}
 const CATEGORIES = [
   { value: "all", label: "All Categories" },
   { value: "funding", label: "Top-ups" },
@@ -80,7 +101,7 @@ export function WalletActivityList({ placeId, selectedDate, timezone = "UTC", on
       </div>
       {selectedDate ? <div className="mt-3"><Button size="sm" variant="outline" onClick={onClearSelectedDate}>Clear date</Button></div> : null}
       {activity.isError && activity.data ? <div className="mt-3"><InlineAlert tone="warning" title="Transactions may be out of date">{parseApiError(activity.error).message}</InlineAlert></div> : null}
-      {activity.isLoading && !activity.data ? <div className="mt-4 h-64 animate-pulse rounded-md bg-[var(--vms-surface-subtle)]" role="status" aria-label="Loading transactions" /> : activity.isError && !activity.data ? <EmptyRow icon={ReceiptText} title="Transactions could not be loaded" description={parseApiError(activity.error).message} action={<Button size="sm" variant="outline" onClick={() => void activity.refetch()}>Retry</Button>} /> : visible.length === 0 ? <EmptyRow icon={ReceiptText} title={total ? "No transactions match this page search" : "No transactions yet"} description={total ? "Try another search, category, or page." : "Top-ups, payments, refunds and adjustments appear here when posted."} /> : (
+      {activity.isLoading && !activity.data ? <WalletActivitySkeleton /> : activity.isError && !activity.data ? <EmptyRow icon={ReceiptText} title="Transactions could not be loaded" description={parseApiError(activity.error).message} action={<Button size="sm" variant="outline" onClick={() => void activity.refetch()}>Retry</Button>} /> : visible.length === 0 ? <EmptyRow icon={ReceiptText} title={total ? "No transactions match this page search" : "No transactions yet"} description={total ? "Try another search, category, or page." : "Top-ups, payments, refunds and adjustments appear here when posted."} /> : (
         <>
           <div className="mt-4 hidden overflow-hidden rounded-md border border-[var(--vms-line)] md:block">
             <table className="w-full table-fixed text-left text-sm"><caption className="sr-only">Posted wallet transactions</caption><thead className="bg-[var(--vms-surface-subtle)] text-xs font-semibold text-[var(--vms-ink)]"><tr><th scope="col" className="w-[19%] px-3 py-2">Date &amp; Time</th><th scope="col" className="w-[15%] px-3 py-2">Reference</th><th scope="col" className="w-[13%] px-3 py-2">Category</th><th scope="col" className="px-3 py-2">Description</th><th scope="col" className="w-[15%] px-3 py-2 text-right">Amount</th></tr></thead><tbody>{visible.map((entry) => <tr key={entry.id} className="border-t border-[var(--vms-line)] hover:bg-[var(--vms-surface-subtle)]"><td className="px-3 py-2 text-xs text-[var(--vms-ink)]">{dateTime(entry.created_at, timezone)}</td><td className="px-3 py-2"><button type="button" onClick={() => setSelected(entry)} className="font-medium text-[var(--vms-ink)] underline-offset-2 hover:text-[#d74321] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]">{entry.reference}</button></td><td className="px-3 py-2">{badge(entry)}</td><td className="truncate px-3 py-2 text-[var(--vms-ink)]" title={entry.description ?? undefined}>{entry.description || kindLabel(entry.kind)}</td><td className="px-3 py-2 text-right">{amount(entry)}</td></tr>)}</tbody></table>

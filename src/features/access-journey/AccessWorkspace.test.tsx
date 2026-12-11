@@ -180,6 +180,30 @@ describe("AccessWorkspace", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows closed invitations in the All tab", async () => {
+    const closedInvitation: VisitAuthorization = {
+      ...invitation,
+      id: "closed-invite",
+      code: "VISIT-CLOSED",
+      status: "cancelled",
+      valid_from: new Date(Date.now() - 86_400_000).toISOString(),
+      valid_to: new Date(Date.now() - 43_200_000).toISOString(),
+      guests: [{ ...invitation.guests[0], id: "closed-guest", display_name_snapshot: "Closed Visitor" }],
+    };
+    vi.mocked(accessJourneyApi.list).mockResolvedValue({
+      items: [invitation, closedInvitation],
+      total: 2,
+      page: 1,
+      page_size: 100,
+      total_pages: 1,
+    });
+    renderWorkspace();
+
+    fireEvent.click(await screen.findByRole("tab", { name: /All \(2\)/i }));
+    expect(await screen.findByText("Closed Visitor")).toBeInTheDocument();
+    expect(screen.getAllByText("VISIT-CLOSED").length).toBeGreaterThan(0);
+  });
+
   it("opens the create form in a side drawer", async () => {
     renderWorkspace();
     await openInvitationComposer();

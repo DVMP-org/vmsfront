@@ -10,6 +10,7 @@ const analytics: AnalyticsSummary = {
     total_relationships: 6,
     total_active_relationships: 5,
     total_visit_authorizations: 3,
+    total_visit_guests: 0,
     total_visit_sessions: 2,
     total_checkpoint_events: 8,
     total_checkpoint_events_allowed: 6,
@@ -22,6 +23,7 @@ const analytics: AnalyticsSummary = {
         parties: [{ date: "2026-12-01", count: 4 }],
         relationships: [],
         visit_authorizations: [{ date: "2026-12-01", count: 2 }],
+        visit_guests: [],
         visit_sessions: [{ date: "2026-12-01", count: 1 }],
         checkpoint_events: [{ date: "2026-12-01", count: 8 }],
         allowed_passages: [{ date: "2026-12-01", count: 6 }],
@@ -90,7 +92,7 @@ describe("OperationsInsightRow", () => {
         expect(
             screen.getByRole("button", { name: "Units & places" }),
         ).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Residents" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Occupancies" })).toBeInTheDocument();
     });
 
     it("owns the reporting period for dashboards without a filter row", () => {

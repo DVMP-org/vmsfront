@@ -67,6 +67,7 @@ import { LeaseSummaryCard } from "./LeaseSummaryCard";
 import { LeaseWorkspaceSection } from "./LeaseWorkspaceSection";
 import { MovementsSection } from "./MovementsSection";
 import { PartyBadgeStrip } from "./PartyBadgeStrip";
+import { PlaceAddressLine } from "./PlaceAddressLine";
 import { VisitorsSection } from "./VisitorsSection";
 import {
   placeWorkspaceApi,
@@ -844,7 +845,7 @@ function Overview() {
             {roleNames.map((role) => <Badge key={role} variant="neutral">{role}</Badge>)}
             <Badge variant="success">Active</Badge>
           </div>
-          <p className="mt-4 flex items-start gap-2 text-sm text-[var(--vms-ink-muted)]"><MapPin aria-hidden className="mt-0.5 size-4 shrink-0" /><span>{context.place.address?.trim() || qualifiedPlaceName(context.place)}</span></p>
+          <PlaceAddressLine placeId={context.place.id} address={context.place.address} />
           <div className="mt-3 flex items-center gap-3">
             <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-xl bg-[var(--vms-surface-subtle)] text-[var(--vms-ink)]"><Building2 className="size-6" /></span>
             <div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--vms-ink-muted)]">Your access badge</p><PartyBadgeStrip /></div>

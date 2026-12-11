@@ -107,4 +107,11 @@ describe("WalletSummaryCard", () => {
     fireEvent.click(within(card).getByRole("button", { name: "7D" }));
     expect(mocks.useWalletActivityTrend).toHaveBeenLastCalledWith("place-1", 7, "UTC");
   });
+
+  it("shows a full-layout skeleton while wallet data loads", () => {
+    mocks.useWallet.mockReturnValue({ data: undefined, isLoading: true });
+    render(<WalletSummaryCard placeId="place-1" variant="full" />);
+    expect(screen.getByRole("status", { name: "Loading wallet" })).toBeInTheDocument();
+    expect(screen.getByText("Loading wallet balance and activity trend")).toBeInTheDocument();
+  });
 });

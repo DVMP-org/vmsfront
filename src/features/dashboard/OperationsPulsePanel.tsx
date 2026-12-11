@@ -31,9 +31,11 @@ const formatNumber = (value?: number) => numberFormatter.format(value ?? 0);
 
 const SERIES_STYLE: Record<ResourceKey, { color: string }> = {
     places: { color: "var(--vms-data-primary)" },
-    parties: { color: "var(--vms-info)" },
+    relationships: { color: "var(--vms-info)" },
+    invitations: { color: "var(--vms-warning)" },
+    visitors: { color: "var(--vms-active-accent)" },
     sessions: { color: "var(--vms-success)" },
-    decisions: { color: "var(--vms-active-accent)" },
+    decisions: { color: "var(--vms-danger)" },
 };
 
 type TooltipEntry = { dataKey?: string | number; name?: string; value?: number; color?: string };
@@ -80,10 +82,10 @@ function ResourceTooltip({
  * The dashboard's wide resource chart.
  *
  * One composition answers "how are the property's resources moving?" for the
- * active domain: Places, People, activity and access decisions share a period,
+ * active domain: Places, relationships, invitations, visitors and checkpoints share a period,
  * a legend and a tooltip, and the operator can switch any lens off. Vocabulary
- * follows the domain (units/residents, buildings/tenants, rooms/guests) while
- * the underlying analytics series stay canonical.
+ * uses domain terminology for relationships while the underlying records stay
+ * canonical and operational series remain separate.
  */
 export function OperationsPulsePanel({
     analytics,
@@ -109,7 +111,9 @@ export function OperationsPulsePanel({
     const areaId = `resource-pulse-${useId().replaceAll(":", "")}`;
     const [active, setActive] = useState<Record<ResourceKey, boolean>>({
         places: true,
-        parties: true,
+        relationships: true,
+        invitations: true,
+        visitors: true,
         sessions: true,
         decisions: true,
     });
@@ -134,7 +138,9 @@ export function OperationsPulsePanel({
     const hasActivity = series.some(
         (point) =>
             point.places > 0 ||
-            point.parties > 0 ||
+            point.relationships > 0 ||
+            point.invitations > 0 ||
+            point.visitors > 0 ||
             point.sessions > 0 ||
             point.decisions > 0,
     );
@@ -178,7 +184,7 @@ export function OperationsPulsePanel({
                 <PanelState
                     kind="loading"
                     title="Loading resource pulse"
-                    description="Preparing places, people and access activity for this property."
+                    description="Preparing occupancy, invitation, visitor and checkpoint activity for this property."
                 />
             ) : isError ? (
                 <PanelState
@@ -192,7 +198,7 @@ export function OperationsPulsePanel({
                 <PanelState
                     kind="empty"
                     title="No operational activity in this period"
-                    description="Places, people, visits and access decisions appear after the first recorded day."
+                    description="Places, relationships, invitations, visitor passes and checkpoint events appear after they are recorded."
                 />
             ) : (
                 <>
@@ -282,14 +288,20 @@ export function OperationsPulsePanel({
                                         activeDot={{ r: 3 }}
                                     />
                                 ) : null}
-                                {active.parties ? (
+                                {active.relationships ? (
                                     <Bar
-                                        dataKey="parties"
-                                        name={copy.parties}
+                                        dataKey="relationships"
+                                        name={copy.relationships}
                                         fill="var(--vms-info)"
                                         radius={[3, 3, 0, 0]}
                                         maxBarSize={14}
                                     />
+                                ) : null}
+                                {active.invitations ? (
+                                    <Line type="monotone" dataKey="invitations" name={copy.invitations} stroke="var(--vms-warning)" strokeWidth={2} strokeDasharray="4 3" dot={false} activeDot={{ r: 3 }} />
+                                ) : null}
+                                {active.visitors ? (
+                                    <Line type="monotone" dataKey="visitors" name={copy.visitors} stroke="var(--vms-active-accent)" strokeWidth={2} dot={false} activeDot={{ r: 3 }} />
                                 ) : null}
                                 {active.sessions ? (
                                     <Line
@@ -307,7 +319,7 @@ export function OperationsPulsePanel({
                                         type="monotone"
                                         dataKey="decisions"
                                         name={copy.decisions}
-                                        stroke="var(--vms-active-accent)"
+                                        stroke="var(--vms-danger)"
                                         strokeWidth={2}
                                         strokeDasharray="5 4"
                                         dot={false}

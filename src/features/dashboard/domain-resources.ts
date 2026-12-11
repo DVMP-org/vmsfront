@@ -5,11 +5,13 @@ import type { DomainUseCase } from "@/config/domains";
 export type DashboardRange = 7 | 14 | 30;
 
 /** The resources the operations dashboard can honestly plot from analytics. */
-export type ResourceKey = "places" | "parties" | "sessions" | "decisions";
+export type ResourceKey = "places" | "relationships" | "invitations" | "visitors" | "sessions" | "decisions";
 
 export const RESOURCE_KEYS: ResourceKey[] = [
     "places",
-    "parties",
+    "relationships",
+    "invitations",
+    "visitors",
     "sessions",
     "decisions",
 ];
@@ -19,6 +21,9 @@ interface DomainResourceCopy {
     caption: string;
     places: string;
     parties: string;
+    relationships: string;
+    invitations: string;
+    visitors: string;
     sessions: string;
     decisions: string;
 }
@@ -30,32 +35,44 @@ interface DomainResourceCopy {
  */
 const DOMAIN_COPY: Record<DomainUseCase, DomainResourceCopy> = {
     residential: {
-        caption: "Units, residents and visitor flow",
+        caption: "Occupancies, invitations and checkpoint activity",
         places: "Units & places",
-        parties: "Residents",
-        sessions: "Occupancies & visits",
-        decisions: "Access decisions",
+        parties: "People added",
+        relationships: "Occupancies",
+        invitations: "Invitations",
+        visitors: "Invited visitors",
+        sessions: "Visit sessions",
+        decisions: "Checkpoint decisions",
     },
     commercial: {
-        caption: "Buildings, tenants and visitor flow",
+        caption: "Tenancies, invitations and checkpoint activity",
         places: "Buildings & spaces",
-        parties: "Tenants",
-        sessions: "Occupancies & visits",
-        decisions: "Access decisions",
+        parties: "People added",
+        relationships: "Tenancies & roles",
+        invitations: "Invitations",
+        visitors: "Invited visitors",
+        sessions: "Visit sessions",
+        decisions: "Checkpoint decisions",
     },
     hospitality: {
-        caption: "Rooms, guests and stay activity",
+        caption: "Room relationships, invitations and checkpoint activity",
         places: "Rooms & places",
-        parties: "Guests",
-        sessions: "Stays",
-        decisions: "Access decisions",
+        parties: "People added",
+        relationships: "Guest relationships",
+        invitations: "Invitations",
+        visitors: "Invited visitors",
+        sessions: "Visit sessions",
+        decisions: "Checkpoint decisions",
     },
     mixed_use: {
-        caption: "Places, people and visitor flow",
+        caption: "Place relationships, invitations and checkpoint activity",
         places: "Places",
-        parties: "People",
-        sessions: "Visits",
-        decisions: "Access decisions",
+        parties: "People added",
+        relationships: "Place relationships",
+        invitations: "Invitations",
+        visitors: "Invited visitors",
+        sessions: "Visit sessions",
+        decisions: "Checkpoint decisions",
     },
 };
 
@@ -86,11 +103,13 @@ export interface ResourcePoint {
     date: string;
     label: string;
     places: number;
-    parties: number;
+    relationships: number;
+    invitations: number;
+    visitors: number;
     sessions: number;
     allowed: number;
     denied: number;
-    /** allowed + denied, plotted as the access series. */
+    /** All persisted checkpoint events, including allowed and denied attempts. */
     decisions: number;
 }
 
@@ -112,7 +131,7 @@ export function buildResourceSeries(
 
     const byDate = new Map<string, ResourcePoint>();
     const ingest = (
-        field: "places" | "parties" | "sessions" | "allowed" | "denied",
+        field: "places" | "relationships" | "invitations" | "visitors" | "sessions" | "decisions" | "allowed" | "denied",
         points: { date: string; count: number }[] | null | undefined,
     ) => {
         if (!Array.isArray(points)) return;
@@ -123,21 +142,25 @@ export function buildResourceSeries(
                 date,
                 label: formatCalendarDate(date),
                 places: 0,
-                parties: 0,
+                relationships: 0,
+                invitations: 0,
+                visitors: 0,
                 sessions: 0,
                 allowed: 0,
                 denied: 0,
                 decisions: 0,
             };
             current[field] = Number.isFinite(point.count) ? point.count : 0;
-            current.decisions = current.allowed + current.denied;
             byDate.set(date, current);
         }
     };
 
     ingest("places", timeSeries.places);
-    ingest("parties", timeSeries.parties);
+    ingest("relationships", timeSeries.relationships);
+    ingest("invitations", timeSeries.visit_authorizations);
+    ingest("visitors", timeSeries.visit_guests);
     ingest("sessions", timeSeries.visit_sessions);
+    ingest("decisions", timeSeries.checkpoint_events);
     ingest("allowed", timeSeries.allowed_passages);
     ingest("denied", timeSeries.denied_passages);
 

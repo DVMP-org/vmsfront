@@ -36,6 +36,7 @@ import { EmptyRow, Tabs } from "./ui";
 import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 
 type VisitorBucket = "expected" | "visiting" | "history";
+type VisitorTab = "all" | VisitorBucket;
 
 interface VisitorVisit {
   id: string;
@@ -173,7 +174,7 @@ export function VisitorsSection() {
       visitors_tab: {
         defaultValue: "expected",
         deserialize: (value: string | null) =>
-          value && ["expected", "visiting", "history"].includes(value)
+          value && ["all", "expected", "visiting", "history"].includes(value)
             ? value
             : "expected",
       },
@@ -186,7 +187,7 @@ export function VisitorsSection() {
     config: queryConfig,
     skipInitialSync: true,
   });
-  const [tab, setTab] = useState<VisitorBucket>(
+  const [tab, setTab] = useState<VisitorTab>(
     () => initializeFromUrl("visitors_tab") || "expected",
   );
   const [search, setSearch] = useState(
@@ -242,13 +243,14 @@ export function VisitorsSection() {
     window.history.replaceState({}, "", url);
   }, [hasSidebar, records, searchParams]);
   const counts = {
+    all: records.length,
     expected: records.filter((record) => record.bucket === "expected").length,
     visiting: records.filter((record) => record.bucket === "visiting").length,
     history: records.filter((record) => record.bucket === "history").length,
   };
   const needle = search.trim().toLowerCase();
   const filtered = records
-    .filter((record) => record.bucket === tab)
+    .filter((record) => tab === "all" || record.bucket === tab)
     .filter((record) =>
       needle
         ? [
@@ -305,7 +307,7 @@ export function VisitorsSection() {
         </div>
 
         <div className="px-4">
-          <Tabs<VisitorBucket>
+          <Tabs<VisitorTab>
             label="Visitor status"
             value={tab}
             onChange={(value) => {
@@ -313,6 +315,7 @@ export function VisitorsSection() {
               setPage(1);
             }}
             tabs={[
+              { value: "all", label: "All", count: counts.all },
               { value: "expected", label: "Expected", count: counts.expected },
               {
                 value: "visiting",
