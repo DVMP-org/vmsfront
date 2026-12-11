@@ -55,12 +55,6 @@
           "module": "billing"
         },
         {
-          "label": "Charge register",
-          "href": "/admin/charges/schedules",
-          "icon": "calculator",
-          "module": "billing"
-        },
-        {
           "label": "Assignments",
           "href": "/admin/commercial/charges",
           "icon": "receipt",

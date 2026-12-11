@@ -73,10 +73,29 @@ The fixture returns three Billing items and the collapsed panel shows one, so
 the panel remainder is `2 more in Billing`; `AttentionQueueSection.test.tsx`
 now pins the remainder rule (count minus shown) and the board link. The app
 sets `trailingSlash: true` and may preserve a workspace query, so the spec now
-accepts `/admin/attention/` with an optional query. Browser re-run and
-screenshots are pending. Mobile screenshot review shows the existing metric
-cards stack and use large type; that is outside this focused assertion and
-needs a separate responsive design pass.
+accepts `/admin/attention/` with an optional query. Two further stale labels
+were corrected: the resource-series toggle is now `Checkpoint decisions`, and
+the board's repeated due-state text needs an exact match. Both cases pass in
+desktop and mobile Chromium (4/4) against the canonical fixture, and the shared
+fixture refreshed both viewports' screenshots. Mobile screenshot review shows
+the existing metric cards stack and use large type; that is outside this
+focused assertion and needs a separate responsive design pass.
+
+### Register and finance hardening (local)
+
+Charges navigation no longer duplicates the billed-schedule register in the
+Residential and Commercial finance groups. The register keeps explicit entry
+points from the charge directory and back to definitions, so removing the
+duplicate navigation does not orphan the route. The charge assignment detail
+now draws its remaining-balance trend with the shared `FinancialAreaChart`,
+which plots the billed total as a dashed reference and repeats every value in a
+disclosure table; void schedules no longer distort the month buckets. Two
+chart-local `compactAmount` copies are replaced by `formatCompactAmount` in
+`@/lib/currency`, with tests for compact, negative and unusable amounts. The
+charge register also returns to page one when its status filter changes, so a
+shorter filtered result cannot request a page past the end. Focused charge,
+chart, wallet, currency and admin-route suites pass (73 tests), with
+typecheck, lint and package boundaries clean.
 
 UI-1 replaces the query field's AI-coded prompt and sparkle with a Quick query
 control, states the supported filter terms, enlarges common control text and

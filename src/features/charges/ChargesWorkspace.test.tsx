@@ -200,6 +200,9 @@ describe("charge routes", () => {
     expect(
       screen.getByRole("button", { name: "Create charge" }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /Billed schedules/ }),
+    ).toHaveAttribute("href", "/admin/charges/schedules");
   });
 
   it("shows an explicit empty state without inventing balances", async () => {
@@ -229,6 +232,10 @@ describe("charge routes", () => {
     expect(
       screen.queryByRole("button", { name: "Create charge" }),
     ).not.toBeInTheDocument();
+    // Reading billed schedules is a list permission, not a mutating one.
+    expect(
+      screen.getByRole("link", { name: /Billed schedules/ }),
+    ).toHaveAttribute("href", "/admin/charges/schedules");
   });
 
   it("shows a retryable failure when the charge directory is unavailable", async () => {
@@ -452,6 +459,9 @@ describe("charge routes", () => {
         name: "Remaining balance by due month",
       }),
     ).toBeVisible();
+    expect(
+      document.querySelector('path[stroke="#ff6b4a"]'),
+    ).not.toBeNull();
   });
 
   it("reviews and transfers an unpaid responsibility", async () => {

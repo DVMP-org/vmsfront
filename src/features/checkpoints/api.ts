@@ -167,8 +167,9 @@ export interface AccessPresence {
   subject_type: string;
   party_id?: string | null;
   person_name: string;
-  place_id: string;
-  place_name: string;
+  /** Absent when the person is on site but not in a specific place. */
+  place_id?: string | null;
+  place_name?: string | null;
   gate_id?: string | null;
   gate_name?: string | null;
   state: string;
