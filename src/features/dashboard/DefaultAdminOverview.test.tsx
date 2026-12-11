@@ -323,8 +323,8 @@ describe("operating dashboard", () => {
       refetch: mocks.refetch,
     });
     render(<AdminDashboardPage />);
-    // The metric label and the resource chart lens both read "People".
-    expect(screen.getAllByText("People").length).toBeGreaterThan(0);
+    // Directory people stay separate from place relationships and visitor activity.
+    expect(screen.getAllByText("People in directory").length).toBeGreaterThan(0);
     expect(
       screen.queryByRole("link", { name: /active relationships/ }),
     ).toBeNull();
