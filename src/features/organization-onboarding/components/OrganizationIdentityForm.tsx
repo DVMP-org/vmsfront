@@ -311,6 +311,7 @@ export function OrganizationIdentityForm() {
           <div className="flex flex-col-reverse gap-3 border-t border-[var(--vms-line)] pt-5 sm:flex-row sm:items-center sm:justify-between">
             <Link
               href="/organizations"
+              prefetch={false}
               className="inline-flex min-h-11 items-center justify-center rounded-[var(--vms-radius-control)] px-3 text-sm font-semibold text-[var(--vms-ink-muted)] hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] focus-visible:ring-offset-2 sm:justify-start"
             >
               Cancel

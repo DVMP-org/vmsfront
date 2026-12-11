@@ -259,6 +259,7 @@ export function WorkspaceLobbyPage() {
                       canSwitchOrganization ? (
                         <Link
                           href="/organizations"
+                          prefetch={false}
                           className="inline-flex min-h-11 items-center justify-center rounded-[var(--vms-radius-control)] bg-[var(--vms-action)] px-4 text-sm font-semibold text-[var(--vms-on-action)] transition-colors hover:bg-[var(--vms-action-hover)]"
                         >
                           Change organization

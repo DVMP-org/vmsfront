@@ -167,6 +167,9 @@ export const Header = memo(function Header({
 
           <Link
             href={logoHref}
+            // The logo leaves the current host (tenant → lobby or organization
+            // index), so the App Router must never prefetch it.
+            prefetch={false}
             aria-label={
               logoHref === LOBBY_HREF
                 ? "Enfold workspace lobby"
