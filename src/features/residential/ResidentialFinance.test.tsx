@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -119,10 +119,24 @@ describe("residential Finance views", () => {
       expect(screen.getAllByText("Charge past-usd")[0]).toBeVisible();
     });
     expect(screen.queryByText("Charge future-ngn")).not.toBeInTheDocument();
-    const summary = screen.getByRole("region", {
-      name: "Residential finance summary",
-    });
+    const summary = screen
+      .getByText("Open balance by currency")
+      .closest("dl");
     expect(summary).toHaveTextContent(/NGN\s*10/);
     expect(summary).toHaveTextContent(/USD\s*5/);
+  });
+
+  it("keeps due dates, schedule counts and collection state in row summaries", async () => {
+    renderPage(<ResidentialFinance />);
+    await screen.findAllByText("Charge future-ngn");
+    const summaries = screen.getByRole("list", {
+      name: "Residential charge assignments row summaries",
+    });
+    expect(summaries).toHaveTextContent("Outstanding");
+    expect(summaries).toHaveTextContent(/0 open/);
+    expect(summaries).toHaveTextContent(/Next/);
+    expect(
+      within(summaries).getAllByRole("link", { name: /Open assignment/i }),
+    ).toHaveLength(3);
   });
 });

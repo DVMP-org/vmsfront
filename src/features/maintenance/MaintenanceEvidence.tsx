@@ -62,7 +62,7 @@ export function MaintenanceEvidence({ request }: { request: MaintenanceRequest }
           )}
         </span>
       )}
-      {/* <span className="text-xs font-medium">{count}</span> */}
+      <span className="text-xs font-medium">{count}</span>
       <span className="sr-only">{label}</span>
     </span>
   );

@@ -62,6 +62,19 @@ export function formatMoneyWithCode(
   }
 }
 
+/**
+ * Abbreviated amount for chart axes, where a full currency string would
+ * collide with its neighbours: `15k`, `2.4m`.
+ */
+export function formatCompactAmount(amount: AmountInput): string {
+  const value = toAmount(amount);
+  if (value === null) return "—";
+  return new Intl.NumberFormat(undefined, {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(value);
+}
+
 /** Plain decimal without a currency symbol, for inputs and totals. */
 export function formatAmount(amount: AmountInput): string {
   const value = toAmount(amount);

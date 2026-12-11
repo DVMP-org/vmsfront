@@ -25,7 +25,10 @@ import { loadFacets } from "@/components/facets/client";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { DataTable, type Column } from "@/components/ui/DataTable";
-import { FinancialBarChart, type FinancialBarPoint } from "@/components/ui/FinancialBarChart";
+import {
+  FinancialAreaChart,
+  type FinancialAreaPoint,
+} from "@/components/ui/FinancialAreaChart";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Field, fieldControlClassName, SelectControl } from "@/components/ui/form/Field";
 import { FormDrawer } from "@/components/ui/form/FormDrawer";
@@ -123,7 +126,10 @@ export default function ChargesWorkspace({
 
   return (
     <main className="space-y-5 pb-10 text-[var(--vms-ink)]">
-      <ChargeHeader action={action === "new" ? undefined : action} />
+      <ChargeHeader
+        action={action === "new" ? undefined : action}
+        showScheduleRegister={action !== "definition" && action !== "assignment" && allow("list")}
+      />
       {action === "new" ? (
         <Directory
           contextKey={contextKey}
@@ -162,7 +168,13 @@ export default function ChargesWorkspace({
   );
 }
 
-function ChargeHeader({ action }: { action?: ChargeAction }) {
+function ChargeHeader({
+  action,
+  showScheduleRegister = false,
+}: {
+  action?: ChargeAction;
+  showScheduleRegister?: boolean;
+}) {
   const title =
     action === "assignment"
       ? "Charge assignment"
@@ -195,6 +207,16 @@ function ChargeHeader({ action }: { action?: ChargeAction }) {
           : action === "definition"
             ? "Review the charge amount, cadence and assigned Places."
             : "Define billable amounts and schedules for the selected Site. Assign each definition to Places or groups."
+      }
+      secondaryActions={
+        showScheduleRegister && !action ? (
+          <Button asChild variant="outline">
+            <Link href="/admin/charges/schedules">
+              <Landmark className="h-4 w-4" aria-hidden="true" />
+              Billed schedules
+            </Link>
+          </Button>
+        ) : undefined
       }
     />
   );
@@ -1266,16 +1288,19 @@ function AssignmentDetail({
       });
     },
   });
-  const scheduleTrend = useMemo<FinancialBarPoint[]>(() => {
-    const buckets = new Map<string, FinancialBarPoint>();
+  const scheduleTrend = useMemo<FinancialAreaPoint[]>(() => {
+    const buckets = new Map<string, FinancialAreaPoint>();
     for (const schedule of schedules.data?.items ?? []) {
+      if (schedule.status === "void") continue;
       const month = schedule.due_date.slice(0, 7);
       const bucket = buckets.get(month) ?? {
         label: formatCalendarMonthYear(`${month}-01`),
         currency: schedule.currency,
         primary: 0,
+        secondary: 0,
       };
       bucket.primary += Number(schedule.balance);
+      bucket.secondary = (bucket.secondary ?? 0) + Number(schedule.amount);
       buckets.set(month, bucket);
     }
     return [...buckets.entries()]
@@ -1476,11 +1501,13 @@ function AssignmentDetail({
           ) : (
             <div className="space-y-3 p-3 sm:p-4">
               {scheduleTrend.length ? (
-                <FinancialBarChart
+                <FinancialAreaChart
                   title="Remaining balance by due month"
-                  description={`Outstanding amounts grouped by due month across the ${schedules.data?.items.length ?? 0} schedules on this page.`}
+                  description={`Outstanding balance against the billed total for each due month across the ${schedules.data?.items.length ?? 0} schedules on this page.`}
                   points={scheduleTrend}
                   primaryLabel="Remaining"
+                  secondaryLabel="Billed"
+                  emptyMessage="Schedules on this page are fully settled, so there is no remaining balance to chart."
                 />
               ) : null}
               <DataTable

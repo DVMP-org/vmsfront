@@ -2,7 +2,7 @@
 
 import { useId, useMemo, useState, type CSSProperties } from "react";
 
-import { formatMoney } from "@/lib/currency";
+import { formatCompactAmount, formatMoney } from "@/lib/currency";
 import { cn } from "@/lib/utils";
 
 import type { WalletActivityTrendDay } from "./api";
@@ -10,7 +10,6 @@ import {
   CATEGORY_SERIES,
   WALLET_SERIES,
   buildWalletSeries,
-  compactAmount,
   formatDay,
   type WalletSeriesKey,
 } from "./chart";
@@ -174,7 +173,7 @@ export function WalletActivityChart({
                   fill="var(--vms-ink-muted)"
                   fontSize="11"
                 >
-                  {compactAmount(value)}
+                  {formatCompactAmount(value)}
                 </text>
                 {useBalanceAxis && flowVisible ? (
                   <text
@@ -184,7 +183,7 @@ export function WalletActivityChart({
                     fill="var(--vms-ink-muted)"
                     fontSize="11"
                   >
-                    {compactAmount(flowMax - fraction * flowSpan)}
+                    {formatCompactAmount(flowMax - fraction * flowSpan)}
                   </text>
                 ) : null}
               </g>

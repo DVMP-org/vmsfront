@@ -384,10 +384,10 @@ function ResidentialFinanceView({ view }: { view: "register" | "arrears" }) {
           }
           scrollHint="Scroll horizontally to compare payers, balances and collection status."
           mobileSummary={(row) => (
-            <div className="space-y-2">
+            <div className="space-y-3">
               <div className="flex items-start justify-between gap-3">
-                <div>
-                  <strong>{row.charge}</strong>
+                <div className="min-w-0">
+                  <strong className="block">{row.charge}</strong>
                   <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
                     {row.target} · {row.payer}
                   </p>
@@ -397,15 +397,40 @@ function ResidentialFinanceView({ view }: { view: "register" | "arrears" }) {
                     row.balance_state === "outstanding" ? "warning" : "success"
                   }
                 >
-                  {formatMoneyWithCode(row.outstanding, row.currency)}
+                  {row.balance_state === "outstanding" ? "Outstanding" : "Clear"}
                 </StatusBadge>
               </div>
-              <Button asChild variant="outline" size="sm">
-                <Link href={`/admin/charges/assignments/${row.id}`}>
-                  Open assignment
-                  <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
-                </Link>
-              </Button>
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-[var(--vms-line)] pt-3 text-xs">
+                <div className="min-w-0">
+                  <dt className="text-[var(--vms-ink-muted)]">Balance</dt>
+                  <dd className="mt-0.5 truncate font-semibold tabular-nums">
+                    {formatMoneyWithCode(row.outstanding, row.currency)}
+                  </dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className="text-[var(--vms-ink-muted)]">Schedules</dt>
+                  <dd className="mt-0.5 truncate font-medium">
+                    {row.open_schedule_count} open
+                    {row.next_due_date
+                      ? ` · Next ${formatCalendarDate(row.next_due_date)}`
+                      : ""}
+                  </dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className="text-[var(--vms-ink-muted)]">Assignment</dt>
+                  <dd className="mt-0.5 truncate font-medium">
+                    {titleCase(row.status)}
+                  </dd>
+                </div>
+              </dl>
+              <div className="border-t border-[var(--vms-line)] pt-2">
+                <Button asChild variant="outline" size="sm" className="min-h-11">
+                  <Link href={`/admin/charges/assignments/${row.id}`}>
+                    Open assignment
+                    <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </Button>
+              </div>
             </div>
           )}
         />
