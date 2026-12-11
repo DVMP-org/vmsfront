@@ -2,7 +2,7 @@
 
 Date: 2026-12-11  
 Scope: `vmsfront`, with emphasis on Site Admin and Party/Place UI  
-Status: UI-1 merged as Front PR #238; UI-2 and UI-3a open for review as Front PRs #239 and #242
+Status: UI-1 merged as Front PR #238; UI-2 and UI-3a open for review as Front PRs #239 and #242; UI-3b register summaries local
 
 ## Summary
 
@@ -100,7 +100,7 @@ create a second UI action ledger.
 | UI-1 | Analytics clarity | Honest query language, readable controls, responsive insight-card layout, focused tests and screenshots | Merged as Front PR #238 |
 | UI-2 | Workspace navigation | Place active-parent routing, accessible selected state, and drawer behavior | Open for review as Front PR #239; implementation and evidence pass |
 | UI-3a | Mobile operations: chart data | Exact plotted values in an accessible responsive table, synced to selected period and visible legend series | Open for review as Front PR [#242](https://github.com/DVMP-org/vmsfront/pull/242), stacked on #239 from `ui/operations-chart-data`; focused checks pass |
-| UI-3b | Mobile operations: register summaries | Decision-critical fields and actions on compact registers | Follow-up audit; not included in UI-3a |
+| UI-3b | Mobile operations: register summaries | Decision-critical fields and actions on compact registers | Local on `ui/register-summaries`; finance assignment cards now carry due date, schedule count and collection state; focused suites, typecheck, lint and boundaries pass; mobile screenshots pending |
 | UI-4+ | Refactor slices | One behavior-covered section or module per PR | Queued; select boundaries after UI-1 to UI-3 evidence |
 
 Do not combine these PRs into a broad redesign. If a phase discovers a separate
@@ -217,6 +217,16 @@ some operational registers.
   maintenance. Add explicit summaries where identity, status, key amount/date,
   and next action are not preserved by generic column selection. Keep this as a
   separate behavior-covered slice after the chart data change is reviewed.
+- Audit result: maintenance, leases, guests, visitors, employee access,
+  invitations, checkpoints and billed schedules already show identity, status,
+  a key date or amount, and an action. The residential and commercial finance
+  assignment cards lacked the due date/schedule count and collection label the
+  desktop register shows. Both now state the collection badge, balance, open
+  schedule count or next due date, assignment status and an `Open assignment`
+  action. The residential finance suite passes (3/3, including a new row-summary
+  assertion), the adjacent residential/commercial suites pass (52/52), and
+  typecheck, ESLint and package boundaries pass. Playwright mobile summaries and
+  320/390px screenshots are not yet refreshed.
 
 **Likely files:** `src/features/dashboard/OperationsPulsePanel.tsx`,
 `src/components/ui/DataTable.tsx`, `src/components/ui/DataTableResults.tsx`,
