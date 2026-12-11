@@ -1363,6 +1363,18 @@ export async function installCanonicalApi(
       state.charges.push(charge);
       return fulfill(route, charge);
     }
+    const chargeDefinitionMatch = path.match(
+      /^\/admin\/charges\/definitions\/([^/]+)$/,
+    );
+    if (method === "GET" && chargeDefinitionMatch) {
+      // The definition route opens right after creation, so the register must
+      // be able to read back what it just wrote.
+      const id = chargeDefinitionMatch[1];
+      const charge =
+        state.charges.find((item) => item.id === id) ??
+        ({ ...defaultCharge, id } as Json);
+      return fulfill(route, charge);
+    }
     if (method === "GET" && path === "/admin/charges/assignments") {
       return fulfill(route, paginated([]));
     }
