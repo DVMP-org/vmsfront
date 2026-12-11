@@ -229,8 +229,10 @@ export function PlaceDirectory() {
           <span className="text-sm">
             <StatusBadge tone="info">Leaseable</StatusBadge>
             <span className="mt-1 block text-xs text-[var(--vms-ink-muted)]">
-              {place.lease_currency} {place.lease_rent_amount} ·{" "}
-              {place.lease_rent_cadence}
+              {place.lease_currency} {place.lease_rent_amount} for the term
+              {place.lease_rent_cadence
+                ? ` · billed ${place.lease_rent_cadence}`
+                : ""}
             </span>
           </span>
         ) : (

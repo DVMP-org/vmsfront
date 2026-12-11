@@ -51,11 +51,16 @@ export interface PersonalMaintenance {
 export interface LeaseChargeSummary {
   id: string;
   name: string;
+  /** The total this line bills for the whole term; the cadence splits it. */
   amount: string;
   currency: string;
   recurrence: string;
   /** The coarser cadence the Party accepted, when it differs. */
   accepted_recurrence?: string | null;
+  /** The payments the cadence makes of that total, when the term is bounded. */
+  installment_count?: number | null;
+  installment_amount?: string | null;
+  last_installment_amount?: string | null;
   status: string;
 }
 
@@ -108,7 +113,16 @@ export interface PlaceCharge {
   balance: string;
   currency: string;
   status: string;
+  /** `paid` when a waiver settled your own charge, `closed` when a waiver wrote off someone else's. */
+  display_status?: string | null;
+  /** Whether the caller is the Party accountable for this charge. */
+  is_mine?: boolean;
+  /** Party that holds this charge, and whether that responsibility is still active. */
+  responsible_party_name?: string | null;
+  responsible_party_status?: string | null;
   can_pay: boolean;
+  /** Why this schedule has no Pay action, when the server blocks settlement. */
+  pay_blocked_reason?: string | null;
   /** Assignment the schedule belongs to, needed to acknowledge a cadence. */
   assignment_id?: string;
   /** Baseline billing rhythm of the charge definition. */
@@ -118,10 +132,32 @@ export interface PlaceCharge {
   is_flexible?: boolean;
   /** Whether the Site policy lets the payer choose the cadence. */
   cadence_selectable?: boolean;
+  /** False once a payment or adjustment exists: the run can no longer be re-split. */
+  cadence_changeable?: boolean;
   acknowledged_cadence?: string | null;
   acknowledged_at?: string | null;
   responsible_party_id?: string | null;
 }
+export interface ChargeInstallmentOption {
+  cadence: string;
+  installment_count: number;
+  installment_amount: string;
+  last_installment_amount: string;
+}
+
+/** What each allowed cadence costs, computed by the server from the tenure total. */
+export interface ChargeInstallmentPlan {
+  assignment_id: string;
+  currency: string;
+  tenure_total: string;
+  tenure_start: string;
+  tenure_end: string | null;
+  is_flexible: boolean;
+  /** False when money has already moved, so the frequency is frozen. */
+  changeable: boolean;
+  options: ChargeInstallmentOption[];
+}
+
 /** One row per charge definition billed at a Place, with ledger totals. */
 export interface PlaceChargeDefinition {
   definition_id: string;
@@ -135,6 +171,8 @@ export interface PlaceChargeDefinition {
   schedule_count: number;
   open_count: number;
   outstanding: string | number;
+  /** Outstanding share the caller is accountable for; the rest belongs to others. */
+  outstanding_mine?: string | number;
   paid: string | number;
   next_due_date?: string | null;
   last_due_date?: string | null;
@@ -271,6 +309,12 @@ export const placeWorkspaceApi = {
       await apiClient.get<
         ApiResponse<{ items: PlaceChargeDefinition[]; total: number }>
       >(`${path(id)}/charges/definitions`)
+    ).data,
+  chargeInstallmentPlan: async (id: string, assignmentId: string) =>
+    (
+      await apiClient.get<ApiResponse<ChargeInstallmentPlan>>(
+        `${path(id)}/charges/assignments/${encodeURIComponent(assignmentId)}/plan`,
+      )
     ).data,
   acknowledgeCharge: async (
     id: string,
