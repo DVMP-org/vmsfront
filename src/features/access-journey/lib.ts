@@ -12,7 +12,8 @@ import type { VisitAuthorization, VisitAuthorizationStatus } from "./api";
 export const PAGE_SIZE = 8;
 export const MAX_INVITATION_GUESTS = 20;
 
-export type InvitationTab = "upcoming" | "on_site" | "past";
+export type InvitationTab = "all" | "upcoming" | "on_site" | "past";
+export type InvitationStatusTab = Exclude<InvitationTab, "all">;
 export type VisitDateFilter = "all" | "today" | "week" | "month";
 export type StatusFilter = "all" | VisitAuthorizationStatus;
 
@@ -45,7 +46,7 @@ export function isGuestOnSite(guest: { state: string }) {
 export function invitationBucket(
   invitation: VisitAuthorization,
   now: number,
-): InvitationTab {
+): InvitationStatusTab {
   if (invitation.guests.some(isGuestOnSite)) return "on_site";
   if (TERMINAL_INVITATION_STATUSES.has(invitation.status)) return "past";
   if (new Date(invitation.valid_to).getTime() < now) return "past";
@@ -55,6 +56,7 @@ export function invitationBucket(
 export function bucketInvitations(items: VisitAuthorization[]) {
   const now = Date.now();
   const buckets: Record<InvitationTab, VisitAuthorization[]> = {
+    all: [...items],
     upcoming: [],
     on_site: [],
     past: [],
@@ -70,6 +72,10 @@ export function bucketInvitations(items: VisitAuthorization[]) {
     (left, right) =>
       new Date(right.valid_from).getTime() -
       new Date(left.valid_from).getTime(),
+  );
+  buckets.all.sort(
+    (left, right) =>
+      new Date(right.valid_from).getTime() - new Date(left.valid_from).getTime(),
   );
   return buckets;
 }

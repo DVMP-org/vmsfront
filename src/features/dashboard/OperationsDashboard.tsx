@@ -222,11 +222,6 @@ export function OperationsDashboard({
             detail: `${metrics.active_relationships} active relationships`,
             icon: Users,
             tone: "info",
-            progress: {
-              value: metrics.active_relationships,
-              max: Math.max(metrics.total_parties, 1),
-              label: `${metrics.active_relationships} of ${metrics.total_parties} people have an active relationship`,
-            },
           },
           {
             label: "Active invitations",

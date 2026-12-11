@@ -35,6 +35,18 @@ export function PartyBadgeStrip() {
 
   const badgeId = badge.data?.badge_id ?? null;
   const name = badge.data?.display_name ?? "Party";
+  const hiddenPreferenceKey = badgeId
+    ? `vms:party-badge-hidden:${badgeId}`
+    : null;
+
+  useEffect(() => {
+    if (!hiddenPreferenceKey) return;
+    try {
+      setHidden(window.localStorage.getItem(hiddenPreferenceKey) === "true");
+    } catch {
+      setHidden(false);
+    }
+  }, [hiddenPreferenceKey]);
 
   if (badge.isError || !badgeId) return null;
 
@@ -100,7 +112,16 @@ export function PartyBadgeStrip() {
         <button
           type="button"
           aria-pressed={hidden}
-          onClick={() => setHidden((current) => !current)}
+          onClick={() => {
+            const next = !hidden;
+            setHidden(next);
+            if (!hiddenPreferenceKey) return;
+            try {
+              window.localStorage.setItem(hiddenPreferenceKey, String(next));
+            } catch {
+              // The badge remains usable when storage is unavailable.
+            }
+          }}
           aria-label={hidden ? "Show badge" : "Hide badge"}
           className="grid h-7 w-7 place-items-center rounded-md text-[var(--vms-ink-muted)] transition hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
         >

@@ -94,6 +94,7 @@ const analytics = {
   total_relationships: 4,
   total_active_relationships: 3,
   total_visit_authorizations: 6,
+  total_visit_guests: 0,
   total_visit_sessions: 3,
   total_checkpoint_events: 12,
   total_checkpoint_events_allowed: 10,
@@ -106,6 +107,7 @@ const analytics = {
     parties: [],
     relationships: [],
     visit_authorizations: [{ date: "2026-01-01", count: 5 }],
+    visit_guests: [],
     visit_sessions: [],
     checkpoint_events: [
       { date: "2026-01-01", count: 2 },

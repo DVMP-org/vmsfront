@@ -674,6 +674,7 @@ export interface AnalyticsTimeSeries {
   parties: AnalyticsTimeSeriesPoint[];
   relationships: AnalyticsTimeSeriesPoint[];
   visit_authorizations: AnalyticsTimeSeriesPoint[];
+  visit_guests: AnalyticsTimeSeriesPoint[];
   visit_sessions: AnalyticsTimeSeriesPoint[];
   checkpoint_events: AnalyticsTimeSeriesPoint[];
   allowed_passages: AnalyticsTimeSeriesPoint[];
@@ -686,6 +687,7 @@ export interface AnalyticsSummary {
   total_relationships: number;
   total_active_relationships: number;
   total_visit_authorizations: number;
+  total_visit_guests: number;
   total_visit_sessions: number;
   total_checkpoint_events: number;
   total_checkpoint_events_allowed: number;
