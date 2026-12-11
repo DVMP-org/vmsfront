@@ -146,6 +146,7 @@ export function PlaceSidebar({
       <div className="mt-auto border-t border-[var(--vms-line)] pt-2">
         <Link
           href="/?lobby=1"
+          prefetch={false}
           onClick={onNavigate}
           className="flex min-h-11 items-center gap-2.5 rounded-[var(--vms-radius-control)] px-3 text-sm font-semibold text-[var(--vms-ink)] transition-colors duration-[var(--vms-motion)] hover:bg-[var(--vms-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
         >

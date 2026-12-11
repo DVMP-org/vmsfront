@@ -1,7 +1,7 @@
 import { differenceInCalendarDays } from "date-fns/differenceInCalendarDays";
 
 import type { StatusTone } from "@/components/ui/StatusBadge";
-import { sumAmounts } from "@/lib/currency";
+import { formatMoney, sumAmounts } from "@/lib/currency";
 import {
   formatCalendarDate,
   formatDate,
@@ -61,17 +61,6 @@ const cadenceLabels: Record<ChargeRecurrence, string> = {
 export function cadenceLabel(cadence: ChargeRecurrence): string {
   return cadenceLabels[cadence] ?? cadence;
 }
-
-/** Months in one billing cycle, used to compare cadences on one scale. */
-const cadenceMonths: Record<ChargeRecurrence, number> = {
-  one_time: 0,
-  daily: 1 / 30.44,
-  weekly: 1 / 4.345,
-  monthly: 1,
-  quarterly: 3,
-  biannual: 6,
-  yearly: 12,
-};
 
 /** Statuses that still hold the Place for the Party. */
 export function leaseIsLive(status: LeaseStatus): boolean {
@@ -162,13 +151,44 @@ function liveLines(lines: LeaseChargeLine[]): LeaseChargeLine[] {
   return lines.filter((line) => line.status !== "cancelled");
 }
 
-/** What the plan bills per month, so mixed cadences can be compared. */
-export function monthlyEquivalent(lines: LeaseChargeLine[]): number {
-  return liveLines(lines).reduce((total, line) => {
-    const months = cadenceMonths[line.recurrence] ?? 0;
-    if (months === 0) return total;
-    return total + sumAmounts([line.amount]) / months;
-  }, 0);
+/**
+ * Whole months the term covers, used to read a term total on a monthly scale.
+ * Open-ended terms have no denominator, so they report nothing.
+ */
+export function leaseTermMonths(
+  lease: Pick<Lease, "starts_at" | "ends_at">,
+): number | null {
+  if (!lease.ends_at) return null;
+  const start = new Date(lease.starts_at);
+  const end = new Date(lease.ends_at);
+  const monthSpan =
+    (end.getUTCFullYear() - start.getUTCFullYear()) * 12 +
+    (end.getUTCMonth() - start.getUTCMonth());
+  const months = monthSpan + (end.getUTCDate() - start.getUTCDate()) / 30;
+  return months > 0 ? months : null;
+}
+
+/** What the plan bills for the whole term, every recurring line added up. */
+export function recurringTotal(lines: LeaseChargeLine[]): number {
+  return sumAmounts(
+    liveLines(lines)
+      .filter((line) => line.recurrence !== "one_time")
+      .map((line) => line.amount),
+  );
+}
+
+/**
+ * The plan read on a monthly scale so mixed terms and cadences compare.
+ *
+ * A line amount is the total for its tenure, not a per-cycle price, so the
+ * monthly figure is that total spread across the months the term covers.
+ */
+export function monthlyEquivalent(
+  lines: LeaseChargeLine[],
+  termMonths: number | null,
+): number {
+  if (!termMonths || termMonths <= 0) return 0;
+  return recurringTotal(lines) / termMonths;
 }
 
 /** One-off charges sit outside the recurring total; they are shown separately. */
@@ -182,13 +202,19 @@ export function oneOffTotal(lines: LeaseChargeLine[]): number {
 
 export type PlanGroup = {
   cadence: ChargeRecurrence;
+  /** The tenure total of the lines billed at this cadence. */
   total: number;
+  /** One payment at this cadence, when the term bounds the payments. */
+  perCycle: number | null;
+  /** How many payments that total becomes, when the term bounds them. */
+  count: number | null;
   names: string[];
 };
 
 /**
  * The charge plan grouped by cadence. Reading it this way is what makes a plan
- * reviewable before confirmation: three monthly lines and one yearly line.
+ * reviewable before confirmation: three monthly lines and one yearly line, each
+ * with the payment it produces and the term total behind it.
  */
 export function groupPlanByCadence(lines: LeaseChargeLine[]): PlanGroup[] {
   const groups = new Map<ChargeRecurrence, PlanGroup>();
@@ -196,9 +222,22 @@ export function groupPlanByCadence(lines: LeaseChargeLine[]): PlanGroup[] {
     const group = groups.get(line.recurrence) ?? {
       cadence: line.recurrence,
       total: 0,
+      perCycle: 0,
+      count: 0,
       names: [],
     };
     group.total += sumAmounts([line.amount]);
+    if (
+      group.perCycle === null ||
+      line.installment_amount == null ||
+      line.installment_count == null
+    ) {
+      group.perCycle = null;
+      group.count = null;
+    } else {
+      group.perCycle += sumAmounts([line.installment_amount]);
+      group.count = (group.count ?? 0) + line.installment_count;
+    }
     group.names.push(line.name);
     groups.set(line.recurrence, group);
   }
@@ -214,6 +253,24 @@ export function groupPlanByCadence(lines: LeaseChargeLine[]): PlanGroup[] {
   return order
     .filter((cadence) => groups.has(cadence))
     .map((cadence) => groups.get(cadence)!);
+}
+
+/**
+ * The one-line reading of a plan line: the term total first, then the payments
+ * the cadence splits it into, so a figure is never read as a per-cycle price.
+ */
+export function lineBillingCopy(line: LeaseChargeLine): string {
+  const total = formatMoney(line.amount, line.currency);
+  if (line.installment_count == null || line.installment_amount == null) {
+    return `${total} for the term`;
+  }
+  if (line.installment_count === 1) {
+    return `${total} for the term, paid in full`;
+  }
+  return `${total} for the term · ${line.installment_count} × ${formatMoney(
+    line.installment_amount,
+    line.currency,
+  )}`;
 }
 
 export type LeaseAttentionReason = {

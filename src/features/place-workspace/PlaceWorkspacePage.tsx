@@ -676,7 +676,12 @@ function Overview() {
   const openCharges = useMemo(
     () =>
       (charges.data?.items ?? [])
-        .filter((item) => Number(item.balance) > 0 && item.status !== "void")
+        .filter(
+          (item) =>
+            item.is_mine !== false &&
+            Number(item.balance) > 0 &&
+            item.status !== "void",
+        )
         .sort(
           (left, right) =>
             new Date(left.due_date).getTime() -
@@ -1262,12 +1267,16 @@ function Charges() {
   const currency = items[0]?.currency ?? definitionRows[0]?.currency;
   const isOpen = (item: PlaceCharge) =>
     Number(item.balance) > 0 && item.status !== "void";
+  // One ledger for the Place. The caller's own charges drive the headline
+  // figure and the Pay affordances; every row names who is responsible.
+  const mineItems = items.filter((item) => item.is_mine !== false);
   const openItems = items.filter(isOpen);
-  const outstanding = openItems.reduce(
+  const ownOpenItems = mineItems.filter(isOpen);
+  const outstanding = ownOpenItems.reduce(
     (total, item) => total + Number(item.balance),
     0,
   );
-  const nextDue = [...openItems].sort(
+  const nextDue = [...ownOpenItems].sort(
     (left, right) =>
       new Date(left.due_date).getTime() - new Date(right.due_date).getTime(),
   )[0];
@@ -1292,6 +1301,24 @@ function Charges() {
     Number(item.amount) - Number(item.balance);
   const canPayItem = (item: PlaceCharge) =>
     item.can_pay && item.status === "scheduled" && Number(item.balance) > 0;
+  /** Who holds this charge, in the caller's own terms. */
+  const responsibilityCopy = (item: PlaceCharge) => {
+    const ended = Boolean(
+      item.responsible_party_status &&
+      item.responsible_party_status !== "active",
+    );
+    if (!item.responsible_party_name) {
+      return "This charge belongs to the Place, so anyone living here can pay it.";
+    }
+    if (item.is_mine !== false) {
+      return ended
+        ? "You were responsible for this charge; the agreement that billed it has ended."
+        : "You are responsible for this charge.";
+    }
+    return ended
+      ? `Was ${item.responsible_party_name}'s charge; that responsibility has ended.`
+      : `Responsible: ${item.responsible_party_name}.`;
+  };
   const selectDefinition = (id: string) => {
     setDefinitionId(id);
     setSelectedId(null);
@@ -1331,6 +1358,20 @@ function Charges() {
       accessor: (row) => (
         <span className="whitespace-nowrap font-semibold tabular-nums">
           {formatMoney(row.outstanding, row.currency)}
+        </span>
+      ),
+    },
+    {
+      key: "outstanding_mine",
+      header: "Yours",
+      sortable: true,
+      className: "text-right",
+      sortValue: (row) => Number(row.outstanding_mine ?? 0),
+      accessor: (row) => (
+        <span className="whitespace-nowrap tabular-nums text-[var(--vms-ink)]">
+          {Number(row.outstanding_mine ?? 0) > 0
+            ? formatMoney(row.outstanding_mine ?? 0, row.currency)
+            : "—"}
         </span>
       ),
     },
@@ -1410,11 +1451,16 @@ function Charges() {
       responsiveHide: "md",
       className: "text-right",
       sortValue: (item) => owed(item),
-      accessor: (item) => (
-        <span className="whitespace-nowrap tabular-nums">
-          {formatMoney(owed(item), item.currency)}
-        </span>
-      ),
+      accessor: (item) =>
+        item.display_status === "closed" ? (
+          <span className="whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--vms-ink-muted)]">
+            Closed
+          </span>
+        ) : (
+          <span className="whitespace-nowrap tabular-nums">
+            {formatMoney(owed(item), item.currency)}
+          </span>
+        ),
     },
     {
       key: "balance",
@@ -1432,7 +1478,9 @@ function Charges() {
       key: "status",
       header: "Status",
       sortable: true,
-      accessor: (item) => <StatusPill status={item.status} />,
+      accessor: (item) => (
+        <StatusPill status={item.display_status ?? item.status} />
+      ),
     },
     {
       key: "actions",
@@ -1740,7 +1788,7 @@ function Charges() {
           },
           {
             value: "paid",
-            label: "Paid",
+            label: "Settled",
             count: items.length - openItems.length,
           },
           { value: "all", label: "All", count: items.length },
@@ -1813,8 +1861,13 @@ function Charges() {
                     </button>
                   </div>
                   <div className="mt-2">
-                    <StatusPill status={selected.status} />
+                <StatusPill
+                  status={selected.display_status ?? selected.status}
+                />
                   </div>
+              <p className="mt-2 text-xs leading-5 text-[var(--vms-ink-muted)]">
+                {responsibilityCopy(selected)}
+              </p>
 
                   <div className="mt-4 grid grid-cols-2 gap-2">
                     <div className="rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] px-3 py-2.5">
@@ -1876,6 +1929,11 @@ function Charges() {
                         {selected.acknowledged_cadence
                           ? ` · acknowledged ${cadenceLabel(selected.acknowledged_cadence)}`
                           : " · frequency not acknowledged"}
+                    {selected.cadence_changeable === false ? (
+                      <span className="ml-2">
+                        Payments have started, so the frequency is fixed.
+                      </span>
+                    ) : (
                         <button
                           type="button"
                           onClick={() => setAcknowledging(selected)}
@@ -1885,6 +1943,7 @@ function Charges() {
                             ? "Change frequency"
                             : "Acknowledge frequency"}
                         </button>
+                    )}
                       </p>
                     ) : null}
                   </div>
@@ -1897,6 +1956,10 @@ function Charges() {
                     >
                       Pay {formatMoney(selected.balance, selected.currency)}
                     </Button>
+              ) : selected.pay_blocked_reason ? (
+                <p className="mt-4 rounded-md bg-[var(--vms-surface-subtle)] px-3 py-2 text-xs leading-5 text-[var(--vms-ink-muted)]">
+                  {selected.pay_blocked_reason}
+                </p>
                   ) : null}
 
                   <div className="mt-4 border-t border-[var(--vms-line)] pt-3">
@@ -1904,9 +1967,12 @@ function Charges() {
                       Payments
                     </p>
                     <p className="mt-1 text-xs leading-5 text-[var(--vms-ink-muted)]">
-                      {Number(owed(selected)) > 0
-                        ? `${formatMoney(owed(selected), selected.currency)} received against this charge.`
-                        : "No payments recorded for this charge yet."}
+                  {selected.display_status === "paid" ||
+                    selected.display_status === "closed"
+                    ? "Settled by a waiver. No payment was received for this charge."
+                    : Number(owed(selected)) > 0
+                      ? `${formatMoney(owed(selected), selected.currency)} received against this charge.`
+                      : "No payments recorded for this charge yet."}
                     </p>
                   </div>
                 </div>
@@ -1957,6 +2023,21 @@ function ChargeCadenceModal({
     },
   });
   const changed = cadence !== charge.acknowledged_cadence;
+  const plan = useQuery({
+    queryKey: ["place-charge-plan", placeId, charge.assignment_id],
+    queryFn: () =>
+      placeWorkspaceApi.chargeInstallmentPlan(placeId, charge.assignment_id!),
+    enabled: Boolean(charge.assignment_id),
+    retry: false,
+  });
+  const option = plan.data?.options.find((item) => item.cadence === cadence);
+  const preview = option
+    ? `${option.installment_count} ${cadenceLabel(option.cadence).toLowerCase()} ${option.installment_count === 1 ? "payment" : "payments"
+    } of ${formatMoney(option.installment_amount, plan.data?.currency)}`
+    : null;
+  const rounding = option && option.last_installment_amount !== option.installment_amount
+    ? `Final payment ${formatMoney(option.last_installment_amount, plan.data?.currency)}.`
+    : null;
 
   return (
     <Modal
@@ -1964,7 +2045,10 @@ function ChargeCadenceModal({
       onClose={onClose}
       size="sm"
       title="Acknowledge this fee"
-      description={`${charge.title} is billed ${cadenceLabel(charge.recurrence).toLowerCase()} at ${formatMoney(charge.amount, charge.currency)}.`}
+      description={`${charge.title} totals ${plan.data
+          ? formatMoney(plan.data.tenure_total, plan.data.currency)
+          : formatMoney(charge.amount, charge.currency)
+        } for the tenure. The frequency only decides how that total is paid.`}
     >
       <div className="space-y-4">
         <div className="rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] px-3 py-2.5 text-xs leading-5">
@@ -1977,6 +2061,18 @@ function ChargeCadenceModal({
             {cadenceLabel(cadence)}
           </span>
         </div>
+        {preview ? (
+          <div
+            aria-live="polite"
+            className="rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] px-3 py-2.5 text-sm"
+          >
+            <p className="font-semibold text-[var(--vms-ink)]">{preview}</p>
+            <p className="mt-0.5 text-xs leading-5 text-[var(--vms-ink-muted)]">
+              {rounding ??
+                "Same total every cycle; only the number of payments changes."}
+            </p>
+          </div>
+        ) : null}
         {selectable ? (
           <Field
             id="charge-cadence"
@@ -2022,6 +2118,12 @@ function ChargeCadenceModal({
             />
           )}
         </Field>
+        {plan.data && !plan.data.changeable ? (
+          <p className="rounded-[var(--vms-radius-control)] border border-[var(--vms-warning)] bg-[var(--vms-warning-subtle)] px-3 py-2 text-xs leading-5 text-[var(--vms-ink)]">
+            A payment or adjustment already exists on this charge, so its
+            frequency can no longer change.
+          </p>
+        ) : null}
         {mutation.isError ? (
           <p role="alert" className="text-xs text-[var(--vms-danger)]">
             {parseApiError(mutation.error).message}
@@ -2035,7 +2137,7 @@ function ChargeCadenceModal({
             type="button"
             onClick={() => mutation.mutate()}
             isLoading={mutation.isPending}
-            disabled={!changed}
+            disabled={!changed || plan.data?.changeable === false}
           >
             {changed
               ? `Acknowledge ${cadenceLabel(cadence)}`

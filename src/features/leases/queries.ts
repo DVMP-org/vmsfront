@@ -279,12 +279,14 @@ export function useTerminateLease(siteId?: string | null) {
   return useMutation({
     mutationFn: ({ id, ...input }: LeaseTerminateInput & { id: string }) =>
       leasesApi.terminate(id, input),
-    onSuccess: async (lease) => {
+    onSuccess: async (lease, variables) => {
       await invalidate();
       toast.success(
         lease.status === "cancelled"
           ? "Draft lease cancelled"
-          : "Lease terminated; arrears remain collectable",
+          : variables.waive_pending_charges
+            ? "Lease terminated; unpaid installments were waived"
+            : "Lease terminated; arrears remain collectable",
       );
     },
     onError: (error) => toast.error(parseApiError(error).message),

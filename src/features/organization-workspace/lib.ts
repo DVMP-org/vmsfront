@@ -478,9 +478,12 @@ export function activationProgress(
 export function activationNextStep(
   activation: Pick<OrganizationActivation, "next_step" | "milestones">,
 ): ActivationStep | null {
+  // A partial payload from an older or intermediary server must degrade to
+  // "no next step" instead of taking the whole organization surface down.
   const key =
     activation.next_step ??
-    activation.milestones.find((milestone) => !milestone.complete)?.key;
+    (activation.milestones ?? []).find((milestone) => !milestone.complete)
+      ?.key;
   return key ? activationStep(key) : null;
 }
 

@@ -1,4 +1,7 @@
-const baseDomain = process.env.VMS_BASE_DOMAIN || "localhost";
+// Tenant subdomains need a base domain that shares cookies between the apex and
+// each tenant. `localhost` cannot (Chrome rejects Domain=localhost), so the
+// local suite runs on lvh.me, which resolves to 127.0.0.1.
+const baseDomain = process.env.VMS_BASE_DOMAIN || "lvh.me";
 const configuredBaseURL = process.env.VMS_BASE_URL;
 const configuredPort = configuredBaseURL
   ? new URL(configuredBaseURL).port

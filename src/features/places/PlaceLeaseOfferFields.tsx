@@ -121,7 +121,8 @@ export function PlaceLeaseOfferFields({
         <div className="grid gap-3 sm:grid-cols-2">
           <Field
             id="place-lease-rent"
-            label="Rent amount"
+            label="Rent for the default term"
+            description="The total for the term, not a per-cycle price. The cadence decides how that total is split into payments."
             required
             error={errors[placeLeaseFieldControlIds.lease_rent_amount]}
           >
@@ -164,7 +165,8 @@ export function PlaceLeaseOfferFields({
           </Field>
           <Field
             id="place-lease-cadence"
-            label="Rent cadence"
+            label="Billed"
+            description="How the term total is paid."
             required
             error={errors[placeLeaseFieldControlIds.lease_rent_cadence]}
           >

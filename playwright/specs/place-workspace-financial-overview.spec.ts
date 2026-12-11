@@ -209,8 +209,13 @@ test.describe("@canonical @workspace resident financial overview", () => {
     ).toBeVisible();
     await expect(page.getByRole("heading", { name: "Flat A1 — Cedar Block" })).toBeVisible();
     await expect(page.getByText("3 other open charges")).toBeVisible();
-    await expect(page.getByText("Water service")).toBeVisible();
-    await expect(page.getByText("Overdue", { exact: true })).toBeVisible();
+    const nextPayment = page.getByRole("region", {
+      name: "Your Place and next payment",
+    });
+    await expect(nextPayment.getByText("Water service")).toBeVisible();
+    await expect(
+      nextPayment.getByText("Overdue", { exact: true }),
+    ).toBeVisible();
     await expect(page.getByRole("link", { name: "View charge" })).toHaveAttribute("href", /charge=schedule-overdue/);
     await expect(page.getByRole("link", { name: /Pay charges/ })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Recent activity" })).toBeVisible();
@@ -250,13 +255,19 @@ test.describe("@canonical @workspace resident financial overview", () => {
     await expect(page.getByRole("link", { name: /Maintenance request — Leaking kitchen sink/ })).toBeVisible();
   });
 
-  test("shows the Party charge register chart from charge definition totals", async ({
+  test("shows the Party charge activity chart and definition balances", async ({
     context,
     page,
   }) => {
     await installCanonicalApi(page, { role: "occupant" });
     const tenant = await seedSession(context);
     await installPlaceWorkspaceRoutes(page, {
+      charges: {
+        items: charges,
+        total: charges.length,
+        page: 1,
+        page_size: 100,
+      },
       chargeDefinitions: {
         items: [
           {
@@ -282,13 +293,16 @@ test.describe("@canonical @workspace resident financial overview", () => {
 
     await page.goto(`${tenant}/workspace/${placeId}/charges`);
 
+    // The chart is drawn from every schedule on the page, not one month.
     await expect(
-      page.getByRole("heading", { name: "Charge balances · NGN" }),
+      page.getByRole("heading", { name: "Charge activity · NGN" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("img", { name: /Outstanding: NGN/ }),
+      page.getByRole("group", { name: "Charge activity · NGN" }),
     ).toBeVisible();
-    await expect(page.getByRole("img", { name: /Paid: NGN/ })).toBeVisible();
+    // The table still carries the per-definition balance for the same Place.
+    const definitions = page.getByRole("table");
+    await expect(definitions.getByText("Monthly rent")).toBeVisible();
   });
 
   test("shows wallet balance chart and transaction table", async ({
@@ -337,7 +351,7 @@ test.describe("@canonical @workspace resident financial overview", () => {
     ).toBeVisible();
     await expect(
       balanceCard.getByRole("group", {
-        name: "Wallet balance, posted closing balance by day",
+        name: "Wallet balance and category activity",
       }),
     ).toBeVisible();
     await expect(balanceCard.getByRole("button", { name: "Top Up Wallet" })).toBeVisible();
