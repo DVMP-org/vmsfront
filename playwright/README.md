@@ -10,6 +10,10 @@ The managed web server builds Next standalone output, copies `.next/static` and
 real client bundles available so browser scenarios exercise hydrated forms,
 facets and drawers instead of only the server-rendered HTML.
 
+Managed runs use `.next-e2e` for their build output by default. Concurrent runs
+must use a distinct `E2E_BUILD_DIR` such as `.next-e2e-residential`; this keeps
+Next builds from overwriting each other's manifests and assets.
+
 ### Fixture mode (default)
 
 `E2E_MODE=fixture` installs a stateful canonical API adapter at the browser

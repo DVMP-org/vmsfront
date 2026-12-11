@@ -138,7 +138,7 @@ export function OperationsDashboard({
           </span>
         }
         title="Property operations"
-        description="Prioritize access exceptions, monitor movement and keep the selected property operating from one current view."
+        description={`Access exceptions, movement and activity for ${propertyName}.`}
         primaryAction={
           <>
             <Button variant="secondary" size="sm" asChild>

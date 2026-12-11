@@ -41,8 +41,8 @@ describe("analytics query model", () => {
 
     it("labels series with the domain vocabulary", () => {
         expect(seriesMetaFor("places", "residential").label).toBe("Units & places");
-        expect(seriesMetaFor("parties", "commercial").label).toBe("Tenants");
-        expect(seriesMetaFor("visit_sessions", "hospitality").label).toBe("Stays");
+        expect(seriesMetaFor("parties", "commercial").label).toBe("People added");
+        expect(seriesMetaFor("visit_sessions", "hospitality").label).toBe("Visit sessions");
         expect(seriesMetaFor("checkpoint_events", "hospitality").label).toBe(
             "Checkpoint events",
         );
@@ -176,7 +176,7 @@ describe("analytics summaries", () => {
 
     it("names the summary with the domain's vocabulary", () => {
         const [summary] = summarizePoints([], {}, {}, ["parties"], "commercial");
-        expect(summary.label).toBe("Tenants");
+        expect(summary.label).toBe("People added");
     });
 });
 

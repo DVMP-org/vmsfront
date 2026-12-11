@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BookmarkPlus, Check, Search, Sparkles, X } from "lucide-react";
+import { BookmarkPlus, Check, Search, X } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
@@ -62,7 +62,7 @@ function Segmented<T extends string | number>({
                         onClick={() => onChange(option)}
                         aria-pressed={value === option}
                         className={cn(
-                            "min-h-7 rounded-[5px] px-2 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]",
+                            "min-h-9 rounded-[5px] px-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]",
                             value === option
                                 ? "bg-[var(--vms-coral-soft)] text-[var(--vms-focus)]"
                                 : "text-[var(--vms-ink-muted)] hover:text-[var(--vms-ink)]",
@@ -123,16 +123,16 @@ export function AnalyticsControlBar({
                     {ANALYTICS_COPY.ask}
                 </label>
                 <div className="relative min-w-0 flex-1">
-                    <Sparkles
-                        className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--vms-insight)]"
+                    <Search
+                        className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--vms-ink-muted)]"
                         aria-hidden
                     />
                     <input
                         id="analytics-ask"
                         value={question}
                         onChange={(event) => setQuestion(event.target.value)}
-                        placeholder="Ask your data — e.g. denied decisions last 30 days"
-                        className="min-h-8 w-full rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface)] pl-8 pr-2.5 text-[11px] text-[var(--vms-ink)] placeholder:text-[var(--vms-ink-muted)] focus-visible:border-[var(--vms-line-strong)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--vms-focus)]"
+                        placeholder="Try denied decisions, 30 days, weekly"
+                        className="min-h-10 w-full rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface)] pl-9 pr-2.5 text-xs text-[var(--vms-ink)] placeholder:text-[var(--vms-ink-muted)] focus-visible:border-[var(--vms-line-strong)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--vms-focus)]"
                     />
                 </div>
                 <Button
@@ -140,10 +140,10 @@ export function AnalyticsControlBar({
                     size="sm"
                     variant="secondary"
                     disabled={!question.trim()}
-                    aria-label="Run question"
+                    aria-label="Apply query"
                 >
                     <Search className="h-3.5 w-3.5" aria-hidden />
-                    Run
+                    Apply
                 </Button>
                 <div className="flex flex-wrap items-end gap-2">
                     <Segmented
@@ -170,8 +170,12 @@ export function AnalyticsControlBar({
                 </div>
             </form>
 
+            <p className="text-xs leading-4 text-[var(--vms-ink-muted)]">
+                Matches signal names, 7/14/30/90-day windows, daily or weekly grouping, and line, bar or area charts.
+            </p>
+
             {askNote ? (
-                <p role="status" className="text-[11px] leading-4 text-[var(--vms-insight)]">
+                <p role="status" className="text-xs leading-4 text-[var(--vms-insight)]">
                     {askNote}
                 </p>
             ) : null}
@@ -198,7 +202,7 @@ export function AnalyticsControlBar({
                                                 : item.description
                                         }
                                         className={cn(
-                                            "inline-flex min-h-7 items-center gap-1.5 rounded-full border px-2 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]",
+                                            "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]",
                                             on
                                                 ? "border-[var(--vms-line-strong)] bg-[var(--vms-surface)] text-[var(--vms-ink)]"
                                                 : "border-transparent bg-[var(--vms-surface-subtle)] text-[var(--vms-ink-muted)] hover:text-[var(--vms-ink)]",
@@ -229,7 +233,7 @@ export function AnalyticsControlBar({
                                     type="button"
                                     onClick={() => onChange(preset.query)}
                                     title={preset.description}
-                                    className="inline-flex min-h-7 items-center rounded-full border border-[var(--vms-line)] bg-[var(--vms-surface)] px-2 text-[11px] font-medium text-[var(--vms-ink-muted)] transition-colors hover:border-[var(--vms-line-strong)] hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+                                    className="inline-flex min-h-9 items-center rounded-full border border-[var(--vms-line)] bg-[var(--vms-surface)] px-2.5 text-xs font-medium text-[var(--vms-ink-muted)] transition-colors hover:border-[var(--vms-line-strong)] hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
                                 >
                                     {preset.name}
                                 </button>
@@ -240,7 +244,7 @@ export function AnalyticsControlBar({
                                 <button
                                     type="button"
                                     onClick={() => onChange(item.query)}
-                                    className="inline-flex min-h-7 items-center gap-1 rounded-l-full border border-[var(--vms-line)] bg-[var(--vms-coral-soft)] px-2 text-[11px] font-semibold text-[var(--vms-focus)] transition-colors hover:border-[var(--vms-line-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+                                    className="inline-flex min-h-9 items-center gap-1 rounded-l-full border border-[var(--vms-line)] bg-[var(--vms-coral-soft)] px-2.5 text-xs font-semibold text-[var(--vms-focus)] transition-colors hover:border-[var(--vms-line-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
                                 >
                                     <Check className="h-3 w-3" aria-hidden />
                                     {item.name}
@@ -249,13 +253,13 @@ export function AnalyticsControlBar({
                                     type="button"
                                     onClick={() => onDelete(item.id)}
                                     aria-label={`Delete saved query ${item.name}`}
-                                    className="inline-flex min-h-7 items-center rounded-r-full border border-l-0 border-[var(--vms-line)] bg-[var(--vms-surface)] px-1 text-[var(--vms-ink-muted)] hover:text-[var(--vms-danger)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+                                    className="inline-flex min-h-9 items-center rounded-r-full border border-l-0 border-[var(--vms-line)] bg-[var(--vms-surface)] px-2 text-[var(--vms-ink-muted)] hover:text-[var(--vms-danger)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
                                 >
                                     <X className="h-3 w-3" aria-hidden />
                                 </button>
                             </li>
                         ))}
-                        <li className="inline-flex min-h-7 items-center gap-1.5">
+                        <li className="inline-flex min-h-9 items-center gap-1.5">
                             <label htmlFor="analytics-save-name" className="sr-only">
                                 Query name
                             </label>
@@ -264,7 +268,7 @@ export function AnalyticsControlBar({
                                 value={viewName}
                                 onChange={(event) => setViewName(event.target.value)}
                                 placeholder="Name this view"
-                                className="min-h-7 w-36 rounded-full border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-2.5 text-[11px] text-[var(--vms-ink)] placeholder:text-[var(--vms-ink-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+                                className="min-h-9 w-36 rounded-full border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-2.5 text-xs text-[var(--vms-ink)] placeholder:text-[var(--vms-ink-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
                             />
                             <Button
                                 size="sm"

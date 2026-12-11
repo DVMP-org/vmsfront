@@ -9,6 +9,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Clock3,
   Download,
   LogIn,
   LogOut,
@@ -173,10 +174,10 @@ function MovementDetails({
       isOpen
       onClose={onClose}
       title="Movement details"
-      description={`${event.person_name || "Unknown credential"} · ${formatDateTime(event.occurred_at, timeZone)}`}
-      eyebrow="Quick view"
-      className="sm:max-w-lg"
-      contentClassName="space-y-5"
+      description="Access decision and recorded movement details."
+      eyebrow="Access history"
+      className="sm:max-w-xl"
+      contentClassName="space-y-4"
       footer={
         <Link
           className="inline-flex min-h-10 w-full items-center justify-center rounded-md bg-[var(--vms-action)] px-4 text-sm font-semibold text-white hover:bg-[var(--vms-action-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--vms-focus)]"
@@ -187,50 +188,97 @@ function MovementDetails({
         </Link>
       }
     >
-      <div className="flex items-start gap-3">
-        <span className="movement-avatar h-11 w-11 text-sm">
-          {initials(event.person_name)}
-        </span>
-        <div className="min-w-0 flex-1">
-          <h3 className="truncate text-base font-semibold">
-            {event.person_name || "Unknown credential"}
-          </h3>
-          <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
-            {readable(event.subject_type)} · {event.place_name || "Unknown Place"}
-          </p>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <Badge variant={outcomeVariant(event)}>
-              {event.outcome === "allowed" ? "Granted" : "Denied"}
-            </Badge>
-            <Badge variant={movementTone(event)}>{readable(stateLabel(event))}</Badge>
+      <div className="rounded-xl border border-[var(--vms-line)] bg-white p-4 sm:p-5">
+        <div className="flex items-start gap-3">
+          <span className="movement-avatar h-12 w-12 text-sm">
+            {initials(event.person_name)}
+          </span>
+          <div className="min-w-0 flex-1">
+            <h3 className="truncate text-lg font-semibold tracking-tight">
+              {event.person_name || "Unknown credential"}
+            </h3>
+            <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
+              {readable(event.subject_type)} <span aria-hidden>·</span>{" "}
+              {event.place_name || "Unknown Place"}
+            </p>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <Badge variant={outcomeVariant(event)}>
+                {event.outcome === "allowed"
+                  ? "Access granted"
+                  : "Access denied"}
+              </Badge>
+              <Badge variant={movementTone(event)}>
+                {readable(stateLabel(event))}
+              </Badge>
+            </div>
           </div>
         </div>
+        <p className="mt-4 flex items-center gap-2 border-t border-[var(--vms-line)] pt-3 text-sm font-medium">
+          <Clock3 aria-hidden className="size-4 text-[var(--vms-ink-muted)]" />
+          <time dateTime={event.occurred_at}>
+            {formatDateTime(event.occurred_at, timeZone)}
+          </time>
+        </p>
       </div>
 
-      <section className="rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4">
-        <h3 className="text-sm font-semibold">Movement</h3>
+      {event.outcome !== "allowed" ? (
+        <section className="rounded-xl border border-[var(--vms-danger)]/20 bg-[var(--vms-danger-subtle)] p-4">
+          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--vms-danger)]">
+            Reason access was denied
+          </p>
+          <p className="mt-1.5 text-sm font-medium text-[var(--vms-ink)]">
+            {readable(event.reason_code)}
+          </p>
+        </section>
+      ) : null}
+
+      <section className="rounded-xl border border-[var(--vms-line)] bg-white p-4">
+        <h3 className="text-sm font-semibold">Movement record</h3>
         <dl className="mt-3 space-y-3 text-sm">
           <DetailRow label="Direction" value={movementLabel(event)} />
-          <DetailRow label="Checkpoint" value={event.gate_name || "Unknown checkpoint"} />
-          <DetailRow label="Occurred" value={formatDateTime(event.occurred_at, timeZone)} />
-          <DetailRow label="Reason" value={readable(event.reason_code)} />
-          <DetailRow label="Credential type" value={readable(event.credential_type)} />
-          <DetailRow label="Credential reference" value={event.credential_reference || "Redacted"} />
+          <DetailRow
+            label="Checkpoint"
+            value={event.gate_name || "Unknown checkpoint"}
+          />
+          <DetailRow
+            label="Credential type"
+            value={readable(event.credential_type)}
+          />
+          <DetailRow
+            label="Credential reference"
+            value={event.credential_reference || "Redacted"}
+          />
         </dl>
       </section>
 
       {journey.length > 1 ? (
-        <section className="rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4">
+        <section className="rounded-xl border border-[var(--vms-line)] bg-white p-4">
           <div className="flex items-center justify-between gap-3">
-            <h3 className="text-sm font-semibold">Related checkpoint activity</h3>
-            <span className="text-xs text-[var(--vms-ink-muted)]">{journey.length} events · {duration}</span>
+            <h3 className="text-sm font-semibold">
+              Related checkpoint activity
+            </h3>
+            <span className="text-xs text-[var(--vms-ink-muted)]">
+              {journey.length} events · {duration}
+            </span>
           </div>
           <ol className="mt-3 space-y-3">
             {journey.map((item) => (
               <li key={item.id} className="flex items-center gap-3 text-sm">
-                <span className={cn("h-2 w-2 shrink-0 rounded-full", item.outcome === "allowed" ? "bg-[var(--vms-success)]" : "bg-[var(--vms-danger)]")} />
-                <span className="min-w-0 flex-1 truncate">{item.gate_name || "Checkpoint"}</span>
-                <time className="text-xs text-[var(--vms-ink-muted)]" dateTime={item.occurred_at}>
+                <span
+                  className={cn(
+                    "h-2 w-2 shrink-0 rounded-full",
+                    item.outcome === "allowed"
+                      ? "bg-[var(--vms-success)]"
+                      : "bg-[var(--vms-danger)]",
+                  )}
+                />
+                <span className="min-w-0 flex-1 truncate">
+                  {item.gate_name || "Checkpoint"}
+                </span>
+                <time
+                  className="text-xs text-[var(--vms-ink-muted)]"
+                  dateTime={item.occurred_at}
+                >
                   {formatTime(item.occurred_at, timeZone)}
                 </time>
               </li>
@@ -246,13 +294,7 @@ function MovementDetails({
   );
 }
 
-function DetailRow({
-  label,
-  value,
-}: {
-  label: string;
-  value: string;
-}) {
+function DetailRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="grid grid-cols-[minmax(7rem,0.8fr)_minmax(0,1.2fr)] gap-3 border-b border-[var(--vms-line)] pb-2 last:border-0 last:pb-0">
       <dt className="text-[var(--vms-ink-muted)]">{label}</dt>
@@ -308,8 +350,8 @@ export function PassagesDirectory() {
     skipInitialSync: true,
   });
   const [page, setPage] = useState(() => initializeFromUrl("movement_page"));
-  const [pageSize, setPageSize] = useState(
-    () => initializeFromUrl("movement_page_size"),
+  const [pageSize, setPageSize] = useState(() =>
+    initializeFromUrl("movement_page_size"),
   );
   const [searchInput, setSearchInput] = useState(
     () => initializeFromUrl("movement_search") || "",
@@ -515,10 +557,66 @@ export function PassagesDirectory() {
       <MetricStrip
         label="Movement summary"
         metrics={[
-          { icon: LogIn, label: "Entries today", value: entriesToday.data?.total ?? "—", detail: entriesToday.isError && entriesToday.data ? "Last loaded; refresh failed" : "Recorded at this Site", state: entriesToday.isError && !entriesToday.data ? "error" : entriesToday.isPending && !entriesToday.data ? "loading" : "ready" },
-          { icon: LogOut, label: "Exits today", value: exitsToday.data?.total ?? "—", detail: exitsToday.isError && exitsToday.data ? "Last loaded; refresh failed" : "Recorded at this Site", state: exitsToday.isError && !exitsToday.data ? "error" : exitsToday.isPending && !exitsToday.data ? "loading" : "ready" },
-          { icon: UsersRound, label: "Currently on site", value: presence.data?.total ?? "—", detail: presence.isError && presence.data ? "Last loaded; refresh failed" : "Based on recorded movements", state: presence.isError && !presence.data ? "error" : presence.isPending && !presence.data ? "loading" : "ready" },
-          { icon: ShieldCheck, label: "Denied attempts", value: deniedToday.data?.total ?? "—", detail: deniedToday.isError && deniedToday.data ? "Last loaded; refresh failed" : "Recorded at this Site today", state: deniedToday.isError && !deniedToday.data ? "error" : deniedToday.isPending && !deniedToday.data ? "loading" : "ready" },
+          {
+            icon: LogIn,
+            label: "Entries today",
+            value: entriesToday.data?.total ?? "—",
+            detail:
+              entriesToday.isError && entriesToday.data
+                ? "Last loaded; refresh failed"
+                : "Recorded at this Site",
+            state:
+              entriesToday.isError && !entriesToday.data
+                ? "error"
+                : entriesToday.isPending && !entriesToday.data
+                  ? "loading"
+                  : "ready",
+          },
+          {
+            icon: LogOut,
+            label: "Exits today",
+            value: exitsToday.data?.total ?? "—",
+            detail:
+              exitsToday.isError && exitsToday.data
+                ? "Last loaded; refresh failed"
+                : "Recorded at this Site",
+            state:
+              exitsToday.isError && !exitsToday.data
+                ? "error"
+                : exitsToday.isPending && !exitsToday.data
+                  ? "loading"
+                  : "ready",
+          },
+          {
+            icon: UsersRound,
+            label: "Currently on site",
+            value: presence.data?.total ?? "—",
+            detail:
+              presence.isError && presence.data
+                ? "Last loaded; refresh failed"
+                : "Based on recorded movements",
+            state:
+              presence.isError && !presence.data
+                ? "error"
+                : presence.isPending && !presence.data
+                  ? "loading"
+                  : "ready",
+          },
+          {
+            icon: ShieldCheck,
+            label: "Denied attempts",
+            value: deniedToday.data?.total ?? "—",
+            detail:
+              deniedToday.isError && deniedToday.data
+                ? "Last loaded; refresh failed"
+                : "Recorded at this Site today",
+            state:
+              deniedToday.isError && !deniedToday.data
+                ? "error"
+                : deniedToday.isPending && !deniedToday.data
+                  ? "loading"
+                  : "ready",
+          },
         ]}
       />
 
@@ -562,9 +660,24 @@ export function PassagesDirectory() {
               type="search"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="Search by name, credential or checkpoint..."
+              aria-label="Search movement logs"
+              placeholder="Search name, credential or checkpoint"
               maxLength={100}
             />
+            {searchInput ? (
+              <button
+                type="button"
+                className="movement-search-clear"
+                aria-label="Clear movement search"
+                onClick={() => {
+                  setSearchInput("");
+                  setSearch("");
+                  setPage(1);
+                }}
+              >
+                <X aria-hidden="true" />
+              </button>
+            ) : null}
             <button type="submit">Search</button>
           </form>
           <Button variant="outline" onClick={exportCsv}>
@@ -573,7 +686,7 @@ export function PassagesDirectory() {
           </Button>
         </div>
 
-        <div className="movement-filters">
+        <div className="movement-filters" aria-label="Movement filters">
           <div className="movement-filter-heading">
             <span>
               Filters{activeFilterCount ? ` (${activeFilterCount})` : ""}
@@ -710,6 +823,7 @@ export function PassagesDirectory() {
           className="movement-table-scroll"
           role="region"
           aria-label="Movement events"
+          tabIndex={0}
         >
           <table className="movement-table">
             <thead>
@@ -739,11 +853,7 @@ export function PassagesDirectory() {
                   // the same invitation or visitor group.
                   const expanded = expandedEventId === event.id;
                   return [
-                    <tr
-                      key={event.id}
-                      data-selected={selectedEventId === event.id}
-                      onClick={() => setSelectedEventId(event.id)}
-                    >
+                    <tr key={event.id}>
                       <td>
                         <button
                           type="button"
@@ -803,6 +913,7 @@ export function PassagesDirectory() {
                           type="button"
                           aria-label={`View movement details for ${event.person_name || "credential"}`}
                           aria-haspopup="dialog"
+                          className="movement-detail-trigger"
                           onClick={(click) => {
                             click.stopPropagation();
                             setSelectedEventId(event.id);
@@ -818,7 +929,10 @@ export function PassagesDirectory() {
                         className="movement-progress-row"
                       >
                         <td colSpan={7}>
-                          <JourneyProgress events={journey} timeZone={siteTimezone} />
+                          <JourneyProgress
+                            events={journey}
+                            timeZone={siteTimezone}
+                          />
                         </td>
                       </tr>
                     ) : null,
@@ -838,7 +952,7 @@ export function PassagesDirectory() {
         </div>
 
         <footer className="movement-pagination">
-          <p>
+          <p aria-live="polite">
             Showing {events.length ? (page - 1) * pageSize + 1 : 0}–
             {Math.min(page * pageSize, query.data?.total ?? 0)} of{" "}
             {query.data?.total ?? 0} movements
