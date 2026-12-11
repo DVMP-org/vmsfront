@@ -998,6 +998,7 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
         <div className="border-t border-[var(--vms-line)] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <Link
             href="/?lobby=1"
+            prefetch={false}
             onClick={handleLinkClick}
             className="flex min-h-11 items-center gap-2 rounded-[var(--vms-radius-control)] px-2 text-xs font-semibold text-[var(--vms-ink)] transition-colors duration-[var(--vms-motion)] hover:bg-[var(--vms-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
           >

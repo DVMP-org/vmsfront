@@ -159,6 +159,45 @@ journeys pass alone with synthetic setup; each covered route has an asserted
 ready state and outcome; screenshots come from the shared fixture. Do not
 mark manifest rows complete from route visits alone.
 
+**Baseline triage (2026-12-11, local):** a fresh desktop-Chromium run of the
+canonical suite produced 32 passed, 15 failed, 1 flaky and 1 skipped in 29.2m.
+
+- Stale assertions, fixed: Place home scope for repeated charge titles, the
+  `Charge activity · <currency>` chart and definition table, the wallet chart's
+  single activity group, the attention series label and exact due-state text,
+  gate/management URL patterns accepting the preserved query, and the
+  organization plugin route (`/organization/plugins`).
+- Test-support drift, fixed: the canonical fixture mocked `POST /admin/gates`
+  while the client posts to `/admin/gate/create`; management cards share the
+  `Open <title> workspace` label with personal cards, so the workspaces helper
+  now requires the "Site administrator" role line.
+- **Product defects, fixed:**
+  1. The base-domain → tenant session handoff never carried the auth cookie:
+     `createCookieUtilities` omits `Domain` for `localhost`, so a tenant
+     subdomain could not read it. The suite now runs on `lvh.me`, which resolves
+     to the loopback address and accepts `.lvh.me` cookies, and the first-run
+     flow completes through organization creation and the plan step.
+  2. Every host-root `next/link` rendered on a tenant host prefetched across
+     origins; the host-canonicalization redirect blocked the RSC fetch and the
+     App Router threw into the app-level boundary, replacing recoverable states
+     such as `Access Denied` with "Something went wrong". Each lobby and
+     organization entry point now opts out of prefetch, and the organization
+     switcher's current-row action stays disabled until the slug is known.
+  3. The canonical fixture gave every role a Super Admin profile, so a member
+     reached organization administration. Only an administratorship carries that
+     role now, and `activationNextStep` degrades to "no next step" for a payload
+     without milestones instead of taking the surface down.
+  4. The permission specs answered with raw `page.route` responses that carried
+     no CORS headers, so the browser rejected them and the guard reported a
+     failed verification. The fixture owns both denial shapes
+     (`organizationAccessDenied`, `emptyOrganizationIndex`) and answers
+     preflights the way the API does.
+- **Test drift, closed:** the charge-definition journey now follows the
+  tenure-shaped form — the amount is the total for the tenure and the drawer
+  asks when the tenure ends instead of carrying the old cadence fields — and the
+  fixture serves the definition detail so the journey reads back what it wrote.
+- **Result after the fixes:** 49 passed, 0 failed, 0 flaky, in 56s.
+
 ### Phase 1 — Make Analytics clear and comfortable to operate
 
 **Observed issue:** “Ask your data” plus a sparkle suggests generative

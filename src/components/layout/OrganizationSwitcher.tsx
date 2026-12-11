@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Building2, Check, ChevronDown, Plus } from "lucide-react";
 import {
   useCurrentOrganization,
@@ -17,6 +18,7 @@ export function OrganizationSwitcher({
 }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const router = useRouter();
   const { organization } = useCurrentOrganization();
   const { data: organizations = [], isLoading } = useMyOrganizations();
   const otherOrganizations = organizations.filter(
@@ -50,13 +52,12 @@ export function OrganizationSwitcher({
 
   // The current organization is already selected, but its row is still an
   // entry point: opening it enters that organization's workspace instead of
-  // leaving the picker inert.
+  // leaving the picker inert. The workspace lives on this host, so it is an
+  // in-app navigation; only a different organization needs a full load.
   function openOrganizationWorkspace() {
     if (!organization?.slug) return;
     setOpen(false);
-    window.location.assign(
-      buildSubdomainUrl(organization.slug, "/organization"),
-    );
+    router.push("/organization");
   }
 
   return (
@@ -116,11 +117,14 @@ export function OrganizationSwitcher({
           <p className="px-2 pb-1.5 pt-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#667280]">
             Current organization
           </p>
+          {/* The row navigates by absolute subdomain URL, so it can only be an
+              action once the current organization's slug is known. */}
           <button
             type="button"
             onClick={openOrganizationWorkspace}
+            disabled={!organization?.slug}
             aria-label={`Open ${organization?.name || "current organization"} organization workspace`}
-            className="flex min-h-11 w-full items-center gap-2.5 rounded-md bg-[#F5F7F8] px-2.5 py-2 text-left transition hover:bg-[#EEF1F3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8402A]"
+            className="flex min-h-11 w-full items-center gap-2.5 rounded-md bg-[#F5F7F8] px-2.5 py-2 text-left transition hover:bg-[#EEF1F3] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8402A]"
           >
             <OrganizationMark
               name={organization?.name}
@@ -176,6 +180,7 @@ export function OrganizationSwitcher({
           <div className="my-2 border-t border-[#E5E7EB]" />
           <Link
             href="/organizations"
+            prefetch={false}
             onClick={() => setOpen(false)}
             className="flex min-h-11 items-center gap-2.5 rounded-md px-2 text-sm font-medium transition hover:bg-[#F5F7F8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8402A]"
           >
@@ -184,6 +189,7 @@ export function OrganizationSwitcher({
           </Link>
           <Link
             href="/organizations/create"
+            prefetch={false}
             onClick={() => setOpen(false)}
             className="flex min-h-11 items-center gap-2.5 rounded-md px-2 text-sm font-medium transition hover:bg-[#F5F7F8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8402A]"
           >

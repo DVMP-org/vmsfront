@@ -63,7 +63,9 @@ export default function FirstSiteSetupPage() {
             title="Your organization already has a Site"
             action={
               <Button asChild size="sm">
-                <Link href="/?lobby=1">Open workspaces</Link>
+                <Link href="/?lobby=1" prefetch={false}>
+                  Open workspaces
+                </Link>
               </Button>
             }
           >

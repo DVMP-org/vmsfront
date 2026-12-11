@@ -155,6 +155,7 @@ function OrganizationNavigation({
       <div className="mx-3 mt-4 border-t border-[var(--vms-line)] pt-3">
         <Link
           href="/?lobby=1"
+          prefetch={false}
           {...navigationAnchorProps}
           onClick={onNavigate}
           className="flex min-h-11 items-center gap-3 rounded-[var(--vms-radius-control)] px-3 text-sm font-semibold text-[var(--vms-ink)] transition-colors duration-[var(--vms-motion)] hover:bg-[var(--vms-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
@@ -164,6 +165,7 @@ function OrganizationNavigation({
         </Link>
         <Link
           href="/organizations"
+          prefetch={false}
           {...navigationAnchorProps}
           onClick={onNavigate}
           className="flex min-h-11 items-center gap-3 rounded-[var(--vms-radius-control)] px-3 text-sm font-medium text-[var(--vms-ink-muted)] transition-colors duration-[var(--vms-motion)] hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"

@@ -290,6 +290,7 @@ export function PlaceWorkspaceSwitcher({
           <div className="my-2 border-t border-[var(--vms-line)]" />
           <Link
             href="/?lobby=1"
+            prefetch={false}
             onClick={() => {
               setOpen(false);
               onNavigate?.();
