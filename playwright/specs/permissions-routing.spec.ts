@@ -12,7 +12,7 @@ test.describe("@canonical @permissions management and tenant boundaries", () => 
     const tenant = await seedSession(context);
 
     await page.goto(`${tenant}/admin`);
-    await expect(page).toHaveURL(/\/admin(?:\/places)?\/?$/);
+    await expect(page).toHaveURL(/\/admin(?:\/places)?\/?(?:\?[^#]*)?$/);
     await expect(
       page.getByRole("link", { name: "Buildings & spaces" }),
     ).toBeVisible();
@@ -64,7 +64,7 @@ test.describe("@canonical @permissions management and tenant boundaries", () => 
       .getByRole("button", { name: /^Open .+ organization workspace$/ })
       .click();
 
-    await expect(page).toHaveURL(/\/organization\/?$/);
+    await expect(page).toHaveURL(/\/organization\/?(?:\?[^#]*)?$/);
     await expect(
       page.getByRole("navigation", { name: "Organization navigation" }),
     ).toBeVisible();
@@ -95,7 +95,10 @@ test.describe("@canonical @permissions management and tenant boundaries", () => 
     const workspaces = new WorkspacesPage(page);
 
     await workspaces.open();
-    await expect(page.getByText(/personal access/i).first()).toBeVisible();
+    // A guest keeps exactly one personal workspace card and no management card.
+    await expect(
+      page.getByRole("button", { name: /^Open .+ workspace$/ }),
+    ).toHaveCount(1);
     await workspaces.expectManagementVisible(false);
   });
 
@@ -152,15 +155,17 @@ test.describe("@canonical @permissions management and tenant boundaries", () => 
     await installCanonicalApi(page);
     const tenant = await seedSession(context);
 
-    await page.goto(`${tenant}/admin/plugins`);
-    await expect(page.getByRole("heading", { name: "Plugins" })).toBeVisible();
+    await page.goto(`${tenant}/organization/plugins`);
     await expect(
-      page.getByText(/organization-wide capabilities/i).first(),
+      page.getByRole("heading", { name: "Plugins", level: 1 }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: /Provider integrations/i }),
     ).toBeVisible();
 
     await page.goto(`${tenant}/admin/integrations`);
     await expect(
-      page.getByRole("heading", { name: "Integrations" }),
+      page.getByRole("heading", { name: "Integrations", level: 1 }),
     ).toBeVisible();
     await expect(
       page.getByText(/organization-wide|every active place/i).first(),

@@ -159,6 +159,29 @@ journeys pass alone with synthetic setup; each covered route has an asserted
 ready state and outcome; screenshots come from the shared fixture. Do not
 mark manifest rows complete from route visits alone.
 
+**Baseline triage (2026-12-11, local):** a fresh desktop-Chromium run of the
+canonical suite produced 32 passed, 15 failed, 1 flaky and 1 skipped in 29.2m.
+
+- Stale assertions, fixed: Place home scope for repeated charge titles, the
+  `Charge activity · <currency>` chart and definition table, the wallet chart's
+  single activity group, the attention series label and exact due-state text,
+  gate/management URL patterns accepting the preserved query, and the
+  organization plugin route (`/organization/plugins`).
+- Test-support drift, fixed: the canonical fixture mocked `POST /admin/gates`
+  while the client posts to `/admin/gate/create`; management cards share the
+  `Open <title> workspace` label with personal cards, so the workspaces helper
+  now requires the "Site administrator" role line.
+- **Open product defects (not weakened in tests):**
+  1. Creating an organization leaves the tenant `/plans` step rendering the
+     sign-in screen, so the first-run flow cannot continue; four onboarding
+     scenarios fail here. This is the unresolved base-domain → tenant session
+     handoff.
+  2. A foreign or inactive tenant renders the client error boundary instead of
+     `Access Denied`. The app redirects to the base-domain `/organizations`
+     during render, the cross-origin RSC fetch is blocked, and the fallback
+     throws. Access still fails closed at the API, but the recovery UI is
+     wrong.
+
 ### Phase 1 — Make Analytics clear and comfortable to operate
 
 **Observed issue:** “Ask your data” plus a sparkle suggests generative
