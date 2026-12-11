@@ -2,7 +2,7 @@
 
 Date: 2026-12-11  
 Scope: `vmsfront`, with emphasis on Site Admin and Party/Place UI  
-Status: UI-1 merged as Front PR #238; UI-2 and UI-3a open for review as Front PRs #239 and #240
+Status: UI-1 merged as Front PR #238; UI-2 and UI-3a open for review as Front PRs #239 and #242
 
 ## Summary
 
@@ -99,7 +99,7 @@ create a second UI action ledger.
 | UI-0 | Planning and baseline | Preserve the residential fix, route evidence, and phase acceptance criteria | Logged; prior changes are already on `master` |
 | UI-1 | Analytics clarity | Honest query language, readable controls, responsive insight-card layout, focused tests and screenshots | Merged as Front PR #238 |
 | UI-2 | Workspace navigation | Place active-parent routing, accessible selected state, and drawer behavior | Open for review as Front PR #239; implementation and evidence pass |
-| UI-3a | Mobile operations: chart data | Exact plotted values in an accessible responsive table, synced to selected period and visible legend series | Open for review as Front PR [#240](https://github.com/DVMP-org/vmsfront/pull/240), stacked on #239; focused checks pass; Vercel preview check pending |
+| UI-3a | Mobile operations: chart data | Exact plotted values in an accessible responsive table, synced to selected period and visible legend series | Open for review as Front PR [#242](https://github.com/DVMP-org/vmsfront/pull/242), stacked on #239 from `ui/operations-chart-data`; focused checks pass |
 | UI-3b | Mobile operations: register summaries | Decision-critical fields and actions on compact registers | Follow-up audit; not included in UI-3a |
 | UI-4+ | Refactor slices | One behavior-covered section or module per PR | Queued; select boundaries after UI-1 to UI-3 evidence |
 
