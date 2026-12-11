@@ -27,6 +27,7 @@ const baseAnalytics: AnalyticsSummary = {
   total_relationships: 1,
   total_active_relationships: 1,
   total_visit_authorizations: 1,
+  total_visit_guests: 1,
   total_visit_sessions: 1,
   total_checkpoint_events: 3,
   total_checkpoint_events_allowed: 2,
@@ -39,6 +40,7 @@ const baseAnalytics: AnalyticsSummary = {
     parties: [{ date: "2026-11-01T00:00:00", count: 3 }],
     relationships: [],
     visit_authorizations: [{ date: "2026-11-01T00:00:00", count: 4 }],
+    visit_guests: [{ date: "2026-11-01T00:00:00", count: 5 }],
     visit_sessions: [{ date: "2026-11-01T00:00:00", count: 2 }],
     checkpoint_events: [{ date: "2026-11-01T00:00:00", count: 3 }],
     allowed_passages: [{ date: "2026-11-01T00:00:00", count: 2 }],
@@ -67,7 +69,9 @@ describe("domain resources", () => {
       expect.objectContaining({
         date: "2026-11-01",
         places: 1,
-        parties: 3,
+        relationships: 0,
+        invitations: 4,
+        visitors: 5,
         sessions: 2,
         allowed: 2,
         denied: 1,
@@ -87,28 +91,29 @@ describe("domain resources", () => {
           time_series: {
             ...baseAnalytics.time_series!,
             places: null as never,
-            parties: { unexpected: true } as never,
+            visit_guests: { unexpected: true } as never,
           },
         },
         14,
       ),
     ).toEqual([
-      expect.objectContaining({ places: 0, parties: 0, sessions: 2 }),
+      expect.objectContaining({ places: 0, visitors: 0, sessions: 2 }),
     ]);
   });
 
   it("names the same series for each domain", () => {
     expect(resourceCopy("residential")).toEqual(
-      expect.objectContaining({ places: "Units & places", parties: "Residents" }),
+      expect.objectContaining({ places: "Units & places", parties: "People added", relationships: "Occupancies" }),
     );
     expect(resourceCopy("commercial")).toEqual(
       expect.objectContaining({
         places: "Buildings & spaces",
-        parties: "Tenants",
+        parties: "People added",
+        relationships: "Tenancies & roles",
       }),
     );
     expect(resourceCopy("hospitality")).toEqual(
-      expect.objectContaining({ places: "Rooms & places", parties: "Guests" }),
+      expect.objectContaining({ places: "Rooms & places", visitors: "Invited visitors", parties: "People added" }),
     );
     expect(resourceCopy("Mixed use").places).toBe("Places");
   });
@@ -129,9 +134,10 @@ describe("OperationsPulsePanel", () => {
       screen.getByRole("button", { name: "Rooms & places" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Guests" }),
+      screen.getByRole("button", { name: "Invited visitors" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Stays" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Invitations" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Visit sessions" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
@@ -156,15 +162,16 @@ describe("OperationsPulsePanel", () => {
   it("toggles a lens and never plots nothing", () => {
     mount();
 
-    const parties = screen.getByRole("button", { name: "People" });
-    fireEvent.click(parties);
-    expect(parties).toHaveAttribute("aria-pressed", "false");
+    const invitations = screen.getByRole("button", { name: "Invitations" });
+    fireEvent.click(invitations);
+    expect(invitations).toHaveAttribute("aria-pressed", "false");
 
-    for (const name of ["Places", "Visits", "Access decisions"]) {
+    for (const name of ["Places", "Visit sessions", "Place relationships", "Invited visitors"]) {
       fireEvent.click(screen.getByRole("button", { name }));
     }
+    fireEvent.click(screen.getByRole("button", { name: "Checkpoint decisions" }));
     expect(
-      screen.getByRole("button", { name: "Access decisions" }),
+      screen.getByRole("button", { name: "Checkpoint decisions" }),
     ).toHaveAttribute("aria-pressed", "true");
   });
 

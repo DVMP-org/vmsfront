@@ -44,4 +44,11 @@ describe("WalletActivityList", () => {
     render(<WalletActivityList placeId="place-1" />);
     expect(screen.getByText("No transactions yet")).toBeInTheDocument();
   });
+
+  it("shows transaction-shaped skeleton rows while the activity loads", () => {
+    mocks.useWalletActivity.mockReturnValue({ data: undefined, isError: false, isLoading: true });
+    render(<WalletActivityList placeId="place-1" />);
+    const skeleton = screen.getByRole("status", { name: "Loading transactions" });
+    expect(within(skeleton).getByText("Loading posted wallet transaction rows")).toBeInTheDocument();
+  });
 });

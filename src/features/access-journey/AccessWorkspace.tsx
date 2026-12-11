@@ -113,7 +113,7 @@ function statusPresentation(
 }
 
 const PAGE_SIZE = 8;
-type InvitationTab = "upcoming" | "on_site" | "past";
+type InvitationTab = "all" | "upcoming" | "on_site" | "past";
 type VisitDateFilter = "all" | "today" | "week" | "month";
 type StatusFilter = "all" | VisitAuthorizationStatus;
 
@@ -288,6 +288,10 @@ function EmptyInvitations({
   onInvite: () => void;
 }) {
   const copy: Record<InvitationTab, { title: string; detail: string }> = {
+    all: {
+      title: "No invitations yet",
+      detail: "Invitations you create for this Place will appear here.",
+    },
     upcoming: {
       title: "No upcoming invitations",
       detail: "Invite a visitor and their invitation will appear here.",
@@ -346,7 +350,7 @@ export function AccessWorkspace({
       tab: {
         defaultValue: "upcoming",
         deserialize: (value: string | null) =>
-          value && ["upcoming", "on_site", "past"].includes(value)
+          value && ["all", "upcoming", "on_site", "past"].includes(value)
             ? value
             : "upcoming",
       },
@@ -408,13 +412,13 @@ export function AccessWorkspace({
   const buckets = useMemo(() => bucketInvitations(items), [items]);
   const filtered = useMemo(
     () =>
-      filterInvitations(buckets[tab], {
+      filterInvitations(tab === "all" ? items : buckets[tab], {
         search,
         visitDate,
         status: statusFilter,
         siteTimezone,
       }),
-    [buckets, search, siteTimezone, statusFilter, tab, visitDate],
+    [buckets, items, search, siteTimezone, statusFilter, tab, visitDate],
   );
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
@@ -490,6 +494,7 @@ export function AccessWorkspace({
           >
             {(
               [
+                ["all", "All"],
                 ["upcoming", "Upcoming"],
                 ["on_site", "On site"],
                 ["past", "Past"],
