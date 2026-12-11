@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { PlaceWorkspaceShell } from "./PlaceWorkspaceShell";
 const m = vi.hoisted(() => ({
@@ -78,13 +78,13 @@ beforeEach(() => {
     },
     party: { id: "party" },
     effective_use_case: "residential",
-    modules: ["access_control", "people", "billing", "leases"],
+    modules: ["access_control", "people", "billing", "leases", "forum"],
     is_place_admin: false,
     site_id: "site",
   });
 });
 function mount() {
-  render(
+  return render(
     <QueryClientProvider
       client={
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -104,13 +104,26 @@ it("renders the reference-style home navigation with only available routes", asy
   expect(navigation).toBeVisible();
   const activeLink = await screen.findByRole("link", { name: "Home overview" });
   expect(activeLink).toHaveAttribute("aria-current", "page");
-  expect(activeLink).toHaveClass("bg-[var(--vms-coral-soft)]");
+  expect(activeLink).toHaveClass(
+    "before:bg-[var(--vms-active-accent)]",
+    "text-[var(--vms-ink)]",
+  );
   expect(screen.getByRole("link", { name: "My lease" })).toHaveAttribute("href", "/workspace/home/lease");
   expect(screen.getByRole("link", { name: "My charges" })).toHaveAttribute("href", "/workspace/home/charges");
   expect(screen.getByRole("link", { name: "Invitations" })).toHaveAttribute("href", "/workspace/home/invitations");
   expect(screen.queryByRole("link", { name: "Maintenance" })).toBeNull();
   expect(screen.queryByRole("link", { name: "Place settings" })).toBeNull();
   expect(screen.getByRole("link", { name: "All workspaces" })).toBeVisible();
+});
+it.each([
+  ["/workspace/home/forums/topic/topic-1", "Community forum"],
+  ["/workspace/home/movements/visitor-1", "Movement log"],
+])("keeps the %s parent active on nested routes", async (path, label) => {
+  m.path = path;
+  mount();
+  expect(
+    await screen.findByRole("link", { name: label }),
+  ).toHaveAttribute("aria-current", "page");
 });
 it("keeps the workspace switcher on other Place pages", async () => {
   m.path = "/workspace/home/charges";
@@ -132,13 +145,20 @@ it("keeps the shell mounted while Place context resolves", () => {
   expect(screen.getByRole("status")).toBeInTheDocument();
   expect(screen.queryByText("My dashboard")).toBeNull();
 });
-it("opens the mobile navigation as a dialog", async () => {
+it("opens the mobile navigation as an isolated dialog and restores focus on Escape", async () => {
   mount();
+  const trigger = screen.getByRole("button", { name: "Open workspace menu" });
+  trigger.focus();
   await screen.findByText("My dashboard");
-  fireEvent.click(screen.getByRole("button", { name: "Open workspace menu" }));
-  expect(
-    await screen.findByRole("dialog", { name: "Place workspace" }),
-  ).toBeVisible();
+  fireEvent.click(trigger);
+  const dialog = await screen.findByRole("dialog", { name: "Place workspace" });
+  expect(dialog).toBeVisible();
+  expect(dialog).toHaveAttribute("aria-modal", "true");
+  expect(document.body.style.overflow).toBe("hidden");
+  fireEvent.keyDown(document, { key: "Escape" });
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(trigger).toHaveFocus();
+  expect(document.body.style.overflow).not.toBe("hidden");
 });
 it("shows an API membership denial without rendering workspace content", async () => {
   m.context.mockRejectedValue(

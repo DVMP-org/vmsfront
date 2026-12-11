@@ -31,8 +31,9 @@ describe("analytics query model", () => {
     it("opens with the domain's resources", () => {
         expect(defaultQuery("residential").metrics).toEqual([
             "places",
-            "parties",
+            "relationships",
             "visit_authorizations",
+            "visit_guests",
         ]);
         expect(defaultQuery("hospitality").metrics).toContain("visit_sessions");
         expect(defaultQuery("commercial").metrics).toContain("relationships");
@@ -41,7 +42,9 @@ describe("analytics query model", () => {
 
     it("labels series with the domain vocabulary", () => {
         expect(seriesMetaFor("places", "residential").label).toBe("Units & places");
-        expect(seriesMetaFor("parties", "commercial").label).toBe("People added");
+        expect(seriesMetaFor("parties", "commercial").label).toBe("People in directory");
+        expect(seriesMetaFor("relationships", "residential").label).toBe("Occupancies");
+        expect(seriesMetaFor("visit_guests", "residential").label).toBe("Invited visitors");
         expect(seriesMetaFor("visit_sessions", "hospitality").label).toBe("Visit sessions");
         expect(seriesMetaFor("checkpoint_events", "hospitality").label).toBe(
             "Checkpoint events",
@@ -176,7 +179,7 @@ describe("analytics summaries", () => {
 
     it("names the summary with the domain's vocabulary", () => {
         const [summary] = summarizePoints([], {}, {}, ["parties"], "commercial");
-        expect(summary.label).toBe("People added");
+        expect(summary.label).toBe("People in directory");
     });
 });
 
@@ -216,6 +219,19 @@ describe("saved queries", () => {
 });
 
 describe("plain-language questions", () => {
+    it("keeps invited visitors separate from directory people and relationships", () => {
+        const current = defaultQuery("residential");
+        expect(interpretQuestion("show visitor passes", current, "residential")?.query.metrics).toEqual([
+            "visit_guests",
+        ]);
+        expect(interpretQuestion("show residents", current, "residential")?.query.metrics).toEqual([
+            "relationships",
+        ]);
+        expect(
+            interpretQuestion("show visitor invitations", current, "residential")?.query.metrics,
+        ).toContain("visit_authorizations");
+    });
+
     it("reads signals, a lookback and a granularity", () => {
         const parsed = interpretQuestion(
             "denied decisions last 30 days weekly",

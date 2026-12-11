@@ -31,6 +31,7 @@ const formatNumber = (value?: number) => numberFormatter.format(value ?? 0);
 
 const SERIES_STYLE: Record<ResourceKey, { color: string }> = {
     places: { color: "var(--vms-data-primary)" },
+    parties: { color: "var(--vms-data-secondary)" },
     relationships: { color: "var(--vms-info)" },
     invitations: { color: "var(--vms-warning)" },
     visitors: { color: "var(--vms-active-accent)" },
@@ -111,6 +112,7 @@ export function OperationsPulsePanel({
     const areaId = `resource-pulse-${useId().replaceAll(":", "")}`;
     const [active, setActive] = useState<Record<ResourceKey, boolean>>({
         places: true,
+        parties: true,
         relationships: true,
         invitations: true,
         visitors: true,
@@ -138,6 +140,7 @@ export function OperationsPulsePanel({
     const hasActivity = series.some(
         (point) =>
             point.places > 0 ||
+            point.parties > 0 ||
             point.relationships > 0 ||
             point.invitations > 0 ||
             point.visitors > 0 ||
@@ -284,6 +287,17 @@ export function OperationsPulsePanel({
                                         stroke="var(--vms-data-primary)"
                                         strokeWidth={2}
                                         fill={`url(#${areaId})`}
+                                        dot={false}
+                                        activeDot={{ r: 3 }}
+                                    />
+                                ) : null}
+                                {active.parties ? (
+                                    <Line
+                                        type="monotone"
+                                        dataKey="parties"
+                                        name={copy.parties}
+                                        stroke="var(--vms-data-secondary)"
+                                        strokeWidth={2}
                                         dot={false}
                                         activeDot={{ r: 3 }}
                                     />
