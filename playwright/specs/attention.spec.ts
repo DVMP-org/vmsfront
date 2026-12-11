@@ -22,7 +22,7 @@ test.describe("@canonical @attention the attention board", () => {
       page.getByRole("region", { name: "Resource pulse" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Access decisions" }),
+      page.getByRole("button", { name: "Checkpoint decisions" }),
     ).toBeVisible();
 
     await panel
@@ -65,6 +65,6 @@ test.describe("@canonical @attention the attention board", () => {
     await expect(
       page.getByRole("heading", { name: "Attention board" }),
     ).toBeVisible();
-    await expect(page.getByText("Overdue")).toBeVisible();
+    await expect(page.getByText("Overdue", { exact: true })).toBeVisible();
   });
 });

@@ -135,7 +135,6 @@ describe("residential administration routing", () => {
     expect(finance.map((link) => link.href)).toEqual(
       expect.arrayContaining([
         "/admin/charges",
-        "/admin/charges/schedules",
         "/admin/residential/finance",
         "/admin/residential/arrears",
       ]),
@@ -175,7 +174,6 @@ describe("residential administration routing", () => {
     ).filter((link) => link.group === "Finance");
     expect(finance.map((link) => link.href)).toEqual([
       "/admin/charges",
-      "/admin/charges/schedules",
       "/admin/commercial/charges",
       "/admin/commercial/finance",
     ]);
