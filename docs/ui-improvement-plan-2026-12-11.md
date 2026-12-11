@@ -2,7 +2,7 @@
 
 Date: 2026-12-11  
 Scope: `vmsfront`, with emphasis on Site Admin and Party/Place UI  
-Status: UI-1 merged as Front PR #238; UI-2 verified locally and ready for review
+Status: UI-1 merged as Front PR #238; UI-2 open as Front PR #239
 
 ## Summary
 
@@ -98,7 +98,7 @@ create a second UI action ledger.
 | --- | --- | --- | --- |
 | UI-0 | Planning and baseline | Preserve the residential fix, route evidence, and phase acceptance criteria | Logged; prior changes are already on `master` |
 | UI-1 | Analytics clarity | Honest query language, readable controls, responsive insight-card layout, focused tests and screenshots | Merged as Front PR #238 |
-| UI-2 | Workspace navigation | Place active-parent routing, accessible selected state, and drawer behavior | Implemented and verified in the review branch |
+| UI-2 | Workspace navigation | Place active-parent routing, accessible selected state, and drawer behavior | Open for review as Front PR #239; implementation and evidence pass |
 | UI-3 | Mobile operations | Chart data access and decision-critical mobile register summaries | Queued behind UI-2 |
 | UI-4+ | Refactor slices | One behavior-covered section or module per PR | Queued; select boundaries after UI-1 to UI-3 evidence |
 
