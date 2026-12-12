@@ -14,23 +14,31 @@ export class WorkspacesPage {
     ).toBeVisible();
   }
 
-  async openManagement() {
-    await this.page
+  /**
+   * Management cards and personal cards share the `Open <title> workspace`
+   * label, and a Place may carry the Site's name. Site-administrator cards omit
+   * the role pill and are the only cards whose category ends in `PROPERTY`, so
+   * match that instead of a role line.
+   */
+  private managementCard() {
+    return this.page
       .getByRole("button", {
         name: `Open ${vmsConfig.siteName} workspace`,
       })
-      .click();
+      .filter({ hasText: "PROPERTY" });
+  }
+
+  async openManagement() {
+    await this.managementCard().click();
     await expect(this.page).toHaveURL(/\/admin(?:\/|\?|$)/);
   }
 
   async expectManagementVisible(visible: boolean) {
-    const link = this.page.getByRole("button", {
-      name: `Open ${vmsConfig.siteName} workspace`,
-    });
+    const card = this.managementCard();
     if (visible) {
-      await expect(link).toBeVisible();
+      await expect(card).toBeVisible();
     } else {
-      await expect(link).toHaveCount(0);
+      await expect(card).toHaveCount(0);
     }
   }
 }

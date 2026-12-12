@@ -186,7 +186,10 @@ test.describe("@canonical @workflows persisted domain workflows", () => {
     await dialog.getByLabel("Gate name").fill("Service Gate");
     await dialog.getByRole("button", { name: "Create gate" }).click();
 
-    await expect(page.getByText("Service Gate", { exact: true })).toBeVisible();
+    const register = page.getByRole("table", { name: "Gates" });
+    await expect(
+      register.getByText("Service Gate", { exact: true }),
+    ).toBeVisible();
     expect(api.mutations).toContain("gate.create");
   });
 

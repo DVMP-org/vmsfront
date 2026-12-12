@@ -26,15 +26,31 @@ export class AccessOperationsPage {
     ).toBeVisible();
   }
 
-  async createCharge({ name, amount }: { name: string; amount: string }) {
+  /**
+   * A definition is the total for a tenure, so the form needs the amount and
+   * the end of the tenure; the cadence only splits the total from there.
+   */
+  async createCharge({
+    name,
+    amount,
+    tenureEnds = "2027-12-31",
+  }: {
+    name: string;
+    amount: string;
+    tenureEnds?: string;
+  }) {
     await this.page.getByRole("button", { name: "Create charge" }).click();
     const drawer = this.page.getByRole("dialog", { name: "Create a charge" });
     await expect(drawer).toBeVisible();
     await drawer
       .getByRole("textbox", { name: "Name (required)", exact: true })
       .fill(name);
+    await drawer.getByLabel(/^Tenure ends/).fill(tenureEnds);
     await drawer
-      .getByRole("spinbutton", { name: "Amount (required)", exact: true })
+      .getByRole("spinbutton", {
+        name: "Total for the tenure (required)",
+        exact: true,
+      })
       .fill(amount);
     await drawer.getByRole("button", { name: "Create charge" }).click();
     await expect(

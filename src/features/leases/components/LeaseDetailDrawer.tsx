@@ -27,6 +27,7 @@ import {
   leaseStatusLabel,
   leaseStatusTone,
   leaseTermLabel,
+  leaseTermMonths,
 } from "../lib";
 import {
   useActivateLease,
@@ -103,7 +104,11 @@ export function LeaseDetailDrawer({
         currency: line.currency,
         primary: 0,
       };
-      point.primary += Number(line.amount);
+      // The plan is read per payment: a line amount is the total for the term.
+      point.primary +=
+        line.installment_amount != null
+          ? Number(line.installment_amount)
+          : Number(line.amount);
       groups.set(key, point);
     }
     return [...groups.values()];
@@ -275,9 +280,9 @@ export function LeaseDetailDrawer({
               label="Rent"
               value={
                 lease.rent_amount
-                  ? `${formatMoney(lease.rent_amount, lease.currency)}${
+                  ? `${formatMoney(lease.rent_amount, lease.currency)} for the term${
                       lease.rent_cadence
-                        ? ` ${cadenceLabel(lease.rent_cadence).toLowerCase()}`
+                    ? ` · billed ${cadenceLabel(lease.rent_cadence).toLowerCase()}`
                         : ""
                     }`
                   : "Not set"
@@ -343,14 +348,15 @@ export function LeaseDetailDrawer({
           {chargeSchedulePoints.length ? (
             <FinancialBarChart
               title="Charge schedule by cadence"
-              description="Amounts due per billing cycle. This summarizes the agreement plan; it is not a payment history."
+              description="What one payment is at each cadence. A line's amount is the total for the whole term, so the cadence only decides how many payments that total becomes."
               points={chargeSchedulePoints}
-              primaryLabel="Per cycle"
+              primaryLabel="Per payment"
             />
           ) : null}
           <LeasePlanSummary
             lines={lease.charge_lines}
             currency={lease.currency}
+            termMonths={leaseTermMonths(lease)}
           />
         </section>
 
@@ -445,16 +451,21 @@ export function LeaseDetailDrawer({
                           {line.creates_definition
                             ? "Creates a new charge definition"
                             : "Reuses the Site definition"}{" "}
-                          · {line.schedule_count}{" "}
-                          {line.schedule_count === 1
+                          · {line.installment_count}{" "}
+                          {line.installment_count === 1
                             ? "installment"
                             : "installments"}{" "}
                           · {formatDate(line.first_due_date, siteTimezone)} to{" "}
                           {formatDate(line.last_due_date, siteTimezone)}
                         </p>
                       </div>
-                      <span className="whitespace-nowrap tabular-nums">
-                        {formatMoney(line.amount, line.currency)}
+                      <span className="whitespace-nowrap text-right tabular-nums">
+                        <span className="block">
+                          {formatMoney(line.installment_amount, line.currency)}
+                        </span>
+                        <span className="block text-xs text-[var(--vms-ink-muted)]">
+                          {formatMoney(line.amount, line.currency)} for the term
+                        </span>
                       </span>
                     </li>
                   ))}

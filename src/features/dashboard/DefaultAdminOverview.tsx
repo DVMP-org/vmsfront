@@ -98,7 +98,9 @@ export default function DefaultAdminOverview() {
           administer or return to the organization workspace.
         </p>
         <Button asChild variant="outline" size="sm" className="mt-4">
-          <Link href="/?lobby=1">Choose a workspace</Link>
+          <Link href="/?lobby=1" prefetch={false}>
+            Choose a workspace
+          </Link>
         </Button>
       </div>
     );

@@ -261,6 +261,15 @@ describe("organization activation helpers", () => {
     ).toBeNull();
   });
 
+  it("survives a payload without milestones", () => {
+    const partial = {
+      next_step: null,
+      milestones: undefined,
+    } as unknown as Parameters<typeof activationNextStep>[0];
+
+    expect(activationNextStep(partial)).toBeNull();
+  });
+
   it("still renders a readable sentence for an unknown key", () => {
     const step = activationStep("custom_step");
     expect(step.label).toBe("Custom step");

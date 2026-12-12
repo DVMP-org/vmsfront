@@ -81,10 +81,18 @@ function PlanLines({ lease }: { lease: LeaseAgreement }) {
                 line.accepted_recurrence !== line.recurrence
                   ? " · chosen"
                   : ""}
+                {line.installment_count && line.installment_count > 1
+                  ? ` · ${line.installment_count} payments`
+                  : ""}
               </span>
             </span>
-            <span className="whitespace-nowrap tabular-nums text-[var(--vms-ink)]">
-              {formatMoney(line.amount, line.currency)}
+            <span className="whitespace-nowrap text-right tabular-nums text-[var(--vms-ink)]">
+              <span className="block">
+                {formatMoney(line.amount, line.currency)}
+              </span>
+              <span className="block text-[11px] text-[var(--vms-ink-muted)]">
+                for the term
+              </span>
             </span>
           </li>
         ))}
@@ -386,7 +394,7 @@ export function AgreementCard({
                   </p>
                   {lease.rent_cadence ? (
                     <p className="text-xs text-[var(--vms-ink-muted)]">
-                      per {cadence(lease.rent_cadence).toLowerCase()}
+                      for the term · billed {cadence(lease.rent_cadence).toLowerCase()}
                     </p>
                   ) : null}
                 </div>

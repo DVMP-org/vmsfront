@@ -53,6 +53,9 @@ type Draft = {
   reference: string;
   starts_at: string;
   ends_at: string;
+  /** Tenure the operator drafts with; the end date is derived from it. */
+  tenure_value: string;
+  tenure_unit: "months" | "years";
   rent_amount: string;
   currency: string;
   rent_cadence: ChargeRecurrence;
@@ -104,6 +107,34 @@ function addMonths(value: string, months: number): string {
     .slice(0, 10);
 }
 
+/** The end date a tenure produces from a start date. */
+function endOfTenure(
+  start: string,
+  value: string,
+  unit: "months" | "years",
+): string {
+  const months = Number(value);
+  if (!start || !Number.isFinite(months) || months < 1) return "";
+  return addMonths(start, unit === "years" ? months * 12 : months);
+}
+
+/** Longest whole tenure a drafted lease already describes, in months or years. */
+function tenureBetween(start: string, end: string): {
+  value: number;
+  unit: "months" | "years";
+} {
+  if (!start || !end) return { value: 12, unit: "months" };
+  const from = new Date(`${start}T00:00:00Z`);
+  const to = new Date(`${end}T00:00:00Z`);
+  let months =
+    (to.getUTCFullYear() - from.getUTCFullYear()) * 12 +
+    (to.getUTCMonth() - from.getUTCMonth());
+  if (to.getUTCDate() < from.getUTCDate()) months -= 1;
+  if (months <= 0) return { value: 1, unit: "months" };
+  if (months % 12 === 0) return { value: months / 12, unit: "years" };
+  return { value: months, unit: "months" };
+}
+
 function newLine(): ExtraLine {
   return {
     key: crypto.randomUUID(),
@@ -123,6 +154,8 @@ function emptyDraft(siteTimezone?: string | null): Draft {
     reference: "",
     starts_at: starts,
     ends_at: addYears(starts, 1),
+    tenure_value: "12",
+    tenure_unit: "months",
     rent_amount: "",
     currency: "NGN",
     rent_cadence: "monthly",
@@ -141,19 +174,24 @@ function draftFrom(lease: Lease, siteTimezone?: string | null): Draft {
   const rent = lease.charge_lines.find(
     (line) => line.status !== "cancelled" && line.name === "Rent",
   );
+  const startInput = siteTimezone
+    ? toZonedDateTimeInputValue(lease.starts_at, siteTimezone).slice(0, 10)
+    : lease.starts_at.slice(0, 10);
+  const endInput = lease.ends_at
+    ? siteTimezone
+      ? toZonedDateTimeInputValue(lease.ends_at, siteTimezone).slice(0, 10)
+      : lease.ends_at.slice(0, 10)
+    : "";
+  const tenure = tenureBetween(startInput, endInput);
   return {
     place_id: lease.place_id,
     party_id: lease.party_id,
     kind: lease.kind,
     reference: lease.reference ?? "",
-    starts_at: siteTimezone
-      ? toZonedDateTimeInputValue(lease.starts_at, siteTimezone).slice(0, 10)
-      : lease.starts_at.slice(0, 10),
-    ends_at: lease.ends_at
-      ? siteTimezone
-        ? toZonedDateTimeInputValue(lease.ends_at, siteTimezone).slice(0, 10)
-        : lease.ends_at.slice(0, 10)
-      : "",
+    starts_at: startInput,
+    ends_at: endInput,
+    tenure_value: String(tenure.value),
+    tenure_unit: tenure.unit,
     rent_amount: lease.rent_amount ?? rent?.amount ?? "",
     currency: lease.currency || "NGN",
     rent_cadence: (lease.rent_cadence ??
@@ -237,7 +275,18 @@ export function LeaseFormDrawer({
   }, [isOpen, lease?.id, siteTimezone]);
 
   function update$<Key extends keyof Draft>(key: Key, value: Draft[Key]) {
-    setDraft((current) => ({ ...current, [key]: value }));
+    setDraft((current) => {
+      const next = { ...current, [key]: value };
+      // The tenure is the operator's input; the end date follows from it.
+      if (key === "starts_at" || key === "tenure_value" || key === "tenure_unit") {
+        next.ends_at = endOfTenure(
+          next.starts_at,
+          next.tenure_value,
+          next.tenure_unit,
+        );
+      }
+      return next;
+    });
   }
 
   const errors = useMemo(() => {
@@ -247,6 +296,9 @@ export function LeaseFormDrawer({
       found.party_id = "Choose the party taking the space";
     }
     if (!draft.starts_at) found.starts_at = "Choose a start date";
+    if (!Number(draft.tenure_value) || Number(draft.tenure_value) < 1) {
+      found.ends_at = "Choose how long the lease runs";
+    }
     if (draft.ends_at && draft.ends_at <= draft.starts_at) {
       found.ends_at = "The end date must be after the start date";
     }
@@ -566,20 +618,46 @@ export function LeaseFormDrawer({
             )}
           </Field>
           <Field
-            id="lease-ends"
-            label="Ends"
-            required={draft.kind === "stay"}
+            id="lease-tenure"
+            label="Tenure"
+            required
             error={visible("ends_at")}
+            description={
+              draft.ends_at
+                ? `Ends ${draft.ends_at}. The term decides how many installments the charge total is split into.`
+                : "How long the agreement runs. This sets the end date and the number of installments."
+            }
           >
             {(control) => (
-              <input
-                {...control}
-                type="date"
-                className={fieldControlClassName}
-                value={draft.ends_at}
-                onChange={(event) => update$("ends_at", event.target.value)}
-                disabled={!siteTimezone || timezoneLoading}
-              />
+              <div className="flex gap-2">
+                <input
+                  {...control}
+                  type="number"
+                  min={1}
+                  max={draft.tenure_unit === "years" ? 50 : 600}
+                  className={fieldControlClassName}
+                  value={draft.tenure_value}
+                  onChange={(event) =>
+                    update$("tenure_value", event.target.value)
+                  }
+                  disabled={!siteTimezone || timezoneLoading}
+                />
+                <select
+                  className={`${fieldControlClassName} w-32`}
+                  value={draft.tenure_unit}
+                  aria-label="Tenure unit"
+                  onChange={(event) =>
+                    update$(
+                      "tenure_unit",
+                      event.target.value as Draft["tenure_unit"],
+                    )
+                  }
+                  disabled={!siteTimezone || timezoneLoading}
+                >
+                  <option value="months">Months</option>
+                  <option value="years">Years</option>
+                </select>
+              </div>
             )}
           </Field>
         </div>
@@ -604,10 +682,10 @@ export function LeaseFormDrawer({
 
       <FormSection
         title="Rent"
-        description="The headline rent becomes the first charge line, so the two cannot disagree."
+        description="The amount is the total rent for the whole term; the cadence only decides how many payments it is split into. It becomes the first charge line, so the two cannot disagree."
       >
         <div className="grid gap-4 sm:grid-cols-3">
-          <Field id="lease-rent" label="Amount">
+          <Field id="lease-rent" label="Rent for the term">
             {(control) => (
               <input
                 {...control}
@@ -723,7 +801,7 @@ export function LeaseFormDrawer({
                 </Field>
                 <Field
                   id={`lease-extra-amount-${line.key}`}
-                  label="Amount"
+                  label="Total for the term"
                   required
                   error={visible(`extra-${line.key}-amount`)}
                 >

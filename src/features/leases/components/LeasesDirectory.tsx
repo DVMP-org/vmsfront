@@ -21,12 +21,16 @@ import { useAppStore } from "@/store/app-store";
 
 import type { Lease, LeaseStatus } from "../api";
 import {
+  cadenceLabel,
+  groupPlanByCadence,
   leaseAttentionReasons,
   leaseExpiryCopy,
   leaseStatusLabel,
   leaseStatusTone,
   leaseTermLabel,
+  leaseTermMonths,
   monthlyEquivalent,
+  recurringTotal,
 } from "../lib";
 import {
   useCreateLeaseRenewal,
@@ -101,7 +105,8 @@ export function LeasesDirectory() {
   const monthlyByCurrency = active.reduce<Record<string, number>>(
     (totals, row) => {
       totals[row.currency] =
-        (totals[row.currency] ?? 0) + monthlyEquivalent(row.charge_lines);
+        (totals[row.currency] ?? 0) +
+        monthlyEquivalent(row.charge_lines, leaseTermMonths(row));
       return totals;
     },
     {},
@@ -167,8 +172,11 @@ export function LeasesDirectory() {
       responsiveHide: "lg",
       minWidth: 160,
       accessor: (row) => {
-        const value = monthlyEquivalent(row.charge_lines);
-        if (value === 0) {
+        const total = recurringTotal(row.charge_lines);
+        const groups = groupPlanByCadence(row.charge_lines).filter(
+          (group) => group.cadence !== "one_time",
+        );
+        if (!groups.length) {
           return (
             <span className="text-xs text-[var(--vms-ink-muted)]">
               No charges planned
@@ -177,13 +185,24 @@ export function LeasesDirectory() {
         }
         return (
           <div className="text-sm tabular-nums text-[var(--vms-ink)]">
-            <p>≈ {formatMoney(value, row.currency)}/month</p>
+            <p>
+              {formatMoney(total, row.currency)}
+              <span className="text-xs text-[var(--vms-ink-muted)]">
+                {" "}for the term
+              </span>
+            </p>
             <p className="text-xs text-[var(--vms-ink-muted)]">
-              {
-                row.charge_lines.filter((line) => line.status !== "cancelled")
-                  .length
-              }{" "}
-              charges
+              {groups.length === 1 && groups[0].perCycle != null
+                ? `${formatMoney(groups[0].perCycle, row.currency)} ${cadenceLabel(
+                    groups[0].cadence,
+                  ).toLowerCase()} × ${groups[0].count}`
+                : groups
+                    .map((group) =>
+                      group.count
+                        ? `${cadenceLabel(group.cadence)} × ${group.count}`
+                        : cadenceLabel(group.cadence),
+                    )
+                    .join(" · ")}
             </p>
           </div>
         );
@@ -249,7 +268,7 @@ export function LeasesDirectory() {
           { icon: FileSignature, label: "Live leases", value: active.length, detail: "Active and expiring agreements" },
           { icon: ReceiptText, label: "Drafts to confirm", value: drafts, detail: "Draft or pending signature" },
           { icon: CalendarClock, label: "Expiry attention", value: expiring, detail: "Expired or due within 60 days" },
-          { icon: ReceiptText, label: "Contract value / month", value: monthlyValue, detail: "Active lease amounts grouped by currency", hint: "Amounts in different currencies are never added together." },
+          { icon: ReceiptText, label: "Plan value / month", value: monthlyValue, detail: "Active lease term totals spread across their terms", hint: "Each amount is the total for that lease's term, shown per month for comparison. Amounts in different currencies are never added together." },
         ].map((metric) => ({
           ...metric,
           state: query.isError && !query.data ? "error" as const : query.isPending && !query.data ? "loading" as const : "ready" as const,
@@ -327,7 +346,10 @@ export function LeasesDirectory() {
             new Date(),
             access.siteTimezone,
           );
-          const monthly = monthlyEquivalent(row.charge_lines);
+          const total = recurringTotal(row.charge_lines);
+          const groups = groupPlanByCadence(row.charge_lines).filter(
+            (group) => group.cadence !== "one_time",
+          );
           return (
             <div className="space-y-3">
               <div className="flex items-start justify-between gap-3">
@@ -351,9 +373,25 @@ export function LeasesDirectory() {
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[var(--vms-ink-muted)]">Monthly plan</dt>
+                  <dt className="text-[var(--vms-ink-muted)]">Term total</dt>
                   <dd className="mt-0.5 font-medium tabular-nums text-[var(--vms-ink)]">
-                    {monthly > 0 ? `${formatMoney(monthly, row.currency)}/month` : "No charges planned"}
+                    {total > 0
+                      ? formatMoney(total, row.currency)
+                      : "No charges planned"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[var(--vms-ink-muted)]">Billed</dt>
+                  <dd className="mt-0.5 font-medium text-[var(--vms-ink)]">
+                    {groups.length
+                      ? groups
+                          .map((group) =>
+                            group.count
+                              ? `${cadenceLabel(group.cadence)} × ${group.count}`
+                              : cadenceLabel(group.cadence),
+                          )
+                          .join(" · ")
+                      : "—"}
                   </dd>
                 </div>
               </dl>

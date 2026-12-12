@@ -9,21 +9,27 @@ import {
   groupPlanByCadence,
   monthlyEquivalent,
   oneOffTotal,
+  recurringTotal,
 } from "../lib";
 
 /**
  * The charge plan of a lease, grouped by cadence.
  *
  * This is the "what will this lease bill" view. It reads the plan lines, not the
- * charge tables, so a draft shows exactly what confirmation would create.
+ * charge tables, so a draft shows exactly what confirmation would create. A line
+ * amount is the total for the whole term, so every figure here is shown with the
+ * payments the cadence splits it into.
  */
 export function LeasePlanSummary({
   lines,
   currency,
+  termMonths = null,
   emptyCopy = "No charges have been planned for this lease yet.",
 }: {
   lines: LeaseChargeLine[];
   currency: string;
+    /** Months the term covers, so the plan can be read on a monthly scale. */
+    termMonths?: number | null;
   emptyCopy?: string;
 }) {
   const groups = groupPlanByCadence(lines);
@@ -36,7 +42,8 @@ export function LeasePlanSummary({
     );
   }
 
-  const monthly = monthlyEquivalent(lines);
+  const monthly = monthlyEquivalent(lines, termMonths);
+  const termTotal = recurringTotal(lines);
   const oneOff = oneOffTotal(lines);
 
   return (
@@ -55,9 +62,16 @@ export function LeasePlanSummary({
                 {group.names.join(" · ")}
               </p>
             </div>
-            <p className="whitespace-nowrap text-sm font-semibold tabular-nums text-[var(--vms-ink)]">
-              {formatMoney(group.total, currency)}
-            </p>
+            <div className="text-right">
+              <p className="whitespace-nowrap text-sm font-semibold tabular-nums text-[var(--vms-ink)]">
+                {group.perCycle != null
+                  ? `${group.count} × ${formatMoney(group.perCycle, currency)}`
+                  : "Open ended"}
+              </p>
+              <p className="whitespace-nowrap text-xs text-[var(--vms-ink-muted)]">
+                {formatMoney(group.total, currency)} for the term
+              </p>
+            </div>
           </li>
         ))}
       </ul>
@@ -66,9 +80,17 @@ export function LeasePlanSummary({
         <div className="flex items-center gap-1.5">
           <dt>Recurring</dt>
           <dd className="font-semibold tabular-nums text-[var(--vms-ink)]">
-            ≈ {formatMoney(monthly, currency)}/month
+            {formatMoney(termTotal, currency)} for the term
           </dd>
         </div>
+        {monthly > 0 ? (
+          <div className="flex items-center gap-1.5">
+            <dt>≈</dt>
+            <dd className="font-semibold tabular-nums text-[var(--vms-ink)]">
+              {formatMoney(monthly, currency)}/month
+            </dd>
+          </div>
+        ) : null}
         {oneOff > 0 ? (
           <div className="flex items-center gap-1.5">
             <dt>One-off</dt>

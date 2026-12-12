@@ -183,11 +183,15 @@ test.describe("@canonical @onboarding authoritative first-run flow", () => {
 
     await page.goto(`${tenant}/admin`);
 
+    // Membership alone never grants the management workspace: the member is
+    // sent to the organization index, which explains the restriction.
     await expect(page).toHaveURL(
       /\/organization\/?\?reason=management-required/,
     );
     await expect(
-      page.getByRole("heading", { name: vmsConfig.organizationName }),
+      page.getByRole("heading", {
+        name: "Organization management is restricted",
+      }),
     ).toBeVisible();
     await expect(
       page.getByRole("navigation", { name: "Administration" }),
@@ -203,11 +207,10 @@ test.describe("@canonical @onboarding authoritative first-run flow", () => {
 
     await page.goto(`${tenant}/setup/first-site`);
 
+    // A finished organization sends the operator straight to the lobby.
+    await expect(page).toHaveURL(/\/\?lobby=1$/);
     await expect(
-      page.getByText("Your organization already has a Site"),
+      page.getByRole("heading", { name: "Workspaces", exact: true }),
     ).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: "Open Workspaces" }),
-    ).toHaveAttribute("href", "/?lobby=1");
   });
 });

@@ -136,6 +136,8 @@ export const chargesApi = {
     }),
   waiveSchedule: (id: string, body: { amount: string; reason: string }) =>
     post<Schedule>(`/schedules/${id}/waivers`, body),
+  waiveSchedules: (body: { schedule_ids: string[]; reason: string }) =>
+    post<Schedule[]>("/schedules/waivers/bulk", body),
   reverseScheduleWaiver: (
     scheduleId: string,
     adjustmentId: string,
@@ -152,8 +154,6 @@ export const chargesApi = {
       ...(status ? { status } : {}),
       ...(search ? { search } : {}),
     }),
-  generate: (id: string, body: object) =>
-    post<Schedule[]>(`/assignments/${id}/schedules`, body),
   transfer: (id: string, body: object) =>
     post(`/assignments/${id}/transfer`, body),
   assignResponsibility: (id: string, body: object) =>
