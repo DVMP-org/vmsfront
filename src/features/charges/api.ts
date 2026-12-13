@@ -132,10 +132,11 @@ export const chargesApi = {
         body,
       )
     ).data,
-  assignments: (id: string, page = 1, status?: string) =>
+  assignments: (id: string, page = 1, status?: string, search?: string) =>
     get<PaginatedResponse<Assignment>>("/assignments", {
       charge_definition_id: id,
       status,
+      search,
       page,
       page_size: 20,
     }),

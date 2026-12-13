@@ -1460,10 +1460,28 @@ export async function installCanonicalApi(
     if (method === "GET" && path === "/admin/charges/assignments") {
       const definitionId = url.searchParams.get("charge_definition_id");
       const assignmentStatus = url.searchParams.get("status");
+      const assignmentSearch = url.searchParams.get("search")?.trim().toLowerCase();
       const assignments = state.assignments.filter(
-        (assignment) =>
-          (!definitionId || assignment.charge_definition_id === definitionId) &&
-          (!assignmentStatus || assignment.status === assignmentStatus),
+        (assignment) => {
+          const place = assignment.target_place as Json | undefined;
+          const responsibility =
+            assignment.current_responsibility as Json | undefined;
+          const responsibleParty =
+            responsibility?.responsible_party as Json | undefined;
+          const searchableValues = [place?.name, responsibleParty?.display_name];
+          const matchesSearch =
+            !assignmentSearch ||
+            searchableValues.some(
+              (value) =>
+                typeof value === "string" &&
+                value.toLowerCase().includes(assignmentSearch),
+            );
+          return (
+            (!definitionId || assignment.charge_definition_id === definitionId) &&
+            (!assignmentStatus || assignment.status === assignmentStatus) &&
+            matchesSearch
+          );
+        },
       );
       return fulfill(route, paginated(assignments));
     }

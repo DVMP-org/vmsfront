@@ -274,6 +274,25 @@ test.describe("@canonical @workflows persisted domain workflows", () => {
       await expect(page.getByText("1 Place")).toBeVisible();
       await expect(page.getByText("Marina House")).toHaveCount(0);
     });
+
+    await scenario.step("Search assignments by Place or responsible Party", async () => {
+      const search = page.getByLabel("Search Place or responsible Party");
+      await search.fill("Maya");
+      await expect(page.getByText("Harbour Court").first()).toBeVisible();
+      // The live count is the one that reads exactly "1 result"; the paging
+      // summary beside it spells out "Showing 1 to 1 of 1 results".
+      await expect(page.getByText("1 result", { exact: true })).toBeVisible();
+    });
+
+    await scenario.step("Clear the assignment search", async () => {
+      const search = page.getByLabel("Search Place or responsible Party");
+      // "Clear search" sits beside the field; "Clear search and filters" is the
+      // rail's wider reset, so the two names must be told apart exactly.
+      await page
+        .getByRole("button", { name: "Clear search", exact: true })
+        .click();
+      await expect(search).toHaveValue("");
+    });
   });
 
   test("gate creation updates the organization gate register", async ({
