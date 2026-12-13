@@ -25,7 +25,7 @@ import { FacetPicker, type FacetItem } from "@/components/facets/FacetPicker";
 import { loadFacets } from "@/components/facets/client";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { DataTable, type Column } from "@/components/ui/DataTable";
+import { DataTable, type Column, type FilterConfig } from "@/components/ui/DataTable";
 import {
   FinancialAreaChart,
   type FinancialAreaPoint,
@@ -54,6 +54,7 @@ import {
   type Definition,
   type Schedule,
 } from "./api";
+import { DefinitionActivity } from "./DefinitionActivity";
 
 type ChargeAction = "new" | "definition" | "assignment";
 
@@ -206,7 +207,7 @@ function ChargeHeader({
         action === "assignment"
           ? "Review the assigned Place, responsible Party and payment schedules."
           : action === "definition"
-            ? "Review the charge amount, cadence and assigned Places."
+            ? "Amount, term and activity for this charge"
             : "Define billable amounts and schedules for the selected Site. Assign each definition to Places or groups."
       }
       secondaryActions={
@@ -691,6 +692,7 @@ function DefinitionDetail({
 }) {
   const [page, setPage] = useState(1);
   const [assignOpen, setAssignOpen] = useState(false);
+  const [assignmentStatus, setAssignmentStatus] = useState("");
   const router = useRouter();
   const queryClient = useQueryClient();
   const query = useQuery({
@@ -698,9 +700,10 @@ function DefinitionDetail({
     queryFn: () => chargesApi.definition(id),
   });
   const assignments = useQuery({
-    queryKey: ["charges", contextKey, "assignments", id, page],
-    queryFn: () => chargesApi.assignments(id, page),
+    queryKey: ["charges", contextKey, "assignments", id, assignmentStatus, page],
+    queryFn: () => chargesApi.assignments(id, page, assignmentStatus || undefined),
     enabled: allow("list"),
+    placeholderData: (previous) => previous,
   });
   const toggle = useMutation({
     mutationFn: () =>
@@ -735,11 +738,38 @@ function DefinitionDetail({
       ),
     },
     {
+      key: "status",
+      header: "Status",
+      accessor: (assignment) => (
+        <Badge
+          variant={
+            assignment.status === "active"
+              ? "success"
+              : assignment.status === "suspended"
+                ? "warning"
+                : "secondary"
+          }
+        >
+          {humanize(assignment.status || "active")}
+        </Badge>
+      ),
+      sortValue: (assignment) => assignment.status || "active",
+    },
+    {
       key: "responsible",
       header: "Responsible Party",
       accessor: (assignment) =>
         assignment.current_responsibility?.responsible_party.display_name ||
         "No responsible person",
+    },
+    {
+      key: "next-due",
+      header: "Next due",
+      accessor: (assignment) => assignment.next_due_date
+        ? formatCalendarDate(assignment.next_due_date)
+        : <span className="text-[var(--vms-ink-muted)]">No upcoming schedule</span>,
+      sortValue: (assignment) => assignment.next_due_date || "",
+      responsiveHide: "sm",
     },
     {
       key: "outstanding",
@@ -751,18 +781,6 @@ function DefinitionDetail({
             assignment.charge_definition.currency,
           )}
         </span>
-      ),
-    },
-    {
-      key: "action",
-      header: "Action",
-      className: "text-right",
-      accessor: (assignment) => (
-        <Button asChild variant="ghost" size="sm">
-          <Link href={`/admin/charges/assignments/${assignment.id}`}>
-            Open assignment
-          </Link>
-        </Button>
       ),
     },
   ];
@@ -789,9 +807,11 @@ function DefinitionDetail({
                 </h2>
                 <StatusBadge active={definition.is_active} />
               </div>
-              <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
-                {definition.description || "No description provided."}
-              </p>
+              {definition.description ? (
+                <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
+                  {definition.description}
+                </p>
+              ) : null}
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -817,8 +837,8 @@ function DefinitionDetail({
         <div
           className={
             definition.end_date
-              ? "grid border-t border-[var(--vms-line)] sm:grid-cols-2 lg:grid-cols-4"
-              : "grid border-t border-[var(--vms-line)] sm:grid-cols-3"
+              ? "grid border-t border-[var(--vms-line)] sm:grid-cols-2 lg:grid-cols-3"
+              : "grid border-t border-[var(--vms-line)] sm:grid-cols-2"
           }
         >
           <Fact
@@ -833,18 +853,6 @@ function DefinitionDetail({
                 : recurrenceLabel(definition.recurrence)
             }
           />
-          <Fact
-            label="Assignments"
-            value={
-              assignments.data
-                ? String(assignments.data.total)
-                : assignments.isError
-                  ? "Unavailable"
-                  : allow("list")
-                    ? "Loading…"
-                    : "Restricted"
-            }
-          />
           {definition.end_date ? (
             <Fact label="Runs until" value={formatCalendarDate(definition.end_date)} />
           ) : null}
@@ -856,13 +864,25 @@ function DefinitionDetail({
         ) : null}
       </section>
 
+      {allow("list") ? (
+        <DefinitionActivity context={contextKey} definitionId={id} />
+      ) : null}
+
       <section className="overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]">
-        <div className="border-b border-[var(--vms-line)] px-4 py-4">
-          <h2 className="text-base font-semibold">Property assignments</h2>
-          <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
-            The property receiving the charge and the Party responsible for
-            payment.
-          </p>
+        <div className="flex flex-col gap-1 border-b border-[var(--vms-line)] px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <div className="flex items-center gap-2">
+              <h2 className="text-base font-semibold">Assignments</h2>
+              {assignments.data ? (
+                <Badge variant="secondary">
+                  {assignments.data.total} {assignments.data.total === 1 ? "Place" : "Places"}
+                </Badge>
+              ) : null}
+            </div>
+            <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
+              Places carrying this charge, their current status and next due date.
+            </p>
+          </div>
         </div>
         {!allow("list") ? (
           <RestrictedState detail="You can view the definition, but not its property assignments." />
@@ -880,12 +900,41 @@ function DefinitionDetail({
             columns={assignmentColumns}
             searchable={false}
             serverSide
+            availableFilters={[
+              {
+                field: "status",
+                label: "Status",
+                type: "select",
+                options: [
+                  { value: "active", label: "Active" },
+                  { value: "suspended", label: "Suspended" },
+                  { value: "ended", label: "Ended" },
+                ],
+              },
+            ]}
+            onFiltersChange={(filters: FilterConfig[]) => {
+              setAssignmentStatus(String(filters.find((filter) => filter.field === "status")?.value ?? ""));
+              setPage(1);
+            }}
             pageSize={20}
             total={assignments.data?.total || 0}
             currentPage={page}
             onPageChange={setPage}
-            isLoading={assignments.isFetching && !assignments.data}
-            emptyMessage="No assignments yet. Assign this charge to a property and responsible Party."
+            isFetching={assignments.isFetching}
+            isLoading={assignments.isPending}
+            emptyMessage={
+              assignmentStatus
+                ? `No ${humanize(assignmentStatus).toLowerCase()} assignments match this filter.`
+                : "No assignments yet. Assign this charge to a property and responsible Party."
+            }
+            emptyAction={
+              allow("create") && definition.is_active ? (
+                <Button onClick={() => setAssignOpen(true)}>
+                  <UserRound className="h-4 w-4" aria-hidden="true" />
+                  Assign charge
+                </Button>
+              ) : undefined
+            }
             tableLabel="Charge property assignments"
             scrollHint="Scroll horizontally to compare assignment details."
             isStale={assignments.isError && !!assignments.data}
@@ -920,6 +969,16 @@ function DefinitionDetail({
                         assignment.outstanding_amount,
                         assignment.charge_definition.currency,
                       )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[var(--vms-ink-muted)]">Status</dt>
+                    <dd className="mt-1 font-semibold">{humanize(assignment.status || "active")}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[var(--vms-ink-muted)]">Next due</dt>
+                    <dd className="mt-1 font-semibold">
+                      {assignment.next_due_date ? formatCalendarDate(assignment.next_due_date) : "No upcoming schedule"}
                     </dd>
                   </div>
                 </dl>

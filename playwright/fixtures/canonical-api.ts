@@ -24,6 +24,7 @@ export interface FixtureOptions {
   assignments?: Json[];
   invitations?: Json[];
   charges?: Json[];
+  chargeActivity?: Json;
   transactions?: Json[];
   gates?: Json[];
   plugins?: Json[];
@@ -198,6 +199,24 @@ const defaultCharge = {
   is_active: true,
   created_at: "2026-11-01T00:00:00Z",
   updated_at: "2026-11-01T00:00:00Z",
+};
+
+const defaultChargeActivity = {
+  definition_id: defaultCharge.id,
+  currency: "NGN",
+  assignment_count: 0,
+  active_assignment_count: 0,
+  suspended_assignment_count: 0,
+  ended_assignment_count: 0,
+  schedule_count: 0,
+  scheduled_schedule_count: 0,
+  paid_schedule_count: 0,
+  void_schedule_count: 0,
+  partial_schedule_count: 0,
+  billed_amount: "0.00",
+  paid_amount: "0.00",
+  outstanding_amount: "0.00",
+  waived_amount: "0.00",
 };
 
 const defaultGate = {
@@ -377,6 +396,7 @@ export async function installCanonicalApi(
     relationships: [] as Json[],
     invitations: [...(options.invitations || [defaultInvitation])],
     charges: [...(options.charges || [defaultCharge])],
+    chargeActivity: options.chargeActivity || defaultChargeActivity,
     transactions: [...(options.transactions || [])],
     gates: [...(options.gates || [defaultGate])],
     plugins: [...(options.plugins || [])],
@@ -1419,6 +1439,15 @@ export async function installCanonicalApi(
     const chargeDefinitionMatch = path.match(
       /^\/admin\/charges\/definitions\/([^/]+)$/,
     );
+    const chargeActivityMatch = path.match(
+      /^\/admin\/charges\/definitions\/([^/]+)\/activity$/,
+    );
+    if (method === "GET" && chargeActivityMatch) {
+      return fulfill(route, {
+        ...(state.chargeActivity as Json),
+        definition_id: chargeActivityMatch[1],
+      });
+    }
     if (method === "GET" && chargeDefinitionMatch) {
       // The definition route opens right after creation, so the register must
       // be able to read back what it just wrote.
@@ -1429,7 +1458,14 @@ export async function installCanonicalApi(
       return fulfill(route, charge);
     }
     if (method === "GET" && path === "/admin/charges/assignments") {
-      return fulfill(route, paginated(state.assignments));
+      const definitionId = url.searchParams.get("charge_definition_id");
+      const assignmentStatus = url.searchParams.get("status");
+      const assignments = state.assignments.filter(
+        (assignment) =>
+          (!definitionId || assignment.charge_definition_id === definitionId) &&
+          (!assignmentStatus || assignment.status === assignmentStatus),
+      );
+      return fulfill(route, paginated(assignments));
     }
     if (method === "POST" && path === "/admin/charges/assignments") {
       state.mutations.push("charge.assign");
