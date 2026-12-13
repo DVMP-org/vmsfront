@@ -1,8 +1,15 @@
 "use client";
 
+import { useState } from "react";
+
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { MetricStrip } from "@/features/dashboard/MetricStrip";
+import { ChargesActivityChart } from "@/features/charges/my-charges/ChargesActivityChart";
+import {
+  ALL_CHARGE_SERIES_KEYS,
+  type ChargeSeriesKey,
+} from "@/features/charges/my-charges/chart";
 import { formatMoneyWithCode } from "@/lib/currency";
 import type { QueryContext } from "@/lib/query-keys";
 import { parseApiError } from "@/lib/error-utils";
@@ -17,6 +24,32 @@ export function DefinitionActivity({
   definitionId: string;
 }) {
   const query = useChargeDefinitionActivity(context, definitionId, true);
+  const [visibleSeries, setVisibleSeries] = useState<Set<ChargeSeriesKey>>(
+    () => new Set(ALL_CHARGE_SERIES_KEYS),
+  );
+  const toggleSeries = (key: ChargeSeriesKey) =>
+    setVisibleSeries((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  const monthlyActivity = (query.data?.monthly_activity ?? []).map((point) => ({
+    ...point,
+    billed: Number(point.billed),
+    paid: Number(point.paid),
+    outstanding: Number(point.outstanding),
+  }));
+  const isLeaseDefinition =
+    Boolean(query.data?.assignment_count) &&
+    query.data?.lease_assignment_count === query.data?.assignment_count;
+  const hasMultipleSchedules = monthlyActivity.reduce(
+    (count, point) => count + point.count,
+    0,
+  ) > 1;
+  const showTrend =
+    !isLeaseDefinition ||
+    ((query.data?.assignment_count ?? 0) > 1 && hasMultipleSchedules);
 
   return (
     <section className="space-y-3" aria-labelledby="definition-activity-heading">
@@ -94,6 +127,17 @@ export function DefinitionActivity({
               },
             ]}
           />
+          {showTrend ? (
+            <ChargesActivityChart
+              items={[]}
+              activityPoints={monthlyActivity}
+              currency={query.data.currency}
+              visible={visibleSeries}
+              onToggle={toggleSeries}
+              title="Collection trend"
+              description="Compare billed charges, collected payments, and the remaining balance by month."
+            />
+          ) : null}
         </div>
       ) : null}
     </section>

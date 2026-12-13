@@ -55,6 +55,42 @@ export interface ChargeActivityTotals {
   count: number;
 }
 
+/** Fill quiet calendar months between observed schedule activity. */
+export function fillChargeActivityMonths(
+  points: ChargeActivityPoint[],
+): ChargeActivityPoint[] {
+  if (!points.length) return [];
+  const buckets = new Map(points.map((point) => [point.month, point]));
+  const ordered = [...points].sort((left, right) =>
+    left.month.localeCompare(right.month),
+  );
+  const [startYear, startMonth] = ordered[0].month.split("-").map(Number);
+  const [endYear, endMonth] = ordered.at(-1)!.month.split("-").map(Number);
+  const filled: ChargeActivityPoint[] = [];
+  let year = startYear;
+  let month = startMonth;
+
+  while (year < endYear || (year === endYear && month <= endMonth)) {
+    const key = `${year}-${String(month).padStart(2, "0")}`;
+    filled.push(
+      buckets.get(key) ?? {
+        month: key,
+        billed: 0,
+        paid: 0,
+        outstanding: 0,
+        count: 0,
+      },
+    );
+    month += 1;
+    if (month > 12) {
+      month = 1;
+      year += 1;
+    }
+  }
+
+  return filled;
+}
+
 export function chargeMonthKey(value: string): string | null {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
