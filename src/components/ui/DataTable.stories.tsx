@@ -1,3 +1,4 @@
+import { playStorySmoke } from "@/components/ui/storybook-play";
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { Building2, Download, Ellipsis, UserRound } from "lucide-react";
@@ -60,6 +61,7 @@ const columns: Column<PlaceRecord>[] = [
 ];
 
 const meta = {
+  play: playStorySmoke,
   title: "Patterns/Collections/Data table",
   component: DataTable,
   args: { data: [], columns: [] },

@@ -1,3 +1,4 @@
+import { playStorySmoke } from "@/components/ui/storybook-play";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 import { EnfoldMark, EnfoldWordmark } from "./brand/EnfoldBrand";
@@ -10,6 +11,7 @@ import { SiteOperationsStory } from "./marketing/SiteOperationsStory";
 import { SetupProgress } from "./onboarding/SetupProgress";
 
 const meta = {
+  play: playStorySmoke,
   title: "Patterns/Brand, illustrations, and marketing layouts",
   parameters: { layout: "fullscreen" },
   tags: ["autodocs"],

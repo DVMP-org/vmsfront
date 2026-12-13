@@ -1,3 +1,4 @@
+import { playStorySmoke } from "@/components/ui/storybook-play";
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { Building2, ShieldAlert } from "lucide-react";
@@ -15,10 +16,10 @@ import { RichTextEditor } from "./RichTextEditor";
 import { useConfirmAction } from "./useConfirmAction";
 
 const meta = {
+  play: playStorySmoke,
   title: "Patterns/Overlays and editors",
   parameters: { layout: "fullscreen" },
   tags: ["autodocs"],
-  argTypes: { onClose: { action: "close" }, onSubmit: { action: "submit" } },
 } satisfies Meta<typeof FormDrawer>;
 
 export default meta;

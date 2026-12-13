@@ -1,8 +1,10 @@
+import { playStorySmoke } from "@/components/ui/storybook-play";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 import { EmptyState } from "./EmptyState";
 
 const meta = {
+  play: playStorySmoke,
   title: "Feedback/Empty state",
   component: EmptyState,
   tags: ["autodocs"],

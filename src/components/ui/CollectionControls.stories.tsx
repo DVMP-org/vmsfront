@@ -1,3 +1,4 @@
+import { playStorySmoke } from "@/components/ui/storybook-play";
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
@@ -21,6 +22,7 @@ const sites = [
 ];
 
 const meta = {
+  play: playStorySmoke,
   title: "Atoms/Collections/Collection controls",
   component: FilterBar,
   args: { children: null },

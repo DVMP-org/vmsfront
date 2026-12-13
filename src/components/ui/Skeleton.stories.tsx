@@ -1,8 +1,10 @@
+import { playStorySmoke } from "@/components/ui/storybook-play";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 import { CardSkeleton, PageSkeleton, Skeleton, TableSkeleton } from "./Skeleton";
 
 const meta = {
+  play: playStorySmoke,
   title: "Feedback/Skeleton",
   component: Skeleton,
   tags: ["autodocs"],

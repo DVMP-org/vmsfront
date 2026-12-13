@@ -1,3 +1,4 @@
+import { playStorySmoke } from "@/components/ui/storybook-play";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 import { DetailPage } from "./DetailPage";
@@ -5,6 +6,7 @@ import { features, platform, solutions } from "./content";
 import { featureDetails, platformDetails, solutionDetails } from "./page-details";
 
 const meta = {
+  play: playStorySmoke,
   title: "Layouts/Marketing detail pages",
   parameters: { layout: "fullscreen" },
   tags: ["autodocs"],

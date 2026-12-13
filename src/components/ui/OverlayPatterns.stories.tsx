@@ -1,3 +1,4 @@
+import { playStorySmoke } from "@/components/ui/storybook-play";
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { Building2 } from "lucide-react";
@@ -8,6 +9,7 @@ import { Modal } from "./Modal";
 import { SlideOver } from "./SlideOver";
 
 const meta = {
+  play: playStorySmoke,
   title: "Atoms/Overlays/Modal and slide over",
   component: Modal,
   args: { isOpen: false, onClose: () => undefined, children: null },

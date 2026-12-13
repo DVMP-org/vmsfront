@@ -1,8 +1,10 @@
+import { playStorySmoke } from "@/components/ui/storybook-play";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 import { Avatar } from "./Avatar";
 
 const meta = {
+  play: playStorySmoke,
   title: "Atoms/Identity/Avatar",
   component: Avatar,
   tags: ["autodocs"],

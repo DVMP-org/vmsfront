@@ -1,8 +1,10 @@
+import { playStorySmoke } from "@/components/ui/storybook-play";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 import { Checkbox } from "./Checkbox";
 
 const meta = {
+  play: playStorySmoke,
   title: "Atoms/Forms/Checkbox",
   component: Checkbox,
   tags: ["autodocs"],

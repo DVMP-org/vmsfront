@@ -1,9 +1,11 @@
+import { playStorySmoke } from "@/components/ui/storybook-play";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { Button } from "./Button";
 import { RequestErrorState } from "./RequestErrorState";
 import { WorkflowTimeline } from "./WorkflowTimeline";
 
 const meta = {
+  play: playStorySmoke,
   title: "Atoms/Feedback/Workflow states",
   component: WorkflowTimeline,
   args: { steps: [] },
