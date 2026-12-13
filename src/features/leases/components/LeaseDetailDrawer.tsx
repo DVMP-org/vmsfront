@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
-import { FinancialBarChart, type FinancialBarPoint } from "@/components/ui/FinancialBarChart";
 import { SlideOver } from "@/components/ui/SlideOver";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatMoney } from "@/lib/currency";
@@ -94,26 +93,6 @@ export function LeaseDetailDrawer({
     lease.status === "pending_signature" && Boolean(lease.accepted_at);
   const expiry = leaseExpiryCopy(lease, new Date(), siteTimezone);
   const attention = leaseAttentionReasons(lease, new Date(), siteTimezone);
-  const chargeSchedulePoints = (() => {
-    const groups = new Map<string, FinancialBarPoint>();
-    for (const line of lease.charge_lines) {
-      if (line.status === "cancelled") continue;
-      const key = `${line.recurrence}:${line.currency}`;
-      const point = groups.get(key) ?? {
-        label: `${cadenceLabel(line.recurrence)} · ${line.currency}`,
-        currency: line.currency,
-        primary: 0,
-      };
-      // The plan is read per payment: a line amount is the total for the term.
-      point.primary +=
-        line.installment_amount != null
-          ? Number(line.installment_amount)
-          : Number(line.amount);
-      groups.set(key, point);
-    }
-    return [...groups.values()];
-  })();
-
   function close() {
     setReviewing(false);
     activate.reset();
@@ -341,18 +320,10 @@ export function LeaseDetailDrawer({
         ) : null}
 
         <section>
-          <h3 className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-[var(--vms-ink)]">
+          <h3 className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-[var(--vms-ink)]">
             <Receipt className="h-4 w-4" aria-hidden="true" />
-            Charges
+            Charge plan
           </h3>
-          {chargeSchedulePoints.length ? (
-            <FinancialBarChart
-              title="Charge schedule by cadence"
-              description="What one payment is at each cadence. A line's amount is the total for the whole term, so the cadence only decides how many payments that total becomes."
-              points={chargeSchedulePoints}
-              primaryLabel="Per payment"
-            />
-          ) : null}
           <LeasePlanSummary
             lines={lease.charge_lines}
             currency={lease.currency}

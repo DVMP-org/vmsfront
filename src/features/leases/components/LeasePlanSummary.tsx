@@ -2,6 +2,8 @@
 
 import { formatMoney } from "@/lib/currency";
 import { formatDate } from "@/lib/datetime";
+import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 
 import type { LeaseChargeLine } from "../api";
 import {
@@ -45,6 +47,9 @@ export function LeasePlanSummary({
   const monthly = monthlyEquivalent(lines, termMonths);
   const termTotal = recurringTotal(lines);
   const oneOff = oneOffTotal(lines);
+  const assignedLines = lines.filter(
+    (line) => line.status !== "cancelled" && line.charge_assignment_id,
+  );
 
   return (
     <div className="space-y-3">
@@ -100,6 +105,27 @@ export function LeasePlanSummary({
           </div>
         ) : null}
       </dl>
+
+      {assignedLines.length ? (
+        <section aria-label="Issued charge schedules">
+          <h4 className="mb-1 text-xs font-semibold text-[var(--vms-ink)]">
+            Issued charges
+          </h4>
+          <ul className="flex flex-wrap gap-x-4 gap-y-1">
+            {assignedLines.map((line) => (
+              <li key={line.id}>
+                <Link
+                  href={`/admin/charges/assignments/${line.charge_assignment_id}`}
+                  className="inline-flex min-h-9 items-center gap-1 text-xs font-medium text-[var(--vms-action)] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+                >
+                  View schedules for {line.name}
+                  <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </div>
   );
 }

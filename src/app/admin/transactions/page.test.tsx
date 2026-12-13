@@ -40,7 +40,7 @@ beforeEach(() => {
           type: "charge",
           status: "success",
           amount: 25000,
-          currency: "NGN",
+          currency: "USD",
           processor: "paystack",
           created_at: "2026-11-08T10:00:00Z",
           paid_at: "2026-11-08T10:01:00Z",
@@ -64,6 +64,7 @@ describe("transaction register", () => {
       screen.getByRole("heading", { name: "Transactions" }),
     ).toBeInTheDocument();
     expect(screen.getAllByText("TRX-2026-001").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/\$25,000/).length).toBeGreaterThan(0);
     expect(screen.getByText("1 records")).toBeInTheDocument();
     expect(
       screen.getAllByRole("button", { name: /View/ }).length,

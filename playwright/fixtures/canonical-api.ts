@@ -20,8 +20,11 @@ export interface FixtureOptions {
   organizationAccessDenied?: boolean;
   places?: Json[];
   sites?: Json[];
+  leases?: Json[];
+  assignments?: Json[];
   invitations?: Json[];
   charges?: Json[];
+  transactions?: Json[];
   gates?: Json[];
   plugins?: Json[];
   integrations?: Json[];
@@ -368,10 +371,13 @@ export async function installCanonicalApi(
           ? [{ ...defaultSite, use_case: useCase }]
           : [])),
     ] as Json[],
+    leases: [...(options.leases || [])],
+    assignments: [...(options.assignments || [])],
     people: [] as Json[],
     relationships: [] as Json[],
     invitations: [...(options.invitations || [defaultInvitation])],
     charges: [...(options.charges || [defaultCharge])],
+    transactions: [...(options.transactions || [])],
     gates: [...(options.gates || [defaultGate])],
     plugins: [...(options.plugins || [])],
     integrations: [...(options.integrations || [])],
@@ -1135,6 +1141,22 @@ export async function installCanonicalApi(
         state.places.map((place) => ({ ...place, children: [] })),
       );
     }
+    if (path === "/admin/leases" && method === "GET") {
+      const pageNumber = Number(url.searchParams.get("page") || 1);
+      const pageSize = Number(url.searchParams.get("page_size") || 100);
+      let matches = searchItems(state.leases, url.searchParams.get("search"));
+      const status = url.searchParams.get("status");
+      if (status) {
+        matches = matches.filter((lease) => lease.status === status);
+      }
+      return fulfill(route, {
+        ...paginated(matches, pageNumber, pageSize),
+        items: matches.slice(
+          (pageNumber - 1) * pageSize,
+          pageNumber * pageSize,
+        ),
+      });
+    }
     if (path === "/admin/places" && method === "POST") {
       state.mutations.push("place.create");
       const created = {
@@ -1171,6 +1193,37 @@ export async function installCanonicalApi(
       const found = state.places.find((place) => place.id === placeMatch[1]);
       if (found) Object.assign(found, payload);
       return fulfill(route, found);
+    }
+    const adminSiteMatch = path.match(/^\/admin\/sites\/([^/]+)$/);
+    if (adminSiteMatch && method === "GET") {
+      const site =
+        state.sites.find((item) => item.id === adminSiteMatch[1]) ||
+        defaultSite;
+      return fulfill(route, {
+        ...site,
+        location: null,
+        notification_settings: {
+          maintenance_updates: true,
+          resident_announcements: true,
+          emergency_alerts: true,
+          visitor_arrivals: true,
+          weekly_operations_summary: false,
+        },
+        credential_prefixes: {
+          invitation: "INV",
+          party_badge: "BDG",
+          contractor_permit: "PER",
+        },
+        ancestors: [],
+        child_sites: [],
+        places: [],
+      });
+    }
+    if (adminSiteMatch && method === "PATCH") {
+      state.mutations.push("site.configuration.update");
+      const site = state.sites.find((item) => item.id === adminSiteMatch[1]);
+      if (site) Object.assign(site, payload);
+      return fulfill(route, site || { ...defaultSite, ...payload });
     }
     const sitePeopleMatch = path.match(/^\/admin\/sites\/([^/]+)\/people$/);
     if (sitePeopleMatch && method === "GET") {
@@ -1376,7 +1429,7 @@ export async function installCanonicalApi(
       return fulfill(route, charge);
     }
     if (method === "GET" && path === "/admin/charges/assignments") {
-      return fulfill(route, paginated([]));
+      return fulfill(route, paginated(state.assignments));
     }
     if (method === "POST" && path === "/admin/charges/assignments") {
       state.mutations.push("charge.assign");
@@ -1428,7 +1481,16 @@ export async function installCanonicalApi(
       return fulfill(route, paginated([role]));
     }
     if (method === "GET" && path === "/admin/transactions") {
-      return fulfill(route, paginated([]));
+      return fulfill(route, paginated(state.transactions));
+    }
+    if (method === "GET" && path.startsWith("/admin/transactions/")) {
+      const transactionId = path.slice("/admin/transactions/".length);
+      const transaction = state.transactions.find(
+        (item) => item.id === transactionId,
+      );
+      return transaction
+        ? fulfill(route, transaction)
+        : fulfill(route, { detail: "Transaction not found" }, 404);
     }
     if (method === "GET" && path === "/admin/forum/category/list") {
       return fulfill(route, [

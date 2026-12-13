@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useAdminTransaction } from "@/hooks/use-admin";
-import { formatCurrency } from "@/lib/utils";
+import { formatMoney } from "@/lib/currency";
 import { formatDateTime } from "@/lib/datetime";
 import { titleCase } from "@/lib/strings";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
@@ -184,7 +184,7 @@ export default function TransactionDetailPage() {
                 </p>
                 <div className="flex items-baseline gap-2">
                   <span className="mt-3 text-4xl font-semibold tabular-nums tracking-[-0.04em]">
-                    {formatCurrency(transaction.amount)}
+                    {formatMoney(transaction.amount, transaction.currency)}
                   </span>
                   <span className="text-xs font-semibold uppercase text-[var(--vms-ink-muted)]">
                     {transaction.currency}

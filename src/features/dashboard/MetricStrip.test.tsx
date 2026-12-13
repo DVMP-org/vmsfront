@@ -32,9 +32,11 @@ describe("MetricStrip", () => {
         expect(
             screen.getByRole("img", { name: "Checkpoint events per day" }),
         ).toBeInTheDocument();
-        expect(
-            screen.getByRole("img", { name: "3 of 5 relationships active" }),
-        ).toBeInTheDocument();
+        const progress = screen.getByRole("img", {
+            name: "3 of 5 relationships active",
+        });
+        expect(progress).toBeInTheDocument();
+        expect(progress.firstElementChild).toHaveStyle({ width: "60%" });
         expect(screen.getByText("12")).toBeInTheDocument();
     });
 
