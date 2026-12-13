@@ -163,6 +163,7 @@ function mount(action?: "new" | "definition" | "assignment", id = "charge") {
 describe("charge routes", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.history.replaceState({}, "", "/admin/charges/definitions/charge");
     mocks.profileData = { effective_permissions: ["charges.*"] };
     mocks.definitions.mockResolvedValue({
       items: [definition],
@@ -424,7 +425,29 @@ describe("charge routes", () => {
     fireEvent.change(statusFilter, { target: { value: "ended" } });
 
     await waitFor(() => {
-      expect(mocks.assignments).toHaveBeenCalledWith("charge", 1, "ended");
+      expect(mocks.assignments).toHaveBeenCalledWith(
+        "charge",
+        1,
+        "ended",
+        undefined,
+      );
+    });
+  });
+
+  it("searches definition assignments through the shared table rail", async () => {
+    mount("definition");
+    const search = await screen.findByLabelText(
+      "Search Place or responsible Party",
+    );
+    fireEvent.change(search, { target: { value: "Harbour" } });
+
+    await waitFor(() => {
+      expect(mocks.assignments).toHaveBeenCalledWith(
+        "charge",
+        1,
+        undefined,
+        "Harbour",
+      );
     });
   });
 

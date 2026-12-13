@@ -2,7 +2,7 @@
 
 import { queryKeys, type QueryContext } from "@/lib/query-keys";
 import type { FormEvent, ReactNode } from "react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -693,6 +693,7 @@ function DefinitionDetail({
   const [page, setPage] = useState(1);
   const [assignOpen, setAssignOpen] = useState(false);
   const [assignmentStatus, setAssignmentStatus] = useState("");
+  const [assignmentSearch, setAssignmentSearch] = useState("");
   const router = useRouter();
   const queryClient = useQueryClient();
   const query = useQuery({
@@ -700,11 +701,30 @@ function DefinitionDetail({
     queryFn: () => chargesApi.definition(id),
   });
   const assignments = useQuery({
-    queryKey: ["charges", contextKey, "assignments", id, assignmentStatus, page],
-    queryFn: () => chargesApi.assignments(id, page, assignmentStatus || undefined),
+    queryKey: [
+      "charges",
+      contextKey,
+      "assignments",
+      id,
+      assignmentStatus,
+      assignmentSearch,
+      page,
+    ],
+    queryFn: () =>
+      chargesApi.assignments(
+        id,
+        page,
+        assignmentStatus || undefined,
+        assignmentSearch || undefined,
+      ),
     enabled: allow("list"),
     placeholderData: (previous) => previous,
   });
+  useEffect(() => {
+    setPage(1);
+    setAssignmentStatus("");
+    setAssignmentSearch("");
+  }, [id]);
   const toggle = useMutation({
     mutationFn: () =>
       chargesApi.update(id, { is_active: !query.data?.is_active }),
@@ -898,8 +918,13 @@ function DefinitionDetail({
           <DataTable
             data={assignments.data?.items || []}
             columns={assignmentColumns}
-            searchable={false}
             serverSide
+            searchPlaceholder="Search Place or responsible Party"
+            initialSearch={assignmentSearch}
+            onSearchChange={(value) => {
+              setAssignmentSearch(value);
+              setPage(1);
+            }}
             availableFilters={[
               {
                 field: "status",
@@ -913,9 +938,15 @@ function DefinitionDetail({
               },
             ]}
             onFiltersChange={(filters: FilterConfig[]) => {
-              setAssignmentStatus(String(filters.find((filter) => filter.field === "status")?.value ?? ""));
+              setAssignmentStatus(
+                String(
+                  filters.find((filter) => filter.field === "status")?.value ??
+                    "",
+                ),
+              );
               setPage(1);
             }}
+            urlStateKey={`charge-definition-assignments-${id}`}
             pageSize={20}
             total={assignments.data?.total || 0}
             currentPage={page}
@@ -923,7 +954,9 @@ function DefinitionDetail({
             isFetching={assignments.isFetching}
             isLoading={assignments.isPending}
             emptyMessage={
-              assignmentStatus
+              assignmentSearch
+                ? "No assignments match this search."
+                : assignmentStatus
                 ? `No ${humanize(assignmentStatus).toLowerCase()} assignments match this filter.`
                 : "No assignments yet. Assign this charge to a property and responsible Party."
             }

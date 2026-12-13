@@ -19,6 +19,7 @@
 /docs/evidence/**/*.webp
 /docs/evidence/**/*.gif
 !/docs/evidence/final-operations-hub/**/*.png
+!/docs/evidence/charge-definition-activity/**/*.png
 
 # Playwright
 /playwright/test-results/
