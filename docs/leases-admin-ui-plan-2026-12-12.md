@@ -47,22 +47,23 @@ kept separate.
 ### Current run
 
 The summary proportion assertions and fixture-backed desktop/mobile scenario
-are now written; the browser scenario also selects an agreement-type filter,
-reloads, and verifies that the filter and portfolio-wide summary persist.
-Filter definitions are memoized so the DataTable's URL query state does not
-receive a new filter contract on every render. Focused lease/component tests
-pass (15 lease helper and plan-summary cases within the 74-test focused suite),
-and TypeScript, ESLint, and package-boundary checks pass. A broad serial
-desktop/mobile run completed with 19 failures and 7 skips while other Next
-builds were running against this shared checkout; most pages remained at
-"Loading Enfold" and artifact writes failed with `ENOENT`. A later dedicated
-desktop/mobile run passed the lease portfolio and transaction-currency
-scenarios (4/4) and refreshed their fixture screenshots. The lease filter,
-URL persistence and portfolio-wide summary are verified at both viewport
-sizes. The Place workspace financial overview remains pending a clean run.
+are written; the browser scenario selects an agreement-type filter, reloads,
+and verifies that the filter and portfolio-wide summary persist. The scenario
+now follows the mobile filter drawer: open it before selection, close it before
+reload, and reopen it to inspect the persisted value. Its filtered empty state
+uses DataTable's shared “Nothing matches the current search and filters” copy.
+Filter definitions are memoized so URL query state receives a stable contract.
+Focused lease/component tests, TypeScript, ESLint and package-boundary checks
+pass. An isolated lease-only Playwright run passed desktop and mobile (2/2),
+including persisted agreement-type filtering and portfolio-wide summaries.
+The shared fixture refreshed both screenshots, and review confirms the desktop
+register and mobile filter drawer render correctly. The prior mixed run that
+overlapped other Next builds and reported artifact `ENOENT` is excluded from
+acceptance. The earlier dedicated lease/currency run also passed 4/4. Place
+workspace browser acceptance remains pending.
 
 ## Next
 
-Review the refreshed lease and finance screenshots for any remaining mobile
-readability issue. Only take a second UI slice if the evidence shows a concrete
-readability or workflow issue.
+Run and review the Place workspace financial overview scenario. Only take
+another UI slice if its evidence shows a concrete readability or workflow
+issue.
