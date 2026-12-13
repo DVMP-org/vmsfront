@@ -1,0 +1,26 @@
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+
+import { Skeleton } from "./Skeleton";
+
+const meta = {
+  title: "Feedback/Skeleton",
+  component: Skeleton,
+  tags: ["autodocs"],
+  args: { className: "h-4 w-36" },
+} satisfies Meta<typeof Skeleton>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Line: Story = {};
+
+export const RegisterRows: Story = {
+  render: () => (
+    <div className="w-full max-w-xl space-y-4 rounded-lg border border-[var(--vms-line)] bg-white p-5" aria-busy="true" aria-label="Loading site records">
+      <Skeleton className="h-4 w-36" />
+      <Skeleton className="h-10 w-full" />
+      <Skeleton className="h-10 w-4/5" />
+      <Skeleton className="h-10 w-2/3" />
+    </div>
+  ),
+};

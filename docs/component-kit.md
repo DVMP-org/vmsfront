@@ -79,3 +79,10 @@ Import new reusable primitives from
 `src/components/ui/index.ts`. Feature-specific composites remain in their
 feature folder and must compose these atoms rather than duplicate their visual
 language.
+
+## Storybook
+
+Run `pnpm storybook` from `vmsfront/` to browse the shared atoms, semantic
+tokens, and documented states. Stories live beside the source components in
+`src/components/ui/`; they render the actual VMS components with fictional
+property-operations examples. Storybook 10 requires Node 22.12 or newer.
