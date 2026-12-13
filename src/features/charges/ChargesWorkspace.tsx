@@ -318,10 +318,10 @@ function Directory({
         </p>
       ) : null}
 
-      <section className="overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]">
-        <div className="flex flex-col gap-3 border-b border-[var(--vms-line)] px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+      <section aria-labelledby="charge-definitions-heading" className="min-w-0">
+        <div className="flex flex-col gap-3 border-b border-[var(--vms-line)] py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-base font-semibold">
+            <h2 id="charge-definitions-heading" className="text-lg font-semibold">
               Definitions in this Site
             </h2>
             <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
@@ -495,112 +495,135 @@ function NewDefinition({
   }
 
   return (
-    <Drawer
+    <FormDrawer
       isOpen={open}
       onClose={closeDrawer}
       title="Create a charge"
       description="Define the reusable amount and recurrence. Assign it to Places or a Place group after creation."
+      onSubmit={submit}
+      submitLabel="Create charge"
+      isSubmitting={mutation.isPending}
+      footerNote={
+        amount
+          ? `${formatMoneyWithCode(amount, currency)} total · ${recurrenceLabel(recurrence)}`
+          : "Set the full-term total, billing cadence and date range."
+      }
+      error={mutation.isError ? parseApiError(mutation.error).message : null}
+      size="lg"
     >
-      <form className="mt-5 space-y-5" onSubmit={submit} noValidate>
+      <div className="space-y-6">
         <FormErrorSummary errors={errors} />
         <fieldset className="space-y-4" disabled={mutation.isPending}>
-          <Field
-            id="charge-name"
-            label="Name"
-            description="A short name operators will recognise."
-            error={errors["charge-name"]}
-            required
+          <FormSection
+            title="Charge details"
+            description="Name this reusable charge and explain what it covers."
           >
-            {(control) => (
-              <input
-                {...control}
-                maxLength={255}
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                placeholder="Monthly service charge"
-                className={fieldControlClassName}
-              />
-            )}
-          </Field>
-          <Field
-            id="charge-description"
-            label="Description"
-            description="Optional context shown on the definition."
-          >
-            {(control) => (
-              <textarea
-                {...control}
-                maxLength={500}
-                rows={3}
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
-                placeholder="What this charge covers"
-                className={fieldControlClassName}
-              />
-            )}
-          </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
             <Field
-              id="charge-amount"
-              label="Total for the tenure"
-              description="What the payer owes for the whole term; the cadence only splits it."
-              error={errors["charge-amount"]}
+              id="charge-name"
+              label="Name"
+              description="A short name operators will recognise."
+              error={errors["charge-name"]}
               required
             >
               {(control) => (
                 <input
                   {...control}
-                  type="number"
-                  inputMode="decimal"
-                  min="0.01"
-                  step="0.01"
-                  value={amount}
-                  onChange={(event) => setAmount(event.target.value)}
-                  placeholder="25000.00"
+                  maxLength={255}
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  placeholder="Monthly service charge"
                   className={fieldControlClassName}
                 />
               )}
             </Field>
             <Field
-              id="charge-currency"
-              label="Currency"
-              error={errors["charge-currency"]}
-              required
+              id="charge-description"
+              label="Description"
+              description="Optional context shown on the definition."
             >
               {(control) => (
-                <input
+                <textarea
                   {...control}
-                  inputMode="text"
-                  autoCapitalize="characters"
-                  pattern="[A-Z]{3}"
-                  minLength={3}
-                  maxLength={3}
-                  value={currency}
-                  onChange={(event) =>
-                    setCurrency(event.target.value.toUpperCase())
-                  }
+                  maxLength={500}
+                  rows={3}
+                  value={description}
+                  onChange={(event) => setDescription(event.target.value)}
+                  placeholder="What this charge covers"
                   className={fieldControlClassName}
                 />
               )}
             </Field>
-          </div>
-          <Field id="charge-recurrence" label="Recurrence" required>
-            {(control) => (
-              <select
-                {...control}
-                value={recurrence}
-                onChange={(event) => setRecurrence(event.target.value)}
-                className={fieldControlClassName}
+          </FormSection>
+          <FormSection
+            title="Amount and cadence"
+            description="Enter the full amount once. The cadence divides it across the billing term."
+          >
+            <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_7rem]">
+              <Field
+                id="charge-amount"
+                label="Total for the tenure"
+                description="The amount due across the whole term."
+                error={errors["charge-amount"]}
+                required
               >
-                {Object.entries(recurrenceLabels).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
+                {(control) => (
+                  <input
+                    {...control}
+                    type="number"
+                    inputMode="decimal"
+                    min="0.01"
+                    step="0.01"
+                    value={amount}
+                    onChange={(event) => setAmount(event.target.value)}
+                    placeholder="25000.00"
+                    className={fieldControlClassName}
+                  />
+                )}
+              </Field>
+              <Field
+                id="charge-currency"
+                label="Currency"
+                error={errors["charge-currency"]}
+                required
+              >
+                {(control) => (
+                  <input
+                    {...control}
+                    inputMode="text"
+                    autoCapitalize="characters"
+                    pattern="[A-Z]{3}"
+                    minLength={3}
+                    maxLength={3}
+                    value={currency}
+                    onChange={(event) =>
+                      setCurrency(event.target.value.toUpperCase())
+                    }
+                    className={fieldControlClassName}
+                  />
+                )}
+              </Field>
+            </div>
+            <Field id="charge-recurrence" label="Recurrence" required>
+              {(control) => (
+                <select
+                  {...control}
+                  value={recurrence}
+                  onChange={(event) => setRecurrence(event.target.value)}
+                  className={fieldControlClassName}
+                >
+                  {Object.entries(recurrenceLabels).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+          </FormSection>
+          <FormSection
+            title="Billing window"
+            description="Choose the dates that bound schedule generation."
+          >
             <Field
               id="charge-start-date"
               label="Tenure starts"
@@ -635,8 +658,7 @@ function NewDefinition({
                 />
               )}
             </Field>
-          </div>
-          <label className="flex items-start gap-3 rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] p-3">
+            <label className="flex items-start gap-3 rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] p-3">
             <input
               type="checkbox"
               checked={isFlexible}
@@ -650,23 +672,11 @@ function NewDefinition({
                 recurrence above.
               </span>
             </span>
-          </label>
+            </label>
+          </FormSection>
         </fieldset>
-        {mutation.isError ? <InlineError error={mutation.error} /> : null}
-        <div className="flex flex-col-reverse gap-2 border-t border-[var(--vms-line)] pt-4 sm:flex-row sm:justify-end">
-          <Button type="button" variant="secondary" onClick={closeDrawer}>
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            disabled={mutation.isPending}
-            className="min-h-11"
-          >
-            {mutation.isPending ? "Creating charge…" : "Create charge"}
-          </Button>
-        </div>
-      </form>
-    </Drawer>
+      </div>
+    </FormDrawer>
   );
 }
 
@@ -1408,24 +1418,36 @@ function AssignmentDetail({
       ) : null}
       <section className="overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]">
         <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-start sm:justify-between sm:p-5">
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--vms-action)]">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-[var(--vms-ink-muted)]">
               Charge assignment
             </p>
-            <h2 className="mt-1 text-lg font-semibold">
+            <h2 className="mt-1 truncate text-xl font-semibold">
               {assignment.charge_definition.name}
             </h2>
-            <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
-              {assignment.target_place.name} · Responsible:{" "}
-              {assignment.current_responsibility?.responsible_party
-                .display_name || "Unassigned"}
-            </p>
+            <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2 sm:gap-8">
+              <div>
+                <dt className="text-xs text-[var(--vms-ink-muted)]">Place</dt>
+                <dd className="mt-1 font-medium">
+                  {assignment.target_place.name}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-[var(--vms-ink-muted)]">
+                  Responsible Party
+                </dt>
+                <dd className="mt-1 font-medium">
+                  {assignment.current_responsibility?.responsible_party
+                    .display_name || "Unassigned"}
+                </dd>
+              </div>
+            </dl>
           </div>
-          <Button asChild variant="secondary">
+          <Button asChild variant="outline" className="shrink-0">
             <Link
               href={`/admin/charges/definitions/${assignment.charge_definition_id}`}
             >
-              View definition
+              Open definition
             </Link>
           </Button>
         </div>

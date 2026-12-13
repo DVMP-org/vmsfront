@@ -2,7 +2,8 @@
 
 Date: 2026-12-11  
 Scope: `vmsfront`, with emphasis on Site Admin and Party/Place UI  
-Status: UI-1 merged as Front PR #238; UI-2 open as Front PR #239
+Status: UI-1 through UI-3b merged as Front PRs #238, #239, #242 and #243;
+mobile finance summary screenshot acceptance remains open
 
 ## Summary
 
@@ -123,8 +124,8 @@ create a second UI action ledger.
 | --- | --- | --- | --- |
 | UI-0 | Planning and baseline | Preserve the residential fix, route evidence, and phase acceptance criteria | Logged; prior changes are already on `master` |
 | UI-1 | Analytics clarity | Honest query language, readable controls, responsive insight-card layout, focused tests and screenshots | Merged as Front PR #238 |
-| UI-2 | Workspace navigation | Place active-parent routing, accessible selected state, and drawer behavior | Open for review as Front PR #239; implementation and evidence pass |
-| UI-3 | Mobile operations | Chart data access and decision-critical mobile register summaries | Queued behind UI-2 |
+| UI-2 | Workspace navigation | Place active-parent routing, accessible selected state, and drawer behavior | Merged as Front PR #239 |
+| UI-3 | Mobile operations | Chart data access and decision-critical mobile register summaries | Merged as Front PRs #242 and #243; post-merge finance screenshots remain pending |
 | UI-4+ | Refactor slices | One behavior-covered section or module per PR | Queued; select boundaries after UI-1 to UI-3 evidence |
 
 Do not combine these PRs into a broad redesign. If a phase discovers a separate
@@ -288,8 +289,15 @@ some operational registers.
   schedule count or next due date, assignment status and an `Open assignment`
   action. The residential finance suite passes (3/3, including a new row-summary
   assertion), the adjacent residential/commercial suites pass (52/52), and
-  typecheck, ESLint and package boundaries pass. Playwright mobile summaries and
-  320/390px screenshots are not yet refreshed.
+  typecheck, ESLint and package boundaries pass. A synthetic Playwright scenario
+  now checks both finance summaries at 320px and 390px, including identity,
+  collection state, balance, due/schedule detail, action links and overflow.
+  Unit coverage, TypeScript, ESLint and package-boundary checks now pass. A
+  serial desktop/mobile Playwright attempt completed with 19 failures and 7
+  skips while other Next builds were running against this shared checkout;
+  finance and workspace pages remained at "Loading Enfold", and concurrent
+  artifact writes failed with `ENOENT`. Browser acceptance and screenshot
+  refresh remain pending until this scenario can run without competing builds.
 
 **Likely files:** `src/features/dashboard/OperationsPulsePanel.tsx`,
 `src/components/ui/DataTable.tsx`, `src/components/ui/DataTableResults.tsx`,

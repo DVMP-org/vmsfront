@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VMS DataTable filter patterns</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --surface: #fff;
+      --subtle: #f5f7f8;
+      --ink: #202833;
+      --muted: #667280;
+      --line: #dce1e6;
+      --line-strong: #bcc5ce;
+      --focus: #b84534;
+      --radius: 12px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f3f5f6; color: var(--ink); }
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    .page { max-width: 1240px; margin: auto; padding: 32px 24px 60px; }
+    .eyebrow { margin: 0 0 8px; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(24px, 4vw, 34px); letter-spacing: -.035em; }
+    .intro { max-width: 680px; margin: 8px 0 22px; color: var(--muted); line-height: 1.55; }
+    .switcher, .states { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+    .switcher button, .states button { min-height: 40px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); padding: 0 13px; font-size: 13px; font-weight: 650; }
+    .switcher button[aria-pressed="true"], .states button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: white; }
+    .state-label { margin: 18px 0 8px; font-size: 12px; color: var(--muted); font-weight: 650; }
+    .prototype { overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: 0 8px 28px #2028330c; }
+    .appbar { min-height: 48px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); padding: 0 20px; color: var(--muted); font-size: 12px; }
+    .content { padding: 20px; }
+    .title-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+    .title-row h2 { margin: 0; font-size: 20px; letter-spacing: -.02em; }
+    .title-row p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+    .primary { min-height: 40px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--ink); color: white; font-weight: 650; font-size: 13px; white-space: nowrap; }
+    .toolbar { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+    .search { position: relative; flex: 1 1 240px; max-width: 320px; }
+    .search:before { content: "⌕"; position: absolute; left: 12px; top: 7px; color: var(--muted); font-size: 21px; }
+    .search input { width: 100%; height: 40px; border: 1px solid var(--line-strong); border-radius: 8px; padding: 0 12px 0 36px; background: var(--surface); font-size: 13px; }
+    .control { position: relative; }
+    .control select { height: 40px; min-width: 126px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); padding: 0 30px 0 11px; font-size: 13px; }
+    .control.active select { border-color: #aeb8c2; background: #f6f7f8; font-weight: 650; }
+    .outline { min-height: 40px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); padding: 0 12px; font-size: 13px; font-weight: 600; }
+    .badge { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 7px; border-radius: 999px; padding: 0 5px; background: var(--ink); color: white; font-size: 11px; }
+    .results { margin-left: auto; white-space: nowrap; color: var(--muted); font-size: 12px; }
+    .clear { min-height: 36px; border: 0; background: transparent; color: var(--focus); font-size: 12px; font-weight: 650; }
+    .popover { position: absolute; z-index: 3; top: 46px; left: 0; width: 320px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: 0 12px 32px #20283324; }
+    .popover h3 { margin: 0 0 12px; font-size: 14px; }
+    .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .field label { display: block; margin-bottom: 5px; color: var(--muted); font-size: 11px; font-weight: 650; }
+    .field select, .field input { width: 100%; height: 38px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--surface); padding: 0 9px; font-size: 12px; }
+    .popover-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
+    .chips { display: flex; flex-wrap: wrap; gap: 7px; padding: 12px 0; }
+    .chip { display: inline-flex; align-items: center; gap: 8px; min-height: 30px; border: 1px solid var(--line); border-radius: 999px; background: var(--subtle); padding: 0 8px 0 11px; color: #36414d; font-size: 12px; }
+    .chip button { display: grid; place-items: center; width: 20px; height: 20px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 16px; }
+    .table-wrap { overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
+    th { height: 40px; background: var(--subtle); color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .03em; }
+    td, th { padding: 0 13px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    td { height: 49px; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .status { display: inline-flex; align-items: center; gap: 6px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #288460; }
+    .dot.warn { background: #b97812; }
+    .dot.neutral { background: #8a95a1; }
+    .panel { margin-top: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .panel-head h3 { margin: 0; font-size: 14px; }
+    .mobile-only { display: none; }
+    .drawer-scrim { position: fixed; inset: 0; z-index: 5; display: grid; align-items: end; background: #18212b55; }
+    .drawer { padding: 18px 18px 22px; border-radius: 18px 18px 0 0; background: var(--surface); box-shadow: 0 -12px 32px #20283322; }
+    .drawer h3 { margin: 0; font-size: 17px; }
+    .drawer .fields { grid-template-columns: 1fr; margin: 18px 0; }
+    .drawer-actions { display: flex; justify-content: space-between; gap: 10px; }
+    .empty { display: none; min-height: 112px; place-items: center; text-align: center; color: var(--muted); font-size: 13px; }
+    .no-results .table-wrap { display: none; }
+    .no-results .mobile-rows { display: none; }
+    .no-results .empty { display: grid; }
+    body.mobile-mode .page { max-width: 430px; padding: 12px 10px 28px; }
+    body.mobile-mode .appbar { display: none; }
+    body.mobile-mode .content { padding: 14px; }
+    body.mobile-mode .title-row { align-items: flex-start; }
+    body.mobile-mode .title-row h2 { font-size: 18px; }
+    body.mobile-mode .title-row p { max-width: 220px; }
+    body.mobile-mode .title-row .primary { min-height: 44px; }
+    body.mobile-mode .toolbar { align-items: stretch; flex-wrap: wrap; }
+    body.mobile-mode .search { flex: 1 0 100%; max-width: none; }
+    body.mobile-mode .search input { height: 44px; font-size: 16px; }
+    body.mobile-mode .desktop-filters { display: none !important; }
+    body.mobile-mode .mobile-only { display: inline-flex; min-height: 44px; align-items: center; }
+    body.mobile-mode .results { align-self: center; }
+    body.mobile-mode .table-wrap { display: none; }
+    body.mobile-mode .mobile-rows { display: grid; gap: 8px; }
+    body.mobile-mode .no-results .mobile-rows { display: none; }
+    body.mobile-mode .drawer-scrim { width: 100%; max-width: 430px; left: 50%; transform: translateX(-50%); }
+    button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    @media (max-width: 767px) {
+      .page { padding: 22px 14px 40px; }
+      .content { padding: 14px; }
+      .appbar { padding: 0 14px; }
+      .title-row { align-items: flex-start; }
+      .title-row h2 { font-size: 18px; }
+      .title-row p { max-width: 250px; }
+      .title-row .primary { min-height: 44px; }
+      .toolbar { align-items: stretch; flex-wrap: wrap; }
+      .search { flex: 1 0 100%; max-width: none; }
+      .search input { height: 44px; font-size: 16px; }
+      .desktop-filters { display: none !important; }
+      .mobile-only { display: inline-flex; min-height: 44px; align-items: center; }
+      .results { margin-left: auto; align-self: center; }
+      .chips { padding: 10px 0 12px; }
+      .table-wrap { display: none; }
+      .mobile-rows { display: grid; gap: 8px; }
+      .mobile-row { padding: 12px; border: 1px solid var(--line); border-radius: 9px; }
+      .mobile-row strong { display: block; font-size: 13px; }
+      .mobile-row p { margin: 5px 0; color: var(--muted); font-size: 12px; }
+      .mobile-row .status { font-size: 12px; }
+      .popover { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <p class="eyebrow">DataTable filter patterns · interaction prototype</p>
+    <h1>One filter bar for every register</h1>
+    <p class="intro">Compare two ways to keep search, filters, active criteria and result context in one predictable place. Switch the example state to see idle, applied, advanced and mobile layouts.</p>
+    <div class="switcher" role="group" aria-label="Filter pattern">
+      <button type="button" data-option="A" aria-pressed="true">Option A · Inline essentials</button>
+      <button type="button" data-option="B" aria-pressed="false">Option B · One filter panel</button>
+    </div>
+    <p class="state-label">Example state</p>
+    <div class="states" role="group" aria-label="Filter bar state">
+      <button type="button" data-state="idle" aria-pressed="true">Idle</button>
+      <button type="button" data-state="applied" aria-pressed="false">Filters applied</button>
+      <button type="button" data-state="open" aria-pressed="false">Advanced filters open</button>
+      <button type="button" data-state="empty" aria-pressed="false">No results</button>
+      <button type="button" data-state="mobile" aria-pressed="false">Mobile drawer</button>
+    </div>
+    <div id="mount"></div>
+  </main>
+  <script>
+    const mount = document.querySelector("#mount");
+    let option = "A";
+    let state = "idle";
+    const removeChip = (event) => event.preventDefault();
+    function render() {
+      const active = state === "applied" || state === "empty";
+      const opened = state === "open";
+      const mobile = state === "mobile";
+      const noResults = state === "empty";
+      const toolbarA = `
+        <div class="toolbar">
+          <label class="search"><input aria-label="Search leases" placeholder="Search party, space or reference" /></label>
+          <span class="control desktop-filters ${active ? "active" : ""}"><select aria-label="Filter by status"><option>${active ? "Status · Active" : "Status"}</option><option>Draft</option></select></span>
+          <span class="control desktop-filters ${active ? "active" : ""}"><select aria-label="Filter by agreement type"><option>${active ? "Type · Tenancy" : "Agreement type"}</option><option>Lease</option></select></span>
+          <div class="control"><button class="outline mobile-only" aria-haspopup="dialog">Filters${active ? '<span class="badge">2</span>' : ""}</button></div>
+          <button class="outline desktop-filters">More filters${active ? '<span class="badge">1</span>' : ""}</button>
+          <span class="results">${noResults ? "0" : active ? "8" : "128"} results</span>
+          ${active ? '<button class="clear">Clear all</button>' : ""}
+        </div>`;
+      const toolbarB = `
+        <div class="toolbar">
+          <label class="search"><input aria-label="Search leases" placeholder="Search party, space or reference" /></label>
+          <button class="outline mobile-only" aria-haspopup="dialog">Filters${active ? '<span class="badge">2</span>' : ""}</button>
+          <button class="outline desktop-filters" aria-expanded="${opened}">Filters${active ? '<span class="badge">3</span>' : ""}</button>
+          <span class="results">${noResults ? "0" : active ? "8" : "128"} results</span>
+          ${active ? '<button class="clear">Clear all</button>' : ""}
+        </div>`;
+      const chips = active ? `<div class="chips" aria-label="Applied filters">
+        <span class="chip">Status: Active <button aria-label="Remove status filter">×</button></span>
+        <span class="chip">Agreement type: Tenancy <button aria-label="Remove agreement type filter">×</button></span>
+        <span class="chip">Currency: NGN <button aria-label="Remove currency filter">×</button></span>
+        ${state === "empty" ? '<span class="chip">End date: Next 30 days <button aria-label="Remove end date filter">×</button></span>' : ""}
+      </div>` : "";
+      const panel = opened ? `<div class="panel"><div class="panel-head"><h3>${option === "A" ? "More lease filters" : "Filter leases"}</h3><button class="clear">Clear filters</button></div><div class="fields">
+        <div class="field"><label>Status</label><select><option>${active ? "Active" : "Any status"}</option><option>Draft</option></select></div>
+        <div class="field"><label>Agreement type</label><select><option>${active ? "Tenancy" : "Any type"}</option><option>Lease</option></select></div>
+        <div class="field"><label>Currency</label><select><option>${active ? "NGN" : "Any currency"}</option><option>USD</option></select></div>
+        <div class="field"><label>End date</label><select><option>Any time</option><option>Next 30 days</option></select></div>
+      </div></div>` : "";
+      const table = `
+        <div class="table-wrap"><table><thead><tr><th>PARTY / SPACE</th><th>AGREEMENT</th><th>TERM ENDS</th><th>MONTHLY PLAN</th><th>STATUS</th><th></th></tr></thead><tbody>
+          <tr><td><strong>Amara Okafor</strong><br><span class="muted">Marina View · Unit 4B</span></td><td>Tenancy · LS-204</td><td>14 Aug 2027</td><td>₦250,000 / month</td><td><span class="status"><i class="dot"></i>Active</span></td><td>Manage</td></tr>
+          <tr><td><strong>Emeka Nwosu</strong><br><span class="muted">Marina View · Unit 7A</span></td><td>Lease · LS-219</td><td>03 Jul 2026</td><td>₦180,000 / month</td><td><span class="status"><i class="dot warn"></i>Expiring</span></td><td>Manage</td></tr>
+          <tr><td><strong>Hauwa Bello</strong><br><span class="muted">Marina View · Unit 2C</span></td><td>Tenancy · LS-223</td><td>Open ended</td><td>₦210,000 / month</td><td><span class="status"><i class="dot neutral"></i>Draft</span></td><td>Manage</td></tr>
+        </tbody></table></div>
+        <div class="mobile-rows">
+          <article class="mobile-row"><strong>Amara Okafor</strong><p>Marina View · Unit 4B</p><p>Tenancy · ends 14 Aug 2027 · ₦250,000/month</p><span class="status"><i class="dot"></i>Active</span></article>
+          <article class="mobile-row"><strong>Emeka Nwosu</strong><p>Marina View · Unit 7A</p><p>Lease · ends 03 Jul 2026 · ₦180,000/month</p><span class="status"><i class="dot warn"></i>Expiring</span></article>
+        </div>
+        <div class="empty">No leases match these filters.<br><button class="clear">Clear filters</button></div>`;
+      mount.innerHTML = `<section class="prototype ${noResults ? "no-results" : ""}">
+        <div class="appbar"><span>Site Admin / Leases</span><span>Harbour Court · Lagos</span></div>
+        <div class="content"><div class="title-row"><div><h2>Lease register</h2><p>Review agreements, billing terms and upcoming renewals.</p></div><button class="primary">＋ Draft a lease</button></div>
+        ${option === "A" ? toolbarA : toolbarB}${chips}${panel}${table}</div></section>
+        ${mobile ? `<div class="drawer-scrim"><section class="drawer" role="dialog" aria-modal="true" aria-label="Lease filters"><div class="panel-head"><h3>Filters <span class="badge">2 active</span></h3><button class="clear">Reset</button></div><div class="fields">
+          <div class="field"><label>Status</label><select><option>Active</option></select></div><div class="field"><label>Agreement type</label><select><option>Any type</option><option>Tenancy</option></select></div><div class="field"><label>Currency</label><select><option>Any currency</option><option>NGN</option></select></div><div class="field"><label>Ends between</label><input type="date" value="2026-07-01"></div>
+          </div><div class="drawer-actions"><button class="outline">Clear all</button><button class="primary">Show 8 results</button></div></section></div>` : ""}`;
+      document.body.classList.toggle("mobile-mode", mobile);
+      if (mobile) document.querySelector(".prototype")?.classList.add("mobile-preview");
+      if (mobile) document.querySelector(".mobile-preview .title-row p")?.insertAdjacentText("beforeend", " · Mobile preview");
+    }
+    document.querySelectorAll("[data-option]").forEach(button => button.addEventListener("click", () => {
+      option = button.dataset.option;
+      document.querySelectorAll("[data-option]").forEach(item => item.setAttribute("aria-pressed", String(item === button)));
+      render();
+    }));
+    document.querySelectorAll("[data-state]").forEach(button => button.addEventListener("click", () => {
+      state = button.dataset.state;
+      document.querySelectorAll("[data-state]").forEach(item => item.setAttribute("aria-pressed", String(item === button)));
+      render();
+    }));
+    render();
+  </script>
+</body>
+</html>

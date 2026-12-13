@@ -95,7 +95,7 @@ export function WalletReceiptDrawer({
                         <div>
                             <p className="text-2xl font-semibold tabular-nums">
                                 {entry.direction === "credit" ? "+" : "−"}
-                                {formatMoney(Number(entry.amount))}
+                                {formatMoney(entry.amount, entry.currency)}
                             </p>
                             <p className="mt-0.5 text-xs text-[var(--vms-ink-muted)]">
                                 {entry.direction === "credit"
@@ -170,12 +170,12 @@ export function WalletReceiptDrawer({
                                                 </td>
                                                 <td className="px-3 py-2 text-right tabular-nums">
                                                     {line.direction === "debit"
-                                                        ? formatMoney(Number(line.amount))
+                                                        ? formatMoney(line.amount, entry.currency)
                                                         : "—"}
                                                 </td>
                                                 <td className="px-3 py-2 text-right tabular-nums">
                                                     {line.direction === "credit"
-                                                        ? formatMoney(Number(line.amount))
+                                                        ? formatMoney(line.amount, entry.currency)
                                                         : "—"}
                                                 </td>
                                             </tr>
@@ -185,10 +185,10 @@ export function WalletReceiptDrawer({
                                         <tr>
                                             <td className="px-3 py-2">Total</td>
                                             <td className="px-3 py-2 text-right tabular-nums">
-                                                {formatMoney(totals.debit / 100)}
+                                                {formatMoney(totals.debit / 100, entry.currency)}
                                             </td>
                                             <td className="px-3 py-2 text-right tabular-nums">
-                                                {formatMoney(totals.credit / 100)}
+                                                {formatMoney(totals.credit / 100, entry.currency)}
                                             </td>
                                         </tr>
                                     </tfoot>

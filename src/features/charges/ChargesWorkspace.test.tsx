@@ -117,6 +117,7 @@ const definition = {
 
 const assignment = {
   id: "assignment",
+  charge_definition_id: "charge",
   charge_definition: definition,
   target_place: { id: "place", name: "Harbour House" },
   current_responsibility: {
@@ -273,6 +274,19 @@ describe("charge routes", () => {
       ).toBe(true),
     );
     expect(mocks.create).not.toHaveBeenCalled();
+  });
+
+  it("groups charge setup fields and keeps submission in the drawer footer", async () => {
+    mount("new");
+    const drawer = await screen.findByRole("dialog", {
+      name: "Create a charge",
+    });
+
+    expect(within(drawer).getByRole("heading", { name: "Charge details" })).toBeVisible();
+    expect(within(drawer).getByRole("heading", { name: "Amount and cadence" })).toBeVisible();
+    expect(within(drawer).getByRole("heading", { name: "Billing window" })).toBeVisible();
+    expect(within(drawer).getByRole("button", { name: "Cancel" })).toBeVisible();
+    expect(within(drawer).getByRole("button", { name: "Create charge" })).toBeVisible();
   });
 
   it("creates a definition and opens its detail route", async () => {
@@ -473,6 +487,12 @@ describe("charge routes", () => {
         name: "Service charge",
       }),
     ).toBeInTheDocument();
+    expect(screen.getByText("Place", { selector: "dt" })).toBeInTheDocument();
+    expect(screen.getAllByText("Responsible Party", { selector: "dt" }).length).toBeGreaterThan(0);
+    expect(screen.getByRole("link", { name: "Open definition" })).toHaveAttribute(
+      "href",
+      "/admin/charges/definitions/charge",
+    );
     expect(screen.getAllByText("Ade Resident").length).toBeGreaterThan(0);
     expect(screen.getAllByText(/15,000/).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Scheduled").length).toBeGreaterThan(0);

@@ -154,22 +154,30 @@ test.describe("@canonical @workflows persisted domain workflows", () => {
     });
   });
 
-  test("charge definition creation opens the canonical definition route", async ({
+  test("charge creation drawer leads to a usable definition detail", async ({
     context,
     page,
+    scenario,
   }) => {
     const api = await installCanonicalApi(page);
     await seedSession(context);
     const access = new AccessOperationsPage(page);
 
     await access.openCharges();
-    await access.createCharge({
-      name: "Quarterly facilities charge",
-      amount: "45000",
+    await scenario.step("Create a charge from the sectioned drawer", async () => {
+      await access.createCharge({
+        name: "Quarterly facilities charge",
+        amount: "45000",
+      });
     });
 
     expect(api.mutations).toContain("charge.definition.create");
     await expect(page).toHaveURL(/\/admin\/charges\/definitions\/charge-/);
+    await expect(
+      page.getByRole("heading", { name: "Quarterly facilities charge" }),
+    ).toBeVisible();
+    await expect(page.getByText("Property assignments", { exact: true })).toBeVisible();
+    await expect(page.getByText(/45,000/).first()).toBeVisible();
   });
 
   test("gate creation updates the organization gate register", async ({

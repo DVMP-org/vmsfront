@@ -15,7 +15,8 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { AlertCircle, CreditCard, Eye, RefreshCcw } from "lucide-react";
-import { formatCurrency, formatNumber } from "@/lib/utils";
+import { formatMoney } from "@/lib/currency";
+import { formatNumber } from "@/lib/utils";
 import { formatDateTime } from "@/lib/datetime";
 import { titleCase } from "@/lib/strings";
 import { formatFiltersForAPI } from "@/lib/table-utils";
@@ -175,7 +176,7 @@ export default function TransactionsPage() {
       minWidth: 145,
       accessor: (row) => (
         <span className="whitespace-nowrap font-bold tabular-nums">
-          {formatCurrency(row.amount)}
+          {formatMoney(row.amount, row.currency)}
         </span>
       ),
     },
@@ -398,7 +399,7 @@ export default function TransactionsPage() {
                   <div>
                     <span className="block text-xs text-[var(--vms-ink-muted)]">Amount</span>
                     <span className="font-semibold tabular-nums text-[var(--vms-ink)]">
-                      {formatCurrency(row.amount)}
+                      {formatMoney(row.amount, row.currency)}
                     </span>
                   </div>
                   <Button
