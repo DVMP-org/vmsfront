@@ -27,6 +27,7 @@ export interface DefinitionActivity {
   active_assignment_count: number;
   suspended_assignment_count: number;
   ended_assignment_count: number;
+  lease_assignment_count: number;
   schedule_count: number;
   scheduled_schedule_count: number;
   paid_schedule_count: number;
@@ -36,6 +37,15 @@ export interface DefinitionActivity {
   paid_amount: string;
   outstanding_amount: string;
   waived_amount: string;
+  monthly_activity: DefinitionActivityPoint[];
+}
+
+export interface DefinitionActivityPoint {
+  month: string;
+  count: number;
+  billed: string;
+  paid: string;
+  outstanding: string;
 }
 
 export interface Assignment {

@@ -10,6 +10,8 @@ import type { PlaceCharge } from "@/features/place-workspace/api";
 import {
   CHARGE_SERIES,
   buildChargeActivity,
+  fillChargeActivityMonths,
+  type ChargeActivityPoint,
   type ChargeSeriesKey,
 } from "./chart";
 
@@ -31,7 +33,8 @@ function monthLabel(month: string) {
  * readable without a second scale. Every legend entry is a toggle.
  */
 export function ChargesActivityChart({
-  items,
+  items = [],
+  activityPoints,
   currency = "NGN",
   visible,
   onToggle,
@@ -40,7 +43,9 @@ export function ChargesActivityChart({
   title = "Charge activity",
   description = "Monthly billed, paid and outstanding balances. Toggle a series or focus a month to inspect its amounts.",
 }: {
-  items: PlaceCharge[];
+  items?: PlaceCharge[];
+  /** Pre-aggregated canonical schedule totals, used by admin definition details. */
+  activityPoints?: ChargeActivityPoint[];
   currency?: string;
   visible: Set<ChargeSeriesKey>;
   onToggle: (key: ChargeSeriesKey) => void;
@@ -52,7 +57,24 @@ export function ChargesActivityChart({
   const instanceId = useId().replaceAll(":", "");
   const [hoveredMonth, setHoveredMonth] = useState<string | null>(null);
   const activity = useMemo(() => buildChargeActivity(items), [items]);
-  const points = activity.points;
+  const points = activityPoints
+    ? fillChargeActivityMonths(activityPoints)
+    : activity.points;
+  const totals = useMemo(
+    () =>
+      activityPoints
+        ? activityPoints.reduce(
+            (result, point) => ({
+              billed: result.billed + point.billed,
+              paid: result.paid + point.paid,
+              outstanding: result.outstanding + point.outstanding,
+              count: result.count + point.count,
+            }),
+            { billed: 0, paid: 0, outstanding: 0, count: 0 },
+          )
+        : activity.totals,
+    [activity.totals, activityPoints],
+  );
   const active =
     points.find((point) => point.month === hoveredMonth) ??
     points.find((point) => point.month === selectedMonth);
@@ -364,7 +386,7 @@ export function ChargesActivityChart({
                     style={{ backgroundColor: series.color }}
                   />
                   <span>
-                    {series.label}: {formatMoney(activity.totals[series.key], currency)}
+                    {series.label}: {formatMoney(totals[series.key], currency)}
                   </span>
                 </button>
               );
