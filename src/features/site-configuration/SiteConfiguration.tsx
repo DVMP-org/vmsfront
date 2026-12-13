@@ -51,83 +51,20 @@ type SiteConfigTab =
   | "policies"
   | "notifications";
 
-const SITE_CONFIG_GROUPS: Array<{
+const SITE_CONFIG_TABS: Array<{
+  id: SiteConfigTab;
   label: string;
-  items: Array<{
-    id: SiteConfigTab;
-    label: string;
-    icon: typeof Building2;
-    description: string;
-  }>;
+  icon: typeof Building2;
 }> = [
-    {
-      label: "Site",
-      items: [
-        {
-          id: "general",
-          label: "General",
-          icon: Building2,
-          description: "Site identity, hierarchy and media.",
-        },
-        {
-          id: "operations",
-          label: "Operations",
-          icon: Activity,
-          description: "Modules available in this workspace.",
-        },
-        {
-          id: "notifications",
-          label: "Notifications",
-          icon: Bell,
-          description: "Site-level operational updates.",
-        },
-      ],
-    },
-    {
-      label: "Access",
-      items: [
-        {
-          id: "gates",
-          label: "Gates & checkpoints",
-          icon: ShieldCheck,
-          description: "Checkpoint setup and operators.",
-        },
-        {
-          id: "access",
-          label: "Checkpoint rules",
-          icon: CalendarClock,
-          description: "Passage schedules and credential rules.",
-        },
-        {
-          id: "credentials",
-          label: "Credential prefixes",
-          icon: KeyRound,
-          description: "Prefixes for newly issued credentials.",
-        },
-      ],
-    },
-    {
-      label: "Governance",
-      items: [
-        {
-          id: "roles",
-          label: "Roles & permissions",
-          icon: LockKeyhole,
-          description: "Site roles and assigned capabilities.",
-        },
-        {
-          id: "policies",
-          label: "Policies",
-          icon: Settings2,
-          description: "Rules resolved for this Site.",
-        },
-      ],
-    },
+  { id: "general", label: "General", icon: Building2 },
+  { id: "operations", label: "Operations", icon: Activity },
+  { id: "notifications", label: "Notifications", icon: Bell },
+  { id: "gates", label: "Gates & checkpoints", icon: ShieldCheck },
+  { id: "access", label: "Checkpoint rules", icon: CalendarClock },
+  { id: "credentials", label: "Credential prefixes", icon: KeyRound },
+  { id: "roles", label: "Roles & permissions", icon: LockKeyhole },
+  { id: "policies", label: "Policies", icon: Settings2 },
 ];
-
-const SITE_CONFIG_TABS = SITE_CONFIG_GROUPS.flatMap((group) =>
-  group.items.map((item) => item.id),
-);
 
 export function SiteConfiguration() {
   const { initializeFromUrl, syncToUrl } = useUrlQuerySync({
@@ -135,7 +72,9 @@ export function SiteConfiguration() {
   });
   const [activeTab, setActiveTab] = useState<SiteConfigTab>(() => {
     const requested = initializeFromUrl("tab") as SiteConfigTab;
-    return SITE_CONFIG_TABS.includes(requested) ? requested : "general";
+    return SITE_CONFIG_TABS.some(({ id }) => id === requested)
+      ? requested
+      : "general";
   });
   const selectTab = (id: SiteConfigTab) => {
     setActiveTab(id);
@@ -221,9 +160,7 @@ export function SiteConfiguration() {
       ? (["parties"] as OrganizationImportModel[])
       : []),
   ];
-  const visibleTabs = SITE_CONFIG_GROUPS.flatMap((group) =>
-    group.items
-      .filter(({ id }) => {
+  const visibleTabs = SITE_CONFIG_TABS.filter(({ id }) => {
         if (id === "gates") return allowed("gates.list");
         if (id === "access") return allowed("checkpoint_events.list");
         if (id === "roles") return roleCatalogAccess;
@@ -232,8 +169,7 @@ export function SiteConfiguration() {
         if (id === "policies") return allowed("places.show");
         if (id === "notifications") return allowed("places.update");
         return true;
-      }),
-  );
+      });
   const selectedTab = visibleTabs.some(({ id }) => id === activeTab)
     ? activeTab
     : "general";
