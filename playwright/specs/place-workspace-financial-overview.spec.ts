@@ -228,6 +228,9 @@ test.describe("@canonical @workspace resident financial overview", () => {
     await expect(
       navigation.getByRole("link", { name: "Home overview" }),
     ).toHaveAttribute("aria-current", "page");
+    if (testInfo.project.name === "mobile-chromium") {
+      await page.getByRole("button", { name: "Close drawer" }).click();
+    }
   });
 
   test("shows every available home action and the live visit, request, agreement and notice", async ({ context, page }) => {
