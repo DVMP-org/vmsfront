@@ -84,7 +84,7 @@ jobs:
     timeout-minutes: 30
     environment:
       name: production
-      url: https://${{ vars.HEROKU_FRONT_APP || 'enfold-web' }}.herokuapp.com
+      url: https://${{ vars.HEROKU_FRONT_APP }}.herokuapp.com
     concurrency:
       group: heroku-front-production
       cancel-in-progress: false
@@ -96,10 +96,25 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
+      - name: Validate Heroku deployment target
+        env:
+          HEROKU_API_KEY: ${{ secrets.HEROKU_API_KEY }}
+          HEROKU_APP_NAME: ${{ vars.HEROKU_FRONT_APP }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${HEROKU_APP_NAME:-}" ]]; then
+            echo "::error::Set the HEROKU_FRONT_APP production variable to the Terraform-created Front app name."
+            exit 1
+          fi
+          if [[ -z "${HEROKU_API_KEY:-}" ]]; then
+            echo "::error::The HEROKU_API_KEY repository secret is not configured."
+            exit 1
+          fi
+
       - name: Push to Heroku
         env:
           HEROKU_API_KEY: ${{ secrets.HEROKU_API_KEY }}
-          HEROKU_APP_NAME: ${{ vars.HEROKU_FRONT_APP || 'enfold-web' }}
+          HEROKU_APP_NAME: ${{ vars.HEROKU_FRONT_APP }}
         run: |
           set -euo pipefail
 
@@ -145,3 +160,22 @@ jobs:
             exit 1
           fi
           printf '%s' "${release_json}" | jq -r 'max_by(.version) | "Deployed release v\(.version) (\(.status))."'
+
+      - name: Smoke check Front homepage
+        env:
+          HEROKU_APP_NAME: ${{ vars.HEROKU_FRONT_APP }}
+        run: |
+          set -euo pipefail
+          home_url="https://${HEROKU_APP_NAME}.herokuapp.com"
+          response_file="${RUNNER_TEMP}/front-home.html"
+          curl --silent --show-error --fail --retry 12 --retry-delay 5 --retry-connrefused \
+            --output "${response_file}" "${home_url}/"
+          if ! grep --ignore-case --extended-regexp --quiet '<!doctype html|<html' "${response_file}"; then
+            echo "::error::Front homepage did not return an HTML document."
+            exit 1
+          fi
+          if ! grep --fixed-strings --quiet '/_next/' "${response_file}"; then
+            echo "::error::Front homepage did not include the Next.js application assets."
+            exit 1
+          fi
+          echo "Front homepage returned the rendered Next.js application shell."
