@@ -68,6 +68,7 @@ import { LeaseWorkspaceSection } from "./LeaseWorkspaceSection";
 import { MovementsSection } from "./MovementsSection";
 import { PartyBadgeStrip } from "./PartyBadgeStrip";
 import { PlaceAddressLine } from "./PlaceAddressLine";
+import { PlaceQuickActions } from "./PlaceQuickActions";
 import { VisitorsSection } from "./VisitorsSection";
 import {
   placeWorkspaceApi,
@@ -875,21 +876,11 @@ function Overview() {
         ) : null}
       </section>
 
-      {quickActions.length ? (
-        <nav aria-label="Quick actions" className="grid overflow-hidden rounded-2xl border border-[var(--vms-line)] bg-white shadow-sm sm:grid-cols-2 xl:grid-cols-4">
-          {quickActions.map(({ href, icon: Icon, title, detail }) => (
-            <Link key={href} href={href} className="group flex min-h-[81px] min-w-0 items-center gap-3 border-b border-[var(--vms-line)] px-4 py-3 transition hover:bg-[var(--vms-coral-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--vms-focus)] sm:[&:nth-child(even)]:border-l xl:border-b-0 xl:[&:not(:first-child)]:border-l">
-              <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-[var(--vms-coral-soft)] text-[#f05235]"><Icon aria-hidden className="size-5" /></span>
-              <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-[var(--vms-ink)]">{title}</span><span className="mt-0.5 block truncate text-xs text-[var(--vms-ink-muted)]">{detail}</span></span>
-              <ArrowRight aria-hidden className="size-4 shrink-0 text-[var(--vms-ink)] transition group-hover:translate-x-0.5" />
-            </Link>
-          ))}
-        </nav>
-      ) : null}
+      <PlaceQuickActions items={quickActions} />
 
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className={`grid items-start gap-4 ${hasLeases || hasAnnouncements ? "lg:grid-cols-2" : ""}`}>
         {(hasAccess || hasMaintenance || hasCharges) ? (
-          <section aria-labelledby="place-coming-up-heading" className="min-h-[280px] rounded-2xl border border-[var(--vms-line)] bg-white px-5 py-4 shadow-sm sm:px-6">
+          <section aria-labelledby="place-coming-up-heading" className="rounded-2xl border border-[var(--vms-line)] bg-white px-5 py-4 shadow-sm sm:px-6">
             <h2 id="place-coming-up-heading" className="text-xl font-semibold tracking-[-0.025em]">Coming up</h2>
             <p className="mt-0.5 text-sm text-[var(--vms-ink-muted)]">Your scheduled visits, open requests and upcoming charges.</p>
             <ul className="mt-3 divide-y divide-[var(--vms-line)]">

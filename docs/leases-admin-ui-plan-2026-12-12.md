@@ -59,11 +59,27 @@ including persisted agreement-type filtering and portfolio-wide summaries.
 The shared fixture refreshed both screenshots, and review confirms the desktop
 register and mobile filter drawer render correctly. The prior mixed run that
 overlapped other Next builds and reported artifact `ENOENT` is excluded from
-acceptance. The earlier dedicated lease/currency run also passed 4/4. Place
-workspace browser acceptance remains pending.
+acceptance. The earlier dedicated lease/currency run also passed 4/4.
+Place workspace browser acceptance is complete: the focused financial overview
+scenario passed **8/8** Desktop and Mobile Chromium cases against a freshly
+built standalone app on 2026-12-13. The shared fixture refreshed the desktop
+and mobile screenshots under
+`playwright/evidence/scenarios/{desktop-chromium,mobile-chromium}/place-workspace-financial-overview/`.
+Screenshot review found that the home page kept “Coming up” in a half-width,
+280px-minimum card when no agreement or notice card was present. The section now
+uses the full row in that state and sizes to its content. The mobile navigation
+assertion also closes the drawer before the fixture captures the final screen.
+The Place route suite passed **22/22** Vitest cases.
+
+The first bounded Phase 4 extraction is also complete locally: Place home
+quick-action markup moved into `PlaceQuickActions`; action eligibility and
+domain-specific labels remain owned by `PlaceWorkspacePage`. Its focused Place
+route/shell suite passed **29/29**, ESLint and `git diff --check` passed, and a
+fresh standalone browser build passed the same **8/8** desktop/mobile scenario.
 
 ## Next
 
-Run and review the Place workspace financial overview scenario. Only take
-another UI slice if its evidence shows a concrete readability or workflow
-issue.
+Continue Phase 4 with the Place home recent-activity section as the next
+candidate. Keep its query aggregation, permissions and domain event mapping in
+the page; extract only the visual section boundary. Preserve the existing
+desktop/mobile fixture screenshots and route behavior.
