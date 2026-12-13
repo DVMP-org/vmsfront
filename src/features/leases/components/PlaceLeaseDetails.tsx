@@ -106,7 +106,11 @@ export function PlaceLeaseDetails({
               </dt>
               <dd className="mt-1 font-semibold tabular-nums">
                 {place.lease_rent_amount
-                  ? `${formatMoneyWithCode(place.lease_rent_amount, place.lease_currency)}${place.lease_rent_cadence ? ` · ${cadenceLabel(place.lease_rent_cadence)}` : ""}`
+                  ? `${formatMoneyWithCode(place.lease_rent_amount, place.lease_currency)}${
+                      place.lease_term_months
+                        ? ` for ${place.lease_term_months} months`
+                        : " for the term"
+                    }${place.lease_rent_cadence ? ` · billed ${cadenceLabel(place.lease_rent_cadence).toLowerCase()}` : ""}`
                   : "Not set"}
               </dd>
             </div>
@@ -196,7 +200,7 @@ export function PlaceLeaseDetails({
                       <span className="mt-0.5 block text-xs text-[var(--vms-ink-muted)]">
                         {leaseTermLabel(lease, siteTimezone)}
                         {lease.rent_amount
-                          ? ` · ${formatMoneyWithCode(lease.rent_amount, lease.currency)}${lease.rent_cadence ? ` ${cadenceLabel(lease.rent_cadence).toLowerCase()}` : ""}`
+                          ? ` · ${formatMoneyWithCode(lease.rent_amount, lease.currency)} for the term${lease.rent_cadence ? ` · billed ${cadenceLabel(lease.rent_cadence).toLowerCase()}` : ""}`
                           : ""}
                       </span>
                       {lease.status === "pending_signature" ? (

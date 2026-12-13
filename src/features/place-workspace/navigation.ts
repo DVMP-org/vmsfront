@@ -9,6 +9,21 @@ export interface PluginNavItem {
   section: string;
 }
 
+/** Keep a section selected while its nested routes are open. */
+export function isWorkspaceNavigationActive(
+  pathname: string | null | undefined,
+  href: string,
+) {
+  const current = (pathname ?? "").replace(/\/+$/, "");
+  const target = href.replace(/\/+$/, "");
+  const routeDepth = target.split("/").filter(Boolean).length;
+  return Boolean(
+    target &&
+      (current === target ||
+        (routeDepth > 2 && current.startsWith(`${target}/`))),
+  );
+}
+
 /** Navigation contributed by plugins active on this Place's Site. */
 export function pluginWorkspaceNavigation(
   context: PlaceContext,

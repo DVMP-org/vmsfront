@@ -25,10 +25,16 @@ export type ChargeRecurrence =
 export interface LeaseChargeLine {
   id: string;
   name: string;
+  /** The total this line bills for the whole term; the cadence splits it. */
   amount: string;
   currency: string;
   recurrence: ChargeRecurrence;
+  accepted_recurrence?: ChargeRecurrence | null;
   first_due_date: string | null;
+  /** How the term total divides across the cadence, when the term is bounded. */
+  installment_count?: number | null;
+  installment_amount?: string | null;
+  last_installment_amount?: string | null;
   create_definition: boolean;
   charge_definition_id: string | null;
   charge_assignment_id: string | null;
@@ -123,9 +129,13 @@ export type LeaseUpdateInput = Partial<
 
 export interface LeasePlanLine {
   name: string;
+  /** The total this line bills for the whole term; the cadence splits it. */
   amount: string;
   currency: string;
   recurrence: ChargeRecurrence;
+  installment_count: number;
+  installment_amount: string;
+  last_installment_amount: string;
   definition_id: string | null;
   creates_definition: boolean;
   existing_definition_id: string | null;
@@ -149,6 +159,8 @@ export interface LeaseTerminateInput {
   terminated_on?: string | null;
   reason?: string | null;
   end_charges: boolean;
+  /** Write off every unpaid installment instead of leaving arrears. */
+  waive_pending_charges?: boolean;
 }
 
 export interface LeaseRenewalInput {

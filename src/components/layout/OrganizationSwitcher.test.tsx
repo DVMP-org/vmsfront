@@ -2,6 +2,12 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { OrganizationSwitcher } from "./OrganizationSwitcher";
 
+const push = vi.fn();
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push }),
+}));
+
 vi.mock("@/hooks/use-organization", () => ({
   useCurrentOrganization: () => ({
     organization: {
@@ -55,37 +61,21 @@ describe("OrganizationSwitcher", () => {
   });
 
   it("opens the current organization workspace instead of leaving its row inert", () => {
-    const originalLocation = Object.getOwnPropertyDescriptor(
-      window,
-      "location",
+    render(<OrganizationSwitcher />);
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Current organization: Harbour Estate/i,
+      }),
     );
-    const assign = vi.fn();
-    Object.defineProperty(window, "location", {
-      configurable: true,
-      value: { assign },
-    });
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Open Harbour Estate organization workspace",
+      }),
+    );
 
-    try {
-      render(<OrganizationSwitcher />);
-      fireEvent.click(
-        screen.getByRole("button", {
-          name: /Current organization: Harbour Estate/i,
-        }),
-      );
-      fireEvent.click(
-        screen.getByRole("button", {
-          name: "Open Harbour Estate organization workspace",
-        }),
-      );
-
-      expect(assign).toHaveBeenCalledWith(
-        "https://harbour.enfold.to/organization",
-      );
-    } finally {
-      if (originalLocation) {
-        Object.defineProperty(window, "location", originalLocation);
-      }
-    }
+    // The workspace is on this host, so the row navigates in-app rather than
+    // reloading the document.
+    expect(push).toHaveBeenCalledWith("/organization");
   });
 
   it("closes the Organization menu with Escape", () => {

@@ -2,6 +2,8 @@
 
 import { formatMoney } from "@/lib/currency";
 import { formatDate } from "@/lib/datetime";
+import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 
 import type { LeaseChargeLine } from "../api";
 import {
@@ -9,21 +11,27 @@ import {
   groupPlanByCadence,
   monthlyEquivalent,
   oneOffTotal,
+  recurringTotal,
 } from "../lib";
 
 /**
  * The charge plan of a lease, grouped by cadence.
  *
  * This is the "what will this lease bill" view. It reads the plan lines, not the
- * charge tables, so a draft shows exactly what confirmation would create.
+ * charge tables, so a draft shows exactly what confirmation would create. A line
+ * amount is the total for the whole term, so every figure here is shown with the
+ * payments the cadence splits it into.
  */
 export function LeasePlanSummary({
   lines,
   currency,
+  termMonths = null,
   emptyCopy = "No charges have been planned for this lease yet.",
 }: {
   lines: LeaseChargeLine[];
   currency: string;
+    /** Months the term covers, so the plan can be read on a monthly scale. */
+    termMonths?: number | null;
   emptyCopy?: string;
 }) {
   const groups = groupPlanByCadence(lines);
@@ -36,8 +44,12 @@ export function LeasePlanSummary({
     );
   }
 
-  const monthly = monthlyEquivalent(lines);
+  const monthly = monthlyEquivalent(lines, termMonths);
+  const termTotal = recurringTotal(lines);
   const oneOff = oneOffTotal(lines);
+  const assignedLines = lines.filter(
+    (line) => line.status !== "cancelled" && line.charge_assignment_id,
+  );
 
   return (
     <div className="space-y-3">
@@ -55,9 +67,16 @@ export function LeasePlanSummary({
                 {group.names.join(" · ")}
               </p>
             </div>
-            <p className="whitespace-nowrap text-sm font-semibold tabular-nums text-[var(--vms-ink)]">
-              {formatMoney(group.total, currency)}
-            </p>
+            <div className="text-right">
+              <p className="whitespace-nowrap text-sm font-semibold tabular-nums text-[var(--vms-ink)]">
+                {group.perCycle != null
+                  ? `${group.count} × ${formatMoney(group.perCycle, currency)}`
+                  : "Open ended"}
+              </p>
+              <p className="whitespace-nowrap text-xs text-[var(--vms-ink-muted)]">
+                {formatMoney(group.total, currency)} for the term
+              </p>
+            </div>
           </li>
         ))}
       </ul>
@@ -66,9 +85,17 @@ export function LeasePlanSummary({
         <div className="flex items-center gap-1.5">
           <dt>Recurring</dt>
           <dd className="font-semibold tabular-nums text-[var(--vms-ink)]">
-            ≈ {formatMoney(monthly, currency)}/month
+            {formatMoney(termTotal, currency)} for the term
           </dd>
         </div>
+        {monthly > 0 ? (
+          <div className="flex items-center gap-1.5">
+            <dt>≈</dt>
+            <dd className="font-semibold tabular-nums text-[var(--vms-ink)]">
+              {formatMoney(monthly, currency)}/month
+            </dd>
+          </div>
+        ) : null}
         {oneOff > 0 ? (
           <div className="flex items-center gap-1.5">
             <dt>One-off</dt>
@@ -78,6 +105,27 @@ export function LeasePlanSummary({
           </div>
         ) : null}
       </dl>
+
+      {assignedLines.length ? (
+        <section aria-label="Issued charge schedules">
+          <h4 className="mb-1 text-xs font-semibold text-[var(--vms-ink)]">
+            Issued charges
+          </h4>
+          <ul className="flex flex-wrap gap-x-4 gap-y-1">
+            {assignedLines.map((line) => (
+              <li key={line.id}>
+                <Link
+                  href={`/admin/charges/assignments/${line.charge_assignment_id}`}
+                  className="inline-flex min-h-9 items-center gap-1 text-xs font-medium text-[var(--vms-action)] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+                >
+                  View schedules for {line.name}
+                  <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </div>
   );
 }

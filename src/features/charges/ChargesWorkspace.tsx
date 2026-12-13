@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertCircle,
+  Ban,
   Check,
   CheckCircle2,
   FileText,
@@ -24,8 +25,11 @@ import { FacetPicker, type FacetItem } from "@/components/facets/FacetPicker";
 import { loadFacets } from "@/components/facets/client";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { DataTable, type Column } from "@/components/ui/DataTable";
-import { FinancialBarChart, type FinancialBarPoint } from "@/components/ui/FinancialBarChart";
+import { DataTable, type Column, type FilterConfig } from "@/components/ui/DataTable";
+import {
+  FinancialAreaChart,
+  type FinancialAreaPoint,
+} from "@/components/ui/FinancialAreaChart";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Field, fieldControlClassName, SelectControl } from "@/components/ui/form/Field";
 import { FormDrawer } from "@/components/ui/form/FormDrawer";
@@ -50,6 +54,7 @@ import {
   type Definition,
   type Schedule,
 } from "./api";
+import { DefinitionActivity } from "./DefinitionActivity";
 
 type ChargeAction = "new" | "definition" | "assignment";
 
@@ -123,7 +128,10 @@ export default function ChargesWorkspace({
 
   return (
     <main className="space-y-5 pb-10 text-[var(--vms-ink)]">
-      <ChargeHeader action={action === "new" ? undefined : action} />
+      <ChargeHeader
+        action={action === "new" ? undefined : action}
+        showScheduleRegister={action !== "definition" && action !== "assignment" && allow("list")}
+      />
       {action === "new" ? (
         <Directory
           contextKey={contextKey}
@@ -162,7 +170,13 @@ export default function ChargesWorkspace({
   );
 }
 
-function ChargeHeader({ action }: { action?: ChargeAction }) {
+function ChargeHeader({
+  action,
+  showScheduleRegister = false,
+}: {
+  action?: ChargeAction;
+  showScheduleRegister?: boolean;
+}) {
   const title =
     action === "assignment"
       ? "Charge assignment"
@@ -193,8 +207,18 @@ function ChargeHeader({ action }: { action?: ChargeAction }) {
         action === "assignment"
           ? "Review the assigned Place, responsible Party and payment schedules."
           : action === "definition"
-            ? "Review the charge amount, cadence and assigned Places."
+            ? "Amount, term and activity for this charge"
             : "Define billable amounts and schedules for the selected Site. Assign each definition to Places or groups."
+      }
+      secondaryActions={
+        showScheduleRegister && !action ? (
+          <Button asChild variant="outline">
+            <Link href="/admin/charges/schedules">
+              <Landmark className="h-4 w-4" aria-hidden="true" />
+              Billed schedules
+            </Link>
+          </Button>
+        ) : undefined
       }
     />
   );
@@ -295,10 +319,10 @@ function Directory({
         </p>
       ) : null}
 
-      <section className="overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]">
-        <div className="flex flex-col gap-3 border-b border-[var(--vms-line)] px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+      <section aria-labelledby="charge-definitions-heading" className="min-w-0">
+        <div className="flex flex-col gap-3 border-b border-[var(--vms-line)] py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-base font-semibold">
+            <h2 id="charge-definitions-heading" className="text-lg font-semibold">
               Definitions in this Site
             </h2>
             <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
@@ -417,7 +441,6 @@ function NewDefinition({
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState("NGN");
   const [recurrence, setRecurrence] = useState("one_time");
-  const [showDates, setShowDates] = useState(false);
   const [startDate, setStartDate] = useState(todayInputValue);
   const [endDate, setEndDate] = useState("");
   const [isFlexible, setIsFlexible] = useState(false);
@@ -429,7 +452,6 @@ function NewDefinition({
     currency !== "NGN" ||
     recurrence !== "one_time" ||
     isFlexible ||
-    showDates ||
     !!endDate;
   const canLeave = useUnsavedChanges(isDirty);
   const mutation = useMutation({
@@ -441,12 +463,8 @@ function NewDefinition({
         amount,
         currency,
         recurrence,
-        ...(showDates
-          ? {
-              start_date: isoFromDateInput(startDate),
-              end_date: isoFromDateInput(endDate),
-            }
-          : {}),
+        start_date: isoFromDateInput(startDate),
+        end_date: isoFromDateInput(endDate),
         is_flexible: isFlexible,
       }),
     onSuccess: onCreated,
@@ -461,7 +479,11 @@ function NewDefinition({
     if (!/^[A-Z]{3}$/.test(currency)) {
       nextErrors["charge-currency"] = "Use a three-letter currency code.";
     }
-    if (showDates && startDate && endDate && endDate < startDate) {
+    if (!endDate) {
+      nextErrors["charge-end-date"] =
+        "The amount is the total for the tenure, so say when the tenure ends.";
+    }
+    if (startDate && endDate && endDate < startDate) {
       nextErrors["charge-end-date"] = "End date must be after the start date.";
     }
     if (!siteId) nextErrors["charge-site"] = "Select a Site first.";
@@ -474,162 +496,170 @@ function NewDefinition({
   }
 
   return (
-    <Drawer
+    <FormDrawer
       isOpen={open}
       onClose={closeDrawer}
       title="Create a charge"
       description="Define the reusable amount and recurrence. Assign it to Places or a Place group after creation."
+      onSubmit={submit}
+      submitLabel="Create charge"
+      isSubmitting={mutation.isPending}
+      footerNote={
+        amount
+          ? `${formatMoneyWithCode(amount, currency)} total · ${recurrenceLabel(recurrence)}`
+          : "Set the full-term total, billing cadence and date range."
+      }
+      error={mutation.isError ? parseApiError(mutation.error).message : null}
+      size="lg"
     >
-      <form className="mt-5 space-y-5" onSubmit={submit} noValidate>
+      <div className="space-y-6">
         <FormErrorSummary errors={errors} />
         <fieldset className="space-y-4" disabled={mutation.isPending}>
-          <Field
-            id="charge-name"
-            label="Name"
-            description="A short name operators will recognise."
-            error={errors["charge-name"]}
-            required
+          <FormSection
+            title="Charge details"
+            description="Name this reusable charge and explain what it covers."
           >
-            {(control) => (
-              <input
-                {...control}
-                maxLength={255}
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                placeholder="Monthly service charge"
-                className={fieldControlClassName}
-              />
-            )}
-          </Field>
-          <Field
-            id="charge-description"
-            label="Description"
-            description="Optional context shown on the definition."
-          >
-            {(control) => (
-              <textarea
-                {...control}
-                maxLength={500}
-                rows={3}
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
-                placeholder="What this charge covers"
-                className={fieldControlClassName}
-              />
-            )}
-          </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
             <Field
-              id="charge-amount"
-              label="Amount"
-              error={errors["charge-amount"]}
+              id="charge-name"
+              label="Name"
+              description="A short name operators will recognise."
+              error={errors["charge-name"]}
               required
             >
               {(control) => (
                 <input
                   {...control}
-                  type="number"
-                  inputMode="decimal"
-                  min="0.01"
-                  step="0.01"
-                  value={amount}
-                  onChange={(event) => setAmount(event.target.value)}
-                  placeholder="25000.00"
+                  maxLength={255}
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  placeholder="Monthly service charge"
                   className={fieldControlClassName}
                 />
               )}
             </Field>
             <Field
-              id="charge-currency"
-              label="Currency"
-              error={errors["charge-currency"]}
-              required
+              id="charge-description"
+              label="Description"
+              description="Optional context shown on the definition."
             >
               {(control) => (
-                <input
+                <textarea
                   {...control}
-                  inputMode="text"
-                  autoCapitalize="characters"
-                  pattern="[A-Z]{3}"
-                  minLength={3}
-                  maxLength={3}
-                  value={currency}
-                  onChange={(event) =>
-                    setCurrency(event.target.value.toUpperCase())
-                  }
+                  maxLength={500}
+                  rows={3}
+                  value={description}
+                  onChange={(event) => setDescription(event.target.value)}
+                  placeholder="What this charge covers"
                   className={fieldControlClassName}
                 />
               )}
             </Field>
-          </div>
-          <Field id="charge-recurrence" label="Recurrence" required>
-            {(control) => (
-              <select
-                {...control}
-                value={recurrence}
-                onChange={(event) => setRecurrence(event.target.value)}
-                className={fieldControlClassName}
-              >
-                {Object.entries(recurrenceLabels).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
-          <label className="flex items-start gap-3 rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] p-3">
-            <input
-              type="checkbox"
-              checked={showDates}
-              onChange={(event) => setShowDates(event.target.checked)}
-              className="mt-0.5 h-4 w-4"
-            />
-            <span className="min-w-0 text-sm">
-              <span className="block font-medium">Set a schedule window</span>
-              <span className="mt-0.5 block text-xs leading-5 text-[var(--vms-ink-muted)]">
-                Off by default: the charge starts today and runs until it is
-                deactivated.
-              </span>
-            </span>
-          </label>
-          {showDates ? (
-            <div className="grid gap-4 sm:grid-cols-2">
+          </FormSection>
+          <FormSection
+            title="Amount and cadence"
+            description="Enter the full amount once. The cadence divides it across the billing term."
+          >
+            <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_7rem]">
               <Field
-                id="charge-start-date"
-                label="Start date"
-                description="First day a schedule may fall on."
+                id="charge-amount"
+                label="Total for the tenure"
+                description="The amount due across the whole term."
+                error={errors["charge-amount"]}
+                required
               >
                 {(control) => (
                   <input
                     {...control}
-                    type="date"
-                    value={startDate}
-                    onChange={(event) => setStartDate(event.target.value)}
+                    type="number"
+                    inputMode="decimal"
+                    min="0.01"
+                    step="0.01"
+                    value={amount}
+                    onChange={(event) => setAmount(event.target.value)}
+                    placeholder="25000.00"
                     className={fieldControlClassName}
                   />
                 )}
               </Field>
               <Field
-                id="charge-end-date"
-                label="End date"
-                description="No schedules are generated after this date."
-                error={errors["charge-end-date"]}
+                id="charge-currency"
+                label="Currency"
+                error={errors["charge-currency"]}
+                required
               >
                 {(control) => (
                   <input
                     {...control}
-                    type="date"
-                    value={endDate}
-                    min={startDate || undefined}
-                    onChange={(event) => setEndDate(event.target.value)}
+                    inputMode="text"
+                    autoCapitalize="characters"
+                    pattern="[A-Z]{3}"
+                    minLength={3}
+                    maxLength={3}
+                    value={currency}
+                    onChange={(event) =>
+                      setCurrency(event.target.value.toUpperCase())
+                    }
                     className={fieldControlClassName}
                   />
                 )}
               </Field>
             </div>
-          ) : null}
-          <label className="flex items-start gap-3 rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] p-3">
+            <Field id="charge-recurrence" label="Recurrence" required>
+              {(control) => (
+                <select
+                  {...control}
+                  value={recurrence}
+                  onChange={(event) => setRecurrence(event.target.value)}
+                  className={fieldControlClassName}
+                >
+                  {Object.entries(recurrenceLabels).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+          </FormSection>
+          <FormSection
+            title="Billing window"
+            description="Choose the dates that bound schedule generation."
+          >
+            <Field
+              id="charge-start-date"
+              label="Tenure starts"
+              description="First day a schedule may fall on."
+              required
+            >
+              {(control) => (
+                <input
+                  {...control}
+                  type="date"
+                  value={startDate}
+                  onChange={(event) => setStartDate(event.target.value)}
+                  className={fieldControlClassName}
+                />
+              )}
+            </Field>
+            <Field
+              id="charge-end-date"
+              label="Tenure ends"
+              description="Required: the total is split up to this date."
+              error={errors["charge-end-date"]}
+              required
+            >
+              {(control) => (
+                <input
+                  {...control}
+                  type="date"
+                  value={endDate}
+                  min={startDate || undefined}
+                  onChange={(event) => setEndDate(event.target.value)}
+                  className={fieldControlClassName}
+                />
+              )}
+            </Field>
+            <label className="flex items-start gap-3 rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] p-3">
             <input
               type="checkbox"
               checked={isFlexible}
@@ -643,23 +673,11 @@ function NewDefinition({
                 recurrence above.
               </span>
             </span>
-          </label>
+            </label>
+          </FormSection>
         </fieldset>
-        {mutation.isError ? <InlineError error={mutation.error} /> : null}
-        <div className="flex flex-col-reverse gap-2 border-t border-[var(--vms-line)] pt-4 sm:flex-row sm:justify-end">
-          <Button type="button" variant="secondary" onClick={closeDrawer}>
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            disabled={mutation.isPending}
-            className="min-h-11"
-          >
-            {mutation.isPending ? "Creating charge…" : "Create charge"}
-          </Button>
-        </div>
-      </form>
-    </Drawer>
+      </div>
+    </FormDrawer>
   );
 }
 
@@ -674,6 +692,7 @@ function DefinitionDetail({
 }) {
   const [page, setPage] = useState(1);
   const [assignOpen, setAssignOpen] = useState(false);
+  const [assignmentStatus, setAssignmentStatus] = useState("");
   const router = useRouter();
   const queryClient = useQueryClient();
   const query = useQuery({
@@ -681,9 +700,10 @@ function DefinitionDetail({
     queryFn: () => chargesApi.definition(id),
   });
   const assignments = useQuery({
-    queryKey: ["charges", contextKey, "assignments", id, page],
-    queryFn: () => chargesApi.assignments(id, page),
+    queryKey: ["charges", contextKey, "assignments", id, assignmentStatus, page],
+    queryFn: () => chargesApi.assignments(id, page, assignmentStatus || undefined),
     enabled: allow("list"),
+    placeholderData: (previous) => previous,
   });
   const toggle = useMutation({
     mutationFn: () =>
@@ -718,11 +738,38 @@ function DefinitionDetail({
       ),
     },
     {
+      key: "status",
+      header: "Status",
+      accessor: (assignment) => (
+        <Badge
+          variant={
+            assignment.status === "active"
+              ? "success"
+              : assignment.status === "suspended"
+                ? "warning"
+                : "secondary"
+          }
+        >
+          {humanize(assignment.status || "active")}
+        </Badge>
+      ),
+      sortValue: (assignment) => assignment.status || "active",
+    },
+    {
       key: "responsible",
       header: "Responsible Party",
       accessor: (assignment) =>
         assignment.current_responsibility?.responsible_party.display_name ||
         "No responsible person",
+    },
+    {
+      key: "next-due",
+      header: "Next due",
+      accessor: (assignment) => assignment.next_due_date
+        ? formatCalendarDate(assignment.next_due_date)
+        : <span className="text-[var(--vms-ink-muted)]">No upcoming schedule</span>,
+      sortValue: (assignment) => assignment.next_due_date || "",
+      responsiveHide: "sm",
     },
     {
       key: "outstanding",
@@ -734,18 +781,6 @@ function DefinitionDetail({
             assignment.charge_definition.currency,
           )}
         </span>
-      ),
-    },
-    {
-      key: "action",
-      header: "Action",
-      className: "text-right",
-      accessor: (assignment) => (
-        <Button asChild variant="ghost" size="sm">
-          <Link href={`/admin/charges/assignments/${assignment.id}`}>
-            Open assignment
-          </Link>
-        </Button>
       ),
     },
   ];
@@ -772,9 +807,11 @@ function DefinitionDetail({
                 </h2>
                 <StatusBadge active={definition.is_active} />
               </div>
-              <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
-                {definition.description || "No description provided."}
-              </p>
+              {definition.description ? (
+                <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
+                  {definition.description}
+                </p>
+              ) : null}
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -800,8 +837,8 @@ function DefinitionDetail({
         <div
           className={
             definition.end_date
-              ? "grid border-t border-[var(--vms-line)] sm:grid-cols-2 lg:grid-cols-4"
-              : "grid border-t border-[var(--vms-line)] sm:grid-cols-3"
+              ? "grid border-t border-[var(--vms-line)] sm:grid-cols-2 lg:grid-cols-3"
+              : "grid border-t border-[var(--vms-line)] sm:grid-cols-2"
           }
         >
           <Fact
@@ -816,18 +853,6 @@ function DefinitionDetail({
                 : recurrenceLabel(definition.recurrence)
             }
           />
-          <Fact
-            label="Assignments"
-            value={
-              assignments.data
-                ? String(assignments.data.total)
-                : assignments.isError
-                  ? "Unavailable"
-                  : allow("list")
-                    ? "Loading…"
-                    : "Restricted"
-            }
-          />
           {definition.end_date ? (
             <Fact label="Runs until" value={formatCalendarDate(definition.end_date)} />
           ) : null}
@@ -839,13 +864,25 @@ function DefinitionDetail({
         ) : null}
       </section>
 
+      {allow("list") ? (
+        <DefinitionActivity context={contextKey} definitionId={id} />
+      ) : null}
+
       <section className="overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]">
-        <div className="border-b border-[var(--vms-line)] px-4 py-4">
-          <h2 className="text-base font-semibold">Property assignments</h2>
-          <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
-            The property receiving the charge and the Party responsible for
-            payment.
-          </p>
+        <div className="flex flex-col gap-1 border-b border-[var(--vms-line)] px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <div className="flex items-center gap-2">
+              <h2 className="text-base font-semibold">Assignments</h2>
+              {assignments.data ? (
+                <Badge variant="secondary">
+                  {assignments.data.total} {assignments.data.total === 1 ? "Place" : "Places"}
+                </Badge>
+              ) : null}
+            </div>
+            <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
+              Places carrying this charge, their current status and next due date.
+            </p>
+          </div>
         </div>
         {!allow("list") ? (
           <RestrictedState detail="You can view the definition, but not its property assignments." />
@@ -863,12 +900,41 @@ function DefinitionDetail({
             columns={assignmentColumns}
             searchable={false}
             serverSide
+            availableFilters={[
+              {
+                field: "status",
+                label: "Status",
+                type: "select",
+                options: [
+                  { value: "active", label: "Active" },
+                  { value: "suspended", label: "Suspended" },
+                  { value: "ended", label: "Ended" },
+                ],
+              },
+            ]}
+            onFiltersChange={(filters: FilterConfig[]) => {
+              setAssignmentStatus(String(filters.find((filter) => filter.field === "status")?.value ?? ""));
+              setPage(1);
+            }}
             pageSize={20}
             total={assignments.data?.total || 0}
             currentPage={page}
             onPageChange={setPage}
-            isLoading={assignments.isFetching && !assignments.data}
-            emptyMessage="No assignments yet. Assign this charge to a property and responsible Party."
+            isFetching={assignments.isFetching}
+            isLoading={assignments.isPending}
+            emptyMessage={
+              assignmentStatus
+                ? `No ${humanize(assignmentStatus).toLowerCase()} assignments match this filter.`
+                : "No assignments yet. Assign this charge to a property and responsible Party."
+            }
+            emptyAction={
+              allow("create") && definition.is_active ? (
+                <Button onClick={() => setAssignOpen(true)}>
+                  <UserRound className="h-4 w-4" aria-hidden="true" />
+                  Assign charge
+                </Button>
+              ) : undefined
+            }
             tableLabel="Charge property assignments"
             scrollHint="Scroll horizontally to compare assignment details."
             isStale={assignments.isError && !!assignments.data}
@@ -903,6 +969,16 @@ function DefinitionDetail({
                         assignment.outstanding_amount,
                         assignment.charge_definition.currency,
                       )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[var(--vms-ink-muted)]">Status</dt>
+                    <dd className="mt-1 font-semibold">{humanize(assignment.status || "active")}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[var(--vms-ink-muted)]">Next due</dt>
+                    <dd className="mt-1 font-semibold">
+                      {assignment.next_due_date ? formatCalendarDate(assignment.next_due_date) : "No upcoming schedule"}
                     </dd>
                   </div>
                 </dl>
@@ -1214,12 +1290,16 @@ function AssignmentDetail({
   const [page, setPage] = useState(1);
   const [newParty, setNewParty] = useState<FacetItem | null>(null);
   const [reason, setReason] = useState("");
-  const [scheduleCount, setScheduleCount] = useState(1);
-  const [scheduleCadence, setScheduleCadence] = useState<string | null>(null);
-  const [cadenceOpen, setCadenceOpen] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [confirmTransfer, setConfirmTransfer] = useState(false);
   const [waiverSchedule, setWaiverSchedule] = useState<Schedule | null>(null);
+  const [selectedSchedules, setSelectedSchedules] = useState<Set<string>>(
+    new Set(),
+  );
+  const [bulkWaiverOpen, setBulkWaiverOpen] = useState(false);
+  const [trendView, setTrendView] = useState<"monthly" | "cumulative">(
+    "monthly",
+  );
   const canLeave = useUnsavedChanges(!!newParty || !!reason);
   const query = useQuery({
     queryKey: ["charges", contextKey, "assignment", id],
@@ -1232,56 +1312,59 @@ function AssignmentDetail({
     placeholderData: (previous) => previous,
   });
   const mutation = useMutation({
-    mutationFn: (operation: "transfer" | "schedule" | "assign") => {
+    mutationFn: (operation: "transfer" | "assign") => {
       if (operation === "assign") {
         return chargesApi.assignResponsibility(id, {
           responsible_party_id: newParty!.value,
         });
       }
-      return operation === "transfer"
-        ? chargesApi.transfer(id, {
-            responsible_party_id: newParty!.value,
-            expected_responsibility_id: query.data!.current_responsibility!.id,
-            reason: reason.trim(),
-          })
-        : chargesApi.generate(id, {
-            schedule_count: scheduleCount,
-            ...(query.data?.charge_definition.is_flexible
-              ? {
-                  cadence:
-                    scheduleCadence ??
-                    query.data.acknowledged_cadence ??
-                    query.data.charge_definition.recurrence,
-                }
-              : {}),
-          });
+      return chargesApi.transfer(id, {
+        responsible_party_id: newParty!.value,
+        expected_responsibility_id: query.data!.current_responsibility!.id,
+        reason: reason.trim(),
+      });
     },
     onSuccess: () => {
       setNewParty(null);
       setReason("");
-      setScheduleCadence(null);
-      setCadenceOpen(false);
       void queryClient.invalidateQueries({
         queryKey: ["charges", contextKey],
       });
     },
   });
-  const scheduleTrend = useMemo<FinancialBarPoint[]>(() => {
-    const buckets = new Map<string, FinancialBarPoint>();
+  const scheduleTrend = useMemo<FinancialAreaPoint[]>(() => {
+    const buckets = new Map<string, FinancialAreaPoint>();
     for (const schedule of schedules.data?.items ?? []) {
+      if (schedule.status === "void") continue;
       const month = schedule.due_date.slice(0, 7);
       const bucket = buckets.get(month) ?? {
         label: formatCalendarMonthYear(`${month}-01`),
         currency: schedule.currency,
         primary: 0,
+        secondary: 0,
       };
       bucket.primary += Number(schedule.balance);
+      bucket.secondary = (bucket.secondary ?? 0) + Number(schedule.amount);
       buckets.set(month, bucket);
     }
     return [...buckets.entries()]
       .sort(([left], [right]) => left.localeCompare(right))
       .map(([, point]) => point);
   }, [schedules.data]);
+  /**
+   * Running totals across the term. Evenly billed schedules flatten the
+   * per-month view, while the cumulative view shows the balance the payer still
+   * owes at each month and the gap against what was billed.
+   */
+  const scheduleCumulative = useMemo<FinancialAreaPoint[]>(() => {
+    let remaining = 0;
+    let billed = 0;
+    return scheduleTrend.map((point) => {
+      remaining += point.primary;
+      billed += point.secondary ?? 0;
+      return { ...point, primary: remaining, secondary: billed };
+    });
+  }, [scheduleTrend]);
 
   if (query.isPending) return <PageSkeleton label="Loading assignment" />;
   if (query.isError && !query.data) {
@@ -1297,10 +1380,6 @@ function AssignmentDetail({
   const assignment = query.data;
   const definition = assignment.charge_definition;
   const isFlexible = Boolean(definition.is_flexible);
-  const acknowledgedCadence = assignment.acknowledged_cadence ?? null;
-  const billingCadence =
-    scheduleCadence ?? acknowledgedCadence ?? definition.recurrence;
-  const cadenceOptions = allowedCadences(definition.recurrence);
   const awaitingCadence = isFlexible && (schedules.data?.total ?? 0) === 0;
   const scheduleColumns: Column<Schedule>[] = [
     {
@@ -1366,6 +1445,26 @@ function AssignmentDetail({
         ]
       : []),
   ];
+  const waivableSchedules = (schedules.data?.items ?? []).filter(
+    (schedule) =>
+      selectedSchedules.has(schedule.id) &&
+      schedule.status === "scheduled" &&
+      Number(schedule.balance) > 0,
+  );
+  const skippedSelectedCount = Math.max(
+    selectedSchedules.size - waivableSchedules.length,
+    0,
+  );
+  const refreshAssignmentSchedules = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: ["charges", contextKey, "schedules", id],
+      }),
+      queryClient.invalidateQueries({
+        queryKey: ["charges", contextKey, "assignment", id],
+      }),
+    ]);
+  };
   return (
     <>
       {query.isError ? (
@@ -1378,24 +1477,36 @@ function AssignmentDetail({
       ) : null}
       <section className="overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]">
         <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-start sm:justify-between sm:p-5">
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--vms-action)]">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-[var(--vms-ink-muted)]">
               Charge assignment
             </p>
-            <h2 className="mt-1 text-lg font-semibold">
+            <h2 className="mt-1 truncate text-xl font-semibold">
               {assignment.charge_definition.name}
             </h2>
-            <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
-              {assignment.target_place.name} · Responsible:{" "}
-              {assignment.current_responsibility?.responsible_party
-                .display_name || "Unassigned"}
-            </p>
+            <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2 sm:gap-8">
+              <div>
+                <dt className="text-xs text-[var(--vms-ink-muted)]">Place</dt>
+                <dd className="mt-1 font-medium">
+                  {assignment.target_place.name}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-[var(--vms-ink-muted)]">
+                  Responsible Party
+                </dt>
+                <dd className="mt-1 font-medium">
+                  {assignment.current_responsibility?.responsible_party
+                    .display_name || "Unassigned"}
+                </dd>
+              </div>
+            </dl>
           </div>
-          <Button asChild variant="secondary">
+          <Button asChild variant="outline" className="shrink-0">
             <Link
               href={`/admin/charges/definitions/${assignment.charge_definition_id}`}
             >
-              View definition
+              Open definition
             </Link>
           </Button>
         </div>
@@ -1464,24 +1575,71 @@ function AssignmentDetail({
                 </div>
               </div>
               {allow("schedule") ? (
-                <Button
-                  variant="secondary"
-                  onClick={() => setCadenceOpen(true)}
-                  className="min-h-11"
-                >
-                  Schedule cadence
-                </Button>
+                      <p className="text-xs leading-5 text-[var(--vms-ink-muted)]">
+                        The payer acknowledges a frequency in their workspace, and
+                        that acknowledgement opens the billing run.
+                      </p>
               ) : null}
             </div>
           ) : (
             <div className="space-y-3 p-3 sm:p-4">
               {scheduleTrend.length ? (
-                <FinancialBarChart
-                  title="Remaining balance by due month"
-                  description={`Outstanding amounts grouped by due month across the ${schedules.data?.items.length ?? 0} schedules on this page.`}
-                  points={scheduleTrend}
-                  primaryLabel="Remaining"
-                />
+                        <div className="space-y-2">
+                          <div
+                            role="tablist"
+                            aria-label="Charge balance trend"
+                            className="inline-flex rounded-full border border-[var(--vms-line)] bg-[var(--vms-surface)] p-0.5"
+                          >
+                            {(
+                              [
+                                { key: "monthly", label: "By due month" },
+                                { key: "cumulative", label: "Cumulative" },
+                              ] as const
+                            ).map((view) => (
+                              <button
+                                key={view.key}
+                                type="button"
+                                role="tab"
+                                id={`charge-trend-tab-${view.key}`}
+                                aria-selected={trendView === view.key}
+                                aria-controls="charge-trend-panel"
+                                onClick={() => setTrendView(view.key)}
+                                className={`min-h-8 rounded-full px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] ${trendView === view.key
+                                  ? "bg-[var(--vms-ink)] text-white"
+                                  : "text-[var(--vms-ink-muted)] hover:text-[var(--vms-ink)]"
+                                  }`}
+                              >
+                                {view.label}
+                              </button>
+                            ))}
+                          </div>
+                          <div
+                            role="tabpanel"
+                            id="charge-trend-panel"
+                            aria-labelledby={`charge-trend-tab-${trendView}`}
+                          >
+                            <FinancialAreaChart
+                              title={
+                                trendView === "cumulative"
+                                  ? "Cumulative remaining across the term"
+                                  : "Remaining balance by due month"
+                              }
+                              description={
+                                trendView === "cumulative"
+                                  ? `Running total of what is still owed at each due month across the ${schedules.data?.items.length ?? 0} schedules on this page. The gap to the dashed line is what has been paid or waived.`
+                                  : `Outstanding balance against the billed total for each due month across the ${schedules.data?.items.length ?? 0} schedules on this page.`
+                              }
+                              points={
+                                trendView === "cumulative"
+                                  ? scheduleCumulative
+                                  : scheduleTrend
+                              }
+                              primaryLabel="Remaining"
+                              secondaryLabel="Billed"
+                              emptyMessage="Schedules on this page are fully settled, so there is no remaining balance to chart."
+                            />
+                          </div>
+                        </div>
               ) : null}
               <DataTable
               data={schedules.data?.items || []}
@@ -1492,6 +1650,22 @@ function AssignmentDetail({
               total={schedules.data?.total || 0}
               currentPage={page}
               onPageChange={setPage}
+                        selectable={allow("update")}
+                        getRowId={(schedule) => schedule.id}
+                        selectedRows={selectedSchedules}
+                        onSelectionChange={setSelectedSchedules}
+                        bulkActions={
+                          allow("update")
+                            ? [
+                              {
+                                label: "Waive selected",
+                                icon: Ban,
+                                variant: "secondary" as const,
+                                onClick: () => setBulkWaiverOpen(true),
+                              },
+                            ]
+                            : undefined
+                        }
               isLoading={schedules.isFetching && !schedules.data}
               emptyMessage="No schedules yet. Generate a schedule when the assignment is ready to bill."
               tableLabel="Charge schedules"
@@ -1552,73 +1726,6 @@ function AssignmentDetail({
         </section>
 
         <section className="space-y-4">
-          {allow("schedule") ? (
-            <ActionPanel
-              title={isFlexible ? "Schedule this fee" : "Generate schedules"}
-              description={
-                isFlexible
-                  ? "Nothing is billed until a cadence is set. Use the cadence the payer acknowledged, or the definition cadence."
-                  : "Add more due dates for this assignment."
-              }
-            >
-              <form
-                className="space-y-3"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  mutation.mutate("schedule");
-                }}
-              >
-                {isFlexible ? (
-                  <Field id="charge-generate-cadence" label="Cadence" required>
-                    {(control) => (
-                      <SelectControl
-                        {...control}
-                        value={billingCadence}
-                        onChange={(event) =>
-                          setScheduleCadence(event.target.value)
-                        }
-                      >
-                        {cadenceOptions.map((value) => (
-                          <option key={value} value={value}>
-                            {recurrenceLabel(value)}
-                          </option>
-                        ))}
-                      </SelectControl>
-                    )}
-                  </Field>
-                ) : null}
-                <Field
-                  id="charge-generate-count"
-                  label="Schedules"
-                  description="Add between 1 and 120 due dates."
-                  required
-                >
-                  {(control) => (
-                    <input
-                      {...control}
-                      type="number"
-                      inputMode="numeric"
-                      min={1}
-                      max={120}
-                      value={scheduleCount}
-                      onChange={(event) =>
-                        setScheduleCount(Number(event.target.value))
-                      }
-                      className={fieldControlClassName}
-                    />
-                  )}
-                </Field>
-                <Button
-                  type="submit"
-                  isLoading={mutation.isPending}
-                  className="min-h-11 w-full"
-                >
-                  {isFlexible ? "Create schedule" : "Generate schedules"}
-                </Button>
-              </form>
-            </ActionPanel>
-          ) : null}
-
           {allow("transfer") && !assignment.current_responsibility ? (
             <ActionPanel
               title="Responsible party"
@@ -1741,15 +1848,16 @@ function AssignmentDetail({
         schedule={waiverSchedule}
         canUpdate={allow("update")}
         onClose={() => setWaiverSchedule(null)}
+        onChanged={refreshAssignmentSchedules}
+      />
+      <BulkWaiverDrawer
+        open={bulkWaiverOpen}
+        schedules={waivableSchedules}
+        skippedCount={skippedSelectedCount}
+        onClose={() => setBulkWaiverOpen(false)}
         onChanged={async () => {
-          await Promise.all([
-            queryClient.invalidateQueries({
-              queryKey: ["charges", contextKey, "schedules", id],
-            }),
-            queryClient.invalidateQueries({
-              queryKey: ["charges", contextKey, "assignment", id],
-            }),
-          ]);
+          setSelectedSchedules(new Set());
+          await refreshAssignmentSchedules();
         }}
       />
       <Modal
@@ -1790,80 +1898,6 @@ function AssignmentDetail({
           </Button>
         </div>
       </Modal>
-      <Modal
-        isOpen={cadenceOpen}
-        onClose={() => setCadenceOpen(false)}
-        title="Schedule this fee"
-        description="This fee is billed against an acknowledged cadence. Creating the schedule here bills the payer on the rhythm you choose."
-        size="sm"
-      >
-        <div className="space-y-3">
-          <div className="rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface-muted)] px-3 py-2 text-sm">
-            <p className="text-[var(--vms-ink-muted)]">
-              Definition cadence:{" "}
-              <span className="font-semibold text-[var(--vms-ink)]">
-                {recurrenceLabel(definition.recurrence)}
-              </span>
-            </p>
-            <p className="mt-1 text-[var(--vms-ink-muted)]">
-              Acknowledged:{" "}
-              <span className="font-semibold text-[var(--vms-ink)]">
-                {acknowledgedCadence
-                  ? recurrenceLabel(acknowledgedCadence)
-                  : "Not yet"}
-              </span>
-            </p>
-          </div>
-          <Field id="charge-modal-cadence" label="Billing cadence" required>
-            {(control) => (
-              <select
-                {...control}
-                value={billingCadence}
-                onChange={(event) => setScheduleCadence(event.target.value)}
-                className={fieldControlClassName}
-              >
-                {cadenceOptions.map((value) => (
-                  <option key={value} value={value}>
-                    {recurrenceLabel(value)}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
-          <Field
-            id="charge-modal-count"
-            label="Schedules"
-            description="Add between 1 and 120 due dates."
-            required
-          >
-            {(control) => (
-              <input
-                {...control}
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={120}
-                value={scheduleCount}
-                onChange={(event) =>
-                  setScheduleCount(Number(event.target.value))
-                }
-                className={fieldControlClassName}
-              />
-            )}
-          </Field>
-        </div>
-        <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button variant="secondary" onClick={() => setCadenceOpen(false)}>
-            Cancel
-          </Button>
-          <Button
-            isLoading={mutation.isPending}
-            onClick={() => mutation.mutate("schedule")}
-          >
-            Create schedule
-          </Button>
-        </div>
-      </Modal>
     </>
   );
 }
@@ -1874,6 +1908,149 @@ function scheduleStatusLabel(schedule: Schedule) {
     Number(schedule.waived_amount) > 0
     ? "Waived"
     : humanize(schedule.status);
+}
+
+function BulkWaiverDrawer({
+  open,
+  schedules,
+  skippedCount,
+  onClose,
+  onChanged,
+}: {
+  open: boolean;
+  schedules: Schedule[];
+  skippedCount: number;
+  onClose: () => void;
+  onChanged: () => Promise<void>;
+}) {
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const mutation = useMutation({
+    mutationFn: () =>
+      chargesApi.waiveSchedules({
+        schedule_ids: schedules.map((schedule) => schedule.id),
+        reason: reason.trim(),
+      }),
+    onSuccess: async () => {
+      setReason("");
+      setError(null);
+      await onChanged();
+      onClose();
+    },
+    onError: (cause) => setError(parseApiError(cause).message),
+  });
+  const close = () => {
+    setReason("");
+    setError(null);
+    onClose();
+  };
+  const currency = schedules[0]?.currency ?? "NGN";
+  const total = schedules.reduce(
+    (sum, schedule) => sum + Number(schedule.balance),
+    0,
+  );
+
+  return (
+    <Drawer
+      isOpen={open}
+      onClose={close}
+      title="Waive selected schedules"
+      description="Each schedule in this run is reduced to a zero balance with its own append-only waiver. Payments and the original billed amounts stay unchanged."
+    >
+      <div className="mt-5 space-y-5">
+        {schedules.length ? (
+          <>
+            {skippedCount > 0 ? (
+              <InlineAlert tone="warning" title="Some selections are left out">
+                {skippedCount === 1
+                  ? "1 selected schedule is already settled, void or not on this page, so it stays untouched."
+                  : `${skippedCount} selected schedules are already settled, void or not on this page, so they stay untouched.`}
+              </InlineAlert>
+            ) : null}
+            <ul className="divide-y divide-[var(--vms-line)] rounded-[var(--vms-radius-control)] border border-[var(--vms-line)]">
+              {schedules.map((schedule) => (
+                <li
+                  key={schedule.id}
+                  className="flex items-center justify-between gap-3 px-3 py-2 text-sm"
+                >
+                  <time dateTime={schedule.due_date}>
+                    {formatCalendarDate(schedule.due_date)}
+                  </time>
+                  <span className="font-semibold tabular-nums">
+                    {formatMoneyWithCode(schedule.balance, schedule.currency)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="flex items-center justify-between text-sm">
+              <span className="text-[var(--vms-ink-muted)]">
+                Total to waive
+              </span>
+              <span className="font-semibold tabular-nums">
+                {formatMoneyWithCode(total, currency)}
+              </span>
+            </p>
+            {error ? (
+              <InlineAlert tone="danger" title="Bulk waiver failed">
+                {error}
+              </InlineAlert>
+            ) : null}
+            <form
+              className="space-y-4"
+              onSubmit={(event) => {
+                event.preventDefault();
+                setError(null);
+                if (!reason.trim()) {
+                  setError("Enter a reason for the waiver.");
+                  return;
+                }
+                mutation.mutate();
+              }}
+            >
+              <label className="block space-y-1 text-xs font-medium">
+                <span>Reason</span>
+                <textarea
+                  value={reason}
+                  onChange={(event) => setReason(event.target.value)}
+                  maxLength={500}
+                  rows={3}
+                  className={fieldControlClassName}
+                  required
+                />
+                <span className="block text-[11px] font-normal text-[var(--vms-ink-muted)]">
+                  Shared by every waiver recorded in this run.
+                </span>
+              </label>
+              <Button
+                type="submit"
+                disabled={!reason.trim() || mutation.isPending}
+                className="min-h-11 w-full"
+              >
+                {mutation.isPending
+                  ? "Recording…"
+                  : `Waive ${schedules.length} schedule${schedules.length === 1 ? "" : "s"
+                  }`}
+              </Button>
+            </form>
+          </>
+        ) : (
+          <>
+            <InlineAlert tone="warning" title="Nothing to waive">
+              Only unpaid schedules with a remaining balance can be waived.
+              Select at least one of those.
+            </InlineAlert>
+              <Button
+                variant="secondary"
+                onClick={close}
+                className="min-h-11 w-full"
+              >
+                Close
+              </Button>
+          </>
+        )}
+      </div>
+    </Drawer>
+  );
 }
 
 function ScheduleWaiverDrawer({

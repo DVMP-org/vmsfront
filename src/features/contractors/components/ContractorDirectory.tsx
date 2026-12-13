@@ -376,6 +376,16 @@ export function ContractorDirectory() {
                   <p className="text-xs text-[var(--vms-ink-muted)]">
                     {contractorWindow(row)} · {contractorPermitSummary(row)}
                   </p>
+                  <div className="flex justify-end">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setManaged(row)}
+                    >
+                      {canManage && row.status !== "revoked" ? "Manage" : "View"}
+                    </Button>
+                  </div>
                 </div>
               )}
             />

@@ -113,14 +113,33 @@ export function EditContractorDrawer({
     if (previousTimezone.current === siteTimezone) {
       return;
     }
+    const priorTimezone = previousTimezone.current;
     previousTimezone.current = siteTimezone;
-    setDraft(draftFrom(contractor, siteTimezone));
-    setErrors({});
-    setPendingUploads(0);
-    mutation.reset();
-    // Reformat stored UTC timestamps when the Site zone loads or changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [siteTimezone]);
+    if (!siteTimezone) return;
+    const persistedFrom = toZonedDateTimeInputValue(
+      contractor.access_from,
+      siteTimezone,
+    );
+    const persistedTo = toZonedDateTimeInputValue(
+      contractor.access_to,
+      siteTimezone,
+    );
+    const priorFrom = priorTimezone
+      ? toZonedDateTimeInputValue(contractor.access_from, priorTimezone)
+      : "";
+    const priorTo = priorTimezone
+      ? toZonedDateTimeInputValue(contractor.access_to, priorTimezone)
+      : "";
+    setDraft((current) => ({
+      ...current,
+      access_from:
+        current.access_from === priorFrom ? persistedFrom : current.access_from,
+      access_to: current.access_to === priorTo ? persistedTo : current.access_to,
+    }));
+    // The zone may resolve just after the drawer opens. Reformat only the
+    // persisted access window; resetting the whole draft makes the open panel
+    // visibly jump and can erase edits or attachment progress.
+  }, [contractor.access_from, contractor.access_to, siteTimezone]);
 
   function update<Key extends keyof Draft>(key: Key, value: Draft[Key]) {
     setDraft((current) => ({ ...current, [key]: value }));

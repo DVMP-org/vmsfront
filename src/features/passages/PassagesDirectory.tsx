@@ -384,6 +384,7 @@ export function PassagesDirectory() {
 
   const {
     gates,
+    places,
     events: query,
     presence,
     entriesToday,
@@ -432,6 +433,59 @@ export function PassagesDirectory() {
     ].filter(Boolean).length +
     (filters.occurred_from ? 1 : 0) +
     (search ? 1 : 0);
+
+  const appliedFilters = [
+    ...(search ? [{ key: "search", label: `Search: ${search}` }] : []),
+    ...(filters.subject_type
+      ? [
+          {
+            key: "subject_type",
+            label: `Person: ${readable(filters.subject_type)}`,
+          },
+        ]
+      : []),
+    ...(filters.credential_type
+      ? [
+          {
+            key: "credential_type",
+            label: `Credential: ${readable(filters.credential_type)}`,
+          },
+        ]
+      : []),
+    ...(filters.place_id
+      ? [
+          {
+            key: "place_id",
+            label: `Place: ${places.data?.find((place) => place.id === filters.place_id)?.name || "Selected place"}`,
+          },
+        ]
+      : []),
+    ...(filters.gate_id
+      ? [
+          {
+            key: "gate_id",
+            label: `Checkpoint: ${gates.data?.items.find((gate) => gate.id === filters.gate_id)?.name || "Selected checkpoint"}`,
+          },
+        ]
+      : []),
+    ...(filters.direction
+      ? [
+          {
+            key: "direction",
+            label: `Direction: ${filters.direction === "entry" ? "Check in" : "Check out"}`,
+          },
+        ]
+      : []),
+    ...(filters.outcome
+      ? [
+          {
+            key: "outcome",
+            label: `Result: ${filters.outcome === "allowed" ? "Granted" : "Denied"}`,
+          },
+        ]
+      : []),
+    ...(dateValue ? [{ key: "date", label: `Date: ${dateValue}` }] : []),
+  ];
 
   function updateFilter(key: keyof AccessEventFilters, value: string) {
     setFilters((current) => ({ ...current, [key]: value || undefined }));
@@ -491,6 +545,17 @@ export function PassagesDirectory() {
     setSearchInput("");
     setDateValue("");
     setPage(1);
+  }
+
+  function removeAppliedFilter(key: string) {
+    if (key === "search") {
+      setSearch("");
+      setSearchInput("");
+    } else if (key === "date") {
+      updateDate("");
+    } else {
+      updateFilter(key as keyof AccessEventFilters, "");
+    }
   }
 
   function exportCsv() {
@@ -688,15 +753,36 @@ export function PassagesDirectory() {
 
         <div className="movement-filters" aria-label="Movement filters">
           <div className="movement-filter-heading">
-            <span>
-              Filters{activeFilterCount ? ` (${activeFilterCount})` : ""}
-            </span>
+            <div>
+              <strong>Filter movements</strong>
+              <span>
+                {activeFilterCount
+                  ? `${activeFilterCount} active`
+                  : "Narrow by person, place, checkpoint or outcome"}
+              </span>
+            </div>
             {activeFilterCount ? (
               <button type="button" onClick={clearFilters}>
                 Clear all
               </button>
             ) : null}
           </div>
+          {appliedFilters.length ? (
+            <div className="movement-filter-chips" aria-label="Applied filters">
+              {appliedFilters.map(({ key, label }) => (
+                <button
+                  type="button"
+                  className="movement-filter-chip"
+                  key={key}
+                  aria-label={`Remove ${label} filter`}
+                  onClick={() => removeAppliedFilter(key)}
+                >
+                  {label}
+                  <X aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+          ) : null}
           <FilterSelect
             label="Person type"
             value={filters.subject_type || ""}
@@ -706,6 +792,18 @@ export function PassagesDirectory() {
               { value: "visitor", label: "Visitors" },
               { value: "party", label: "Registered Parties" },
               { value: "unknown", label: "Unknown" },
+            ]}
+          />
+          <FilterSelect
+            label="Place"
+            value={filters.place_id || ""}
+            onChange={(value) => updateFilter("place_id", value)}
+            options={[
+              { value: "", label: "All places" },
+              ...(places.data ?? []).map((place) => ({
+                value: place.id,
+                label: place.name,
+              })),
             ]}
           />
           <FilterSelect

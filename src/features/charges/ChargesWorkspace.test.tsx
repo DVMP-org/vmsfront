@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   },
   definitions: vi.fn(),
   definition: vi.fn(),
+  definitionActivity: vi.fn(),
   create: vi.fn(),
   update: vi.fn(),
   assignments: vi.fn(),
@@ -28,6 +29,7 @@ const mocks = vi.hoisted(() => ({
   generate: vi.fn(),
   transfer: vi.fn(),
   waiveSchedule: vi.fn(),
+  waiveSchedules: vi.fn(),
   reverseScheduleWaiver: vi.fn(),
   loadFacets: vi.fn(),
 }));
@@ -116,6 +118,7 @@ const definition = {
 
 const assignment = {
   id: "assignment",
+  charge_definition_id: "charge",
   charge_definition: definition,
   target_place: { id: "place", name: "Harbour House" },
   current_responsibility: {
@@ -123,6 +126,26 @@ const assignment = {
     responsible_party: { display_name: "Ade Resident" },
   },
   outstanding_amount: "15000.00",
+  status: "active",
+  next_due_date: "2026-12-01",
+};
+
+const definitionActivity = {
+  definition_id: "charge",
+  currency: "NGN",
+  assignment_count: 2,
+  active_assignment_count: 1,
+  suspended_assignment_count: 1,
+  ended_assignment_count: 0,
+  schedule_count: 4,
+  scheduled_schedule_count: 2,
+  paid_schedule_count: 1,
+  void_schedule_count: 1,
+  partial_schedule_count: 1,
+  billed_amount: "60000.00",
+  paid_amount: "18000.00",
+  outstanding_amount: "37000.00",
+  waived_amount: "5000.00",
 };
 
 function mount(action?: "new" | "definition" | "assignment", id = "charge") {
@@ -146,6 +169,7 @@ describe("charge routes", () => {
       total_pages: 1,
     });
     mocks.definition.mockResolvedValue(definition);
+    mocks.definitionActivity.mockResolvedValue(definitionActivity);
     mocks.assignments.mockResolvedValue({
       items: [assignment],
       total_pages: 1,
@@ -153,6 +177,7 @@ describe("charge routes", () => {
     mocks.assignment.mockResolvedValue(assignment);
     mocks.schedules.mockResolvedValue({ items: [], total_pages: 0 });
     mocks.waiveSchedule.mockResolvedValue({});
+    mocks.waiveSchedules.mockResolvedValue([]);
     mocks.reverseScheduleWaiver.mockResolvedValue({});
     mocks.loadFacets.mockResolvedValue({
       contract_version: "vmscore.facets/v1",
@@ -200,6 +225,9 @@ describe("charge routes", () => {
     expect(
       screen.getByRole("button", { name: "Create charge" }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /Billed schedules/ }),
+    ).toHaveAttribute("href", "/admin/charges/schedules");
   });
 
   it("shows an explicit empty state without inventing balances", async () => {
@@ -229,6 +257,10 @@ describe("charge routes", () => {
     expect(
       screen.queryByRole("button", { name: "Create charge" }),
     ).not.toBeInTheDocument();
+    // Reading billed schedules is a list permission, not a mutating one.
+    expect(
+      screen.getByRole("link", { name: /Billed schedules/ }),
+    ).toHaveAttribute("href", "/admin/charges/schedules");
   });
 
   it("shows a retryable failure when the charge directory is unavailable", async () => {
@@ -266,14 +298,30 @@ describe("charge routes", () => {
     expect(mocks.create).not.toHaveBeenCalled();
   });
 
+  it("groups charge setup fields and keeps submission in the drawer footer", async () => {
+    mount("new");
+    const drawer = await screen.findByRole("dialog", {
+      name: "Create a charge",
+    });
+
+    expect(within(drawer).getByRole("heading", { name: "Charge details" })).toBeVisible();
+    expect(within(drawer).getByRole("heading", { name: "Amount and cadence" })).toBeVisible();
+    expect(within(drawer).getByRole("heading", { name: "Billing window" })).toBeVisible();
+    expect(within(drawer).getByRole("button", { name: "Cancel" })).toBeVisible();
+    expect(within(drawer).getByRole("button", { name: "Create charge" })).toBeVisible();
+  });
+
   it("creates a definition and opens its detail route", async () => {
     mocks.create.mockResolvedValue(definition);
     mount("new");
     fireEvent.change(await screen.findByLabelText(/^Name/), {
       target: { value: "Service charge" },
     });
-    fireEvent.change(screen.getByLabelText(/^Amount/), {
+    fireEvent.change(screen.getByLabelText(/^Total for the tenure/), {
       target: { value: "15000" },
+    });
+    fireEvent.change(screen.getByLabelText(/^Tenure ends/), {
+      target: { value: "2027-03-31" },
     });
     fireEvent.click(
       within(screen.getByRole("dialog", { name: "Create a charge" })).getByRole(
@@ -289,25 +337,42 @@ describe("charge routes", () => {
     await waitFor(() => expect(mocks.definitions).toHaveBeenCalledTimes(2));
   });
 
-  it("hides the schedule window until it is enabled", async () => {
+  it("refuses a charge without a tenure end", async () => {
     mocks.create.mockResolvedValue(definition);
     mount("new");
     const drawer = await screen.findByRole("dialog", {
       name: "Create a charge",
     });
-    expect(within(drawer).queryByLabelText(/^Start date/)).toBeNull();
-    expect(within(drawer).queryByLabelText(/^End date/)).toBeNull();
+    fireEvent.change(within(drawer).getByLabelText(/^Name/), {
+      target: { value: "Service charge" },
+    });
+    fireEvent.change(within(drawer).getByLabelText(/^Total for the tenure/), {
+      target: { value: "15000" },
+    });
+    fireEvent.click(
+      within(drawer).getByRole("button", { name: "Create charge" }),
+    );
+
+    expect(
+      (await within(drawer).findAllByText(/say when the tenure ends/i)).length,
+    ).toBeGreaterThan(0);
+    expect(mocks.create).not.toHaveBeenCalled();
+  });
+
+  it("always sends the tenure window so the total can be split", async () => {
+    mocks.create.mockResolvedValue(definition);
+    mount("new");
+    const drawer = await screen.findByRole("dialog", {
+      name: "Create a charge",
+    });
 
     fireEvent.change(within(drawer).getByLabelText(/^Name/), {
       target: { value: "Service charge" },
     });
-    fireEvent.change(within(drawer).getByLabelText(/^Amount/), {
+    fireEvent.change(within(drawer).getByLabelText(/^Total for the tenure/), {
       target: { value: "15000" },
     });
-    fireEvent.click(
-      within(drawer).getByRole("checkbox", { name: /Set a schedule window/ }),
-    );
-    fireEvent.change(await within(drawer).findByLabelText(/^End date/), {
+    fireEvent.change(await within(drawer).findByLabelText(/^Tenure ends/), {
       target: { value: "2027-03-31" },
     });
     fireEvent.click(
@@ -336,6 +401,31 @@ describe("charge routes", () => {
     expect(
       screen.getByRole("button", { name: "Assign charge" }),
     ).toBeInTheDocument();
+  });
+
+  it("summarizes definition-wide billing activity without a chart", async () => {
+    mount("definition");
+
+    expect(
+      await screen.findByRole("heading", { name: "Billing activity" }),
+    ).toBeVisible();
+    expect(screen.queryByRole("heading", { name: /by due month/i })).toBeNull();
+    expect(await screen.findByText(/part-paid/)).toBeVisible();
+    expect(await screen.findByText(/18,000/)).toBeVisible();
+    expect(await screen.findByText(/37,000/)).toBeVisible();
+    expect(screen.getByRole("columnheader", { name: "Status" })).toBeVisible();
+    expect(screen.getByRole("columnheader", { name: "Next due" })).toBeVisible();
+    expect(mocks.definitionActivity).toHaveBeenCalledWith("charge");
+  });
+
+  it("filters definition assignments by their server status", async () => {
+    mount("definition");
+    const statusFilter = await screen.findByLabelText("Filter by Status");
+    fireEvent.change(statusFilter, { target: { value: "ended" } });
+
+    await waitFor(() => {
+      expect(mocks.assignments).toHaveBeenCalledWith("charge", 1, "ended");
+    });
   });
 
   it("assigns to a Place from the drawer without asking for a schedule count", async () => {
@@ -444,6 +534,12 @@ describe("charge routes", () => {
         name: "Service charge",
       }),
     ).toBeInTheDocument();
+    expect(screen.getByText("Place", { selector: "dt" })).toBeInTheDocument();
+    expect(screen.getAllByText("Responsible Party", { selector: "dt" }).length).toBeGreaterThan(0);
+    expect(screen.getByRole("link", { name: "Open definition" })).toHaveAttribute(
+      "href",
+      "/admin/charges/definitions/charge",
+    );
     expect(screen.getAllByText("Ade Resident").length).toBeGreaterThan(0);
     expect(screen.getAllByText(/15,000/).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Scheduled").length).toBeGreaterThan(0);
@@ -452,6 +548,132 @@ describe("charge routes", () => {
         name: "Remaining balance by due month",
       }),
     ).toBeVisible();
+    expect(
+      document.querySelector('path[stroke="#ff6b4a"]'),
+    ).not.toBeNull();
+  });
+
+  it("waives several selected schedules with one shared reason", async () => {
+    mocks.schedules.mockResolvedValue({
+      items: [
+        {
+          id: "schedule-a",
+          charge_assignment_id: "assignment",
+          due_date: "2026-12-10T00:00:00Z",
+          amount: "15000.00",
+          amount_paid: "0.00",
+          waived_amount: "0.00",
+          balance: "15000.00",
+          currency: "NGN",
+          status: "scheduled",
+          adjustments: [],
+        },
+        {
+          id: "schedule-b",
+          charge_assignment_id: "assignment",
+          due_date: "2027-01-10T00:00:00Z",
+          amount: "15000.00",
+          amount_paid: "0.00",
+          waived_amount: "0.00",
+          balance: "15000.00",
+          currency: "NGN",
+          status: "scheduled",
+          adjustments: [],
+        },
+      ],
+      total: 2,
+      total_pages: 1,
+    });
+
+    mount("assignment", "assignment");
+
+    const table = await screen.findByRole("table", {
+      name: "Charge schedules",
+    });
+    fireEvent.click(
+      within(table).getAllByRole("button", { name: "Select row" })[0],
+    );
+    fireEvent.click(
+      within(table).getAllByRole("button", { name: "Select row" })[0],
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Waive selected" }));
+
+    const drawer = await screen.findByRole("dialog", {
+      name: "Waive selected schedules",
+    });
+    fireEvent.change(within(drawer).getByLabelText(/^Reason/), {
+      target: { value: "Outage credit" },
+    });
+    fireEvent.click(
+      within(drawer).getByRole("button", { name: "Waive 2 schedules" }),
+    );
+
+    await waitFor(() =>
+      expect(mocks.waiveSchedules).toHaveBeenCalledWith({
+        schedule_ids: ["schedule-a", "schedule-b"],
+        reason: "Outage credit",
+      }),
+    );
+  });
+
+  it("switches the schedule chart to a cumulative series", async () => {
+    mocks.schedules.mockResolvedValue({
+      items: [
+        {
+          id: "schedule-a",
+          charge_assignment_id: "assignment",
+          due_date: "2026-12-10T00:00:00Z",
+          amount: "15000.00",
+          amount_paid: "0.00",
+          waived_amount: "0.00",
+          balance: "15000.00",
+          currency: "NGN",
+          status: "scheduled",
+          adjustments: [],
+        },
+        {
+          id: "schedule-b",
+          charge_assignment_id: "assignment",
+          due_date: "2027-01-10T00:00:00Z",
+          amount: "5000.00",
+          amount_paid: "0.00",
+          waived_amount: "0.00",
+          balance: "5000.00",
+          currency: "NGN",
+          status: "scheduled",
+          adjustments: [],
+        },
+      ],
+      total: 2,
+      total_pages: 1,
+    });
+
+    mount("assignment", "assignment");
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "Remaining balance by due month",
+      }),
+    ).toBeVisible();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Cumulative" }));
+
+    expect(
+      screen.getByRole("heading", {
+        name: "Cumulative remaining across the term",
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("tab", { name: "Cumulative" }),
+    ).toHaveAttribute("aria-selected", "true");
+
+    const details = screen.getByText("View chart data").closest("details");
+    expect(details).not.toBeNull();
+    details!.open = true;
+    const table = within(details!).getByRole("table", {
+      name: "Cumulative remaining across the term values",
+    });
+    expect(within(table).getAllByText(/20,000/).length).toBeGreaterThan(0);
   });
 
   it("reviews and transfers an unpaid responsibility", async () => {
@@ -570,30 +792,25 @@ describe("charge routes", () => {
     );
   });
 
-  it("generates additional schedules for an assignment", async () => {
-    mocks.generate.mockResolvedValue([]);
-
+  it("bills the tenure at assignment time instead of asking for a schedule count", async () => {
     mount("assignment", "assignment");
 
-    fireEvent.change(await screen.findByLabelText(/^Schedules/), {
-      target: { value: "3" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Generate schedules" }));
-
-    await waitFor(() =>
-      expect(mocks.generate).toHaveBeenCalledWith("assignment", {
-        schedule_count: 3,
-      }),
-    );
+    expect(
+      await screen.findByRole("heading", { name: "Service charge" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Generate schedules" }),
+    ).toBeNull();
+    expect(screen.queryByLabelText(/^Schedules/)).toBeNull();
+    expect(mocks.generate).not.toHaveBeenCalled();
   });
 
-  it("waits for an acknowledged cadence before scheduling a flexible fee", async () => {
+  it("points an acknowledged cadence back to the payer's workspace", async () => {
     mocks.assignment.mockResolvedValue({
       ...assignment,
       charge_definition: { ...definition, is_flexible: true },
     });
     mocks.schedules.mockResolvedValue({ items: [], total: 0, total_pages: 0 });
-    mocks.generate.mockResolvedValue([]);
 
     mount("assignment", "assignment");
 
@@ -602,21 +819,11 @@ describe("charge routes", () => {
       screen.getByText(/nothing is scheduled when it is assigned/i),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Generate schedules" }),
+      screen.getByText(/acknowledges a frequency in their workspace/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Schedule cadence" }),
     ).toBeNull();
-
-    fireEvent.click(screen.getByRole("button", { name: "Schedule cadence" }));
-    fireEvent.click(
-      await within(screen.getByRole("dialog")).findByRole("button", {
-        name: "Create schedule",
-      }),
-    );
-
-    await waitFor(() =>
-      expect(mocks.generate).toHaveBeenCalledWith("assignment", {
-        schedule_count: 1,
-        cadence: "monthly",
-      }),
-    );
+    expect(mocks.generate).not.toHaveBeenCalled();
   });
 });

@@ -136,7 +136,14 @@ export function AnalyticsInsightBriefing({
                     description="Insights appear once the selected signals have recorded activity."
                 />
             ) : (
-                <ul className="grid gap-px bg-[var(--vms-line)] md:grid-cols-3">
+                <ul
+                    className={cn(
+                        "grid gap-px bg-[var(--vms-line)]",
+                        shown.length === 2 ? "md:grid-cols-2" : "md:grid-cols-1",
+                        shown.length > 2 && "md:grid-cols-3",
+                    )}
+                    data-testid="analytics-insight-grid"
+                >
                     {shown.map((insight) => {
                         const selected = insight.id === selectedId;
                         const source = drilldownRegisterHref(

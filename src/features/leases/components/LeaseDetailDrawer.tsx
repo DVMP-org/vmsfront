@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
-import { FinancialBarChart, type FinancialBarPoint } from "@/components/ui/FinancialBarChart";
 import { SlideOver } from "@/components/ui/SlideOver";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatMoney } from "@/lib/currency";
@@ -27,6 +26,7 @@ import {
   leaseStatusLabel,
   leaseStatusTone,
   leaseTermLabel,
+  leaseTermMonths,
 } from "../lib";
 import {
   useActivateLease,
@@ -93,22 +93,6 @@ export function LeaseDetailDrawer({
     lease.status === "pending_signature" && Boolean(lease.accepted_at);
   const expiry = leaseExpiryCopy(lease, new Date(), siteTimezone);
   const attention = leaseAttentionReasons(lease, new Date(), siteTimezone);
-  const chargeSchedulePoints = (() => {
-    const groups = new Map<string, FinancialBarPoint>();
-    for (const line of lease.charge_lines) {
-      if (line.status === "cancelled") continue;
-      const key = `${line.recurrence}:${line.currency}`;
-      const point = groups.get(key) ?? {
-        label: `${cadenceLabel(line.recurrence)} · ${line.currency}`,
-        currency: line.currency,
-        primary: 0,
-      };
-      point.primary += Number(line.amount);
-      groups.set(key, point);
-    }
-    return [...groups.values()];
-  })();
-
   function close() {
     setReviewing(false);
     activate.reset();
@@ -275,9 +259,9 @@ export function LeaseDetailDrawer({
               label="Rent"
               value={
                 lease.rent_amount
-                  ? `${formatMoney(lease.rent_amount, lease.currency)}${
+                  ? `${formatMoney(lease.rent_amount, lease.currency)} for the term${
                       lease.rent_cadence
-                        ? ` ${cadenceLabel(lease.rent_cadence).toLowerCase()}`
+                    ? ` · billed ${cadenceLabel(lease.rent_cadence).toLowerCase()}`
                         : ""
                     }`
                   : "Not set"
@@ -336,21 +320,14 @@ export function LeaseDetailDrawer({
         ) : null}
 
         <section>
-          <h3 className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-[var(--vms-ink)]">
+          <h3 className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-[var(--vms-ink)]">
             <Receipt className="h-4 w-4" aria-hidden="true" />
-            Charges
+            Charge plan
           </h3>
-          {chargeSchedulePoints.length ? (
-            <FinancialBarChart
-              title="Charge schedule by cadence"
-              description="Amounts due per billing cycle. This summarizes the agreement plan; it is not a payment history."
-              points={chargeSchedulePoints}
-              primaryLabel="Per cycle"
-            />
-          ) : null}
           <LeasePlanSummary
             lines={lease.charge_lines}
             currency={lease.currency}
+            termMonths={leaseTermMonths(lease)}
           />
         </section>
 
@@ -445,16 +422,21 @@ export function LeaseDetailDrawer({
                           {line.creates_definition
                             ? "Creates a new charge definition"
                             : "Reuses the Site definition"}{" "}
-                          · {line.schedule_count}{" "}
-                          {line.schedule_count === 1
+                          · {line.installment_count}{" "}
+                          {line.installment_count === 1
                             ? "installment"
                             : "installments"}{" "}
                           · {formatDate(line.first_due_date, siteTimezone)} to{" "}
                           {formatDate(line.last_due_date, siteTimezone)}
                         </p>
                       </div>
-                      <span className="whitespace-nowrap tabular-nums">
-                        {formatMoney(line.amount, line.currency)}
+                      <span className="whitespace-nowrap text-right tabular-nums">
+                        <span className="block">
+                          {formatMoney(line.installment_amount, line.currency)}
+                        </span>
+                        <span className="block text-xs text-[var(--vms-ink-muted)]">
+                          {formatMoney(line.amount, line.currency)} for the term
+                        </span>
                       </span>
                     </li>
                   ))}

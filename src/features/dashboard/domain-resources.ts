@@ -5,10 +5,11 @@ import type { DomainUseCase } from "@/config/domains";
 export type DashboardRange = 7 | 14 | 30;
 
 /** The resources the operations dashboard can honestly plot from analytics. */
-export type ResourceKey = "places" | "relationships" | "invitations" | "visitors" | "sessions" | "decisions";
+export type ResourceKey = "places" | "parties" | "relationships" | "invitations" | "visitors" | "sessions" | "decisions";
 
 export const RESOURCE_KEYS: ResourceKey[] = [
     "places",
+    "parties",
     "relationships",
     "invitations",
     "visitors",
@@ -35,9 +36,9 @@ interface DomainResourceCopy {
  */
 const DOMAIN_COPY: Record<DomainUseCase, DomainResourceCopy> = {
     residential: {
-        caption: "Occupancies, invitations and checkpoint activity",
+        caption: "People, occupancies, invitations and checkpoint activity",
         places: "Units & places",
-        parties: "People added",
+        parties: "People in directory",
         relationships: "Occupancies",
         invitations: "Invitations",
         visitors: "Invited visitors",
@@ -45,9 +46,9 @@ const DOMAIN_COPY: Record<DomainUseCase, DomainResourceCopy> = {
         decisions: "Checkpoint decisions",
     },
     commercial: {
-        caption: "Tenancies, invitations and checkpoint activity",
+        caption: "People, tenancies, invitations and checkpoint activity",
         places: "Buildings & spaces",
-        parties: "People added",
+        parties: "People in directory",
         relationships: "Tenancies & roles",
         invitations: "Invitations",
         visitors: "Invited visitors",
@@ -55,9 +56,9 @@ const DOMAIN_COPY: Record<DomainUseCase, DomainResourceCopy> = {
         decisions: "Checkpoint decisions",
     },
     hospitality: {
-        caption: "Room relationships, invitations and checkpoint activity",
+        caption: "People, room relationships, invitations and checkpoint activity",
         places: "Rooms & places",
-        parties: "People added",
+        parties: "People in directory",
         relationships: "Guest relationships",
         invitations: "Invitations",
         visitors: "Invited visitors",
@@ -65,9 +66,9 @@ const DOMAIN_COPY: Record<DomainUseCase, DomainResourceCopy> = {
         decisions: "Checkpoint decisions",
     },
     mixed_use: {
-        caption: "Place relationships, invitations and checkpoint activity",
+        caption: "People, place relationships, invitations and checkpoint activity",
         places: "Places",
-        parties: "People added",
+        parties: "People in directory",
         relationships: "Place relationships",
         invitations: "Invitations",
         visitors: "Invited visitors",
@@ -103,6 +104,7 @@ export interface ResourcePoint {
     date: string;
     label: string;
     places: number;
+    parties: number;
     relationships: number;
     invitations: number;
     visitors: number;
@@ -131,7 +133,7 @@ export function buildResourceSeries(
 
     const byDate = new Map<string, ResourcePoint>();
     const ingest = (
-        field: "places" | "relationships" | "invitations" | "visitors" | "sessions" | "decisions" | "allowed" | "denied",
+        field: "places" | "parties" | "relationships" | "invitations" | "visitors" | "sessions" | "decisions" | "allowed" | "denied",
         points: { date: string; count: number }[] | null | undefined,
     ) => {
         if (!Array.isArray(points)) return;
@@ -142,6 +144,7 @@ export function buildResourceSeries(
                 date,
                 label: formatCalendarDate(date),
                 places: 0,
+                parties: 0,
                 relationships: 0,
                 invitations: 0,
                 visitors: 0,
@@ -156,6 +159,7 @@ export function buildResourceSeries(
     };
 
     ingest("places", timeSeries.places);
+    ingest("parties", timeSeries.parties);
     ingest("relationships", timeSeries.relationships);
     ingest("invitations", timeSeries.visit_authorizations);
     ingest("visitors", timeSeries.visit_guests);

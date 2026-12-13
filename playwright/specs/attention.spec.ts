@@ -14,21 +14,22 @@ test.describe("@canonical @attention the attention board", () => {
     const panel = page.getByRole("region", { name: "Attention required" });
     await expect(panel).toContainText("4 open");
     await expect(panel).toContainText("Charge past due");
-    await expect(panel).toContainText("3 more in Billing");
+    // The fixture returns three Billing items and the collapsed panel shows one.
+    await expect(panel).toContainText("2 more in Billing");
 
     // The wide resource chart shares the row with the attention panel.
     await expect(
       page.getByRole("region", { name: "Resource pulse" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Access decisions" }),
+      page.getByRole("button", { name: "Checkpoint decisions" }),
     ).toBeVisible();
 
     await panel
       .getByRole("link", { name: "Open attention board" })
       .click();
 
-    await expect(page).toHaveURL(/\/admin\/attention$/);
+    await expect(page).toHaveURL(/\/admin\/attention\/?(?:\?[^#]*)?$/);
     await expect(
       page.getByRole("heading", { name: "Attention board" }),
     ).toBeVisible();
@@ -60,10 +61,10 @@ test.describe("@canonical @attention the attention board", () => {
     await page.goto(`${tenant}/admin`);
     await page.getByRole("link", { name: "Attention board" }).click();
 
-    await expect(page).toHaveURL(/\/admin\/attention$/);
+    await expect(page).toHaveURL(/\/admin\/attention\/?(?:\?[^#]*)?$/);
     await expect(
       page.getByRole("heading", { name: "Attention board" }),
     ).toBeVisible();
-    await expect(page.getByText("Overdue")).toBeVisible();
+    await expect(page.getByText("Overdue", { exact: true })).toBeVisible();
   });
 });

@@ -50,6 +50,14 @@ vi.mock("@/features/modules/SiteModulesPanel", () => ({
     </div>
   ),
 }));
+vi.mock("@/features/managers/SiteRolesPanel", () => ({
+  SiteRolesPanel: () => <div data-testid="site-roles" />,
+}));
+vi.mock("@/features/files/components/AttachmentManager", () => ({
+  AttachmentManager: ({ title }: { title: string }) => (
+    <div data-testid="site-attachment">{title}</div>
+  ),
+}));
 vi.mock("@/features/sites/api", () => ({
   sitesApi: { get: vi.fn(), update: mocks.update },
 }));
@@ -113,12 +121,50 @@ describe("SiteConfiguration", () => {
     expect(
       await screen.findByRole("heading", { name: "Harbour Campus" }),
     ).toBeVisible();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Operational settings" }),
-    );
+    expect(
+      screen.getByRole("tablist", { name: "Site configuration sections" }),
+    ).toBeVisible();
+    expect(screen.getByRole("tablist")).toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: "Operations" }));
     expect(screen.getByTestId("site-modules")).toHaveTextContent("site-1:true");
+    expect(
+      screen.getByRole("tab", { name: "Operations" }),
+    ).toHaveAttribute("aria-selected", "true");
     expect(mocks.syncToUrl).toHaveBeenCalledWith({ tab: "operations" });
     expect(sitesApi.get).toHaveBeenCalledWith("site-1");
+  });
+
+  it("keeps each configuration area inside the top tab panel", async () => {
+    mount();
+    const panel = await screen.findByRole("tabpanel");
+
+    expect(screen.getByRole("heading", { name: "Site details" })).toBeVisible();
+    expect(panel).toHaveAttribute("aria-labelledby", "site-config-tab-general");
+
+    fireEvent.click(screen.getByRole("tab", { name: "Gates & checkpoints" }));
+    expect(
+      screen.getByRole("link", { name: /open gates/i }),
+    ).toHaveAttribute("href", "/admin/gates");
+
+    fireEvent.click(screen.getByRole("tab", { name: "Checkpoint rules" }));
+    expect(
+      screen.getByRole("link", { name: /open checkpoints/i }),
+    ).toHaveAttribute("href", "/admin/gates");
+
+    fireEvent.click(screen.getByRole("tab", { name: "Roles & permissions" }));
+    expect(screen.getByTestId("site-roles")).toBeVisible();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Credential prefixes" }));
+    expect(screen.getByRole("textbox", { name: "Visitor invitation prefix" })).toBeVisible();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Policies" }));
+    expect(await screen.findByTestId("site-policies")).toBeVisible();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Notifications" }));
+    expect(
+      screen.getByRole("heading", { name: "Notification preferences" }),
+    ).toBeVisible();
+    expect(screen.getByRole("checkbox", { name: /maintenance updates/i })).toBeVisible();
   });
 
   it("asks the user to select a site instead of guessing a workspace", () => {
@@ -139,7 +185,7 @@ describe("SiteConfiguration", () => {
     mount();
 
     fireEvent.click(
-      await screen.findByRole("button", { name: "Notifications" }),
+      await screen.findByRole("tab", { name: "Notifications" }),
     );
     fireEvent.click(
       screen.getByRole("checkbox", { name: /Weekly operations summary/ }),

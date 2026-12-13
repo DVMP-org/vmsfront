@@ -13,7 +13,7 @@ import {
   toDateInputValue,
   toDateTimeInputValue,
 } from "@/lib/datetime";
-import { formatAmount, formatMoney, sumAmounts } from "@/lib/currency";
+import { formatAmount, formatCompactAmount, formatMoney, sumAmounts } from "@/lib/currency";
 import {
   humanize,
   initials,
@@ -128,5 +128,16 @@ describe("currency helpers", () => {
   it("sums mixed amount types", () => {
     expect(sumAmounts(["10.50", 2, null, "0.5"])).toBe(13);
     expect(formatAmount("13")).toBe("13.00");
+  });
+
+  it("abbreviates chart amounts without losing the sign", () => {
+    expect(formatCompactAmount(15000)).toMatch(/^15\s?k$/i);
+    expect(formatCompactAmount("2400000")).toMatch(/^2\.4\s?m$/i);
+    expect(formatCompactAmount(-15000)).toMatch(/^-15\s?k$/i);
+    expect(formatCompactAmount(999)).toBe("999");
+    expect(formatCompactAmount(0)).toBe("0");
+    expect(formatCompactAmount(null)).toBe("—");
+    expect(formatCompactAmount(undefined)).toBe("—");
+    expect(formatCompactAmount("nope")).toBe("—");
   });
 });

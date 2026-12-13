@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { domainExperiences } from "@/config/domains";
 import type { PlaceContext } from "./api";
 import {
+  isWorkspaceNavigationActive,
   placeWorkspaceNavigation,
   workspaceSectionAllowed,
 } from "./navigation";
@@ -19,6 +20,32 @@ const context = {
   is_place_admin: false,
 } as PlaceContext;
 describe("Place workspace navigation", () => {
+  it("keeps the owning section selected on nested routes without matching siblings", () => {
+    expect(
+      isWorkspaceNavigationActive(
+        "/workspace/unit/forums/topic/meeting-notes/",
+        "/workspace/unit/forums",
+      ),
+    ).toBe(true);
+    expect(
+      isWorkspaceNavigationActive(
+        "/workspace/unit/forums/topic/meeting-notes/",
+        "/workspace/unit",
+      ),
+    ).toBe(false);
+    expect(
+      isWorkspaceNavigationActive(
+        "/workspace/unit/movements/visitor-123",
+        "/workspace/unit/movements",
+      ),
+    ).toBe(true);
+    expect(
+      isWorkspaceNavigationActive(
+        "/workspace/unit/movements-archive",
+        "/workspace/unit/movements",
+      ),
+    ).toBe(false);
+  });
   it("provides distinct sidebar and dashboard arrays for every domain", () => {
     for (const definition of Object.values(domainExperiences)) {
       expect(definition.workspace_navigation.length).toBeGreaterThan(0);

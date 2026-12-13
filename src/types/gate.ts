@@ -66,6 +66,7 @@ export interface CreateGateRequest {
 
 export interface UpdateGateRequest {
   name?: string;
+  place_id?: string | null;
   dependency_id?: string | null;
   is_default?: boolean;
   slug?: string;

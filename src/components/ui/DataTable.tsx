@@ -98,6 +98,7 @@ export interface FilterConfig {
 }
 
 export interface FilterDefinition {
+  /** Order by frequency: first two stay inline; remaining filters go in More filters. */
   field: string;
   label: string;
   type: "select" | "date" | "date-range";
@@ -964,6 +965,7 @@ export function DataTable<T extends Record<string, any>>({
       return filterDef.isSearchable ? (
         <SearchableSelect
           key={filterDef.field}
+          aria-label={`Filter by ${filterDef.label}`}
           options={filterDef.options || []}
           value={filterValues[filterDef.field] || ""}
           onChange={(value) => handleFilterChange(filterDef.field, value || "")}
@@ -1076,7 +1078,7 @@ export function DataTable<T extends Record<string, any>>({
         searchInputRef={searchInputRef}
         onSearchChange={handleSearchChange}
         availableFilters={availableFilters}
-        activeFilterCount={currentFilters.length}
+        activeFilterCount={activeFilterChips.length}
         filterChips={activeFilterChips}
         renderFilterControl={renderFilterControl}
         onClearAll={clearAllFilters}

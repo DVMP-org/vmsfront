@@ -35,7 +35,7 @@ vi.mock("@/features/places/api", async () => {
   const actual = await vi.importActual<typeof import("@/features/places/api")>(
     "@/features/places/api",
   );
-  return { ...actual, placesApi: { list: vi.fn() } };
+  return { ...actual, placesApi: { ...actual.placesApi, tree: vi.fn() } };
 });
 vi.mock("@/features/checkpoints/api", async () => {
   const actual = await vi.importActual<
@@ -89,12 +89,7 @@ describe("PassagesDirectory", () => {
     mocks.gates.mockResolvedValue({
       items: [{ id: "gate-1", name: "Main entrance" }],
     });
-    vi.mocked(placesApi.list).mockResolvedValue({
-      items: [],
-      page: 1,
-      total: 0,
-      total_pages: 0,
-    });
+    vi.mocked(placesApi.tree).mockResolvedValue([]);
     vi.mocked(checkpointsApi.accessEvents).mockResolvedValue({
       items: [event],
       page: 1,
@@ -208,11 +203,39 @@ describe("PassagesDirectory", () => {
     fireEvent.change(screen.getByRole("combobox", { name: "Person type" }), {
       target: { value: "party" },
     });
-    expect(screen.getByText("Filters (1)")).toBeInTheDocument();
+    expect(screen.getByText("1 active")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Remove Person: Party filter" }),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
     expect(screen.getByRole("combobox", { name: "Person type" })).toHaveValue(
       "",
     );
     expect(screen.queryByRole("button", { name: "Clear all" })).toBeNull();
+  });
+
+  it("removes one applied filter without clearing the others", async () => {
+    mount();
+    await screen.findByText("Ada Okafor");
+    fireEvent.change(screen.getByRole("combobox", { name: "Person type" }), {
+      target: { value: "party" },
+    });
+    fireEvent.change(screen.getByRole("combobox", { name: "Result" }), {
+      target: { value: "denied" },
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Remove Person: Party filter" }),
+    );
+
+    expect(screen.getByRole("combobox", { name: "Person type" })).toHaveValue(
+      "",
+    );
+    expect(screen.getByRole("combobox", { name: "Result" })).toHaveValue(
+      "denied",
+    );
+    expect(
+      screen.getByRole("button", { name: "Remove Result: Denied filter" }),
+    ).toBeInTheDocument();
   });
 });

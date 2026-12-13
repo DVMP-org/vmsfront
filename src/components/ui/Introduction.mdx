@@ -1,0 +1,26 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Introduction" />
+
+# VMS component library
+
+Shared atoms and patterns for property operations.
+
+This catalog renders real components from `src/components/ui` against the same
+Inter font, semantic tokens, and Tailwind styles used by the VMS web app. Use
+the Controls panel to explore supported props. Stories use fictional people,
+places, and operational details.
+
+## Principles
+
+- Keep actions near-black; use coral for small active or attention cues.
+- Pair every semantic color with clear text.
+- Keep labels visible and controls keyboard accessible.
+- Use the component API shown in each story; do not recreate atom styles in a
+  feature.
+
+## Source of truth
+
+The implementation lives in `src/components/ui`. Tokens are defined in
+`packages/ui/src/tokens.css`; the approved visual behavior is documented in
+`design-audit/DESIGN-SYSTEM.md` and `design-audit/COMPONENT-SPECIFICATIONS.md`.

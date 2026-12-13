@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
-import { Column, DataTable } from "@/components/ui/DataTable";
+import { Column, DataTable, type FilterDefinition } from "@/components/ui/DataTable";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -21,12 +21,16 @@ import { useAppStore } from "@/store/app-store";
 
 import type { Lease, LeaseStatus } from "../api";
 import {
+  cadenceLabel,
+  groupPlanByCadence,
   leaseAttentionReasons,
   leaseExpiryCopy,
   leaseStatusLabel,
   leaseStatusTone,
   leaseTermLabel,
+  leaseTermMonths,
   monthlyEquivalent,
+  recurringTotal,
 } from "../lib";
 import {
   useCreateLeaseRenewal,
@@ -63,7 +67,6 @@ export function LeasesDirectory() {
     access.allowed(["leases.create", "leases.update"]);
   const canCreate = access.isAdministrator || access.allowed("leases.create");
 
-  const [statusFilter, setStatusFilter] = useState<"all" | LeaseStatus>("all");
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Lease | null>(null);
   const [detail, setDetail] = useState<Lease | null>(null);
@@ -83,11 +86,6 @@ export function LeasesDirectory() {
     const lease = allRows.find((row) => row.id === linkedLeaseId);
     if (lease) setDetail(lease);
   }, [allRows, linkedLeaseId]);
-  const rows =
-    statusFilter === "all"
-      ? allRows
-      : allRows.filter((row) => row.status === statusFilter);
-
   const active = allRows.filter(
     (row) => row.status === "active" || row.status === "expiring",
   );
@@ -101,7 +99,8 @@ export function LeasesDirectory() {
   const monthlyByCurrency = active.reduce<Record<string, number>>(
     (totals, row) => {
       totals[row.currency] =
-        (totals[row.currency] ?? 0) + monthlyEquivalent(row.charge_lines);
+        (totals[row.currency] ?? 0) +
+        monthlyEquivalent(row.charge_lines, leaseTermMonths(row));
       return totals;
     },
     {},
@@ -110,6 +109,40 @@ export function LeasesDirectory() {
     .sort(([left], [right]) => left.localeCompare(right))
     .map(([currency, amount]) => formatMoneyWithCode(amount, currency))
     .join(" · ") || "—";
+  const availableFilters = useMemo<FilterDefinition[]>(
+    () => [
+      {
+        field: "status",
+        label: "Status",
+        type: "select",
+        isSearchable: true,
+        options: statusFilters
+          .filter((filter) => filter.value !== "all")
+          .map(({ value, label }) => ({ value, label })),
+      },
+      {
+        field: "kind",
+        label: "Agreement type",
+        type: "select",
+        options: [
+          { value: "lease", label: "Lease" },
+          { value: "tenancy", label: "Tenancy" },
+          { value: "licence", label: "Licence" },
+          { value: "stay", label: "Stay" },
+        ],
+      },
+      {
+        field: "currency",
+        label: "Currency",
+        type: "select",
+        options: [...new Set(allRows.map((row) => row.currency))]
+          .sort()
+          .map((currency) => ({ value: currency, label: currency })),
+      },
+      { field: "ends_at", label: "Lease end date", type: "date-range" },
+    ],
+    [allRows],
+  );
 
   function openCreate() {
     setEditing(null);
@@ -167,8 +200,11 @@ export function LeasesDirectory() {
       responsiveHide: "lg",
       minWidth: 160,
       accessor: (row) => {
-        const value = monthlyEquivalent(row.charge_lines);
-        if (value === 0) {
+        const total = recurringTotal(row.charge_lines);
+        const groups = groupPlanByCadence(row.charge_lines).filter(
+          (group) => group.cadence !== "one_time",
+        );
+        if (!groups.length) {
           return (
             <span className="text-xs text-[var(--vms-ink-muted)]">
               No charges planned
@@ -177,13 +213,24 @@ export function LeasesDirectory() {
         }
         return (
           <div className="text-sm tabular-nums text-[var(--vms-ink)]">
-            <p>≈ {formatMoney(value, row.currency)}/month</p>
+            <p>
+              {formatMoney(total, row.currency)}
+              <span className="text-xs text-[var(--vms-ink-muted)]">
+                {" "}for the term
+              </span>
+            </p>
             <p className="text-xs text-[var(--vms-ink-muted)]">
-              {
-                row.charge_lines.filter((line) => line.status !== "cancelled")
-                  .length
-              }{" "}
-              charges
+              {groups.length === 1 && groups[0].perCycle != null
+                ? `${formatMoney(groups[0].perCycle, row.currency)} ${cadenceLabel(
+                    groups[0].cadence,
+                  ).toLowerCase()} × ${groups[0].count}`
+                : groups
+                    .map((group) =>
+                      group.count
+                        ? `${cadenceLabel(group.cadence)} × ${group.count}`
+                        : cadenceLabel(group.cadence),
+                    )
+                    .join(" · ")}
             </p>
           </div>
         );
@@ -246,10 +293,49 @@ export function LeasesDirectory() {
       <MetricStrip
         label="Lease portfolio summary"
         metrics={[
-          { icon: FileSignature, label: "Live leases", value: active.length, detail: "Active and expiring agreements" },
-          { icon: ReceiptText, label: "Drafts to confirm", value: drafts, detail: "Draft or pending signature" },
-          { icon: CalendarClock, label: "Expiry attention", value: expiring, detail: "Expired or due within 60 days" },
-          { icon: ReceiptText, label: "Contract value / month", value: monthlyValue, detail: "Active lease amounts grouped by currency", hint: "Amounts in different currencies are never added together." },
+          {
+            icon: FileSignature,
+            label: "Live leases",
+            value: active.length,
+            detail: "Active and expiring agreements",
+            tone: "success" as const,
+            progress: allRows.length
+              ? {
+                  value: active.length,
+                  max: allRows.length,
+                  label: `${active.length} of ${allRows.length} agreements are active or expiring`,
+                }
+              : undefined,
+          },
+          {
+            icon: ReceiptText,
+            label: "Drafts to confirm",
+            value: drafts,
+            detail: "Draft or pending signature",
+            tone: "neutral" as const,
+            progress: allRows.length
+              ? {
+                  value: drafts,
+                  max: allRows.length,
+                  label: `${drafts} of ${allRows.length} agreements are drafts or awaiting signature`,
+                }
+              : undefined,
+          },
+          {
+            icon: CalendarClock,
+            label: "Expiry attention",
+            value: expiring,
+            detail: "Expired or due within 60 days",
+            tone: expiring ? "warning" as const : "neutral" as const,
+            progress: active.length
+              ? {
+                  value: expiring,
+                  max: active.length,
+                  label: `${expiring} of ${active.length} live leases need expiry attention`,
+                }
+              : undefined,
+          },
+          { icon: ReceiptText, label: "Plan value / month", value: monthlyValue, detail: "Active lease term totals spread across their terms", hint: "Each amount is the total for that lease's term, shown per month for comparison. Amounts in different currencies are never added together." },
         ].map((metric) => ({
           ...metric,
           state: query.isError && !query.data ? "error" as const : query.isPending && !query.data ? "loading" as const : "ready" as const,
@@ -277,20 +363,6 @@ export function LeasesDirectory() {
         </InlineAlert>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-2">
-        {statusFilters.map((filter) => (
-          <Button
-            key={filter.value}
-            variant={statusFilter === filter.value ? "primary" : "secondary"}
-            size="sm"
-            onClick={() => setStatusFilter(filter.value)}
-            aria-pressed={statusFilter === filter.value}
-          >
-            {filter.label}
-          </Button>
-        ))}
-      </div>
-
       {!siteId ? (
         <EmptyState
           title="Select a property"
@@ -314,11 +386,14 @@ export function LeasesDirectory() {
         />
       ) : (
         <DataTable
-          data={rows}
+          data={allRows}
           columns={columns}
           isLoading={query.isLoading}
-          searchable={false}
-          emptyMessage="No leases in this state."
+          searchable
+          searchPlaceholder="Search party, space or reference…"
+          availableFilters={availableFilters}
+          urlStateKey="site-leases"
+          emptyMessage="No leases match these filters."
           tableLabel="Site leases"
           getRowId={(row) => row.id}
         mobileSummary={(row) => {
@@ -327,7 +402,10 @@ export function LeasesDirectory() {
             new Date(),
             access.siteTimezone,
           );
-          const monthly = monthlyEquivalent(row.charge_lines);
+          const total = recurringTotal(row.charge_lines);
+          const groups = groupPlanByCadence(row.charge_lines).filter(
+            (group) => group.cadence !== "one_time",
+          );
           return (
             <div className="space-y-3">
               <div className="flex items-start justify-between gap-3">
@@ -351,9 +429,25 @@ export function LeasesDirectory() {
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[var(--vms-ink-muted)]">Monthly plan</dt>
+                  <dt className="text-[var(--vms-ink-muted)]">Term total</dt>
                   <dd className="mt-0.5 font-medium tabular-nums text-[var(--vms-ink)]">
-                    {monthly > 0 ? `${formatMoney(monthly, row.currency)}/month` : "No charges planned"}
+                    {total > 0
+                      ? formatMoney(total, row.currency)
+                      : "No charges planned"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[var(--vms-ink-muted)]">Billed</dt>
+                  <dd className="mt-0.5 font-medium text-[var(--vms-ink)]">
+                    {groups.length
+                      ? groups
+                          .map((group) =>
+                            group.count
+                              ? `${cadenceLabel(group.cadence)} × ${group.count}`
+                              : cadenceLabel(group.cadence),
+                          )
+                          .join(" · ")
+                      : "—"}
                   </dd>
                 </div>
               </dl>

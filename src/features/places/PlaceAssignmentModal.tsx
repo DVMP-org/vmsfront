@@ -452,7 +452,7 @@ export function PlaceAssignmentModal({
                   <dt className="text-[var(--vms-ink-muted)]">Rent</dt>
                   <dd className="font-medium tabular-nums">
                     {selectedPlace.lease_rent_amount
-                      ? `${formatMoneyWithCode(selectedPlace.lease_rent_amount, selectedPlace.lease_currency || "NGN")} · ${selectedPlace.lease_rent_cadence || "period not set"}`
+                      ? `${formatMoneyWithCode(selectedPlace.lease_rent_amount, selectedPlace.lease_currency || "NGN")} for the term · billed ${selectedPlace.lease_rent_cadence || "period not set"}`
                       : "Not set"}
                   </dd>
                 </div>

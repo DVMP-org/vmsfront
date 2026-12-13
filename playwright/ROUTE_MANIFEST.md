@@ -11,12 +11,12 @@ Routes: **133**
 | `/` | Public / shared | Partial | `onboarding.spec.ts` — completed first Site setup returns to Workspaces | `src/app/page.tsx` |
 | `/admin/` | Site administration | Partial | `permissions-routing.spec.ts` — authorized Site administrator workspace entry | `src/app/admin/page.tsx` |
 | `/admin/ai-assistant/` | Site administration | Pending | — | `src/app/admin/ai-assistant/page.tsx` |
-| `/admin/analytics/` | Site administration | Pending | — | `src/app/admin/analytics/page.tsx` |
+| `/admin/analytics/` | Site administration | Partial | `analytics.spec.ts` — bounded query controls, insight layout, investigation and method drawer | `src/app/admin/analytics/page.tsx` |
 | `/admin/bookings/` | Site administration | Pending | — | `src/app/admin/bookings/page.tsx` |
 | `/admin/bookings/:bookingId/` | Site administration | Pending | — | `src/app/admin/bookings/[bookingId]/page.tsx` |
 | `/admin/charges/` | Site administration | Pending | — | `src/app/admin/charges/page.tsx` |
 | `/admin/charges/assignments/:id/` | Site administration | Pending | — | `src/app/admin/charges/assignments/[id]/page.tsx` |
-| `/admin/charges/definitions/:id/` | Site administration | Pending | — | `src/app/admin/charges/definitions/[id]/page.tsx` |
+| `/admin/charges/definitions/:id/` | Site administration | Partial | `core-workflows.spec.ts` — charge definition billing summary and assignment table | `src/app/admin/charges/definitions/[id]/page.tsx` |
 | `/admin/charges/definitions/:id/assign/` | Site administration | Pending | — | `src/app/admin/charges/definitions/[id]/assign/page.tsx` |
 | `/admin/charges/new/` | Site administration | Pending | — | `src/app/admin/charges/new/page.tsx` |
 | `/admin/charges/schedules/` | Site administration | Pending | — | `src/app/admin/charges/schedules/page.tsx` |
@@ -81,9 +81,9 @@ Routes: **133**
 | `/admin/residential/units/` | Site administration | Pending | — | `src/app/admin/residential/units/page.tsx` |
 | `/admin/residential/visitors/` | Site administration | Pending | — | `src/app/admin/residential/visitors/page.tsx` |
 | `/admin/settings/` | Site administration | Pending | — | `src/app/admin/settings/page.tsx` |
-| `/admin/site/configuration/` | Site administration | Pending | — | `src/app/admin/site/configuration/page.tsx` |
-| `/admin/transactions/` | Site administration | Pending | — | `src/app/admin/transactions/page.tsx` |
-| `/admin/transactions/:transactionId/` | Site administration | Pending | — | `src/app/admin/transactions/[transactionId]/page.tsx` |
+| `/admin/site/configuration/` | Site administration | Partial | `site-configuration.spec.ts` — top tabs, credential formats, notification save and mobile viewport | `src/app/admin/site/configuration/page.tsx` |
+| `/admin/transactions/` | Site administration | Partial | `transaction-currency.spec.ts` — currency formatting across the transaction register and detail | `src/app/admin/transactions/page.tsx` |
+| `/admin/transactions/:transactionId/` | Site administration | Partial | `transaction-currency.spec.ts` — currency formatting across the transaction register and detail | `src/app/admin/transactions/[transactionId]/page.tsx` |
 | `/auth/forgot-password/` | Identity / onboarding | Pending | — | `src/app/auth/forgot-password/page.tsx` |
 | `/auth/login/` | Identity / onboarding | Pending | — | `src/app/auth/login/page.tsx` |
 | `/auth/onboarding/` | Identity / onboarding | Pending | — | `src/app/auth/onboarding/page.tsx` |

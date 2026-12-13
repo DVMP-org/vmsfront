@@ -154,22 +154,126 @@ test.describe("@canonical @workflows persisted domain workflows", () => {
     });
   });
 
-  test("charge definition creation opens the canonical definition route", async ({
+  test("charge creation drawer leads to a usable definition detail", async ({
     context,
     page,
+    scenario,
   }) => {
     const api = await installCanonicalApi(page);
     await seedSession(context);
     const access = new AccessOperationsPage(page);
 
     await access.openCharges();
-    await access.createCharge({
-      name: "Quarterly facilities charge",
-      amount: "45000",
+    await scenario.step("Create a charge from the sectioned drawer", async () => {
+      await access.createCharge({
+        name: "Quarterly facilities charge",
+        amount: "45000",
+      });
     });
 
     expect(api.mutations).toContain("charge.definition.create");
     await expect(page).toHaveURL(/\/admin\/charges\/definitions\/charge-/);
+    await expect(
+      page.getByRole("heading", { name: "Quarterly facilities charge" }),
+    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Assignments" })).toBeVisible();
+    await expect(page.getByText(/45,000/).first()).toBeVisible();
+  });
+
+  test("charge definition summarizes activity and assignment rows", async ({
+    context,
+    page,
+    scenario,
+  }) => {
+    await installCanonicalApi(page, {
+      assignments: [
+        {
+          id: "charge-assignment-active",
+          charge_definition_id: "charge-e2e",
+          charge_definition: {
+            id: "charge-e2e",
+            site_id: "site-harbour",
+            name: "Monthly service charge",
+            amount: "25000.00",
+            currency: "NGN",
+            recurrence: "monthly",
+            is_active: true,
+          },
+          target_place: { id: "place-harbour", name: "Harbour Court" },
+          current_responsibility: {
+            id: "charge-responsibility-active",
+            responsible_party: { id: "party-active", display_name: "Maya Okafor" },
+          },
+          outstanding_amount: "37000.00",
+          status: "active",
+          schedule_count: 3,
+          open_schedule_count: 2,
+          next_due_date: "2026-12-15",
+        },
+        {
+          id: "charge-assignment-suspended",
+          charge_definition_id: "charge-e2e",
+          charge_definition: {
+            id: "charge-e2e",
+            site_id: "site-harbour",
+            name: "Monthly service charge",
+            amount: "25000.00",
+            currency: "NGN",
+            recurrence: "monthly",
+            is_active: true,
+          },
+          target_place: { id: "place-marina", name: "Marina House" },
+          current_responsibility: null,
+          outstanding_amount: "15000.00",
+          status: "suspended",
+          schedule_count: 2,
+          open_schedule_count: 1,
+          next_due_date: null,
+        },
+      ],
+      chargeActivity: {
+        definition_id: "charge-e2e",
+        currency: "NGN",
+        assignment_count: 2,
+        active_assignment_count: 1,
+        suspended_assignment_count: 1,
+        ended_assignment_count: 0,
+        schedule_count: 5,
+        scheduled_schedule_count: 3,
+        paid_schedule_count: 1,
+        void_schedule_count: 1,
+        partial_schedule_count: 1,
+        billed_amount: "100000.00",
+        paid_amount: "35000.00",
+        outstanding_amount: "52000.00",
+        waived_amount: "13000.00",
+      },
+    });
+    await seedSession(context);
+    const access = new AccessOperationsPage(page);
+
+    await access.openCharges();
+    await scenario.step("Open a charge definition with billed history", async () => {
+      await page
+        .getByRole("link", { name: /Monthly service charge/ })
+        .first()
+        .click();
+      await expect(page).toHaveURL(/\/admin\/charges\/definitions\/charge-e2e/);
+      await expect(
+        page.getByRole("heading", { name: "Billing activity" }),
+      ).toBeVisible();
+      await expect(page.getByText("1 settled · 1 part-paid")).toBeVisible();
+      await expect(page.getByText("NGN 35,000")).toBeVisible();
+      await expect(page.getByText("NGN 52,000")).toBeVisible();
+      await expect(page.getByRole("columnheader", { name: "Status" })).toBeVisible();
+      await expect(page.getByRole("columnheader", { name: "Next due" })).toBeVisible();
+      await expect(page.getByText("Harbour Court").first()).toBeVisible();
+      await expect(page.getByText("Marina House").first()).toBeVisible();
+      await expect(page.getByText("2 Places")).toBeVisible();
+      await page.getByLabel("Filter by Status").selectOption("active");
+      await expect(page.getByText("1 Place")).toBeVisible();
+      await expect(page.getByText("Marina House")).toHaveCount(0);
+    });
   });
 
   test("gate creation updates the organization gate register", async ({
@@ -186,7 +290,10 @@ test.describe("@canonical @workflows persisted domain workflows", () => {
     await dialog.getByLabel("Gate name").fill("Service Gate");
     await dialog.getByRole("button", { name: "Create gate" }).click();
 
-    await expect(page.getByText("Service Gate", { exact: true })).toBeVisible();
+    const register = page.getByRole("table", { name: "Gates" });
+    await expect(
+      register.getByText("Service Gate", { exact: true }),
+    ).toBeVisible();
     expect(api.mutations).toContain("gate.create");
   });
 

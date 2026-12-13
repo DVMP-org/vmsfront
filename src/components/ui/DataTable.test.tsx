@@ -304,6 +304,97 @@ describe("DataTable register foundation", () => {
     expect(screen.getAllByText("Tunde").length).toBeGreaterThan(0);
   });
 
+  it("keeps common filters visible and groups the rest under More filters", () => {
+    render(
+      <DataTable
+        data={[
+          { id: "one", name: "Ada", role: "Resident" },
+          { id: "two", name: "Tunde", role: "Administrator" },
+        ]}
+        columns={columns}
+        availableFilters={[
+          {
+            field: "role",
+            label: "Role",
+            type: "select",
+            options: [
+              { value: "Resident", label: "Resident" },
+              { value: "Administrator", label: "Administrator" },
+            ],
+          },
+          {
+            field: "site",
+            label: "Site",
+            type: "select",
+            options: [{ value: "harbour", label: "Harbour Court" }],
+          },
+          {
+            field: "created",
+            label: "Created date",
+            type: "date-range",
+          },
+        ]}
+        initialFilters={[
+          { field: "role", operator: "eq", value: "Resident" },
+          { field: "created", operator: "gte", value: "2026-12-01" },
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole("combobox", { name: "Filter by Role" })).toBeVisible();
+    expect(screen.getByRole("combobox", { name: "Filter by Site" })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Open filters, 2 applied" }),
+    ).toBeInTheDocument();
+    const moreFilters = screen.getByText("More filters").closest("details");
+    expect(moreFilters).not.toHaveAttribute("open");
+    expect(
+      within(moreFilters!).getByLabelText("Filter by Created date range"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("More filters")).toBeVisible();
+    expect(
+      screen.getAllByRole("button", { name: "Clear search and filters" }).length,
+    ).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByText("More filters"));
+
+    expect(screen.getByLabelText("Filter by Created date range")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Clear additional" }));
+    expect(screen.queryByRole("button", { name: "Remove Created date filter" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Remove Role filter" })).toBeVisible();
+  });
+
+  it("opens all filter criteria in the small-screen drawer", () => {
+    render(
+      <DataTable
+        data={[]}
+        columns={columns}
+        tableLabel="People"
+        availableFilters={[
+          {
+            field: "role",
+            label: "Role",
+            type: "select",
+            options: [{ value: "Resident", label: "Resident" }],
+          },
+          {
+            field: "created",
+            label: "Created date",
+            type: "date-range",
+          },
+        ]}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Open filters" }));
+    const drawer = screen.getByRole("dialog", { name: "People filters" });
+    expect(within(drawer).getByLabelText("Filter by Role")).toBeInTheDocument();
+    expect(
+      within(drawer).getByLabelText("Filter by Created date range"),
+    ).toBeInTheDocument();
+    expect(within(drawer).getByRole("button", { name: "Show results" })).toBeVisible();
+  });
+
   it("restores search, filters, and sorting from its URL namespace", async () => {
     window.history.replaceState(
       {},

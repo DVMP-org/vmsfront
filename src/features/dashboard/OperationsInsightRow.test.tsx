@@ -92,6 +92,7 @@ describe("OperationsInsightRow", () => {
         expect(
             screen.getByRole("button", { name: "Units & places" }),
         ).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "People in directory" })).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Occupancies" })).toBeInTheDocument();
     });
 

@@ -6,6 +6,11 @@ import {
   checkpointsApi,
   type AccessEventFilters,
 } from "@/features/checkpoints/api";
+import { placesApi, type PlaceTreeNode } from "@/features/places/api";
+
+function flattenPlaces(places: PlaceTreeNode[]): PlaceTreeNode[] {
+  return places.flatMap((place) => [place, ...flattenPlaces(place.children)]);
+}
 
 export function useMovementQueries({
   siteId,
@@ -27,6 +32,13 @@ export function useMovementQueries({
   const gates = useQuery({
     queryKey: ["movement-gate-options", scope],
     queryFn: () => checkpointsApi.gates(1, ""),
+    enabled,
+    staleTime: 60_000,
+  });
+  const places = useQuery({
+    queryKey: ["movement-place-options", scope],
+    queryFn: () => placesApi.tree(scope),
+    select: flattenPlaces,
     enabled,
     staleTime: 60_000,
   });
@@ -85,5 +97,13 @@ export function useMovementQueries({
     enabled,
   });
 
-  return { gates, events, presence, entriesToday, exitsToday, deniedToday };
+  return {
+    gates,
+    places,
+    events,
+    presence,
+    entriesToday,
+    exitsToday,
+    deniedToday,
+  };
 }

@@ -2,7 +2,8 @@
 
 Date: 2026-12-11  
 Scope: `vmsfront`, with emphasis on Site Admin and Party/Place UI  
-Status: first residential layout slice verified locally; remaining phases proposed
+Status: UI-1 through UI-3b merged as Front PRs #238, #239, #242 and #243;
+mobile finance summary browser evidence completed locally on 2026-12-13
 
 ## Summary
 
@@ -31,7 +32,7 @@ Existing edits in `src/components/layout/Sidebar.tsx` and
   as a coherent dashboard. The Analytics page shows a purple “Ask your data”
   affordance for a rule-based query and an empty third grid track when the
   briefing has two insight cards.
-- The route manifest has 133 entries: 122 `Pending`, 11 `Partial`. These are
+- The route manifest has 133 entries: 121 `Pending`, 12 `Partial`. These are
   documentation statuses, not a count of routes with no tests; tests exist
   for some routes still marked pending.
 - The Organization picker was visible after sign-in. Choosing an organization
@@ -68,15 +69,68 @@ fixture generated screenshots for both viewports under
 The `attention.spec.ts` Desktop Chromium run reached a Mixed-use dashboard but
 failed both cases on existing assertions: the attention summary expects the
 wrong remaining Billing count, and the URL check rejects a trailing slash and
-preserved `site_id` query. Mobile screenshot review shows the existing metric
-cards stack and use large type; that is outside this focused assertion and
-needs a separate responsive design pass.
+preserved `site_id` query. Both were stale expectations, not product defects.
+The fixture returns three Billing items and the collapsed panel shows one, so
+the panel remainder is `2 more in Billing`; `AttentionQueueSection.test.tsx`
+now pins the remainder rule (count minus shown) and the board link. The app
+sets `trailingSlash: true` and may preserve a workspace query, so the spec now
+accepts `/admin/attention/` with an optional query. Two further stale labels
+were corrected: the resource-series toggle is now `Checkpoint decisions`, and
+the board's repeated due-state text needs an exact match. Both cases pass in
+desktop and mobile Chromium (4/4) against the canonical fixture, and the shared
+fixture refreshed both viewports' screenshots. Mobile screenshot review shows
+the existing metric cards stack and use large type; that is outside this
+focused assertion and needs a separate responsive design pass.
+
+### Register and finance hardening (local)
+
+Charges navigation no longer duplicates the billed-schedule register in the
+Residential and Commercial finance groups. The register keeps explicit entry
+points from the charge directory and back to definitions, so removing the
+duplicate navigation does not orphan the route. The charge assignment detail
+now draws its remaining-balance trend with the shared `FinancialAreaChart`,
+which plots the billed total as a dashed reference and repeats every value in a
+disclosure table; void schedules no longer distort the month buckets. Two
+chart-local `compactAmount` copies are replaced by `formatCompactAmount` in
+`@/lib/currency`, with tests for compact, negative and unusable amounts. The
+charge register also returns to page one when its status filter changes, so a
+shorter filtered result cannot request a page past the end. Focused charge,
+chart, wallet, currency and admin-route suites pass (73 tests), with
+typecheck, lint and package boundaries clean.
+
+UI-1 replaces the query field's AI-coded prompt and sparkle with a Quick query
+control, states the supported filter terms, enlarges common control text and
+targets, and uses two columns when the briefing contains two findings. The
+Analytics component and library suites pass (34/34), the focused desktop/mobile
+Playwright scenarios pass (6/6), app typecheck passes, and screenshots were
+refreshed in the shared fixture evidence folders. Three stale copy expectations
+were aligned with the existing domain vocabulary. Front PR #238 merged to
+master after its focused checks passed.
 
 A follow-up against the already running `localhost:3000` server did not reach
 the fixture's authenticated Site Admin screen because that server uses a
 different tenant-domain configuration. That run is not valid E2E evidence.
 
 ## Work sequence
+
+## PR sequence and action log
+
+Keep each phase independently reviewable and mergeable. The delivery ledger in
+`vmscore/project-plans/ACTIONS.md` is the canonical action log; update it when a
+phase starts, reaches review, merges, or gains deployment evidence. Do not
+create a second UI action ledger.
+
+| PR | Phase | Scope | Status |
+| --- | --- | --- | --- |
+| UI-0 | Planning and baseline | Preserve the residential fix, route evidence, and phase acceptance criteria | Logged; prior changes are already on `master` |
+| UI-1 | Analytics clarity | Honest query language, readable controls, responsive insight-card layout, focused tests and screenshots | Merged as Front PR #238 |
+| UI-2 | Workspace navigation | Place active-parent routing, accessible selected state, and drawer behavior | Merged as Front PR #239 |
+| UI-3 | Mobile operations | Chart data access and decision-critical mobile register summaries | Merged as Front PRs #242 and #243; post-merge finance screenshots remain pending |
+| UI-4 | Place quick actions | Extract the Place home quick-action strip behind existing permission and route ownership | Implemented locally; 29 focused route/shell tests and 8 desktop/mobile Playwright cases pass |
+| UI-4+ | Refactor slices | One behavior-covered section or module at a time | Continue with the Place home recent-activity section; keep query ownership and domain states in the page |
+
+Do not combine these PRs into a broad redesign. If a phase discovers a separate
+behavior or authorization defect, log it and give it its own acceptance case.
 
 ### Phase 0 — Establish the trustworthy baseline
 
@@ -106,6 +160,45 @@ confirmed behavior defect.
 journeys pass alone with synthetic setup; each covered route has an asserted
 ready state and outcome; screenshots come from the shared fixture. Do not
 mark manifest rows complete from route visits alone.
+
+**Baseline triage (2026-12-11, local):** a fresh desktop-Chromium run of the
+canonical suite produced 32 passed, 15 failed, 1 flaky and 1 skipped in 29.2m.
+
+- Stale assertions, fixed: Place home scope for repeated charge titles, the
+  `Charge activity · <currency>` chart and definition table, the wallet chart's
+  single activity group, the attention series label and exact due-state text,
+  gate/management URL patterns accepting the preserved query, and the
+  organization plugin route (`/organization/plugins`).
+- Test-support drift, fixed: the canonical fixture mocked `POST /admin/gates`
+  while the client posts to `/admin/gate/create`; management cards share the
+  `Open <title> workspace` label with personal cards, so the workspaces helper
+  now requires the "Site administrator" role line.
+- **Product defects, fixed:**
+  1. The base-domain → tenant session handoff never carried the auth cookie:
+     `createCookieUtilities` omits `Domain` for `localhost`, so a tenant
+     subdomain could not read it. The suite now runs on `lvh.me`, which resolves
+     to the loopback address and accepts `.lvh.me` cookies, and the first-run
+     flow completes through organization creation and the plan step.
+  2. Every host-root `next/link` rendered on a tenant host prefetched across
+     origins; the host-canonicalization redirect blocked the RSC fetch and the
+     App Router threw into the app-level boundary, replacing recoverable states
+     such as `Access Denied` with "Something went wrong". Each lobby and
+     organization entry point now opts out of prefetch, and the organization
+     switcher's current-row action stays disabled until the slug is known.
+  3. The canonical fixture gave every role a Super Admin profile, so a member
+     reached organization administration. Only an administratorship carries that
+     role now, and `activationNextStep` degrades to "no next step" for a payload
+     without milestones instead of taking the surface down.
+  4. The permission specs answered with raw `page.route` responses that carried
+     no CORS headers, so the browser rejected them and the guard reported a
+     failed verification. The fixture owns both denial shapes
+     (`organizationAccessDenied`, `emptyOrganizationIndex`) and answers
+     preflights the way the API does.
+- **Test drift, closed:** the charge-definition journey now follows the
+  tenure-shaped form — the amount is the total for the tenure and the drawer
+  asks when the tenure ends instead of carrying the old cadence fields — and the
+  fixture serves the definition detail so the journey reads back what it wrote.
+- **Result after the fixes:** 49 passed, 0 failed, 0 flaky, in 56s.
 
 ### Phase 1 — Make Analytics clear and comfortable to operate
 
@@ -157,10 +250,12 @@ navigation direction.
 `src/features/place-workspace/navigation.ts`, `src/components/layout/Sidebar.tsx`,
 `src/components/layout/OrganizationShell.tsx`, and the mobile drawer helpers.
 
-**Acceptance:** active parent state is correct on overview, nested forum topic,
-and movement journey routes at desktop and mobile sizes; allowed and denied
-navigation is covered; drawer focus and background behavior pass keyboard and
-accessibility-tree checks.
+**Acceptance:** overview links remain active only on the overview; nested forum
+topic and movement journey routes select their owning links; selected state uses
+`aria-current`; denied routes remain hidden; the mobile drawer isolates the
+background, contains focus, closes by Escape and backdrop, and restores focus.
+Focused Vitest coverage passes 12/12; desktop/mobile Chromium scenarios pass
+3/3 executed cases and refresh shared screenshots.
 
 ### Phase 3 — Improve chart and mobile register access
 
@@ -169,22 +264,55 @@ but does not expose all plotted daily values in an equivalent data table.
 Generic DataTable mobile summaries may omit task-critical fields or actions on
 some operational registers.
 
-**Changes to consider:**
+**UI-3a completed locally:**
 
-- Provide an accessible “View data” table for the selected chart period, with
-  exact series labels and plotted values.
+- The chart now has a “View data” disclosure with a semantic daily table built
+  directly from its existing plotted series. Dates, domain-specific labels,
+  formatted values and visible legend series stay in sync with the chart.
+- Browser coverage opens the data table, checks the first date/value, hides a
+  series and confirms its column disappears. The shared fixture refreshed
+  desktop and mobile screenshots for both the disclosure and filtered states.
+- Focused component tests pass 9/9; ESLint and `git diff --check` pass; the
+  residential overview spec passes 2/2 targeted desktop/mobile scenarios and
+  its existing compact-panel case passes 2/2 from the same full-spec run.
+
+**UI-3b follow-up:**
+
 - Audit mobile summaries for finance, access, leases, guests, visitors, and
   maintenance. Add explicit summaries where identity, status, key amount/date,
-  and next action are not preserved by generic column selection.
+  and next action are not preserved by generic column selection. Keep this as a
+  separate behavior-covered slice after the chart data change is reviewed.
+- Audit result: maintenance, leases, guests, visitors, employee access,
+  invitations, checkpoints and billed schedules already show identity, status,
+  a key date or amount, and an action. The residential and commercial finance
+  assignment cards lacked the due date/schedule count and collection label the
+  desktop register shows. Both now state the collection badge, balance, open
+  schedule count or next due date, assignment status and an `Open assignment`
+  action. The residential finance suite passes (3/3, including a new row-summary
+  assertion), the adjacent residential/commercial suites pass (52/52), and
+  typecheck, ESLint and package boundaries pass. A synthetic Playwright scenario
+  now checks both finance summaries at 320px and 390px, including identity,
+  collection state, balance, due/schedule detail, action links and overflow.
+  The focused Mobile Chromium suite passes 7/7: populated residential and
+  commercial rows at 320px/390px, an empty residential register, a searchable
+  empty commercial result with clear-and-recover behavior, and a commercial
+  permission error with a retry action. The shared fixture refreshed responsive
+  screenshots under
+  `playwright/evidence/scenarios/mobile-chromium/mobile-finance-summaries/`.
+  TypeScript, focused ESLint and `git diff --check` pass. This is synthetic
+  fixture evidence; live tenant behavior and deployment remain unverified.
 
 **Likely files:** `src/features/dashboard/OperationsPulsePanel.tsx`,
 `src/components/ui/DataTable.tsx`, `src/components/ui/DataTableResults.tsx`,
 and the relevant route specs.
 
-**Acceptance:** table values match the chart and selected date range; hidden
-series and zero-activity states remain understandable; register summaries
-show decision-critical fields and usable actions at 320px and 390px, across
-populated, empty, filtered, and error/denied states.
+**Acceptance:** UI-3a's table values match the chart and selected date range;
+hidden series are removed from the table, with at least one series remaining
+plotted. UI-3b finance summary acceptance is satisfied locally at 320px and
+390px for populated rows and at 320px/390px across empty, filtered, and
+permission-denied states. Other register families retain their separate route
+coverage; this does not claim every module has been exhaustively tested in each
+state.
 
 ### Phase 4 — Refactor page modules behind behavior baselines
 
@@ -202,6 +330,13 @@ also owns substantial state and assembly logic.
 - Split DataTable state transitions only where a clear boundary improves
   maintainability; preserve URL, selection, filtering, sorting, and pagination
   behavior.
+
+**UI-4 first slice:** `PlaceQuickActions` now owns the accessible navigation
+markup and link presentation for Place home actions. `PlaceWorkspacePage` still
+derives actions from the Place's allowed modules, so permission gating and
+domain-specific labels remain in the page. The visual treatment and routes are
+unchanged. Focused route/shell tests passed 29/29 and the fixture-backed
+desktop/mobile Place financial overview passed 8/8 on 2026-12-13.
 
 **Likely files:** `src/features/place-workspace/PlaceWorkspacePage.tsx`,
 `src/features/{residential,commercial,hospitality,mixed-use}/*Overview.tsx`,

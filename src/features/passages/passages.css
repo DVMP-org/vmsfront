@@ -65,10 +65,10 @@
 
 .movement-filters {
   display: grid;
-  gap: 10px;
+  gap: 12px;
   border-bottom: 1px solid var(--vms-line);
-  padding: 12px 18px 16px;
-  grid-template-columns: repeat(6, minmax(125px, 1fr));
+  padding: 16px 18px 18px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .movement-filter-heading {
@@ -76,10 +76,25 @@
   grid-column: 1 / -1;
   align-items: center;
   justify-content: space-between;
-  min-height: 24px;
-  color: var(--vms-ink-muted);
-  font-size: 12px;
+  min-height: 34px;
+  color: var(--vms-ink);
+  gap: 16px;
+}
+
+.movement-filter-heading > div {
+  display: grid;
+  gap: 2px;
+}
+
+.movement-filter-heading strong {
+  font-size: 13px;
   font-weight: 650;
+}
+
+.movement-filter-heading span {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--vms-ink-muted);
 }
 
 .movement-filter-heading button {
@@ -87,9 +102,47 @@
   border: 0;
   background: transparent;
   color: var(--vms-ink);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
   cursor: pointer;
+}
+
+.movement-filter-chips {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.movement-filter-chip {
+  display: inline-flex;
+  min-height: 30px;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--vms-line);
+  border-radius: 999px;
+  background: var(--vms-surface-subtle);
+  color: var(--vms-ink);
+  padding: 0 9px 0 11px;
+  font-size: 11px;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.movement-filter-chip svg {
+  width: 13px;
+  height: 13px;
+  color: var(--vms-ink-muted);
+}
+
+.movement-filter-chip:hover {
+  border-color: var(--vms-line-strong);
+  background: var(--vms-surface);
+}
+
+.movement-filter-chip:focus-visible {
+  outline: 2px solid var(--vms-focus);
+  outline-offset: 2px;
 }
 
 .movement-filter-heading button:focus-visible {
@@ -551,7 +604,6 @@
   }
 }
 
-
 @media (max-width: 640px) {
   .movement-page {
     padding-bottom: 32px;
@@ -698,7 +750,12 @@
     width: 100%;
     flex-wrap: wrap;
   }
+}
 
+@media (min-width: 641px) and (max-width: 960px) {
+  .movement-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

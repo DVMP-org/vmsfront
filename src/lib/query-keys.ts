@@ -22,6 +22,8 @@ export const queryKeys = {
     all: ["charges"] as const,
     definitions: (scope: QueryContext, page: number, siteId?: string) =>
       ["charges", scope, "definitions", page, siteId] as const,
+    definitionActivity: (scope: QueryContext, definitionId: string) =>
+      ["charges", scope, "definition-activity", definitionId] as const,
   },
   places: { all: ["places"] as const },
   relationships: { all: ["place-relationships"] as const },

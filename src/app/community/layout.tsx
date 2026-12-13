@@ -13,6 +13,7 @@ export default function CommunityLayout({
         <main className="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6">
           <Link
             href="/?lobby=1"
+            prefetch={false}
             className="inline-flex min-h-11 items-center text-sm text-[var(--vms-ink-muted)] hover:underline"
           >
             Back to workspaces

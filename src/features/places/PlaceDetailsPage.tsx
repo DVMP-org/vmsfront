@@ -124,7 +124,9 @@ export function PlaceDetailsPage({ placeId }: { placeId: string }) {
   if (!site)
     return (
       <InlineAlert tone="warning" title="Choose a workspace">
-        <Link href="/?lobby=1">Select a site to view its places.</Link>
+        <Link href="/?lobby=1" prefetch={false}>
+          Select a site to view its places.
+        </Link>
       </InlineAlert>
     );
   if (!canView)

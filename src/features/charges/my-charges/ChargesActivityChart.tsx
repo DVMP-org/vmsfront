@@ -2,7 +2,7 @@
 
 import { useId, useMemo, useState, type CSSProperties } from "react";
 
-import { formatMoney } from "@/lib/currency";
+import { formatCompactAmount, formatMoney } from "@/lib/currency";
 import { formatCalendarMonthYear } from "@/lib/datetime";
 import { cn } from "@/lib/utils";
 import type { PlaceCharge } from "@/features/place-workspace/api";
@@ -10,7 +10,6 @@ import type { PlaceCharge } from "@/features/place-workspace/api";
 import {
   CHARGE_SERIES,
   buildChargeActivity,
-  compactAmount,
   type ChargeSeriesKey,
 } from "./chart";
 
@@ -165,7 +164,7 @@ export function ChargesActivityChart({
                       fill="var(--vms-ink-muted)"
                       fontSize="11"
                     >
-                      {compactAmount(value)}
+                      {formatCompactAmount(value)}
                     </text>
                   </g>
                 );

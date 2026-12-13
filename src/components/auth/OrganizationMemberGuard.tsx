@@ -112,8 +112,10 @@ export function OrganizationMemberGuard({
                 : "You are not a member of this organization. Please contact an administrator to request access."}
             </p>
             <div className="flex flex-col sm:flex-row gap-3 w-full">
+              {/* The organization index lives on the base host; a prefetch
+                  from a tenant host is redirected cross-origin and fails. */}
               <Button variant="outline" asChild className="flex-1">
-                <Link href="/organizations">
+                <Link href="/organizations" prefetch={false}>
                   <Home className="mr-2 h-4 w-4" />
                   View My Organizations
                 </Link>

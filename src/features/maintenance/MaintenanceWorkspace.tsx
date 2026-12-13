@@ -336,7 +336,7 @@ export function MaintenanceWorkspace({ domain }: { domain: DomainUseCase }) {
           </Button>
         </div>
       ) : null}
-      <section className="overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]">
+      <section className="overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] px-2 py-2">
         <DataTable
           data={query.data?.items ?? []}
           columns={columns}

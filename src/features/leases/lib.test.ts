@@ -7,8 +7,11 @@ import {
   leaseDaysRemaining,
   leaseExpiryCopy,
   leaseIsLive,
+  leaseTermMonths,
+  lineBillingCopy,
   monthlyEquivalent,
   oneOffTotal,
+  recurringTotal,
 } from "./lib";
 
 function line(overrides: Partial<LeaseChargeLine>): LeaseChargeLine {
@@ -86,49 +89,133 @@ describe("lease term helpers", () => {
 });
 
 describe("charge plan totals", () => {
-  it("normalises mixed cadences onto a monthly figure", () => {
+  it("reads a term total on a monthly scale", () => {
     const lines = [
-      line({ name: "Rent", amount: "120000.00", recurrence: "monthly" }),
+      line({ name: "Rent", amount: "1200000.00", recurrence: "monthly" }),
       line({ name: "Insurance", amount: "120000.00", recurrence: "yearly" }),
-      line({ name: "Parking", amount: "30000.00", recurrence: "quarterly" }),
+      line({ name: "Parking", amount: "120000.00", recurrence: "quarterly" }),
     ];
-    // 120,000 monthly + 120,000/year (10,000) + 30,000/quarter (10,000)
-    expect(monthlyEquivalent(lines)).toBe(140000);
+    // Every amount is the total for the 12-month term, so the monthly figure
+    // is the sum of those totals spread across the term.
+    expect(recurringTotal(lines)).toBe(1440000);
+    expect(monthlyEquivalent(lines, 12)).toBe(120000);
+    expect(monthlyEquivalent(lines, null)).toBe(0);
+  });
+
+  it("reads the term length from the dates", () => {
+    expect(
+      leaseTermMonths({
+        starts_at: "2026-01-01T00:00:00Z",
+        ends_at: "2027-01-01T00:00:00Z",
+      }),
+    ).toBe(12);
+    expect(
+      leaseTermMonths({
+        starts_at: "2026-01-01T00:00:00Z",
+        ends_at: null,
+      }),
+    ).toBeNull();
   });
 
   it("keeps one-off charges out of the recurring total", () => {
     const lines = [
-      line({ name: "Rent", amount: "100000.00", recurrence: "monthly" }),
+      line({ name: "Rent", amount: "1200000.00", recurrence: "monthly" }),
       line({ name: "Deposit", amount: "300000.00", recurrence: "one_time" }),
     ];
-    expect(monthlyEquivalent(lines)).toBe(100000);
+    expect(recurringTotal(lines)).toBe(1200000);
+    expect(monthlyEquivalent(lines, 12)).toBe(100000);
     expect(oneOffTotal(lines)).toBe(300000);
   });
 
   it("ignores cancelled lines so a replaced plan does not double count", () => {
     const lines = [
-      line({ name: "Rent", amount: "100000.00" }),
-      line({ name: "Rent", amount: "900000.00", status: "cancelled" }),
+      line({ name: "Rent", amount: "1200000.00" }),
+      line({ name: "Rent", amount: "1080000.00", status: "cancelled" }),
     ];
-    expect(monthlyEquivalent(lines)).toBe(100000);
+    expect(recurringTotal(lines)).toBe(1200000);
+    expect(monthlyEquivalent(lines, 12)).toBe(100000);
   });
 
   it("groups the plan by cadence in a stable order", () => {
     const lines = [
-      line({ name: "Deposit", amount: "200000.00", recurrence: "one_time" }),
-      line({ name: "Rent", amount: "100000.00", recurrence: "monthly" }),
+      line({
+        name: "Deposit",
+        amount: "200000.00",
+        recurrence: "one_time",
+        installment_count: 1,
+        installment_amount: "200000.00",
+      }),
+      line({
+        name: "Rent",
+        amount: "1200000.00",
+        recurrence: "monthly",
+        installment_count: 12,
+        installment_amount: "100000.00",
+      }),
       line({
         name: "Service charge",
-        amount: "20000.00",
+        amount: "240000.00",
         recurrence: "monthly",
+        installment_count: 12,
+        installment_amount: "20000.00",
       }),
-      line({ name: "Insurance", amount: "60000.00", recurrence: "yearly" }),
+      line({
+        name: "Insurance",
+        amount: "60000.00",
+        recurrence: "yearly",
+        installment_count: 1,
+        installment_amount: "60000.00",
+      }),
     ];
     expect(groupPlanByCadence(lines)).toEqual([
-      { cadence: "monthly", total: 120000, names: ["Rent", "Service charge"] },
-      { cadence: "yearly", total: 60000, names: ["Insurance"] },
-      { cadence: "one_time", total: 200000, names: ["Deposit"] },
+      {
+        cadence: "monthly",
+        total: 1440000,
+        perCycle: 120000,
+        count: 24,
+        names: ["Rent", "Service charge"],
+      },
+      {
+        cadence: "yearly",
+        total: 60000,
+        perCycle: 60000,
+        count: 1,
+        names: ["Insurance"],
+      },
+      {
+        cadence: "one_time",
+        total: 200000,
+        perCycle: 200000,
+        count: 1,
+        names: ["Deposit"],
+      },
     ]);
+  });
+
+  it("says a line is a term total, never a per-cycle price", () => {
+    expect(
+      lineBillingCopy(
+        line({
+          amount: "1200000.00",
+          installment_count: 12,
+          installment_amount: "100000.00",
+        }),
+      ),
+    ).toContain("12 ×");
+    expect(
+      lineBillingCopy(
+        line({ amount: "1200000.00", installment_count: null, installment_amount: null }),
+      ),
+    ).toContain("for the term");
+    expect(
+      lineBillingCopy(
+        line({
+          amount: "1200000.00",
+          installment_count: 1,
+          installment_amount: "1200000.00",
+        }),
+      ),
+    ).toContain("paid in full");
   });
 });
 

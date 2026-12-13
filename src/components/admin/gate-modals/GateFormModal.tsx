@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
+import { useQuery } from "@tanstack/react-query";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Modal } from "@/components/ui/Modal";
@@ -11,6 +12,7 @@ import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
+import { placesApi } from "@/features/places/api";
 import { useAppStore } from "@/store/app-store";
 import { Gate, CreateGateRequest, UpdateGateRequest } from "@/types";
 import { useCreateGate, useUpdateGate } from "@/hooks/use-admin";
@@ -65,7 +67,26 @@ export function GateFormModal({
   const Container = presentation === "drawer" ? Drawer : Modal;
   const isEditing = !!gate;
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [placeId, setPlaceId] = useState("");
   const selectedSite = useAppStore((state) => state.selectedSite);
+  const places = useQuery({
+    queryKey: ["gate-place-options", selectedSite?.id],
+    queryFn: () =>
+      placesApi.list({
+        page: 1,
+        page_size: 100,
+        site_id: selectedSite!.id,
+        is_active: true,
+      }),
+    enabled: isOpen && !!selectedSite?.id,
+  });
+  const placeOptions = [
+    { value: "", label: "Whole site — no specific place" },
+    ...(places.data?.items ?? []).map((place) => ({
+      value: place.id,
+      label: place.name,
+    })),
+  ];
 
   const {
     register,
@@ -106,6 +127,7 @@ export function GateFormModal({
   const watchAccessDays = watch("access_days");
 
   useEffect(() => {
+    setPlaceId(gate?.place_id ?? "");
     if (gate) {
       reset({
         name: gate.name,
@@ -171,6 +193,7 @@ export function GateFormModal({
           gateId: gate.id,
           data: {
             ...gateData,
+            place_id: placeId || null,
             access_schedule,
           } as UpdateGateRequest,
         });
@@ -178,7 +201,7 @@ export function GateFormModal({
         await createGate.mutateAsync({
           ...gateData,
           site_id: siteId,
-          place_id: null,
+          place_id: placeId || null,
           dependency_id: null,
           is_default: data.is_default,
           access_schedule,
@@ -222,6 +245,23 @@ export function GateFormModal({
               {...register("name")}
               placeholder="Main entrance"
               className={fieldControlClassName}
+            />
+          )}
+        </Field>
+
+        <Field
+          id="gate-place"
+          label="Place"
+          description="Choose the Place this checkpoint controls. Leave it on the whole site for a perimeter or reception gate."
+        >
+          {() => (
+            <SearchableSelect
+              inputId="gate-place"
+              options={placeOptions}
+              value={placeId}
+              isClearable={false}
+              isDisabled={places.isPending}
+              onChange={(value?: string) => setPlaceId(value ?? "")}
             />
           )}
         </Field>

@@ -37,6 +37,7 @@ export function TerminateLeaseDialog({
   const [terminatedOn, setTerminatedOn] = useState(today);
   const [reason, setReason] = useState("");
   const [endCharges, setEndCharges] = useState(true);
+  const [waivePending, setWaivePending] = useState(false);
   const mutation = useTerminateLease(siteId);
 
   useEffect(() => {
@@ -44,6 +45,7 @@ export function TerminateLeaseDialog({
     setTerminatedOn(today());
     setReason("");
     setEndCharges(true);
+    setWaivePending(false);
     mutation.reset();
     // Reset only when the dialog opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -61,6 +63,7 @@ export function TerminateLeaseDialog({
         terminated_on: terminatedOn,
         reason: reason || null,
         end_charges: endCharges,
+        waive_pending_charges: waivePending,
       },
       { onSuccess: () => onClose() },
     );
@@ -135,6 +138,16 @@ export function TerminateLeaseDialog({
             onChange={setEndCharges}
             label="End the charges this lease created"
             description="On stops billing from the end date but keeps invoices already issued, so outstanding arrears can still be collected. Off leaves the charges running, which only makes sense if the party still owes for the space."
+          />
+        ) : null}
+
+        {!isDraft && endCharges ? (
+          <LabelledSwitch
+            id="terminate-waive-pending"
+            checked={waivePending}
+            onChange={setWaivePending}
+            label="Waive the installments still unpaid"
+            description="Writes off every unpaid installment of this lease's charges in the same step, using the reason above. Paid history and the billed amounts stay on record."
           />
         ) : null}
       </div>

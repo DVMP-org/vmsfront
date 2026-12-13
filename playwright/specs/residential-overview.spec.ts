@@ -36,6 +36,42 @@ const residentialPlaces = [
 ];
 
 test.describe("@canonical @residential Site Admin overview", () => {
+  test("reveals exact daily chart values and follows the visible series", async ({
+    context,
+    page,
+    scenario,
+  }) => {
+    await installCanonicalApi(page, {
+      role: "admin",
+      useCase: "residential",
+      places: residentialPlaces,
+    });
+    const tenant = await seedSession(context, { useCase: "residential" });
+
+    await page.goto(`${tenant}/admin`);
+
+    const pulse = page.getByRole("region", { name: "Resource pulse" });
+    const dataDisclosure = pulse.locator('button[aria-controls$="-data"]');
+    await expect(dataDisclosure).toHaveAttribute("aria-expanded", "false");
+    await scenario.step("open exact resource data", async () => {
+      await dataDisclosure.click();
+      await expect(dataDisclosure).toHaveAttribute("aria-expanded", "true");
+    });
+
+    const table = pulse.getByRole("table", { name: /daily resource activity/i });
+    await expect(table).toBeVisible();
+    await expect(table.getByRole("columnheader", { name: "Date" })).toBeVisible();
+    await expect(table.getByRole("columnheader", { name: "Units & places" })).toBeVisible();
+    const firstDataRow = table.getByRole("row").nth(1);
+    await expect(firstDataRow.getByRole("rowheader")).toHaveText("Oct 26, 2026");
+    await expect(firstDataRow.locator("td").first()).toHaveText("1");
+
+    await scenario.step("hide places from the chart and table", async () => {
+      await pulse.getByRole("button", { name: "Units & places" }).click();
+      await expect(table.getByRole("columnheader", { name: "Units & places" })).toHaveCount(0);
+    });
+  });
+
   test("keeps the empty household panel compact and responsive", async ({
     context,
     page,

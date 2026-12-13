@@ -128,7 +128,7 @@ export function LeaseWorkspaceSection({
             </h2>
             <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
               {primary.rent_cadence
-                ? `${formatMoney(primary.rent_amount, primary.currency)} per ${cadenceLabel(
+                ? `${formatMoney(primary.rent_amount, primary.currency)} for the term · billed ${cadenceLabel(
                     primary.rent_cadence,
                   ).toLowerCase()}`
                 : term}
@@ -154,7 +154,7 @@ export function LeaseWorkspaceSection({
             </p>
             <p className="text-xs text-[var(--vms-ink-muted)]">
               {primary.rent_cadence
-                ? `per ${cadenceLabel(primary.rent_cadence).toLowerCase()}`
+                ? `for the term · billed ${cadenceLabel(primary.rent_cadence).toLowerCase()}`
                 : "Cadence not set"}
             </p>
           </div>

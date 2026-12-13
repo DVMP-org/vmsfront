@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
   ArrowRight,
+  Activity,
   Bell,
   Building2,
-  Cable,
   CalendarClock,
   KeyRound,
+  LockKeyhole,
   Settings2,
   ShieldCheck,
   Upload,
@@ -50,15 +51,19 @@ type SiteConfigTab =
   | "policies"
   | "notifications";
 
-const SITE_CONFIG_TABS: SiteConfigTab[] = [
-  "general",
-  "gates",
-  "access",
-  "roles",
-  "operations",
-  "credentials",
-  "policies",
-  "notifications",
+const SITE_CONFIG_TABS: Array<{
+  id: SiteConfigTab;
+  label: string;
+  icon: typeof Building2;
+}> = [
+  { id: "general", label: "General", icon: Building2 },
+  { id: "operations", label: "Operations", icon: Activity },
+  { id: "notifications", label: "Notifications", icon: Bell },
+  { id: "gates", label: "Gates & checkpoints", icon: ShieldCheck },
+  { id: "access", label: "Checkpoint rules", icon: CalendarClock },
+  { id: "credentials", label: "Credential prefixes", icon: KeyRound },
+  { id: "roles", label: "Roles & permissions", icon: LockKeyhole },
+  { id: "policies", label: "Policies", icon: Settings2 },
 ];
 
 export function SiteConfiguration() {
@@ -67,7 +72,9 @@ export function SiteConfiguration() {
   });
   const [activeTab, setActiveTab] = useState<SiteConfigTab>(() => {
     const requested = initializeFromUrl("tab") as SiteConfigTab;
-    return SITE_CONFIG_TABS.includes(requested) ? requested : "general";
+    return SITE_CONFIG_TABS.some(({ id }) => id === requested)
+      ? requested
+      : "general";
   });
   const selectTab = (id: SiteConfigTab) => {
     setActiveTab(id);
@@ -153,25 +160,19 @@ export function SiteConfiguration() {
       ? (["parties"] as OrganizationImportModel[])
       : []),
   ];
-  const tabs = [
-    ["general", "General"],
-    ["gates", "Gates & checkpoints"],
-    ["access", "Checkpoint rules"],
-    ["roles", "Roles & permissions"],
-    ["operations", "Operational settings"],
-    ["credentials", "Credential prefixes"],
-    ["policies", "Policies"],
-    ["notifications", "Notifications"],
-  ].filter(([id]) => {
-    if (id === "gates") return allowed("gates.list");
-    if (id === "access") return allowed("checkpoint_events.list");
-    if (id === "roles") return roleCatalogAccess;
-    if (id === "operations") return allowed("places.update");
-    if (id === "credentials") return canManage;
-    if (id === "policies") return allowed("places.show");
-    if (id === "notifications") return allowed("places.update");
-    return true;
-  }) as Array<[SiteConfigTab, string]>;
+  const visibleTabs = SITE_CONFIG_TABS.filter(({ id }) => {
+        if (id === "gates") return allowed("gates.list");
+        if (id === "access") return allowed("checkpoint_events.list");
+        if (id === "roles") return roleCatalogAccess;
+        if (id === "operations") return allowed("places.update");
+        if (id === "credentials") return canManage;
+        if (id === "policies") return allowed("places.show");
+        if (id === "notifications") return allowed("places.update");
+        return true;
+      });
+  const selectedTab = visibleTabs.some(({ id }) => id === activeTab)
+    ? activeTab
+    : "general";
 
   return (
     <main className="space-y-5 pb-10 text-[var(--vms-ink)]">
@@ -189,175 +190,238 @@ export function SiteConfiguration() {
         }
       />
 
-      <nav
-        aria-label="Site configuration sections"
-        className="-mx-1 overflow-x-auto border-b border-[var(--vms-line)]"
-      >
-        <div className="flex min-w-max gap-1 px-1">
-          {tabs.map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              aria-current={activeTab === id ? "page" : undefined}
-              onClick={() => selectTab(id)}
-              className={[
-                "relative min-h-11 px-3 text-sm font-semibold",
-                activeTab === id
-                  ? "text-[var(--vms-ink)] after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:bg-[var(--vms-active-accent)]"
-                  : "text-[var(--vms-ink-muted)] hover:bg-[var(--vms-surface-subtle)]",
-              ].join(" ")}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </nav>
+      <div className="space-y-5">
+        <nav
+          aria-label="Site configuration sections"
+          role="tablist"
+          aria-orientation="horizontal"
+          className="-mx-1 overflow-x-auto border-b border-[var(--vms-line)] lg:overflow-visible"
+          onKeyDown={(event) => {
+            const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
+            if (!keys.includes(event.key)) return;
+            event.preventDefault();
+            const tabs = Array.from(
+              event.currentTarget.querySelectorAll<HTMLButtonElement>(
+                '[role="tab"]',
+              ),
+            );
+            const currentIndex = tabs.indexOf(
+              event.target as HTMLButtonElement,
+            );
+            const nextIndex =
+              event.key === "Home"
+                ? 0
+                : event.key === "End"
+                  ? tabs.length - 1
+                  : (currentIndex +
+                    (event.key === "ArrowRight" ? 1 : -1) +
+                    tabs.length) %
+                  tabs.length;
+            tabs[nextIndex]?.focus();
+            const nextTab = visibleTabs.find(
+              (_, index) => tabs[index] === tabs[nextIndex],
+            );
+            if (nextTab) selectTab(nextTab.id);
+          }}
+        >
+          <div className="flex min-w-max gap-1 px-1 lg:min-w-0 lg:flex-wrap">
+            {visibleTabs.map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                id={`site-config-tab-${id}`}
+                type="button"
+                role="tab"
+                aria-selected={selectedTab === id}
+                aria-controls="site-config-panel"
+                tabIndex={selectedTab === id ? 0 : -1}
+                onClick={() => selectTab(id)}
+                className={[
+                  "relative inline-flex min-h-12 items-center gap-2 whitespace-nowrap px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--vms-focus)] sm:px-4",
+                  selectedTab === id
+                    ? "text-[var(--vms-ink)] after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:bg-[var(--vms-active-accent)]"
+                    : "text-[var(--vms-ink-muted)] hover:text-[var(--vms-ink)]",
+                ].join(" ")}
+              >
+                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {label}
+              </button>
+            ))}
+          </div>
+        </nav>
 
-      {activeTab === "general" ? (
-        <div className="space-y-5">
-          <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-5">
-            <h2 className="text-lg font-semibold">General details</h2>
-            <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
-              <div>
-                <dt className="text-xs text-[var(--vms-ink-muted)]">Name</dt>
-                <dd className="mt-1 font-semibold">{property.data.name}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-[var(--vms-ink-muted)]">Address</dt>
-                <dd className="mt-1 font-semibold">
-                  {property.data.address || "No address recorded"}
-                  <LocationSummary location={property.data.location} />
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-[var(--vms-ink-muted)]">
-                  Hierarchy
-                </dt>
-                <dd className="mt-1 font-semibold">
-                  {property.data.parent_site_id ? "Child Site" : "Root Site"}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-[var(--vms-ink-muted)]">
-                  Operating context
-                </dt>
-                <dd className="mt-1 font-semibold">
-                  {humanize(property.data.use_case)}
-                </dd>
-              </div>
-            </dl>
-            <Button className="mt-5" variant="outline" asChild>
-              <Link href="/admin/site/configuration">
-                Edit property details
-              </Link>
-            </Button>
-          </section>
-          <section className="space-y-5 rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-5">
-            <div>
-              <h2 className="text-lg font-semibold">Site images</h2>
-              <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
-                Brand and gallery images for this Site. Images marked public can
-                appear on its booking page.
-              </p>
+        <div
+          id="site-config-panel"
+          role="tabpanel"
+          aria-labelledby={`site-config-tab-${selectedTab}`}
+          tabIndex={0}
+          className="min-w-0 space-y-5 outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+        >
+          {selectedTab === "general" ? (
+            <div className="space-y-5">
+              <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-5">
+                <h3 className="text-base font-semibold">Site details</h3>
+                <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2 xl:grid-cols-3">
+                  <div>
+                    <dt className="text-xs text-[var(--vms-ink-muted)]">
+                      Name
+                    </dt>
+                    <dd className="mt-1 font-semibold">
+                      {property.data.name}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-[var(--vms-ink-muted)]">
+                      Address
+                    </dt>
+                    <dd className="mt-1 font-semibold">
+                      {property.data.address || "No address recorded"}
+                      <LocationSummary location={property.data.location} />
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-[var(--vms-ink-muted)]">
+                      Hierarchy
+                    </dt>
+                    <dd className="mt-1 font-semibold">
+                      {property.data.parent_site_id ? "Child Site" : "Root Site"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-[var(--vms-ink-muted)]">
+                      Operating context
+                    </dt>
+                    <dd className="mt-1 font-semibold">
+                      {humanize(property.data.use_case)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-[var(--vms-ink-muted)]">
+                      Status
+                    </dt>
+                    <dd
+                      className={[
+                        "mt-1 font-semibold",
+                        property.data.is_active
+                          ? "text-[var(--vms-success)]"
+                          : "text-[var(--vms-danger)]",
+                      ].join(" ")}
+                    >
+                      {property.data.is_active ? "Active" : "Inactive"}
+                    </dd>
+                  </div>
+                </dl>
+              </section>
+              <section className="space-y-5 rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-5">
+                <div>
+                  <h3 className="text-base font-semibold">Site images</h3>
+                  <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
+                    Brand and gallery images for this Site. Images marked public
+                    can appear on its booking page.
+                  </p>
+                </div>
+                <div className="grid gap-5 lg:grid-cols-2">
+                  <AttachmentManager
+                    entityType="site"
+                    entityId={property.data.id}
+                    category="logo"
+                    variant="single"
+                    title="Site logo"
+                    allowCrop
+                    aspect="wide"
+                  />
+                  <AttachmentManager
+                    entityType="site"
+                    entityId={property.data.id}
+                    category="cover"
+                    variant="single"
+                    title="Cover image"
+                    allowCrop
+                    aspect="wide"
+                  />
+                </div>
+                <AttachmentManager
+                  entityType="site"
+                  entityId={property.data.id}
+                  category="gallery"
+                  variant="gallery"
+                  title="Site gallery"
+                />
+              </section>
             </div>
-            <div className="grid gap-5 lg:grid-cols-2">
-              <AttachmentManager
-                entityType="site"
-                entityId={property.data.id}
-                category="logo"
-                variant="single"
-                title="Site logo"
-                allowCrop
-                aspect="wide"
-              />
-              <AttachmentManager
-                entityType="site"
-                entityId={property.data.id}
-                category="cover"
-                variant="single"
-                title="Cover image"
-                allowCrop
-                aspect="wide"
-              />
-            </div>
-            <AttachmentManager
-              entityType="site"
-              entityId={property.data.id}
-              category="gallery"
-              variant="gallery"
-              title="Site gallery"
+          ) : null}
+
+          {selectedTab === "gates" ? (
+            <ConfigurationLinkCard
+              icon={ShieldCheck}
+              title="Gates & checkpoints"
+              description="Create checkpoints, configure each gate's parent dependency, assign operators and inspect the dependency map."
+              href="/admin/gates"
+              action="Open gates"
             />
-          </section>
+          ) : null}
+
+          {selectedTab === "access" ? (
+            <ConfigurationLinkCard
+              icon={CalendarClock}
+              title="Checkpoint rules"
+              description="Set gate direction, schedules, accepted credentials, re-entry and offline behavior on the checkpoint. Passage decisions remain server-owned."
+              href="/admin/gates"
+              action="Open checkpoints"
+            />
+          ) : null}
+
+          {selectedTab === "roles" ? (
+            <SiteRolesPanel
+              siteId={property.data.id}
+              canList={allowed("roles.list")}
+              canCreate={allowed("roles.create")}
+              canUpdate={allowed("roles.update")}
+              canDelete={allowed("roles.delete")}
+              canEditPermissions={allowed("roles.permissions")}
+              canManageAdmins={allowed("admins.list")}
+            />
+          ) : null}
+
+          {selectedTab === "operations" ? (
+            <SiteModulesPanel
+              siteId={property.data.id}
+              siteName={property.data.name}
+              canEdit={canEditModules}
+            />
+          ) : null}
+
+          {selectedTab === "credentials" ? (
+            <CredentialPrefixSettingsPanel
+              property={property.data}
+              canEdit={allowed("places.update")}
+            />
+          ) : null}
+
+          {selectedTab === "policies" ? (
+            <SitePoliciesPanel
+              siteId={property.data.id}
+              canEdit={canEditModules}
+            />
+          ) : null}
+
+          {selectedTab === "notifications" ? (
+            <NotificationSettingsPanel
+              property={property.data}
+              canEdit={canEditModules}
+            />
+          ) : null}
         </div>
-      ) : null}
 
-      {activeTab === "gates" ? (
-        <ConfigurationLinkCard
-          icon={ShieldCheck}
-          title="Gates & checkpoints"
-          description="Create checkpoints, configure each gate's parent dependency, assign operators and inspect the dependency map."
-          href="/admin/gates"
-          action="Open Gates Management"
-        />
-      ) : null}
-
-      {activeTab === "access" ? (
-        <ConfigurationLinkCard
-          icon={CalendarClock}
-          title="Checkpoint rules"
-          description="Gate direction, schedules, credential types, re-entry and offline behavior are configured on each checkpoint. Passage decisions remain server-owned."
-          href="/admin/gates"
-          action="Configure checkpoint rules"
-        />
-      ) : null}
-
-      {activeTab === "roles" ? (
-        <SiteRolesPanel
-          siteId={property.data.id}
-          canList={allowed("roles.list")}
-          canCreate={allowed("roles.create")}
-          canUpdate={allowed("roles.update")}
-          canDelete={allowed("roles.delete")}
-          canEditPermissions={allowed("roles.permissions")}
-          canManageAdmins={allowed("admins.list")}
-        />
-      ) : null}
-
-      {activeTab === "operations" ? (
-        <SiteModulesPanel
-          siteId={property.data.id}
-          siteName={property.data.name}
-          canEdit={canEditModules}
-        />
-      ) : null}
-
-      {activeTab === "credentials" ? (
-        <CredentialPrefixSettingsPanel
-          property={property.data}
-          canEdit={allowed("places.update")}
-        />
-      ) : null}
-
-      {activeTab === "policies" ? (
-        <SitePoliciesPanel siteId={property.data.id} canEdit={canEditModules} />
-      ) : null}
-
-      {activeTab === "notifications" ? (
-        <NotificationSettingsPanel
-          property={property.data}
-          canEdit={canEditModules}
-        />
-      ) : null}
-
-      {importableModels.length > 0 ? (
-        <ImportModelsDrawer
-          isOpen={importOpen}
-          onClose={() => setImportOpen(false)}
-          scope="site"
-          siteId={property.data.id}
-          models={importableModels}
-        />
-      ) : null}
+        {importableModels.length > 0 ? (
+          <ImportModelsDrawer
+            isOpen={importOpen}
+            onClose={() => setImportOpen(false)}
+            scope="site"
+            siteId={property.data.id}
+            models={importableModels}
+          />
+        ) : null}
+      </div>
     </main>
   );
 }
@@ -424,23 +488,32 @@ function CredentialPrefixSettingsPanel({
   }, [property.id, property.credential_prefixes]);
   return (
     <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-5">
-      <KeyRound className="h-6 w-6" aria-hidden="true" />
-      <h2 className="mt-4 text-lg font-semibold">Credential prefixes</h2>
-      <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--vms-ink-muted)]">
-        Choose a short identifier for new visitor invitations, Party badges and
-        contractor permits at this Site. Existing issued codes remain valid.
+      <p className="max-w-2xl text-sm leading-6 text-[var(--vms-ink-muted)]">
+        Set the prefixes for newly issued invitations, Party badges and
+        contractor permits. Existing codes remain valid.
       </p>
-      <div className="mt-5 grid gap-4 lg:grid-cols-3">
+      {!canEdit ? (
+        <p className="mt-3 text-sm text-[var(--vms-ink-muted)]">
+          You can view these formats, but your Site permissions do not allow
+          changes.
+        </p>
+      ) : null}
+      <div className="mt-4 divide-y divide-[var(--vms-line)] border-y border-[var(--vms-line)]">
         {keys.map((key) => (
           <label
             key={key}
-            className="space-y-2 rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] p-4"
+            className="grid gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_minmax(180px,240px)] sm:items-center"
           >
-            <span className="block text-sm font-semibold">
-              {labels[key].title}
-            </span>
-            <span className="block min-h-10 text-xs leading-5 text-[var(--vms-ink-muted)]">
-              {labels[key].description}
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold">
+                {labels[key].title}
+              </span>
+              <span className="mt-1 block text-xs leading-5 text-[var(--vms-ink-muted)]">
+                {labels[key].description}
+              </span>
+              <span className="mt-1 block font-mono text-xs text-[var(--vms-ink-muted)]">
+                Example: {values[key] || "INV"}-{examples[key]}
+              </span>
             </span>
             <input
               aria-label={`${labels[key].title} prefix`}
@@ -449,6 +522,7 @@ function CredentialPrefixSettingsPanel({
               disabled={!canEdit || save.isPending}
               onChange={(event) => {
                 setError(null);
+                save.reset();
                 setValues((current) => ({
                   ...current,
                   [key]: event.target.value
@@ -458,9 +532,6 @@ function CredentialPrefixSettingsPanel({
               }}
               className="min-h-11 w-full rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 font-mono text-sm font-bold tracking-wider"
             />
-            <span className="block text-xs text-[var(--vms-ink-muted)]">
-              Example: {values[key] || "INV"}-{examples[key]}
-            </span>
           </label>
         ))}
       </div>
@@ -472,6 +543,11 @@ function CredentialPrefixSettingsPanel({
       {!valid && dirty ? (
         <p role="alert" className="mt-4 text-sm text-[var(--vms-danger)]">
           Use 2–8 characters, begin with a letter, and keep each prefix unique.
+        </p>
+      ) : null}
+      {save.isSuccess && !dirty ? (
+        <p role="status" className="mt-4 text-sm text-[var(--vms-success)]">
+          Credential prefixes saved.
         </p>
       ) : null}
       <div className="mt-5 flex justify-end border-t border-[var(--vms-line)] pt-4">
@@ -545,13 +621,17 @@ function NotificationSettingsPanel({
 
   return (
     <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-5">
-      <Bell className="h-6 w-6" aria-hidden="true" />
-      <h2 className="mt-4 text-lg font-semibold">Site notifications</h2>
-      <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--vms-ink-muted)]">
+      <h3 className="text-base font-semibold">Notification preferences</h3>
+      <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--vms-ink-muted)]">
         Choose which Site operations can produce communication for its
         administrators and residents. Organization-wide integration delivery
         remains controlled from Organization settings.
       </p>
+      {!canEdit ? (
+        <p className="mt-3 text-sm text-[var(--vms-ink-muted)]">
+          These preferences are read-only for your current Site access.
+        </p>
+      ) : null}
       <form
         className="mt-5"
         aria-busy={save.isPending}
@@ -617,19 +697,24 @@ function ConfigurationLinkCard({
   action: string;
 }) {
   return (
-    <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-5">
-      <Icon className="h-6 w-6" aria-hidden="true" />
-      <h2 className="mt-4 text-lg font-semibold">{title}</h2>
-      <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--vms-ink-muted)]">
-        {description}
-      </p>
-      <Link
-        href={href}
-        className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--vms-action)] underline-offset-4 hover:underline"
-      >
-        {action}
-        <ArrowRight className="h-4 w-4" aria-hidden="true" />
-      </Link>
+    <section className="flex flex-col gap-4 rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4 sm:flex-row sm:items-center sm:p-5">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[var(--vms-radius-control)] bg-[var(--vms-surface-subtle)] text-[var(--vms-ink)]">
+        <Icon className="h-5 w-5" aria-hidden="true" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <h3 className="text-base font-semibold text-[var(--vms-ink)]">
+          {title}
+        </h3>
+        <p className="mt-1 max-w-3xl text-sm leading-5 text-[var(--vms-ink-muted)]">
+          {description}
+        </p>
+      </div>
+      <Button asChild variant="outline" className="shrink-0">
+        <Link href={href}>
+          {action}
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Link>
+      </Button>
     </section>
   );
 }

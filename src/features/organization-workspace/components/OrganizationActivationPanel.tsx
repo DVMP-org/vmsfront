@@ -91,6 +91,9 @@ export function OrganizationActivationPanel({
   }
 
   const nextStep = activationNextStep(activation);
+  // A payload without milestones still renders the summary instead of taking
+  // the organization surface down through the app-level error boundary.
+  const milestones = activation.milestones ?? [];
   const percent =
     activation.total > 0
       ? Math.round((activation.completed / activation.total) * 100)
@@ -152,7 +155,7 @@ export function OrganizationActivationPanel({
       </div>
 
       <ol className="divide-y divide-[var(--vms-line)] border-t border-[var(--vms-line)]">
-        {activation.milestones.map((milestone) => {
+        {milestones.map((milestone) => {
           const step = activationStep(milestone.key);
           const isNext = milestone.key === nextStep?.key;
           return (

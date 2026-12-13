@@ -81,9 +81,9 @@ export function LeaseSummaryCard({
     ? formatDateRange(lease.starts_at, lease.ends_at)
     : `${formatDate(lease.starts_at)} · open ended`;
   const rent = lease.rent_amount
-    ? `${formatMoney(lease.rent_amount, lease.currency)}${
+    ? `${formatMoney(lease.rent_amount, lease.currency)} for the term${
         lease.rent_cadence
-          ? ` per ${cadenceLabel(lease.rent_cadence).toLowerCase()}`
+      ? ` · billed ${cadenceLabel(lease.rent_cadence).toLowerCase()}`
           : ""
       }`
     : "Rent not set";

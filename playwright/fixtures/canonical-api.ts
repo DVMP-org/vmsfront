@@ -13,10 +13,19 @@ export interface FixtureOptions {
   slug?: string;
   organizationName?: string;
   emptyOrganizationIndex?: boolean;
+  /**
+   * The signed-in user is not a member of the current tenant. The organization
+   * index still lists it, so the guard must fail closed on the 403 alone.
+   */
+  organizationAccessDenied?: boolean;
   places?: Json[];
   sites?: Json[];
+  leases?: Json[];
+  assignments?: Json[];
   invitations?: Json[];
   charges?: Json[];
+  chargeActivity?: Json;
+  transactions?: Json[];
   gates?: Json[];
   plugins?: Json[];
   integrations?: Json[];
@@ -56,6 +65,17 @@ const admin = {
   role_ids: [role.id],
   permissions: null,
   effective_permissions: ["*"],
+  created_at: "2026-01-01T00:00:00Z",
+  updated_at: "2026-01-01T00:00:00Z",
+};
+
+const memberRole = {
+  id: "role-member",
+  name: "Member",
+  code: "member",
+  description: "Organization member without administration grants",
+  permissions: [],
+  permissions_parsed: ["profile.show"],
   created_at: "2026-01-01T00:00:00Z",
   updated_at: "2026-01-01T00:00:00Z",
 };
@@ -179,6 +199,24 @@ const defaultCharge = {
   is_active: true,
   created_at: "2026-11-01T00:00:00Z",
   updated_at: "2026-11-01T00:00:00Z",
+};
+
+const defaultChargeActivity = {
+  definition_id: defaultCharge.id,
+  currency: "NGN",
+  assignment_count: 0,
+  active_assignment_count: 0,
+  suspended_assignment_count: 0,
+  ended_assignment_count: 0,
+  schedule_count: 0,
+  scheduled_schedule_count: 0,
+  paid_schedule_count: 0,
+  void_schedule_count: 0,
+  partial_schedule_count: 0,
+  billed_amount: "0.00",
+  paid_amount: "0.00",
+  outstanding_amount: "0.00",
+  waived_amount: "0.00",
 };
 
 const defaultGate = {
@@ -352,10 +390,14 @@ export async function installCanonicalApi(
           ? [{ ...defaultSite, use_case: useCase }]
           : [])),
     ] as Json[],
+    leases: [...(options.leases || [])],
+    assignments: [...(options.assignments || [])],
     people: [] as Json[],
     relationships: [] as Json[],
     invitations: [...(options.invitations || [defaultInvitation])],
     charges: [...(options.charges || [defaultCharge])],
+    chargeActivity: options.chargeActivity || defaultChargeActivity,
+    transactions: [...(options.transactions || [])],
     gates: [...(options.gates || [defaultGate])],
     plugins: [...(options.plugins || [])],
     integrations: [...(options.integrations || [])],
@@ -367,6 +409,27 @@ export async function installCanonicalApi(
     const url = new URL(request.url());
     const path = url.pathname.replace(/\/+$/, "") || "/";
     const method = request.method();
+
+    // Any request that carries an Authorization header is preflighted. Answer
+    // the preflight the way the API does, otherwise the browser blocks the
+    // real call before a route handler can fulfil it.
+    if (method === "OPTIONS") {
+      const origin = request.headers().origin;
+      await route.fulfill({
+        status: 204,
+        headers: {
+          ...(origin ? { "access-control-allow-origin": origin } : {}),
+          "access-control-allow-credentials": "true",
+          "access-control-allow-methods":
+            "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+          "access-control-allow-headers":
+            request.headers()["access-control-request-headers"] || "*",
+          "access-control-max-age": "600",
+        },
+      });
+      return;
+    }
+
     const payload =
       method === "GET" || method === "HEAD"
         ? null
@@ -485,10 +548,20 @@ export async function installCanonicalApi(
       });
     }
     if (method === "GET" && path === "/admin/me") {
+      // Only an administratorship carries the super-admin role. A member,
+      // occupant or guest reached through a Place relationship keeps the
+      // profile but must never inherit administration grants.
+      if (state.role === "admin") {
+        return fulfill(route, { ...admin, effective_permissions: ["*"] });
+      }
       return fulfill(route, {
         ...admin,
-        effective_permissions:
-          state.role === "admin" ? ["*"] : ["profile.show"],
+        role: memberRole,
+        role_id: memberRole.id,
+        roles: [memberRole],
+        role_ids: [memberRole.id],
+        permissions: null,
+        effective_permissions: ["profile.show"],
       });
     }
     if (method === "GET" && path === "/organizations/me") {
@@ -497,6 +570,13 @@ export async function installCanonicalApi(
     const currentOrganizationMatch = path.match(/^\/organizations\/([^/]+)$/);
     if (method === "GET" && currentOrganizationMatch) {
       if (currentOrganizationMatch[1] === state.organization.slug) {
+        if (options.organizationAccessDenied) {
+          return fulfill(
+            route,
+            { message: "You are not a member of this organization." },
+            403,
+          );
+        }
         return fulfill(route, state.organization);
       }
       return fulfill(route, { message: "Organization not found" }, 404);
@@ -1081,6 +1161,22 @@ export async function installCanonicalApi(
         state.places.map((place) => ({ ...place, children: [] })),
       );
     }
+    if (path === "/admin/leases" && method === "GET") {
+      const pageNumber = Number(url.searchParams.get("page") || 1);
+      const pageSize = Number(url.searchParams.get("page_size") || 100);
+      let matches = searchItems(state.leases, url.searchParams.get("search"));
+      const status = url.searchParams.get("status");
+      if (status) {
+        matches = matches.filter((lease) => lease.status === status);
+      }
+      return fulfill(route, {
+        ...paginated(matches, pageNumber, pageSize),
+        items: matches.slice(
+          (pageNumber - 1) * pageSize,
+          pageNumber * pageSize,
+        ),
+      });
+    }
     if (path === "/admin/places" && method === "POST") {
       state.mutations.push("place.create");
       const created = {
@@ -1117,6 +1213,37 @@ export async function installCanonicalApi(
       const found = state.places.find((place) => place.id === placeMatch[1]);
       if (found) Object.assign(found, payload);
       return fulfill(route, found);
+    }
+    const adminSiteMatch = path.match(/^\/admin\/sites\/([^/]+)$/);
+    if (adminSiteMatch && method === "GET") {
+      const site =
+        state.sites.find((item) => item.id === adminSiteMatch[1]) ||
+        defaultSite;
+      return fulfill(route, {
+        ...site,
+        location: null,
+        notification_settings: {
+          maintenance_updates: true,
+          resident_announcements: true,
+          emergency_alerts: true,
+          visitor_arrivals: true,
+          weekly_operations_summary: false,
+        },
+        credential_prefixes: {
+          invitation: "INV",
+          party_badge: "BDG",
+          contractor_permit: "PER",
+        },
+        ancestors: [],
+        child_sites: [],
+        places: [],
+      });
+    }
+    if (adminSiteMatch && method === "PATCH") {
+      state.mutations.push("site.configuration.update");
+      const site = state.sites.find((item) => item.id === adminSiteMatch[1]);
+      if (site) Object.assign(site, payload);
+      return fulfill(route, site || { ...defaultSite, ...payload });
     }
     const sitePeopleMatch = path.match(/^\/admin\/sites\/([^/]+)\/people$/);
     if (sitePeopleMatch && method === "GET") {
@@ -1309,8 +1436,36 @@ export async function installCanonicalApi(
       state.charges.push(charge);
       return fulfill(route, charge);
     }
+    const chargeDefinitionMatch = path.match(
+      /^\/admin\/charges\/definitions\/([^/]+)$/,
+    );
+    const chargeActivityMatch = path.match(
+      /^\/admin\/charges\/definitions\/([^/]+)\/activity$/,
+    );
+    if (method === "GET" && chargeActivityMatch) {
+      return fulfill(route, {
+        ...(state.chargeActivity as Json),
+        definition_id: chargeActivityMatch[1],
+      });
+    }
+    if (method === "GET" && chargeDefinitionMatch) {
+      // The definition route opens right after creation, so the register must
+      // be able to read back what it just wrote.
+      const id = chargeDefinitionMatch[1];
+      const charge =
+        state.charges.find((item) => item.id === id) ??
+        ({ ...defaultCharge, id } as Json);
+      return fulfill(route, charge);
+    }
     if (method === "GET" && path === "/admin/charges/assignments") {
-      return fulfill(route, paginated([]));
+      const definitionId = url.searchParams.get("charge_definition_id");
+      const assignmentStatus = url.searchParams.get("status");
+      const assignments = state.assignments.filter(
+        (assignment) =>
+          (!definitionId || assignment.charge_definition_id === definitionId) &&
+          (!assignmentStatus || assignment.status === assignmentStatus),
+      );
+      return fulfill(route, paginated(assignments));
     }
     if (method === "POST" && path === "/admin/charges/assignments") {
       state.mutations.push("charge.assign");
@@ -1330,7 +1485,7 @@ export async function installCanonicalApi(
     if (method === "GET" && path === "/admin/gates") {
       return fulfill(route, paginated(state.gates));
     }
-    if (method === "POST" && path === "/admin/gates") {
+    if (method === "POST" && path === "/admin/gate/create") {
       state.mutations.push("gate.create");
       const gate = {
         ...defaultGate,
@@ -1362,7 +1517,16 @@ export async function installCanonicalApi(
       return fulfill(route, paginated([role]));
     }
     if (method === "GET" && path === "/admin/transactions") {
-      return fulfill(route, paginated([]));
+      return fulfill(route, paginated(state.transactions));
+    }
+    if (method === "GET" && path.startsWith("/admin/transactions/")) {
+      const transactionId = path.slice("/admin/transactions/".length);
+      const transaction = state.transactions.find(
+        (item) => item.id === transactionId,
+      );
+      return transaction
+        ? fulfill(route, transaction)
+        : fulfill(route, { detail: "Transaction not found" }, 404);
     }
     if (method === "GET" && path === "/admin/forum/category/list") {
       return fulfill(route, [
