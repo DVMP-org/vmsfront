@@ -122,17 +122,32 @@ test.describe("@canonical Site lease portfolio summary", () => {
       : page.getByRole("table", { name: "Site leases" });
     await expect(leases.getByText("Party active-1", { exact: true })).toBeVisible();
 
+    if (testInfo.project.name === "mobile-chromium") {
+      await page.getByRole("button", { name: /Open filters/ }).click();
+    }
     const agreementType = page.getByRole("combobox", {
       name: "Filter by Agreement type",
     });
     await agreementType.selectOption("licence");
     await expect(page).toHaveURL(/list\.site-leases\.filter\.kind=licence/);
+    if (testInfo.project.name === "mobile-chromium") {
+      await page
+        .getByRole("dialog", { name: "Site leases filters" })
+        .getByRole("button", { name: "Show results" })
+        .click();
+    }
     await page.reload();
+    if (testInfo.project.name === "mobile-chromium") {
+      await page.getByRole("button", { name: /Open filters/ }).click();
+    }
     await expect(
       page.getByRole("combobox", { name: "Filter by Agreement type" }),
     ).toHaveValue("licence");
     await expect(
-      page.getByText("No leases match these filters."),
+      page
+        .getByText("Nothing matches the current search and filters.")
+        .filter({ visible: true })
+        .first(),
     ).toBeVisible();
     await expect(
       page.getByRole("img", {

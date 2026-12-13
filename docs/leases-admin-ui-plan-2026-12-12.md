@@ -51,17 +51,18 @@ are now written; the browser scenario also selects an agreement-type filter,
 reloads, and verifies that the filter and portfolio-wide summary persist.
 Filter definitions are memoized so the DataTable's URL query state does not
 receive a new filter contract on every render. Focused lease/component tests
-pass (15 lease helper and plan-summary cases within the 69-test suite), and
-TypeScript, ESLint, and package-boundary checks pass. A serial desktop/mobile
-Playwright attempt completed with 19 failures and 7 skips while other Next
-builds were running against this shared checkout. Most pages remained at
-"Loading Enfold" and concurrent artifact writes failed with `ENOENT`, so the
-browser acceptance and refreshed screenshots remain pending. Rerun this
-scenario after the competing builds stop; inspect the filter-empty assertion
-in that clean run before changing product behavior.
+pass (15 lease helper and plan-summary cases within the 74-test focused suite),
+and TypeScript, ESLint, and package-boundary checks pass. A broad serial
+desktop/mobile run completed with 19 failures and 7 skips while other Next
+builds were running against this shared checkout; most pages remained at
+"Loading Enfold" and artifact writes failed with `ENOENT`. A later dedicated
+desktop/mobile run passed the lease portfolio and transaction-currency
+scenarios (4/4) and refreshed their fixture screenshots. The lease filter,
+URL persistence and portfolio-wide summary are verified at both viewport
+sizes. The Place workspace financial overview remains pending a clean run.
 
 ## Next
 
-Review the mobile card layout from fresh shared Playwright screenshots once a
-clean fixture-backed run is available. Only take a second UI slice if the
-evidence shows a concrete readability or workflow issue.
+Review the refreshed lease and finance screenshots for any remaining mobile
+readability issue. Only take a second UI slice if the evidence shows a concrete
+readability or workflow issue.

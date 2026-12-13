@@ -259,7 +259,7 @@ export function SiteConfiguration() {
           aria-label="Site configuration sections"
           role="tablist"
           aria-orientation="horizontal"
-          className="-mx-1 overflow-x-auto border-b border-[var(--vms-line)]"
+          className="-mx-1 overflow-x-auto border-b border-[var(--vms-line)] lg:overflow-visible"
           onKeyDown={(event) => {
             const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
             if (!keys.includes(event.key)) return;
@@ -288,7 +288,7 @@ export function SiteConfiguration() {
             if (nextTab) selectTab(nextTab.id);
           }}
         >
-          <div className="flex min-w-max gap-1 px-1">
+          <div className="flex min-w-max gap-1 px-1 lg:min-w-0 lg:flex-wrap">
             {visibleTabs.map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
@@ -685,9 +685,8 @@ function NotificationSettingsPanel({
 
   return (
     <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-5">
-      <Bell className="h-6 w-6" aria-hidden="true" />
-      <h2 className="mt-4 text-lg font-semibold">Site notifications</h2>
-      <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--vms-ink-muted)]">
+      <h3 className="text-base font-semibold">Notification preferences</h3>
+      <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--vms-ink-muted)]">
         Choose which Site operations can produce communication for its
         administrators and residents. Organization-wide integration delivery
         remains controlled from Organization settings.

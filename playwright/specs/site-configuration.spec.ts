@@ -23,16 +23,27 @@ test.describe("@canonical Site configuration", () => {
       settingsNav.getByRole("tab", { name: "Gates & checkpoints" }),
     ).toBeVisible();
     await expect(
+      settingsNav.getByRole("tab", { name: "Policies" }),
+    ).toBeVisible();
+    await expect(
       settingsNav.getByRole("tab", { name: "General" }),
     ).toHaveAttribute("aria-selected", "true");
     await expect(
       page.getByRole("link", { name: "Edit property details" }),
     ).toHaveCount(0);
 
+    await scenario.step("review credential formats", async () => {
+      await settingsNav.getByRole("tab", { name: "Credential prefixes" }).click();
+      await expect(
+        page.getByRole("textbox", { name: "Visitor invitation prefix" }),
+      ).toBeVisible();
+      await expect(page.getByText(/Example: INV-123456/)).toBeVisible();
+    });
+
     await scenario.step("open notification settings", async () => {
       await settingsNav.getByRole("tab", { name: "Notifications" }).click();
       await expect(
-        page.getByRole("heading", { name: "Site notifications" }),
+        page.getByRole("heading", { name: "Notification preferences" }),
       ).toBeVisible();
       await expect(page).toHaveURL(/tab=notifications/);
     });

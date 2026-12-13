@@ -161,6 +161,9 @@ describe("SiteConfiguration", () => {
     expect(await screen.findByTestId("site-policies")).toBeVisible();
 
     fireEvent.click(screen.getByRole("tab", { name: "Notifications" }));
+    expect(
+      screen.getByRole("heading", { name: "Notification preferences" }),
+    ).toBeVisible();
     expect(screen.getByRole("checkbox", { name: /maintenance updates/i })).toBeVisible();
   });
 

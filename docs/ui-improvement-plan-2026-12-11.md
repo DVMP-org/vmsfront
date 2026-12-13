@@ -3,7 +3,7 @@
 Date: 2026-12-11  
 Scope: `vmsfront`, with emphasis on Site Admin and Party/Place UI  
 Status: UI-1 through UI-3b merged as Front PRs #238, #239, #242 and #243;
-mobile finance summary screenshot acceptance remains open
+mobile finance summary browser evidence completed locally on 2026-12-13
 
 ## Summary
 
@@ -292,12 +292,14 @@ some operational registers.
   typecheck, ESLint and package boundaries pass. A synthetic Playwright scenario
   now checks both finance summaries at 320px and 390px, including identity,
   collection state, balance, due/schedule detail, action links and overflow.
-  Unit coverage, TypeScript, ESLint and package-boundary checks now pass. A
-  serial desktop/mobile Playwright attempt completed with 19 failures and 7
-  skips while other Next builds were running against this shared checkout;
-  finance and workspace pages remained at "Loading Enfold", and concurrent
-  artifact writes failed with `ENOENT`. Browser acceptance and screenshot
-  refresh remain pending until this scenario can run without competing builds.
+  The focused Mobile Chromium suite passes 7/7: populated residential and
+  commercial rows at 320px/390px, an empty residential register, a searchable
+  empty commercial result with clear-and-recover behavior, and a commercial
+  permission error with a retry action. The shared fixture refreshed responsive
+  screenshots under
+  `playwright/evidence/scenarios/mobile-chromium/mobile-finance-summaries/`.
+  TypeScript, focused ESLint and `git diff --check` pass. This is synthetic
+  fixture evidence; live tenant behavior and deployment remain unverified.
 
 **Likely files:** `src/features/dashboard/OperationsPulsePanel.tsx`,
 `src/components/ui/DataTable.tsx`, `src/components/ui/DataTableResults.tsx`,
@@ -305,9 +307,11 @@ and the relevant route specs.
 
 **Acceptance:** UI-3a's table values match the chart and selected date range;
 hidden series are removed from the table, with at least one series remaining
-plotted. UI-3b still needs to prove decision-critical register fields and usable
-actions at 320px and 390px across populated, empty, filtered, and error/denied
-states.
+plotted. UI-3b finance summary acceptance is satisfied locally at 320px and
+390px for populated rows and at 320px/390px across empty, filtered, and
+permission-denied states. Other register families retain their separate route
+coverage; this does not claim every module has been exhaustively tested in each
+state.
 
 ### Phase 4 — Refactor page modules behind behavior baselines
 
