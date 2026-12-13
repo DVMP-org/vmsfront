@@ -1,9 +1,11 @@
+import { playStorySmoke } from "@/components/ui/storybook-play";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 import { VisitorJourneyPanel } from "@/features/access-journey/VisitorJourneyPanel";
 import type { CheckpointEvent } from "@/features/access-journey/api";
 
 const meta = {
+  play: playStorySmoke,
   title: "Features/Access/Visitor journey",
   component: VisitorJourneyPanel,
   tags: ["autodocs"],

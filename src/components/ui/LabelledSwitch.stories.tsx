@@ -1,9 +1,11 @@
+import { playStorySmoke } from "@/components/ui/storybook-play";
 import { useState, type ComponentProps } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 import { LabelledSwitch } from "./LabelledSwitch";
 
 const meta = {
+  play: playStorySmoke,
   title: "Atoms/Forms/Labelled switch",
   component: LabelledSwitch,
   tags: ["autodocs"],

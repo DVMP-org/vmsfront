@@ -1,3 +1,4 @@
+import { playStorySmoke } from "@/components/ui/storybook-play";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { ArrowUpRight, Building2, CreditCard, UsersRound } from "lucide-react";
 
@@ -12,6 +13,7 @@ import { PageHeader } from "./PageHeader";
 import { PropertyImage } from "./PropertyImage";
 
 const meta = {
+  play: playStorySmoke,
   title: "Atoms/Content and navigation/Shared patterns",
   component: PageHeader,
   args: { title: "Page heading" },

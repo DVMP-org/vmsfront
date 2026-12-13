@@ -1,8 +1,10 @@
+import { playStorySmoke } from "@/components/ui/storybook-play";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 import { StatusBadge } from "./StatusBadge";
 
 const meta = {
+  play: playStorySmoke,
   title: "Atoms/Identity and status",
   component: StatusBadge,
   tags: ["autodocs"],

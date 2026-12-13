@@ -1,3 +1,4 @@
+import { playStorySmoke } from "@/components/ui/storybook-play";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { Building2, Mail } from "lucide-react";
 
@@ -9,6 +10,7 @@ import { FormSection } from "./form/FormSection";
 import { PasswordInput } from "./password-input";
 
 const meta = {
+  play: playStorySmoke,
   title: "Atoms/Forms/Form patterns",
   component: FormSection,
   args: { title: "Form section", children: null },

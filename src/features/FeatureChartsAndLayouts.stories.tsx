@@ -1,3 +1,4 @@
+import { playStorySmoke } from "@/components/ui/storybook-play";
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
@@ -30,6 +31,7 @@ import type {
 import type { PlaceCharge } from "@/features/place-workspace/api";
 
 const meta = {
+  play: playStorySmoke,
   title: "Features/Charts and operational layouts",
   parameters: { layout: "fullscreen" },
   tags: ["autodocs"],

@@ -1,6 +1,7 @@
+import { playStorySmoke } from "@/components/ui/storybook-play";
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { within, userEvent } from "storybook/test";
+import { expect, within, userEvent } from "storybook/test";
 
 import { Button } from "@/components/ui/Button";
 import { DataTable, type Column, type FilterConfig, type FilterDefinition } from "./DataTable";
@@ -68,6 +69,7 @@ const filters: FilterDefinition[] = [
 ];
 
 const meta = {
+  play: playStorySmoke,
   title: "Patterns/Data table/Filter bar",
   component: DataTable,
   tags: ["autodocs"],
@@ -118,8 +120,10 @@ export const AppliedFilters: Story = {
 export const MoreFiltersExpanded: Story = {
   args: baseArgs,
   play: async ({ canvasElement }) => {
+    await playStorySmoke({ canvasElement });
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByText("More filters"));
+    await expect(canvas.getByText("Additional filters")).toBeVisible();
   },
 };
 

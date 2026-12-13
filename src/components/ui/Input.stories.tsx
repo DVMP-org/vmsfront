@@ -1,8 +1,10 @@
+import { playStorySmoke } from "@/components/ui/storybook-play";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 import { Input } from "./Input";
 
 const meta = {
+  play: playStorySmoke,
   title: "Atoms/Forms/Input",
   component: Input,
   tags: ["autodocs"],

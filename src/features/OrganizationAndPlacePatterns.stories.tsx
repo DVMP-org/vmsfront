@@ -1,3 +1,4 @@
+import { playStorySmoke } from "@/components/ui/storybook-play";
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { AlertCircle, UsersRound } from "lucide-react";
@@ -20,6 +21,7 @@ import { PendingHouseholdsPanel } from "@/features/residential/PendingHouseholds
 import type { WorkspaceRelationship } from "@/types";
 
 const meta = {
+  play: playStorySmoke,
   title: "Features/Organization and Place patterns",
   parameters: { layout: "fullscreen" },
   tags: ["autodocs"],

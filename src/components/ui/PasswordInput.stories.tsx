@@ -1,9 +1,11 @@
+import { playStorySmoke } from "@/components/ui/storybook-play";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 import { Card, CardContent } from "./Card";
 import { PasswordInput } from "./password-input";
 
 const meta = {
+  play: playStorySmoke,
   title: "Atoms/Forms/Password input",
   component: PasswordInput,
   args: { label: "Account password", autoComplete: "current-password" },

@@ -1,9 +1,11 @@
+import { playStorySmoke } from "@/components/ui/storybook-play";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 import { Button } from "./Button";
 import { InlineAlert } from "./InlineAlert";
 
 const meta = {
+  play: playStorySmoke,
   title: "Feedback/Inline alert",
   component: InlineAlert,
   tags: ["autodocs"],

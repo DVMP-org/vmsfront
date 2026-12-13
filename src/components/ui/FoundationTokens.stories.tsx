@@ -1,6 +1,8 @@
+import { playStorySmoke } from "@/components/ui/storybook-play";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 const meta = {
+  play: playStorySmoke,
   title: "Foundations/Semantic tokens",
   parameters: { layout: "padded" },
 } satisfies Meta;

@@ -1,9 +1,11 @@
+import { playStorySmoke } from "@/components/ui/storybook-play";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { ArrowRight, Plus, Trash2 } from "lucide-react";
 
 import { Button } from "./Button";
 
 const meta = {
+  play: playStorySmoke,
   title: "Atoms/Actions/Button",
   component: Button,
   tags: ["autodocs"],
