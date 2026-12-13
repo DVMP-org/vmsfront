@@ -1,0 +1,101 @@
+"use client";
+
+import { Button } from "@/components/ui/Button";
+import { InlineAlert } from "@/components/ui/InlineAlert";
+import { MetricStrip } from "@/features/dashboard/MetricStrip";
+import { formatMoneyWithCode } from "@/lib/currency";
+import type { QueryContext } from "@/lib/query-keys";
+import { parseApiError } from "@/lib/error-utils";
+
+import { useChargeDefinitionActivity } from "./queries";
+
+export function DefinitionActivity({
+  context,
+  definitionId,
+}: {
+  context: QueryContext;
+  definitionId: string;
+}) {
+  const query = useChargeDefinitionActivity(context, definitionId, true);
+
+  return (
+    <section className="space-y-3" aria-labelledby="definition-activity-heading">
+      <div>
+        <h2 id="definition-activity-heading" className="text-base font-semibold">
+          Billing activity
+        </h2>
+        <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
+          Payments received and balances still due under this charge
+        </p>
+      </div>
+
+      {query.isPending ? (
+        <div
+          role="status"
+          className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] px-4 py-6 text-sm text-[var(--vms-ink-muted)]"
+        >
+          Loading billing activity…
+        </div>
+      ) : query.isError && !query.data ? (
+        <InlineAlert
+          tone="danger"
+          title="Billing activity is unavailable"
+          action={
+            <Button variant="outline" size="sm" onClick={() => void query.refetch()}>
+              Retry
+            </Button>
+          }
+        >
+          {parseApiError(query.error).message}
+        </InlineAlert>
+      ) : query.data ? (
+        <div className="space-y-3">
+          {query.isError ? (
+            <InlineAlert
+              tone="warning"
+              title="Showing the last activity snapshot"
+              action={
+                <Button variant="outline" size="sm" onClick={() => void query.refetch()}>
+                  Refresh
+                </Button>
+              }
+            >
+              {parseApiError(query.error).message}
+            </InlineAlert>
+          ) : null}
+          <MetricStrip
+            label="Charge activity totals"
+            metrics={[
+              {
+                label: "Assignments",
+                value: query.data.assignment_count,
+                detail: `${query.data.active_assignment_count} active · ${query.data.suspended_assignment_count} suspended · ${query.data.ended_assignment_count} ended`,
+              },
+              {
+                label: "Schedules",
+                value: query.data.schedule_count,
+                detail: `${query.data.scheduled_schedule_count} scheduled · ${query.data.void_schedule_count} void`,
+              },
+              {
+                label: "Paid",
+                value: formatMoneyWithCode(
+                  query.data.paid_amount,
+                  query.data.currency,
+                ),
+                detail: `${query.data.paid_schedule_count} settled · ${query.data.partial_schedule_count} part-paid`,
+              },
+              {
+                label: "Outstanding",
+                value: formatMoneyWithCode(
+                  query.data.outstanding_amount,
+                  query.data.currency,
+                ),
+                detail: `${formatMoneyWithCode(query.data.waived_amount, query.data.currency)} waived`,
+              },
+            ]}
+          />
+        </div>
+      ) : null}
+    </section>
+  );
+}

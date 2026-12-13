@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   },
   definitions: vi.fn(),
   definition: vi.fn(),
+  definitionActivity: vi.fn(),
   create: vi.fn(),
   update: vi.fn(),
   assignments: vi.fn(),
@@ -125,6 +126,26 @@ const assignment = {
     responsible_party: { display_name: "Ade Resident" },
   },
   outstanding_amount: "15000.00",
+  status: "active",
+  next_due_date: "2026-12-01",
+};
+
+const definitionActivity = {
+  definition_id: "charge",
+  currency: "NGN",
+  assignment_count: 2,
+  active_assignment_count: 1,
+  suspended_assignment_count: 1,
+  ended_assignment_count: 0,
+  schedule_count: 4,
+  scheduled_schedule_count: 2,
+  paid_schedule_count: 1,
+  void_schedule_count: 1,
+  partial_schedule_count: 1,
+  billed_amount: "60000.00",
+  paid_amount: "18000.00",
+  outstanding_amount: "37000.00",
+  waived_amount: "5000.00",
 };
 
 function mount(action?: "new" | "definition" | "assignment", id = "charge") {
@@ -148,6 +169,7 @@ describe("charge routes", () => {
       total_pages: 1,
     });
     mocks.definition.mockResolvedValue(definition);
+    mocks.definitionActivity.mockResolvedValue(definitionActivity);
     mocks.assignments.mockResolvedValue({
       items: [assignment],
       total_pages: 1,
@@ -379,6 +401,31 @@ describe("charge routes", () => {
     expect(
       screen.getByRole("button", { name: "Assign charge" }),
     ).toBeInTheDocument();
+  });
+
+  it("summarizes definition-wide billing activity without a chart", async () => {
+    mount("definition");
+
+    expect(
+      await screen.findByRole("heading", { name: "Billing activity" }),
+    ).toBeVisible();
+    expect(screen.queryByRole("heading", { name: /by due month/i })).toBeNull();
+    expect(await screen.findByText(/part-paid/)).toBeVisible();
+    expect(await screen.findByText(/18,000/)).toBeVisible();
+    expect(await screen.findByText(/37,000/)).toBeVisible();
+    expect(screen.getByRole("columnheader", { name: "Status" })).toBeVisible();
+    expect(screen.getByRole("columnheader", { name: "Next due" })).toBeVisible();
+    expect(mocks.definitionActivity).toHaveBeenCalledWith("charge");
+  });
+
+  it("filters definition assignments by their server status", async () => {
+    mount("definition");
+    const statusFilter = await screen.findByLabelText("Filter by Status");
+    fireEvent.change(statusFilter, { target: { value: "ended" } });
+
+    await waitFor(() => {
+      expect(mocks.assignments).toHaveBeenCalledWith("charge", 1, "ended");
+    });
   });
 
   it("assigns to a Place from the drawer without asking for a schedule count", async () => {

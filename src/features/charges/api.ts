@@ -20,6 +20,24 @@ export interface Definition {
   updated_at?: string;
 }
 
+export interface DefinitionActivity {
+  definition_id: string;
+  currency: string;
+  assignment_count: number;
+  active_assignment_count: number;
+  suspended_assignment_count: number;
+  ended_assignment_count: number;
+  schedule_count: number;
+  scheduled_schedule_count: number;
+  paid_schedule_count: number;
+  void_schedule_count: number;
+  partial_schedule_count: number;
+  billed_amount: string;
+  paid_amount: string;
+  outstanding_amount: string;
+  waived_amount: string;
+}
+
 export interface Assignment {
   id: string;
   charge_definition_id: string;
@@ -104,6 +122,8 @@ export const chargesApi = {
       ...(siteId ? { site_id: siteId } : {}),
     }),
   definition: (id: string) => get<Definition>(`/definitions/${id}`),
+  definitionActivity: (id: string) =>
+    get<DefinitionActivity>(`/definitions/${id}/activity`),
   create: (body: object) => post<Definition>("/definitions", body),
   update: async (id: string, body: object) =>
     (
@@ -112,9 +132,10 @@ export const chargesApi = {
         body,
       )
     ).data,
-  assignments: (id: string, page = 1) =>
+  assignments: (id: string, page = 1, status?: string) =>
     get<PaginatedResponse<Assignment>>("/assignments", {
       charge_definition_id: id,
+      status,
       page,
       page_size: 20,
     }),
