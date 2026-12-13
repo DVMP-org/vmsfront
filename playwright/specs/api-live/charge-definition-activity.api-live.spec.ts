@@ -114,7 +114,25 @@ test("@api-live @charges a Site charge definition reports its scheduled activity
           },
         },
       );
-      await expectApiData(assignmentResponse, 201);
+      const assignment = await expectApiData<{ id: string }>(
+        assignmentResponse,
+        201,
+      );
+
+      const assignmentListUrl = new URLSearchParams({
+        charge_definition_id: definition.id,
+        search: `Activity Unit ${organization.slug.slice(-6)}`,
+      });
+      const assignmentListResponse = await request.get(
+        `/admin/charges/assignments?${assignmentListUrl}`,
+        { headers },
+      );
+      const assignmentList = await expectApiData<{
+        total: number;
+        items: Array<{ id: string }>;
+      }>(assignmentListResponse, 200);
+      expect(assignmentList.total).toBe(1);
+      expect(assignmentList.items[0]?.id).toBe(assignment.id);
 
       const activityResponse = await request.get(
         `/admin/charges/definitions/${definition.id}/activity`,

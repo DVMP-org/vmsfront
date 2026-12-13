@@ -16,7 +16,7 @@ Routes: **133**
 | `/admin/bookings/:bookingId/` | Site administration | Pending | — | `src/app/admin/bookings/[bookingId]/page.tsx` |
 | `/admin/charges/` | Site administration | Pending | — | `src/app/admin/charges/page.tsx` |
 | `/admin/charges/assignments/:id/` | Site administration | Pending | — | `src/app/admin/charges/assignments/[id]/page.tsx` |
-| `/admin/charges/definitions/:id/` | Site administration | Partial | `core-workflows.spec.ts` — charge definition billing summary and assignment table | `src/app/admin/charges/definitions/[id]/page.tsx` |
+| `/admin/charges/definitions/:id/` | Site administration | Partial | `core-workflows.spec.ts` — billing summary, assignment search and status filtering | `src/app/admin/charges/definitions/[id]/page.tsx` |
 | `/admin/charges/definitions/:id/assign/` | Site administration | Pending | — | `src/app/admin/charges/definitions/[id]/assign/page.tsx` |
 | `/admin/charges/new/` | Site administration | Pending | — | `src/app/admin/charges/new/page.tsx` |
 | `/admin/charges/schedules/` | Site administration | Pending | — | `src/app/admin/charges/schedules/page.tsx` |
