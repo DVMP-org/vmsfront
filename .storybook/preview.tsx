@@ -15,7 +15,7 @@ const preview: Preview = {
     layout: "centered",
     options: {
       storySort: {
-        order: ["Introduction", "Foundations", "Atoms", "Feedback"],
+        order: ["Introduction", "Foundations", "Atoms", "Patterns", "Feedback"],
       },
     },
   },
