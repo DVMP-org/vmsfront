@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
-import { Skeleton } from "./Skeleton";
+import { CardSkeleton, PageSkeleton, Skeleton, TableSkeleton } from "./Skeleton";
 
 const meta = {
   title: "Feedback/Skeleton",
@@ -23,4 +23,16 @@ export const RegisterRows: Story = {
       <Skeleton className="h-10 w-2/3" />
     </div>
   ),
+};
+
+export const CardLoading: Story = {
+  render: () => <div className="w-full max-w-sm"><CardSkeleton /></div>,
+};
+
+export const TableLoading: Story = {
+  render: () => <div className="w-full max-w-xl"><TableSkeleton rows={4} /></div>,
+};
+
+export const PageLoading: Story = {
+  render: () => <div className="w-full max-w-5xl"><PageSkeleton label="Loading the Site dashboard" /></div>,
 };

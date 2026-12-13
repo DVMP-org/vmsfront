@@ -85,4 +85,7 @@ language.
 Run `pnpm storybook` from `vmsfront/` to browse the shared atoms, semantic
 tokens, and documented states. Stories live beside the source components in
 `src/components/ui/`; they render the actual VMS components with fictional
-property-operations examples. Storybook 10 requires Node 22.12 or newer.
+property-operations examples, including data tables, filters, pagination,
+forms, overlays, loading and error states, charts, and shared content patterns.
+Story discovery covers `src/` so future reusable components can add their stories
+beside their source. Storybook 10 requires Node 22.12 or newer.
