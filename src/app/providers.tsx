@@ -9,8 +9,6 @@ import { apiClient } from "@/lib/api-client";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { OneSignalWebPush } from "@/features/notifications/OneSignalWebPush";
-import { OfflineStatus } from "@/components/layout/OfflineStatus";
-import { OfflineQueryPersistence } from "@/components/layout/OfflineQueryPersistence";
 import { PwaInstallPrompt } from "@/components/layout/PwaInstallPrompt";
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -21,6 +19,13 @@ export function Providers({ children }: { children: React.ReactNode }) {
       apiClient.setToken(token);
     }
   }, [token]);
+
+  useEffect(() => {
+    if (typeof indexedDB === "undefined") return;
+
+    // Remove snapshots written by the former offline workspace feature.
+    indexedDB.deleteDatabase("enfold-offline-cache");
+  }, []);
 
   useEffect(() => {
     if (
@@ -43,9 +48,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <ErrorBoundary>
         <ThemeProvider>
-          <OfflineStatus />
           <OneSignalWebPush>
-            <OfflineQueryPersistence>{children}</OfflineQueryPersistence>
+            {children}
             <PwaInstallPrompt />
             <Toaster position="bottom-right" richColors />
           </OneSignalWebPush>

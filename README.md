@@ -260,7 +260,6 @@ For issues and questions, please refer to the main VMSCORE documentation or cont
 - [ ] WebSocket/SSE for real-time updates
 - [ ] Advanced analytics with charts
 - [ ] Push notifications
-- [ ] Offline support
 - [ ] Mobile app (React Native)
 - [ ] Multi-language support
 - [ ] Dark mode toggle
