@@ -5,25 +5,38 @@ import { useParams, useSearchParams, useRouter } from "next/navigation";
 import { useSocialCallback } from "@/hooks/use-auth";
 import { motion } from "framer-motion";
 import { titleCase } from "@/lib/utils";
+import { consumeOAuthState } from "@/lib/oauth-state";
+import { toast } from "sonner";
 
 export default function SocialCallbackPage() {
   const params = useParams();
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { mutate: handleCallback, isPending, isError } = useSocialCallback();
+  const { mutate: handleCallback, isError } = useSocialCallback();
   const hasTriggered = useRef(false);
 
   useEffect(() => {
     const provider = params?.provider as string;
     const code = searchParams?.get("code");
+    const state = searchParams?.get("state");
+    const providerError = searchParams?.get("error");
 
-    if (provider && code && !hasTriggered.current) {
-      hasTriggered.current = true;
-      handleCallback({ provider, code });
-    } else if (!code && !isPending) {
+    if (!provider || hasTriggered.current) return;
+    hasTriggered.current = true;
+
+    const expectedState = consumeOAuthState(provider);
+    window.history.replaceState(null, "", window.location.pathname);
+
+    if (providerError) {
+      toast.error("Google sign-in was cancelled or could not be completed.");
+      router.replace("/auth/login");
+    } else if (code && state && expectedState && state === expectedState) {
+      handleCallback({ provider, code, state });
+    } else {
+      toast.error("Google sign-in could not be verified. Please try again.");
       router.replace("/auth/login");
     }
-  }, [params?.provider, searchParams, handleCallback, router, isPending]);
+  }, [params?.provider, searchParams, handleCallback, router]);
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background p-4">

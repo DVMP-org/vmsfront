@@ -19,6 +19,7 @@ jobs:
       NEXT_PUBLIC_WS_URL: wss://enfoldapi.to
       NEXT_VISIT_SUBDOMAIN: visit
       NEXT_PUBLIC_BASE_DOMAIN: enfold.to
+      NEXT_PUBLIC_OAUTH_COOKIE_DOMAIN: enfold.name.ng
       NEXT_PUBLIC_ENFORCE_SUBSCRIPTIONS: false
       NEXT_APP_DOMAIN: enfold.to
     steps:
