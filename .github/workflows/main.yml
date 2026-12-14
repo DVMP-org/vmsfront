@@ -112,22 +112,6 @@ jobs:
             exit 1
           fi
 
-      - name: Configure system OAuth cookie domain
-        env:
-          HEROKU_API_KEY: ${{ secrets.HEROKU_API_KEY }}
-          HEROKU_APP_NAME: ${{ vars.HEROKU_FRONT_APP }}
-        run: |
-          set -euo pipefail
-          config_vars="$(jq -n --arg value "enfold.name.ng" '{NEXT_PUBLIC_OAUTH_COOKIE_DOMAIN: $value}')"
-          curl --silent --show-error --fail \
-            --request PATCH \
-            -H "Accept: application/vnd.heroku+json; version=3" \
-            -H "Authorization: Bearer ${HEROKU_API_KEY}" \
-            -H "Content-Type: application/json" \
-            --data "${config_vars}" \
-            "https://api.heroku.com/apps/${HEROKU_APP_NAME}/config-vars" >/dev/null
-          echo "Configured the system OAuth state cookie domain for the Front app."
-
       - name: Push to Heroku
         env:
           HEROKU_API_KEY: ${{ secrets.HEROKU_API_KEY }}
