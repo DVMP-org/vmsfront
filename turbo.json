@@ -7,7 +7,8 @@
       "env": [
         "NEXT_PUBLIC_API_URL",
         "NEXT_PUBLIC_ASSET_PREFIX",
-        "NEXT_PUBLIC_BASE_DOMAIN"
+        "NEXT_PUBLIC_BASE_DOMAIN",
+        "NEXT_PUBLIC_OAUTH_COOKIE_DOMAIN"
       ]
     },
     "dev": {

@@ -74,7 +74,8 @@ export const authService = {
   async socialCallback(
     provider: string,
     code: string,
+    state: string,
   ): Promise<ApiResponse<AuthResponse>> {
-    return apiClient.get(`/auth/social/${provider}/callback?code=${code}`);
+    return apiClient.post(`/auth/social/${provider}/callback`, { code, state });
   },
 };

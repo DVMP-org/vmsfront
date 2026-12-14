@@ -21,6 +21,7 @@ import {
 } from "@/types";
 import { toast } from "sonner";
 import { parseApiError } from "@/lib/error-utils";
+import { storeOAuthState } from "@/lib/oauth-state";
 
 function getRedirectFromQuery(): string | null {
   if (typeof window === "undefined") return null;
@@ -281,9 +282,20 @@ export function useOnboard(redirectTo?: string) {
 export function useSocialLogin() {
   return useMutation({
     mutationFn: (provider: string) => authService.getSocialLoginUrl(provider),
-    onSuccess: (response) => {
+    onSuccess: (response, provider) => {
       const { url } = response.data;
       if (url) {
+        const state = new URL(url).searchParams.get("state");
+        if (!state) {
+          toast.error(
+            "Could not verify the Google sign-in request. Please retry.",
+          );
+          return;
+        }
+        if (!storeOAuthState(provider, state)) {
+          toast.error("This browser could not start secure Google sign-in.");
+          return;
+        }
         window.location.href = url;
       }
     },
@@ -300,8 +312,15 @@ export function useSocialCallback() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ provider, code }: { provider: string; code: string }) =>
-      authService.socialCallback(provider, code),
+    mutationFn: ({
+      provider,
+      code,
+      state,
+    }: {
+      provider: string;
+      code: string;
+      state: string;
+    }) => authService.socialCallback(provider, code, state),
     onSuccess: (response) => {
       const { user, token } = response.data;
       setAuth(user, token);
