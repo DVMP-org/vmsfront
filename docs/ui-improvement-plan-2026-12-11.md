@@ -126,8 +126,10 @@ create a second UI action ledger.
 | UI-1 | Analytics clarity | Honest query language, readable controls, responsive insight-card layout, focused tests and screenshots | Merged as Front PR #238 |
 | UI-2 | Workspace navigation | Place active-parent routing, accessible selected state, and drawer behavior | Merged as Front PR #239 |
 | UI-3 | Mobile operations | Chart data access and decision-critical mobile register summaries | Merged as Front PRs #242 and #243; post-merge finance screenshots remain pending |
-| UI-4 | Place quick actions | Extract the Place home quick-action strip behind existing permission and route ownership | Implemented locally; 29 focused route/shell tests and 8 desktop/mobile Playwright cases pass |
-| UI-4+ | Refactor slices | One behavior-covered section or module at a time | Continue with the Place home recent-activity section; keep query ownership and domain states in the page |
+| UI-4 | Place quick actions | Extract the Place home quick-action strip behind existing permission and route ownership | Merged in Front PR #254; 29 focused route/shell tests and 8 desktop/mobile Playwright cases passed |
+| UI-5 | Place recent activity | Extract recent-activity presentation while retaining aggregation, permissions, event mapping, and route selection in the page | Implemented locally; 31 focused tests and 8 desktop/mobile Playwright cases pass; screenshots refreshed |
+| UI-6 | Place home priority | Remove the repeated next-charge row from “Coming up”; keep the payment panel as the single next-charge summary and action | Implemented locally; focused Place suite 31/31 and desktop/mobile Playwright 8/8 pass; screenshots refreshed |
+| UI-7 | Refactor slices | One behavior-covered section or module at a time | Next: inspect remaining Place home sections and choose a bounded presentation or hierarchy improvement; keep query ownership and domain states with the page |
 
 Do not combine these PRs into a broad redesign. If a phase discovers a separate
 behavior or authorization defect, log it and give it its own acceptance case.
@@ -337,6 +339,21 @@ derives actions from the Place's allowed modules, so permission gating and
 domain-specific labels remain in the page. The visual treatment and routes are
 unchanged. Focused route/shell tests passed 29/29 and the fixture-backed
 desktop/mobile Place financial overview passed 8/8 on 2026-12-13.
+
+**UI-5:** `PlaceRecentActivity` now owns the Recent activity section's visual
+presentation, including loading, empty, source-error, and populated states.
+`PlaceWorkspacePage` retains source aggregation, permission gates, event
+mapping, and route choice. Focused component/route/shell tests passed 31/31;
+the fixture-backed desktop/mobile Place financial overview passed 8/8 on
+2026-12-14 and refreshed both screenshots. The extraction preserves the
+existing visible design and navigation behavior.
+
+**UI-6:** the next due charge remains in the prominent payment panel, which
+already provides its amount, due date, status and action. Removed the duplicate
+charge row from “Coming up”; that section now focuses on scheduled visits and
+open service requests and is hidden when neither applies. Focused Place tests
+passed 31/31 and the fixture-backed desktop/mobile Place financial overview
+passed 8/8 on 2026-12-14. The shared fixture refreshed both screenshots.
 
 **Likely files:** `src/features/place-workspace/PlaceWorkspacePage.tsx`,
 `src/features/{residential,commercial,hospitality,mixed-use}/*Overview.tsx`,
