@@ -66,12 +66,12 @@ built standalone app on 2026-12-13. The shared fixture refreshed the desktop
 and mobile screenshots under
 `playwright/evidence/scenarios/{desktop-chromium,mobile-chromium}/place-workspace-financial-overview/`.
 
-The Place home hierarchy follow-up removes the same next charge from the
-“Coming up” list because the payment panel already provides the amount, due
-date, status and action. “Coming up” now covers visits and service requests;
-the section is omitted when neither module is available. The focused suite
-passed **31/31**, the desktop/mobile scenario passed **8/8**, and both shared
-fixture screenshots were refreshed and reviewed.
+The Place home hierarchy follow-up in Front PR #336 removes the same next
+charge from the “Coming up” list because the payment panel already provides
+the amount, due date, status and action. “Coming up” now covers visits and
+service requests; the section is omitted when neither module is available.
+The focused suite passed **31/31**, the desktop/mobile scenario passed **8/8**,
+and both shared fixture screenshots were refreshed and reviewed.
 Screenshot review found that the home page kept “Coming up” in a half-width,
 280px-minimum card when no agreement or notice card was present. The section now
 uses the full row in that state and sizes to its content. The mobile navigation
@@ -84,7 +84,7 @@ domain-specific labels remain owned by `PlaceWorkspacePage`. Its focused Place
 route/shell suite passed **29/29**, ESLint and `git diff --check` passed, and a
 fresh standalone browser build passed the same **8/8** desktop/mobile scenario.
 
-The second bounded Phase 4 extraction is complete locally: Recent activity
+The second bounded Phase 4 extraction is in Front PR #336: Recent activity
 presentation moved into `PlaceRecentActivity`; aggregation, permissions,
 domain event mapping and route selection remain owned by `PlaceWorkspacePage`.
 Focused component/route/shell coverage passed **31/31**, targeted ESLint,
