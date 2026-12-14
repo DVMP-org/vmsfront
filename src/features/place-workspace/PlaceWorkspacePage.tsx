@@ -68,6 +68,7 @@ import { LeaseWorkspaceSection } from "./LeaseWorkspaceSection";
 import { MovementsSection } from "./MovementsSection";
 import { PartyBadgeStrip } from "./PartyBadgeStrip";
 import { PlaceAddressLine } from "./PlaceAddressLine";
+import { PlaceRecentActivity } from "./PlaceRecentActivity";
 import { PlaceQuickActions } from "./PlaceQuickActions";
 import { VisitorsSection } from "./VisitorsSection";
 import {
@@ -879,10 +880,10 @@ function Overview() {
       <PlaceQuickActions items={quickActions} />
 
       <div className={`grid items-start gap-4 ${hasLeases || hasAnnouncements ? "lg:grid-cols-2" : ""}`}>
-        {(hasAccess || hasMaintenance || hasCharges) ? (
+        {(hasAccess || hasMaintenance) ? (
           <section aria-labelledby="place-coming-up-heading" className="rounded-2xl border border-[var(--vms-line)] bg-white px-5 py-4 shadow-sm sm:px-6">
             <h2 id="place-coming-up-heading" className="text-xl font-semibold tracking-[-0.025em]">Coming up</h2>
-            <p className="mt-0.5 text-sm text-[var(--vms-ink-muted)]">Your scheduled visits, open requests and upcoming charges.</p>
+            <p className="mt-0.5 text-sm text-[var(--vms-ink-muted)]">Your scheduled visits and open service requests.</p>
             <ul className="mt-3 divide-y divide-[var(--vms-line)]">
               {hasAccess ? (
                 <li className="flex min-h-[70px] items-center gap-3 py-3">
@@ -898,14 +899,6 @@ function Overview() {
                   {maintenance.isPending ? <PlaceRowSkeleton rows={1} /> : requests[0] ? <>
                     <Link href={`/workspace/${place.id}/maintenance?maintenance_id=${encodeURIComponent(requests[0].id)}`} className="min-w-0 flex-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"><span className="block truncate text-sm font-semibold">Maintenance — {requests[0].title}</span><span className="mt-0.5 block text-xs text-[var(--vms-ink-muted)]">Reported {formatDate(requests[0].created_at, context.site_timezone)}</span></Link><StatusPill status={requests[0].status} />
                   </> : <Link href={`/workspace/${place.id}/maintenance`} className="min-w-0 flex-1 text-sm text-[var(--vms-ink-muted)]">{maintenance.isError ? "Requests are unavailable" : "No open requests"}</Link>}
-                </li>
-              ) : null}
-              {hasCharges ? (
-                <li className="flex min-h-[70px] items-center gap-3 py-3">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-[var(--vms-coral-soft)] text-[#f05235]"><ReceiptText aria-hidden className="size-5" /></span>
-                  {charges.isPending ? <PlaceRowSkeleton rows={1} /> : nextDue ? <>
-                    <Link href={`/workspace/${place.id}/charges?charges_definition=${encodeURIComponent(nextDue.definition_id ?? "")}&charge=${encodeURIComponent(nextDue.id)}`} className="min-w-0 flex-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"><span className="block truncate text-sm font-semibold">Charge — {nextDue.title}</span><span className="mt-0.5 block text-xs text-[var(--vms-ink-muted)]">{formatMoney(nextDue.balance, nextDue.currency)} due {formatCalendarDate(nextDue.due_date)}</span></Link><StatusPill status={nextDue.status === "overdue" ? "overdue" : "scheduled"} />
-                  </> : <Link href={`/workspace/${place.id}/charges`} className="min-w-0 flex-1 text-sm text-[var(--vms-ink-muted)]">{charges.isError ? "Charges are unavailable" : "No upcoming charges"}</Link>}
                 </li>
               ) : null}
             </ul>
@@ -930,14 +923,14 @@ function Overview() {
         </div>
       </div>
 
-      <section aria-labelledby="place-recent-activity-heading" className="rounded-2xl border border-[var(--vms-line)] bg-white px-5 py-4 shadow-sm sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 id="place-recent-activity-heading" className="text-xl font-semibold tracking-[-0.025em]">Recent activity</h2><p className="mt-0.5 text-sm text-[var(--vms-ink-muted)]">Your latest visits, requests and account activity.</p></div>{hasActivity ? <Link href={activityHref} className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--vms-ink)] underline-offset-2 hover:underline">View all <ArrowRight aria-hidden className="size-3.5" /></Link> : null}</div>
-        {activityLoading ? <PlaceRowSkeleton rows={3} /> : activity.length ? (
-          <ol className="relative mt-4 before:absolute before:bottom-7 before:left-[8px] before:top-5 before:w-px before:bg-[var(--vms-line)]">
-            {activity.slice(0, 3).map((entry) => <li key={entry.id} className="relative grid grid-cols-[18px_minmax(95px,120px)_36px_minmax(0,1fr)] items-center gap-3 border-b border-[var(--vms-line)] py-2.5 last:border-b-0 sm:grid-cols-[18px_125px_42px_minmax(0,1fr)]"><span aria-hidden className="z-10 ml-[4px] size-[9px] rounded-full bg-[#ff6247]" /><span className="text-xs leading-5"><span className="block font-semibold">{formatDate(entry.when, context.site_timezone)}</span><span className="text-[var(--vms-ink-muted)]">{formatTime(entry.when, context.site_timezone)}</span></span><span className="grid size-9 place-items-center rounded-lg bg-[#fff3df] text-[#bd6d13]"><entry.icon aria-hidden className="size-4" /></span><span className="min-w-0"><Link href={entry.href} className="block truncate text-sm font-semibold underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]">{entry.title}</Link><span className="mt-0.5 block truncate text-xs text-[var(--vms-ink-muted)]">{entry.meta}</span></span></li>)}
-          </ol>
-        ) : <p className="mt-5 text-sm text-[var(--vms-ink-muted)]">{failedActivitySources.length ? "Activity could not be confirmed. Retry the affected sections above." : "No activity recorded yet."}</p>}
-      </section>
+      <PlaceRecentActivity
+        entries={activity}
+        isLoading={activityLoading}
+        hasActivity={hasActivity}
+        activityHref={activityHref}
+        hasFailedSources={failedActivitySources.length > 0}
+        siteTimezone={context.site_timezone}
+      />
     </div>
   );
 }

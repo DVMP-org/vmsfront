@@ -211,9 +211,12 @@ it("summarizes several due charges as readable dated installments", async () => 
   const comingUp = (await screen.findByText("Coming up")).closest("section");
   expect(comingUp).not.toBeNull();
   expect(
-    within(comingUp as HTMLElement).getByText(
+    within(comingUp as HTMLElement).queryByText(
       /Charge — Quarterly service charge/,
     ),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.getByRole("link", { name: "3 other open charges" }),
   ).toBeVisible();
 });
 
