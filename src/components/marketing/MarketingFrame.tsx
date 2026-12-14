@@ -36,6 +36,8 @@ export function MarketingFrame({ children }: { children: React.ReactNode }) {
               <Link href="/pricing">Pricing</Link>
               <Link href="/resources">Resources</Link>
               <Link href="/contact">Contact</Link>
+              <Link href="/privacy">Privacy</Link>
+              <Link href="/terms">Terms</Link>
               <Link href="/auth/login">Log in</Link>
             </section>
           </div>

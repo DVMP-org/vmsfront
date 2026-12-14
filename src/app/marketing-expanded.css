@@ -1,4 +1,120 @@
 /* Page-specific diagrams and deeper solution, guide and use-case layouts. */
+.mk-legal {
+  min-height: 60vh;
+  padding: 68px 24px 96px;
+  background: #fff;
+}
+
+.mk-legal-inner {
+  width: min(100%, 820px);
+  margin: 0 auto;
+}
+
+.mk-legal-header {
+  padding-bottom: 34px;
+  border-bottom: 1px solid var(--mk-line);
+}
+
+.mk-legal-header h1 {
+  max-width: 760px;
+  margin: 12px 0 15px;
+  color: #1b2421;
+  font-size: clamp(36px, 5vw, 52px);
+  font-weight: 650;
+  letter-spacing: -0.045em;
+  line-height: 1.08;
+}
+
+.mk-legal-header > p:not(.mk-eyebrow) {
+  max-width: 650px;
+  margin: 0;
+  color: #66716c;
+  font-size: 15px;
+  line-height: 1.75;
+}
+
+.mk-legal-updated {
+  display: inline-block;
+  margin-top: 20px;
+  color: #737d78;
+  font-size: 12px;
+}
+
+.mk-legal-sections {
+  display: grid;
+  gap: 30px;
+  padding-top: 34px;
+}
+
+.mk-legal-sections section {
+  scroll-margin-top: 100px;
+}
+
+.mk-legal-sections h2 {
+  margin: 0 0 10px;
+  color: #202a26;
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.mk-legal-sections p,
+.mk-legal-sections li {
+  color: #58645e;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.mk-legal-sections p {
+  margin: 0 0 12px;
+}
+
+.mk-legal-sections ul {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding-left: 22px;
+}
+
+.mk-legal-sections a {
+  color: #9e4d37;
+  text-decoration: underline;
+  text-decoration-color: #d9b8ad;
+  text-underline-offset: 3px;
+}
+
+.mk-legal-contact {
+  margin-top: 42px;
+  padding: 20px 22px;
+  border: 1px solid var(--mk-line);
+  border-radius: 12px;
+  background: #f7f8f5;
+}
+
+.mk-legal-contact p:last-child {
+  margin-bottom: 0;
+}
+
+@media (max-width: 760px) {
+  .mk-legal {
+    padding: 48px 20px 68px;
+  }
+
+  .mk-legal-header h1 {
+    font-size: clamp(34px, 10vw, 44px);
+  }
+
+  .mk-legal-sections {
+    gap: 26px;
+    padding-top: 28px;
+  }
+
+  .mk-legal-sections p,
+  .mk-legal-sections li {
+    font-size: 14px;
+  }
+}
+
 .mk-detail-hero-grid,
 .mk-product-hero-grid {
   display: grid;

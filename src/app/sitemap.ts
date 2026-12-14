@@ -17,6 +17,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/pricing",
     "/resources",
     "/contact",
+    "/privacy",
+    "/terms",
     ...guides.map(({ slug }) => `/resources/guides/${slug}`),
     ...solutionSlugs.map((slug) => `/solutions/${slug}`),
     ...featureSlugs.map((slug) => `/features/${slug}`),
