@@ -2,8 +2,9 @@
 
 Date: 2026-12-11  
 Scope: `vmsfront`, with emphasis on Site Admin and Party/Place UI  
-Status: UI-1 through UI-3b merged as Front PRs #238, #239, #242 and #243;
-mobile finance summary browser evidence completed locally on 2026-12-13
+Status: UI-1 through UI-8 merged as Front PRs #238, #239, #242, #243, #254,
+#336, #341 and #343; mobile finance summary browser evidence completed locally
+on 2026-12-13
 
 ## Summary
 
@@ -55,8 +56,8 @@ The existing Site Admin sidebar edits use a thin accent marker with ink text
 for the active route, following the approved navigation contract. The
 residential overview now aligns panels to their content height so an empty
 pending-households state does not grow to match the occupancy chart. The
-install prompt remains a follow-up; it needs a compact, non-obstructive
-presentation that keeps the install action available.
+install prompt follow-up is UI-9 below: keep the install action available
+without a tall overlay over page content.
 
 This is a verified local refinement, not a deployed or accepted release.
 
@@ -130,7 +131,8 @@ create a second UI action ledger.
 | UI-5 | Place recent activity | Extract recent-activity presentation while retaining aggregation, permissions, event mapping, and route selection in the page | In Front PR #336; 31 focused tests and 8 desktop/mobile Playwright cases pass; screenshots included |
 | UI-6 | Place home priority | Remove the repeated next-charge row from “Coming up”; keep the payment panel as the single next-charge summary and action | In Front PR #336; focused Place suite 31/31 and desktop/mobile Playwright 8/8 pass; screenshots included |
 | UI-7 | Place home action hierarchy | Use the shared near-black primary action for next-charge navigation while preserving the charge destination and payment behavior | Merged in Front PR #341; focused Place tests pass (22), desktop/mobile Playwright passes (2), and scenario screenshots are refreshed. |
-| UI-8 | Place activity on mobile | Reflow recent-activity rows so mobile shows date/time and full event details without truncation; preserve the desktop timeline | In Front PR [#343](https://github.com/DVMP-org/vmsfront/pull/343); 24 focused Place tests pass, desktop/mobile Playwright passes (2), and scenario screenshots are refreshed. |
+| UI-8 | Place activity on mobile | Reflow recent-activity rows so mobile shows date/time and full event details without truncation; preserve the desktop timeline | Merged in Front PR [#343](https://github.com/DVMP-org/vmsfront/pull/343); 24 focused Place tests pass, desktop/mobile Playwright passes (2), and scenario screenshots are refreshed. |
+| UI-9 | Compact PWA install prompt | Keep installation discoverable in a compact, safe-area-aware prompt that does not cover workspace content; expand iOS instructions only on request | In progress on `ui/pwa-install-prompt-layout`; focused component and desktop/mobile PWA coverage added. |
 
 Do not combine these PRs into a broad redesign. If a phase discovers a separate
 behavior or authorization defect, log it and give it its own acceptance case.
@@ -364,6 +366,25 @@ and `src/components/ui/DataTable.tsx`.
 component and route scenarios pass; shared screenshots show equivalent
 content and state; no new generic dashboard engine is introduced to erase
 domain distinctions.
+
+### Phase 5 — Keep PWA installation available without covering content
+
+**Observed issue:** the global install prompt is a tall fixed card that can
+cover lower-page content and actions. It repeats a long explanation beside an
+action whose purpose is already clear.
+
+**UI-9:** use a compact, single-row install surface with the existing Enfold
+icon, a short label, an install action and a 44px dismiss control. Respect the
+mobile safe-area inset and retain the shared surface, border, focus and button
+tokens. Keep supporting copy on wider screens; reveal iOS install steps only
+after the user asks for them. Preserve native install-event handling,
+installed-state behavior and dismissal behavior.
+
+**Acceptance:** the prompt is visible only on eligible devices, fits within
+mobile and desktop viewports without horizontal overflow, stays under 80px tall
+before iOS instructions expand, exposes install and dismiss actions to keyboard
+and touch, and disappears after install or dismissal. The PWA scenario captures
+the visible prompt through the shared screenshot fixture on desktop and mobile.
 
 ## Measurement and regression gates
 
