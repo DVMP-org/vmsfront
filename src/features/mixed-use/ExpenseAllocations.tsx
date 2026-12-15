@@ -144,7 +144,8 @@ export function ExpenseAllocations() {
     enabled: !!selectedSite?.id,
     retry: false,
     placeholderData: (previousData, previousQuery) =>
-      previousQuery?.queryKey[1] === selectedSite?.id &&
+      previousQuery &&
+      previousQuery.queryKey[1] === selectedSite?.id &&
       previousQuery.queryKey[3] === pageSize &&
       previousQuery.queryKey[4] === search &&
       previousQuery.queryKey[5] === statusFilter
