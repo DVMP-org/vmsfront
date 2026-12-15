@@ -66,12 +66,6 @@ export const residentService = {
     return apiClient.get(`/resident/residency/${residencyId}/groups`);
   },
 
-  async updateResidentProfile(
-    data: ResidentProfileUpdatePayload,
-  ): Promise<ApiResponse<Resident>> {
-    return apiClient.put("/resident/me", data);
-  },
-
   async getDashboard(
     residencyId: string,
   ): Promise<ApiResponse<ResidentDashboard>> {
