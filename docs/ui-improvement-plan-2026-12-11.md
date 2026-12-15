@@ -2,9 +2,9 @@
 
 Date: 2026-12-11  
 Scope: `vmsfront`, with emphasis on Site Admin and Party/Place UI  
-Status: UI-1 through UI-8 merged as Front PRs #238, #239, #242, #243, #254,
-#336, #341 and #343; mobile finance summary browser evidence completed locally
-on 2026-12-13
+Status: UI-1 through UI-9 are merged as Front PRs #238, #239, #242, #243,
+#254, #336, #341, #343 and #345. Mobile finance summary evidence completed
+locally on 2026-12-13; operational overview metric density is UI-10.
 
 ## Summary
 
@@ -128,11 +128,12 @@ create a second UI action ledger.
 | UI-2 | Workspace navigation | Place active-parent routing, accessible selected state, and drawer behavior | Merged as Front PR #239 |
 | UI-3 | Mobile operations | Chart data access and decision-critical mobile register summaries | Merged as Front PRs #242 and #243; post-merge finance screenshots remain pending |
 | UI-4 | Place quick actions | Extract the Place home quick-action strip behind existing permission and route ownership | Merged in Front PR #254; 29 focused route/shell tests and 8 desktop/mobile Playwright cases passed |
-| UI-5 | Place recent activity | Extract recent-activity presentation while retaining aggregation, permissions, event mapping, and route selection in the page | In Front PR #336; 31 focused tests and 8 desktop/mobile Playwright cases pass; screenshots included |
-| UI-6 | Place home priority | Remove the repeated next-charge row from “Coming up”; keep the payment panel as the single next-charge summary and action | In Front PR #336; focused Place suite 31/31 and desktop/mobile Playwright 8/8 pass; screenshots included |
+| UI-5 | Place recent activity | Extract recent-activity presentation while retaining aggregation, permissions, event mapping, and route selection in the page | Merged in Front PR #336; 31 focused tests and 8 desktop/mobile Playwright cases pass; screenshots included |
+| UI-6 | Place home priority | Remove the repeated next-charge row from “Coming up”; keep the payment panel as the single next-charge summary and action | Merged in Front PR #336; focused Place suite 31/31 and desktop/mobile Playwright 8/8 pass; screenshots included |
 | UI-7 | Place home action hierarchy | Use the shared near-black primary action for next-charge navigation while preserving the charge destination and payment behavior | Merged in Front PR #341; focused Place tests pass (22), desktop/mobile Playwright passes (2), and scenario screenshots are refreshed. |
 | UI-8 | Place activity on mobile | Reflow recent-activity rows so mobile shows date/time and full event details without truncation; preserve the desktop timeline | Merged in Front PR [#343](https://github.com/DVMP-org/vmsfront/pull/343); 24 focused Place tests pass, desktop/mobile Playwright passes (2), and scenario screenshots are refreshed. |
-| UI-9 | Compact PWA install prompt | Keep installation discoverable in a compact, safe-area-aware prompt that does not cover workspace content; expand iOS instructions only on request; persist dismissal per signed-in account | In Front PR [#345](https://github.com/DVMP-org/vmsfront/pull/345); authenticated dismissal survives reload in desktop/mobile PWA scenarios. Paired Core Redis API: [#406](https://github.com/DVMP-org/vmscore/pull/406). |
+| UI-9 | Compact PWA install prompt | Keep installation discoverable in a compact, safe-area-aware prompt that does not cover workspace content; expand iOS instructions only on request; persist dismissal per signed-in account | Merged in Front PR [#345](https://github.com/DVMP-org/vmsfront/pull/345); authenticated dismissal survives reload in desktop/mobile PWA scenarios. Paired Core Redis API: [#406](https://github.com/DVMP-org/vmscore/pull/406). |
+| UI-10 | Mobile operational metric hierarchy | Show residential and commercial overview metrics in a readable two-column grid at phone widths while retaining a single column below 360px and existing desktop spans | In progress; opt-in `MetricStrip` mobile layout added to both domain overviews; desktop/mobile fixture scenarios pass, with screenshots at 390px and 320px for both domains. |
 
 Do not combine these PRs into a broad redesign. If a phase discovers a separate
 behavior or authorization defect, log it and give it its own acceptance case.
@@ -390,6 +391,27 @@ that remains a session-level action. If preference persistence fails, retain
 the prompt and report the failure so dismissal is never silently lost. The PWA
 scenario captures the visible prompt through the shared screenshot fixture on
 desktop and mobile and verifies dismissal after reload.
+
+### Phase 6 — Make operating overview metrics scan well on phones
+
+**Observed issue:** the residential and commercial overview summaries place
+their operating metrics in one vertical column below the `sm` breakpoint. At
+phone widths this pushes the operational charts and priority sections farther
+below the fold, despite the design system treating the metrics as one divided
+strip.
+
+**UI-10:** add an explicit two-column mobile layout option to `MetricStrip` and
+use it on residential and commercial overview summaries. Activate the second
+column at 360px, compact the cell typography, labels and padding at that width,
+and retain a single full-width metric column at 320px so labels and operational
+counts remain easy to scan. Preserve the existing desktop breakpoints and
+shared one-surface/divider treatment.
+
+**Acceptance:** residential and commercial operating metrics occupy two
+columns at 390px, one column at 320px, remain fully labelled, and introduce no
+horizontal overflow. Capture both domains and viewport states through the
+shared Playwright fixture; other MetricStrip consumers keep their current
+layout unless they opt into the mobile variant.
 
 ## Measurement and regression gates
 

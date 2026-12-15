@@ -41,21 +41,41 @@ export interface MetricDefinition {
   status?: { label: string; tone: ToneName };
 }
 
-const columns: Record<number, string> = {
-  1: "grid-cols-1",
-  2: "grid-cols-1 sm:grid-cols-2",
-  3: "grid-cols-1 sm:grid-cols-3",
-  4: "grid-cols-1 sm:grid-cols-2 xl:grid-cols-4",
-  5: "grid-cols-1 sm:grid-cols-2 xl:grid-cols-5",
-  6: "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6",
+const columns: Record<number, Record<1 | 2, string>> = {
+  1: {
+    1: "grid-cols-1",
+    2: "grid-cols-1",
+  },
+  2: {
+    1: "grid-cols-1 sm:grid-cols-2",
+    2: "grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-2",
+  },
+  3: {
+    1: "grid-cols-1 sm:grid-cols-3",
+    2: "grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-3",
+  },
+  4: {
+    1: "grid-cols-1 sm:grid-cols-2 xl:grid-cols-4",
+    2: "grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-2 xl:grid-cols-4",
+  },
+  5: {
+    1: "grid-cols-1 sm:grid-cols-2 xl:grid-cols-5",
+    2: "grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-2 xl:grid-cols-5",
+  },
+  6: {
+    1: "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6",
+    2: "grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6",
+  },
 };
 
 function Sparkline({
   sparkline,
   tone,
+  compact = false,
 }: {
   sparkline: MetricSparkline;
   tone: ToneName;
+  compact?: boolean;
 }) {
   const values = sparkline.values.filter((value) => Number.isFinite(value));
   if (values.length < 2) return null;
@@ -77,7 +97,10 @@ function Sparkline({
       viewBox={`0 0 ${width} ${height}`}
       role="img"
       aria-label={sparkline.label}
-      className="h-6 w-[72px] shrink-0 overflow-visible"
+      className={cn(
+        "h-6 shrink-0 overflow-visible",
+        compact ? "w-12 sm:w-[72px]" : "w-[72px]",
+      )}
     >
       <polygon points={area} fill={toneStyles[tone].stroke} opacity="0.1" />
       <polyline
@@ -95,9 +118,12 @@ function Sparkline({
 export function MetricStrip({
   metrics,
   label = "Property operating metrics",
+  mobileColumns = 1,
 }: {
   metrics: MetricDefinition[];
   label?: string;
+  /** Use a two-column summary once mobile cards have enough room to breathe. */
+  mobileColumns?: 1 | 2;
 }) {
   if (!metrics.length) return null;
 
@@ -106,7 +132,7 @@ export function MetricStrip({
       aria-label={label}
       className={cn(
         "grid gap-px overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-line)]",
-        columns[Math.min(metrics.length, 6)],
+        columns[Math.min(metrics.length, 6)][mobileColumns],
       )}
     >
       {metrics.map((metric, index) => {
@@ -114,25 +140,41 @@ export function MetricStrip({
         const state = metric.state ?? "ready";
         const tone = metric.tone ?? "neutral";
         const progress = metric.progress;
+        const compactMobile = mobileColumns === 2;
         const progressPercent =
           progress && progress.max > 0
             ? Math.min(100, Math.round((progress.value / progress.max) * 100))
             : 0;
         const content = (
           <dl aria-busy={state === "loading"}>
-            <dt className="flex items-center gap-2 text-xs font-medium leading-5 text-[var(--vms-ink-muted)]">
+            <dt className="flex min-w-0 items-center gap-2 text-xs font-medium leading-5 text-[var(--vms-ink-muted)]">
               {Icon ? (
                 <span
                   className={cn(
                     "grid h-7 w-7 shrink-0 place-items-center rounded-md",
+                    compactMobile && "min-[360px]:h-6 min-[360px]:w-6",
                     toneStyles[tone].tile,
                     toneStyles[tone].icon,
                   )}
                 >
-                  <Icon className="h-4 w-4" aria-hidden="true" />
+                  <Icon
+                    className={cn(
+                      "h-4 w-4",
+                      compactMobile && "min-[360px]:h-3.5 min-[360px]:w-3.5",
+                    )}
+                    aria-hidden="true"
+                  />
                 </span>
               ) : null}
-              <span className="min-w-0 truncate">{metric.label}</span>
+              <span
+                className={cn(
+                  "min-w-0 truncate",
+                  compactMobile &&
+                    "min-[360px]:line-clamp-2 min-[360px]:whitespace-normal",
+                )}
+              >
+                {metric.label}
+              </span>
               {metric.hint ? (
                 <InfoHint
                   content={metric.hint}
@@ -146,8 +188,19 @@ export function MetricStrip({
                 </span>
               ) : null}
             </dt>
-            <dd className="mt-2 flex min-h-8 items-end justify-between gap-2">
-              <span className="min-w-0 break-words text-[26px] font-semibold leading-8 tracking-[-0.035em] tabular-nums text-[var(--vms-ink)]">
+            <dd
+              className={cn(
+                "mt-2 flex min-h-8 items-end justify-between gap-2",
+                compactMobile && "min-[360px]:mt-1.5",
+              )}
+            >
+              <span
+                className={cn(
+                  "min-w-0 break-words text-[26px] font-semibold leading-8 tracking-[-0.035em] tabular-nums text-[var(--vms-ink)]",
+                  compactMobile &&
+                    "min-[360px]:text-[22px] min-[360px]:leading-7",
+                )}
+              >
                 {state === "loading" ? (
                   <>
                     <Skeleton className="h-8 w-24 max-w-full" />
@@ -160,12 +213,18 @@ export function MetricStrip({
                 )}
               </span>
               {state === "ready" && metric.sparkline ? (
-                <Sparkline sparkline={metric.sparkline} tone={tone} />
+                <Sparkline
+                  sparkline={metric.sparkline}
+                  tone={tone}
+                  compact={compactMobile}
+                />
               ) : null}
             </dd>
             <dd
               className={cn(
                 "mt-1 text-xs leading-[18px]",
+                compactMobile &&
+                  "min-[360px]:text-[11px] min-[360px]:leading-4",
                 state === "ready" && metric.attention
                   ? "text-[var(--vms-warning)]"
                   : "text-[var(--vms-ink-muted)]",
@@ -198,6 +257,7 @@ export function MetricStrip({
         );
         const classes = cn(
           "min-w-0 bg-[var(--vms-surface)] p-4 sm:p-5",
+          compactMobile && "min-[360px]:p-3",
           metrics.length === 5 && index === 4 && "sm:col-span-2 xl:col-span-1",
         );
         return (

@@ -212,6 +212,7 @@ export default function ResidentialOverview() {
     >
       <MetricStrip
         label="Residential operating summary"
+        mobileColumns={2}
         metrics={[
           {
             icon: Building2,
