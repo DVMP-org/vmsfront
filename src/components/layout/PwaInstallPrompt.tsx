@@ -4,6 +4,11 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { Download, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import {
+  useDismissPwaInstallPrompt,
+  usePwaInstallPromptPreference,
+} from "@/features/pwa/queries";
+import { useAuthStore } from "@/store/auth-store";
 
 interface InstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -11,12 +16,21 @@ interface InstallPromptEvent extends Event {
 }
 
 export function PwaInstallPrompt() {
+  const authenticated = useAuthStore((state) => state.isAuthenticated);
+  const authHydrated = useAuthStore((state) => state._hasHydrated);
+  const userId = useAuthStore((state) => state.user?.id ?? null);
   const [installPrompt, setInstallPrompt] =
     useState<InstallPromptEvent | null>(null);
   const [isIosInstall, setIsIosInstall] = useState(false);
   const [isInstalled, setIsInstalled] = useState(false);
   const [showIosSteps, setShowIosSteps] = useState(false);
-  const [dismissed, setDismissed] = useState(false);
+  const [hiddenForSession, setHiddenForSession] = useState(false);
+  const [dismissalError, setDismissalError] = useState(false);
+  const preference = usePwaInstallPromptPreference(
+    userId,
+    authHydrated && authenticated && Boolean(installPrompt || isIosInstall),
+  );
+  const dismissMutation = useDismissPwaInstallPrompt(userId);
 
   useEffect(() => {
     const displayMode = window.matchMedia("(display-mode: standalone)");
@@ -53,7 +67,24 @@ export function PwaInstallPrompt() {
     };
   }, []);
 
-  if (isInstalled || dismissed || (!installPrompt && !isIosInstall)) return null;
+  useEffect(() => {
+    setHiddenForSession(false);
+    setDismissalError(false);
+  }, [userId]);
+
+  const eligible = Boolean(installPrompt || isIosInstall);
+  if (
+    isInstalled ||
+    hiddenForSession ||
+    !authHydrated ||
+    !authenticated ||
+    !userId ||
+    !eligible ||
+    preference.isPending ||
+    preference.data?.dismissed
+  ) {
+    return null;
+  }
 
   const install = async () => {
     if (installPrompt) {
@@ -61,58 +92,83 @@ export function PwaInstallPrompt() {
       const choice = await installPrompt.userChoice;
       setInstallPrompt(null);
       if (choice.outcome === "accepted") setIsInstalled(true);
-      else setDismissed(true);
+      else setHiddenForSession(true);
       return;
     }
     setShowIosSteps(true);
   };
 
+  const dismiss = async () => {
+    setDismissalError(false);
+    try {
+      await dismissMutation.mutateAsync();
+      setHiddenForSession(true);
+    } catch {
+      setDismissalError(true);
+    }
+  };
+
   return (
     <aside
       aria-label="Install Enfold"
-      className="fixed inset-x-3 bottom-3 z-[80] mx-auto max-w-sm rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4 text-[var(--vms-ink)] shadow-[var(--vms-shadow-overlay)] sm:inset-x-auto sm:right-5 sm:bottom-5"
+      className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[80] mx-auto w-[calc(100vw-1.5rem)] max-w-sm rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-2.5 text-[var(--vms-ink)] shadow-[var(--vms-shadow-overlay)] sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-auto"
     >
-      <div className="flex items-start gap-3">
+      <div className="flex items-center gap-2">
         <Image
           src="/icon-192.png"
           alt=""
-          className="h-10 w-10 rounded-lg"
-          width={40}
-          height={40}
+          className="h-8 w-8 shrink-0 rounded-md"
+          width={32}
+          height={32}
           unoptimized
         />
         <div className="min-w-0 flex-1">
-          <h2 className="text-sm font-semibold">Install Enfold</h2>
-          <p className="mt-1 text-xs leading-5 text-[var(--vms-ink-muted)]">
-            Keep your workspace close and reopen it from your home screen.
+          <h2 className="truncate text-sm font-semibold">Install Enfold</h2>
+          <p className="hidden truncate text-xs leading-4 text-[var(--vms-ink-muted)] sm:block">
+            Quick access to your workspace
           </p>
         </div>
+        <Button
+          size="sm"
+          className="min-h-11 shrink-0"
+          leftNode={<Download aria-hidden="true" className="h-4 w-4" />}
+          onClick={install}
+          aria-expanded={isIosInstall ? showIosSteps : undefined}
+          aria-controls={isIosInstall ? "pwa-install-steps" : undefined}
+        >
+          {isIosInstall ? "How to install" : "Install app"}
+        </Button>
         <button
           type="button"
           aria-label="Dismiss install prompt"
-          onClick={() => setDismissed(true)}
-          className="-mr-1 -mt-1 inline-flex h-9 w-9 items-center justify-center rounded-md text-[var(--vms-ink-muted)] hover:bg-[var(--vms-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+          onClick={() => void dismiss()}
+          disabled={dismissMutation.isPending}
+          aria-busy={dismissMutation.isPending}
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[var(--vms-ink-muted)] transition-colors duration-[var(--vms-motion)] hover:bg-[var(--vms-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
         >
           <X aria-hidden="true" className="h-4 w-4" />
         </button>
       </div>
 
-      {showIosSteps ? (
-        <ol className="mt-3 list-decimal space-y-1 pl-5 text-xs leading-5 text-[var(--vms-ink-muted)]">
-          <li>Tap Share in Safari.</li>
-          <li>Choose Add to Home Screen, then tap Add.</li>
-        </ol>
+      {dismissalError ? (
+        <p
+          role="alert"
+          className="mt-2 px-2 text-xs leading-5 text-[var(--vms-danger)]"
+        >
+          Could not save this preference. Try again.
+        </p>
       ) : null}
 
-      <div className="mt-3 flex justify-end">
-        <Button
-          size="sm"
-          leftNode={<Download aria-hidden="true" className="h-4 w-4" />}
-          onClick={install}
+      {isIosInstall ? (
+        <ol
+          id="pwa-install-steps"
+          hidden={!showIosSteps}
+          className="mt-2 space-y-1 border-t border-[var(--vms-line)] px-2 pt-2 text-xs leading-5 text-[var(--vms-ink-muted)]"
         >
-          {isIosInstall ? "How to install" : "Install app"}
-        </Button>
-      </div>
+          <li>1. Tap Share in Safari.</li>
+          <li>2. Choose Add to Home Screen, then tap Add.</li>
+        </ol>
+      ) : null}
     </aside>
   );
 }
