@@ -7,7 +7,7 @@ import {
 
 export const pwaInstallPreferenceKeys = {
   byUser: (userId: string | null) =>
-    ["pwa-install-preference", userId] as const,
+    ["user-preference", userId, "pwa_install_prompt"] as const,
 };
 
 export function usePwaInstallPromptPreference(

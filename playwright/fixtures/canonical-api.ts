@@ -401,7 +401,7 @@ export async function installCanonicalApi(
     gates: [...(options.gates || [defaultGate])],
     plugins: [...(options.plugins || [])],
     integrations: [...(options.integrations || [])],
-    pwaInstallPromptDismissed: false,
+    userPreferences: {} as Record<string, unknown>,
     mutations: [] as string[],
   };
 
@@ -502,13 +502,22 @@ export async function installCanonicalApi(
     if (method === "GET" && path === "/user/me") {
       return fulfill(route, { user });
     }
-    if (method === "GET" && path === "/user/pwa-install-preference") {
-      return fulfill(route, { dismissed: state.pwaInstallPromptDismissed });
+    if (method === "GET" && path === "/user/preference") {
+      const key = url.searchParams.get("key") ?? "";
+      return fulfill(route, {
+        key,
+        exists: Object.prototype.hasOwnProperty.call(
+          state.userPreferences,
+          key,
+        ),
+        value: state.userPreferences[key] ?? null,
+      });
     }
-    if (method === "PUT" && path === "/user/pwa-install-preference/dismiss") {
-      state.pwaInstallPromptDismissed = true;
+    if (method === "PUT" && path === "/user/preference") {
+      const key = String(payload?.key ?? "");
+      state.userPreferences[key] = payload?.value ?? null;
       state.mutations.push("user.pwa_install_prompt.dismiss");
-      return fulfill(route, { dismissed: true });
+      return fulfill(route, { key, exists: true, value: payload?.value ?? null });
     }
     if (method === "PUT" && path === "/user/me") {
       state.mutations.push("profile.update");
