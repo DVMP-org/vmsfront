@@ -4,7 +4,7 @@ Date: 2026-12-11
 Scope: `vmsfront`, with emphasis on Site Admin and Party/Place UI  
 Status: UI-1 through UI-9 are merged as Front PRs #238, #239, #242, #243,
 #254, #336, #341, #343 and #345. UI-10 is in Front PR #347. UI-11 is in Front
-PR #348.
+PR #348. UI-12 is in Front PR #349.
 
 ## Summary
 
@@ -135,6 +135,7 @@ create a second UI action ledger.
 | UI-9 | Compact PWA install prompt | Keep installation discoverable in a compact, safe-area-aware prompt that does not cover workspace content; expand iOS instructions only on request; persist dismissal per signed-in account | Merged in Front PR [#345](https://github.com/DVMP-org/vmsfront/pull/345); authenticated dismissal survives reload in desktop/mobile PWA scenarios. Paired Core Redis API: [#406](https://github.com/DVMP-org/vmscore/pull/406). |
 | UI-10 | Mobile operational metric hierarchy | Show residential and commercial overview metrics in a readable two-column grid at phone widths while retaining a single column below 360px and existing desktop spans | In Front PR [#347](https://github.com/DVMP-org/vmsfront/pull/347); focused component tests (4), desktop/mobile overview scenarios (8 passed, 4 skipped), lint and typecheck pass; desktop sizing is covered; 390px and 320px screenshots included. CI and deployment pending. |
 | UI-11 | Place charges section | Extract the Place charges workspace section into its own module and remove the charge activity chart from the charge detail view | In Front PR [#348](https://github.com/DVMP-org/vmsfront/pull/348); focused component tests (2), Place page tests (22), typecheck, lint, package boundaries and `git diff --check` pass; browser E2E not run. |
+| UI-12 | Place maintenance section | Extract the Place maintenance workspace section into its own module and move the shared Place state wrapper into the shared UI module | In Front PR [#349](https://github.com/DVMP-org/vmsfront/pull/349); focused component tests (2), Place workspace suite (55), typecheck, lint, package boundaries and `git diff --check` pass; browser E2E not run. |
 
 Do not combine these PRs into a broad redesign. If a phase discovers a separate
 behavior or authorization defect, log it and give it its own acceptance case.
@@ -367,6 +368,12 @@ longer renders the charge activity chart and now goes from the summary straight
 to the schedule table; the definitions register keeps the chart. Focused
 component tests (2) and Place page tests (22) pass; Playwright and browser checks
 were not run.
+
+**UI-12:** `PlaceMaintenanceSection` now owns the Place maintenance section,
+including status tabs, filters, request submission, pagination and the request
+details drawer. The shared `State` loading and error wrapper moved to `ui.tsx`
+for Announcements and Maintenance. Focused component tests (2) and the Place
+workspace suite (55) pass; Playwright and browser checks were not run.
 
 **Likely files:** `src/features/place-workspace/PlaceWorkspacePage.tsx`,
 `src/features/{residential,commercial,hospitality,mixed-use}/*Overview.tsx`,
