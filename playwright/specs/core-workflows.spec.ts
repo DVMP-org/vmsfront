@@ -139,6 +139,7 @@ test.describe("@canonical @workflows persisted domain workflows", () => {
       await expect(drawer.getByLabel("Host Party")).toBeVisible();
       await expect(drawer.getByLabel("Destination Place")).toBeVisible();
       await expect(drawer.getByLabel("Visitor full name")).toBeVisible();
+      await expect(drawer.getByLabel("Phone")).toBeVisible();
       await expect(
         drawer.getByRole("button", { name: "Create pass" }),
       ).toBeVisible();

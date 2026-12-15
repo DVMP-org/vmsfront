@@ -5,6 +5,25 @@ import type {
     VisitAuthorization,
 } from "@/features/access-journey/api";
 
+export interface InvitationGuestInput {
+    display_name: string;
+    email?: string;
+    phone?: string;
+    suffix?: string;
+}
+
+export function buildInvitationGuestInput(
+    guest: { name: string; email: string; phone: string },
+    index: number,
+): InvitationGuestInput {
+    return {
+        display_name: guest.name.trim(),
+        ...(guest.email.trim() ? { email: guest.email.trim() } : {}),
+        ...(guest.phone.trim() ? { phone: guest.phone.trim() } : {}),
+        suffix: String(index + 1).padStart(3, "0"),
+    };
+}
+
 /**
  * Site register for invitations.
  *
@@ -50,11 +69,7 @@ export const invitationRegisterApi = {
         valid_to: string;
         max_uses: number;
         purpose?: string;
-        guests: Array<{
-            display_name: string;
-            email?: string;
-            suffix?: string;
-        }>;
+        guests: InvitationGuestInput[];
     }) =>
         (
             await apiClient.post<ApiResponse<VisitAuthorization>>(
