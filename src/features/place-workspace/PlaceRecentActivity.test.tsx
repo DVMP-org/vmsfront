@@ -67,9 +67,16 @@ describe("PlaceRecentActivity", () => {
       "href",
       "/workspace/place/movements/visitor-1",
     );
+    const visitorTitle = screen.getByRole("link", { name: "Visitor · entry allowed" });
+    expect(visitorTitle).toHaveClass("break-words", "sm:truncate");
+    expect(visitorTitle).not.toHaveClass("truncate");
     expect(screen.getByRole("link", { name: "Charge due — Monthly rent" })).toHaveAttribute(
       "href",
       "/workspace/place/charges?charge=rent-1",
+    );
+    expect(screen.getByText("Dec 12, 2026").closest("time")).toHaveAttribute(
+      "dateTime",
+      "2026-12-12T10:00:00Z",
     );
     expect(screen.getByRole("link", { name: "Invitation for Alex Guest" })).toBeVisible();
     expect(screen.queryByText("Maintenance request — Pump noise")).not.toBeInTheDocument();

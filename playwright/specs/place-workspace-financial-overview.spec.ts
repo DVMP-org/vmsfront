@@ -220,6 +220,9 @@ test.describe("@canonical @workspace resident financial overview", () => {
     await expect(page.getByRole("link", { name: /Pay charges/ })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Recent activity" })).toBeVisible();
     if (testInfo.project.name === "mobile-chromium") {
+      await expect(
+        page.getByRole("link", { name: /Charge due — Water service/ }),
+      ).toHaveCSS("white-space", "normal");
       await page.getByRole("button", { name: "Toggle navigation" }).click();
     }
     const navigation = testInfo.project.name === "mobile-chromium"
