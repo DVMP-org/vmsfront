@@ -63,6 +63,21 @@ export interface PluginHostContext {
 export interface PluginWidgetProps {
     context: PluginHostContext;
 }
+/** A plugin-owned React page mounted at a declared host route. */
+export interface PluginRouteDeclaration {
+    key: string;
+    title: string;
+    /** Route path relative to the plugin's declared basePath. Supports :params. */
+    path: string;
+    permission: string;
+    layout: "admin" | "workspace";
+    exportName: string;
+}
+export interface PluginRouteContribution extends PluginRouteDeclaration {
+}
+export interface PluginPageProps extends PluginWidgetProps {
+    params: Readonly<Record<string, string>>;
+}
 export interface PluginApiRequestMessage {
     type: "vms-plugin-widget:api-request";
     requestId: string;

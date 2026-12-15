@@ -16,7 +16,9 @@ activates the plugin, the user has the contribution permission, and the plugin
 component is included in the VMSFront lazy import registry. Manifest data cannot
 provide executable code or a module URL.
 
-Widget components receive a `PluginWidgetProps` value. Its context contains
+Widget components receive a `PluginWidgetProps` value. Route page components
+receive `PluginPageProps`, which adds decoded route parameters. Both receive
+the same host-provided API client and scoped context. Its context contains
 plugin identity, organization/Site/Place scope, and the host API client:
 
 ```ts
