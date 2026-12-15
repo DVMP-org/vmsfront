@@ -130,7 +130,7 @@ create a second UI action ledger.
 | UI-5 | Place recent activity | Extract recent-activity presentation while retaining aggregation, permissions, event mapping, and route selection in the page | In Front PR #336; 31 focused tests and 8 desktop/mobile Playwright cases pass; screenshots included |
 | UI-6 | Place home priority | Remove the repeated next-charge row from “Coming up”; keep the payment panel as the single next-charge summary and action | In Front PR #336; focused Place suite 31/31 and desktop/mobile Playwright 8/8 pass; screenshots included |
 | UI-7 | Place home action hierarchy | Use the shared near-black primary action for next-charge navigation while preserving the charge destination and payment behavior | Merged in Front PR #341; focused Place tests pass (22), desktop/mobile Playwright passes (2), and scenario screenshots are refreshed. |
-| UI-8 | Place activity on mobile | Reflow recent-activity rows so mobile shows date/time and full event details without truncation; preserve the desktop timeline | Implemented locally; 24 focused Place tests pass, desktop/mobile Playwright passes (2), and scenario screenshots are refreshed. PR pending. |
+| UI-8 | Place activity on mobile | Reflow recent-activity rows so mobile shows date/time and full event details without truncation; preserve the desktop timeline | In Front PR [#343](https://github.com/DVMP-org/vmsfront/pull/343); 24 focused Place tests pass, desktop/mobile Playwright passes (2), and scenario screenshots are refreshed. |
 
 Do not combine these PRs into a broad redesign. If a phase discovers a separate
 behavior or authorization defect, log it and give it its own acceptance case.
