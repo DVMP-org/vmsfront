@@ -21,6 +21,17 @@ export function useSiteRoles(
     queryKey: [...roleKeys.all, siteId ?? "no-site", params],
     queryFn: () => managersApi.roles(params),
     enabled: Boolean(siteId && enabled),
+    placeholderData: (previousData, previousQuery) => {
+      const previousParams = previousQuery?.queryKey[2] as
+        | typeof params
+        | undefined;
+      if (!previousParams || previousQuery?.queryKey[1] !== (siteId ?? "no-site"))
+        return undefined;
+      return JSON.stringify({ ...previousParams, page: undefined }) ===
+        JSON.stringify({ ...params, page: undefined })
+        ? previousData
+        : undefined;
+    },
     retry: false,
   });
 }

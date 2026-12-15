@@ -403,7 +403,7 @@ export default function AdminGatesPage() {
           showPagination={true}
           serverSide={true}
           total={total}
-          currentPage={page}
+          currentPage={data?.page ?? page}
           onPageChange={setPage}
           errorMessage={isError && !data ? parseApiError(error).message : null}
           isStale={isError && Boolean(data)}
@@ -432,7 +432,8 @@ export default function AdminGatesPage() {
             setPage(1);
             setSort(newSort);
           }}
-          isLoading={isLoading || isFetching}
+          isLoading={isLoading}
+          isFetching={isFetching}
         />
       </section>
 

@@ -584,7 +584,7 @@ export default function ResidentialOccupancies() {
                   }
                   isStale={
                     (tree.isError || relationships.isError) &&
-                    householdRows.length > 0
+                    (Boolean(tree.data) || Boolean(relationships.data))
                   }
                   onRetry={() => {
                     void tree.refetch();
@@ -641,7 +641,8 @@ export default function ResidentialOccupancies() {
                       : null
                   }
                   isStale={
-                    (tree.isError || relationships.isError) && rows.length > 0
+                    (tree.isError || relationships.isError) &&
+                    (Boolean(tree.data) || Boolean(relationships.data))
                   }
                   onRetry={() => {
                     void tree.refetch();

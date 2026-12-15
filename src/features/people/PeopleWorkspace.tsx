@@ -192,7 +192,7 @@ export default function PeopleWorkspace() {
         <InlineAlert tone="warning" title="Select a Site workspace">
           People are listed in the context of one Site.
         </InlineAlert>
-      ) : people.isError ? (
+      ) : people.isError && !people.data ? (
         <InlineAlert
           tone="danger"
           title="People could not be loaded"
@@ -219,6 +219,12 @@ export default function PeopleWorkspace() {
             initialSearch={search}
             onSearchChange={setSearch}
             isLoading={people.isPending}
+            isFetching={people.isFetching}
+            errorMessage={
+              people.isError ? parseApiError(people.error).message : null
+            }
+            isStale={people.isError && Boolean(people.data)}
+            onRetry={() => void people.refetch()}
             emptyMessage={
               canManage
                 ? "No people are attached to Places in this Site yet. Use Add party to create the first relationship."

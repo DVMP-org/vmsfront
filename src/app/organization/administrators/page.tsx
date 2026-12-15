@@ -413,11 +413,12 @@ export default function OrganizationAdministratorsPage() {
         }
         serverSide
         total={admins.data?.total ?? 0}
-        currentPage={page}
+        currentPage={admins.data?.page ?? page}
         onPageChange={setPage}
         pageSize={PAGE_SIZE}
         pageSizeOptions={[PAGE_SIZE]}
         isLoading={profile.isPending || admins.isPending}
+        isFetching={admins.isFetching}
         errorMessage={
           profile.isError
             ? parseApiError(profile.error).message

@@ -272,7 +272,7 @@ export function ReservationsBoard() {
         searchPlaceholder="Search by guest name, email or phone"
         serverSide
         total={canQuery ? (list.data?.total ?? 0) : 0}
-        currentPage={page}
+        currentPage={list.data?.page ?? page}
         onPageChange={setPage}
         pageSize={PAGE_SIZE}
         pageSizeOptions={[PAGE_SIZE]}
@@ -309,6 +309,7 @@ export function ReservationsBoard() {
           setPage(1);
         }}
         isLoading={list.isPending || !canQuery}
+        isFetching={list.isFetching}
         errorMessage={
           list.isError && !list.data
             ? "Reservations are unavailable right now."

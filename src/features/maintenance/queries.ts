@@ -45,6 +45,17 @@ export function useMaintenanceRequests(
     queryKey: maintenanceKeys.list(siteId, params),
     queryFn: () => maintenanceApi.list(params),
     enabled: Boolean(siteId),
+    placeholderData: (previousData, previousQuery) => {
+      const previousParams = previousQuery?.queryKey[3] as
+        | Parameters<typeof maintenanceApi.list>[0]
+        | undefined;
+      if (!previousParams || previousQuery?.queryKey[1] !== siteId)
+        return undefined;
+      return JSON.stringify({ ...previousParams, page: undefined }) ===
+        JSON.stringify({ ...params, page: undefined })
+        ? previousData
+        : undefined;
+    },
     retry: false,
   });
 }

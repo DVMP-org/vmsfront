@@ -141,6 +141,8 @@ export function EmailTemplatesSection() {
         errorMessage={
           templates.isError ? parseApiError(templates.error).message : undefined
         }
+        isStale={templates.isError && Boolean(templates.data)}
+        isFetching={templates.isFetching}
         onRetry={() => templates.refetch()}
         emptyMessage="No email templates are available"
         showPagination={false}

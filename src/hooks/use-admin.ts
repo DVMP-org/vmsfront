@@ -317,6 +317,16 @@ export function useAdmins(params: {
       const response = await adminService.getAdmins(params);
       return response.data;
     },
+    placeholderData: (previousData, previousQuery) => {
+      const previousParams = previousQuery?.queryKey[2] as
+        | typeof params
+        | undefined;
+      if (!previousParams) return undefined;
+      return JSON.stringify({ ...previousParams, page: undefined }) ===
+        JSON.stringify({ ...params, page: undefined })
+        ? previousData
+        : undefined;
+    },
   });
 }
 
@@ -422,6 +432,16 @@ export function useAdminRoles(params: {
     queryFn: async () => {
       const response = await adminService.getRoles(params);
       return response.data;
+    },
+    placeholderData: (previousData, previousQuery) => {
+      const previousParams = previousQuery?.queryKey[2] as
+        | typeof params
+        | undefined;
+      if (!previousParams) return undefined;
+      return JSON.stringify({ ...previousParams, page: undefined }) ===
+        JSON.stringify({ ...params, page: undefined })
+        ? previousData
+        : undefined;
     },
   });
 }
@@ -1024,6 +1044,16 @@ export function useAdminGates(params: {
       const response = await adminGateService.getGates(params);
       return response.data;
     },
+    placeholderData: (previousData, previousQuery) => {
+      const previousParams = previousQuery?.queryKey[2] as
+        | typeof params
+        | undefined;
+      if (!previousParams) return undefined;
+      return JSON.stringify({ ...previousParams, page: undefined }) ===
+        JSON.stringify({ ...params, page: undefined })
+        ? previousData
+        : undefined;
+    },
   });
 }
 
@@ -1311,6 +1341,16 @@ export function useAdminTransactions(params: {
     queryFn: async () => {
       const response = await adminService.getTransactions(params);
       return response.data;
+    },
+    placeholderData: (previousData, previousQuery) => {
+      const previousParams = previousQuery?.queryKey[2] as
+        | typeof params
+        | undefined;
+      if (!previousParams) return undefined;
+      return JSON.stringify({ ...previousParams, page: undefined }) ===
+        JSON.stringify({ ...params, page: undefined })
+        ? previousData
+        : undefined;
     },
   });
 }

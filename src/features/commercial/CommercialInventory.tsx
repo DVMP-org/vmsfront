@@ -130,7 +130,10 @@ export default function CommercialInventory() {
               ? parseApiError(tree.error || relationships.error).message
               : null
           }
-          isStale={(tree.isError || relationships.isError) && rows.length > 0}
+          isStale={
+            (tree.isError || relationships.isError) &&
+            (Boolean(tree.data) || Boolean(relationships.data))
+          }
           onRetry={() => {
             void tree.refetch();
             void relationships.refetch();

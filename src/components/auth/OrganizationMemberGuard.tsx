@@ -7,6 +7,7 @@ import { Building2, Home, ArrowLeft } from "lucide-react";
 import { PageSkeleton, StandalonePageSkeleton } from "@/components/ui/Skeleton";
 import { Button } from "../ui/Button";
 import { RequestErrorState } from "../ui/RequestErrorState";
+import { InlineAlert } from "../ui/InlineAlert";
 import Link from "next/link";
 import { getApiErrorStatus } from "@/lib/error-utils";
 interface OrganizationMemberGuardProps {
@@ -28,6 +29,7 @@ export function OrganizationMemberGuard({
   const {
     data: currentOrg,
     isLoading: orgLoading,
+    isFetching: orgFetching,
     error: currentOrganizationError,
     refetch: refetchCurrentOrganization,
   } = useCurrentOrganization();
@@ -36,6 +38,7 @@ export function OrganizationMemberGuard({
   const {
     data: userOrganizations,
     isLoading: orgsLoading,
+    isFetching: orgsFetching,
     error: userOrganizationsError,
     refetch: refetchUserOrganizations,
   } = useMyOrganizations();
@@ -54,11 +57,12 @@ export function OrganizationMemberGuard({
 
   // Check if loading
   const isLoading = orgLoading || orgsLoading;
+  const isFetching = orgFetching || orgsFetching;
 
   const currentOrganizationStatus = getApiErrorStatus(currentOrganizationError);
+  const membershipStatus = getApiErrorStatus(userOrganizationsError);
   const isMissingOrganization = currentOrganizationStatus === 404;
-  const isMembershipDenied =
-    currentOrganizationStatus === 403 || (!!currentOrg && !isMember);
+  const isMembershipDenied = currentOrganizationStatus === 403;
   const verificationFailed =
     !isMissingOrganization &&
     !isMembershipDenied &&
@@ -66,8 +70,20 @@ export function OrganizationMemberGuard({
 
   // Check authorization: both org must exist AND user must be a member
   const hasAccess = orgExists && isMember;
+  const cannotUseCachedAccess =
+    [401, 403, 404].includes(currentOrganizationStatus ?? 0) ||
+    [401, 403, 404].includes(membershipStatus ?? 0);
 
-  if (isLoading) {
+  // Only replace the page with a loader while a first verification is in
+  // progress. A failed request is an error state, even if React Query is still
+  // retrying another check in parallel.
+  if (
+    !hasAccess &&
+    !verificationFailed &&
+    !isMissingOrganization &&
+    !isMembershipDenied &&
+    isLoading
+  ) {
     return loadingFallback ?? (standalone ? (
       <StandalonePageSkeleton label="Loading organization" />
     ) : (
@@ -75,7 +91,7 @@ export function OrganizationMemberGuard({
     ));
   }
 
-  if (verificationFailed) {
+  if (verificationFailed && (!hasAccess || cannotUseCachedAccess)) {
     return (
       <RequestErrorState
         variant="blocking"
@@ -85,7 +101,7 @@ export function OrganizationMemberGuard({
           void refetchCurrentOrganization();
           void refetchUserOrganizations();
         }}
-        isRetrying={isLoading}
+        isRetrying={isFetching}
         secondaryAction={
           <Button variant="outline" asChild>
             <Link href="/organization/workspaces">Switch workspace</Link>
@@ -95,7 +111,7 @@ export function OrganizationMemberGuard({
     );
   }
 
-  if (!hasAccess) {
+  if (isMissingOrganization || isMembershipDenied || (!hasAccess && !isLoading)) {
     return (
       <div className="flex min-h-[60vh] flex-col bg-[var(--vms-canvas)]">
         <div className="flex-1 flex items-center justify-center px-4 py-8">
@@ -131,5 +147,32 @@ export function OrganizationMemberGuard({
     );
   }
 
-  return <>{children}</>;
+  return (
+    <>
+      {verificationFailed ? (
+        <div className="px-4 pt-3 sm:px-6">
+          <InlineAlert
+            tone="warning"
+            title="Organization access check could not be refreshed"
+            action={
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  void refetchCurrentOrganization();
+                  void refetchUserOrganizations();
+                }}
+                isLoading={isFetching}
+              >
+                Retry check
+              </Button>
+            }
+          >
+            Showing this workspace using the last successful access check.
+          </InlineAlert>
+        </div>
+      ) : null}
+      {children}
+    </>
+  );
 }

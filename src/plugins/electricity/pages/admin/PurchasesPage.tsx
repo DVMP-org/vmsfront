@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { DataTable, Column } from "@/components/ui/DataTable";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { TableSkeleton } from "@/components/ui/Skeleton";
 import { PaginationBar } from "@/components/ui/PaginationBar";
 import { Badge } from "@/components/ui/Badge";
@@ -58,6 +60,10 @@ export default function AdminPurchasesPage() {
       return response.data;
     },
     enabled: Boolean(selectedSite?.id),
+    placeholderData: (previousData, previousQuery) =>
+      previousQuery?.queryKey[2] === selectedSite?.id
+        ? previousData
+        : undefined,
   });
 
   const purchases = purchasesData?.items || [];
@@ -215,9 +221,28 @@ export default function AdminPurchasesPage() {
           </div>
         </CardHeader>
         <CardContent>
+          {isError && purchasesData ? (
+            <InlineAlert
+              className="mb-4"
+              tone="warning"
+              title="Purchase results could not be refreshed"
+              action={
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void refetch()}
+                  isLoading={isFetching}
+                >
+                  Retry
+                </Button>
+              }
+            >
+              Showing the last loaded results for this Site.
+            </InlineAlert>
+          ) : null}
           {isLoading ? (
             <TableSkeleton />
-          ) : isError ? (
+          ) : isError && !purchasesData ? (
             <EmptyState
               icon={AlertCircle}
               title="Purchases could not be loaded"
@@ -245,7 +270,7 @@ export default function AdminPurchasesPage() {
               />
               {showPagination && (
                 <PaginationBar
-                  page={page}
+                  page={purchasesData?.page ?? page}
                   pageSize={pageSize}
                   total={total}
                   totalPages={totalPages}

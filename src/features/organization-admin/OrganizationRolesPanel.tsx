@@ -235,11 +235,12 @@ export function OrganizationRolesPanel({
         }}
         serverSide
         total={roles.data?.total ?? 0}
-        currentPage={page}
+        currentPage={roles.data?.page ?? page}
         onPageChange={setPage}
         pageSize={PAGE_SIZE}
         pageSizeOptions={[PAGE_SIZE]}
         isLoading={roles.isPending}
+        isFetching={roles.isFetching}
         errorMessage={
           roles.isError && !roles.data
             ? parseApiError(roles.error).message

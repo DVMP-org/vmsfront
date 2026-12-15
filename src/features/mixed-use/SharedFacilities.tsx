@@ -103,6 +103,14 @@ export function SharedFacilities() {
       }),
     enabled: !!selectedSite?.id,
     retry: false,
+    placeholderData: (previousData, previousQuery) =>
+      previousQuery &&
+      previousQuery.queryKey[1] === selectedSite?.id &&
+      previousQuery.queryKey[3] === pageSize &&
+      previousQuery.queryKey[4] === search &&
+      previousQuery.queryKey[5] === activeFilter
+        ? previousData
+        : undefined,
   });
 
   const save = useMutation({
@@ -378,7 +386,7 @@ export function SharedFacilities() {
           }}
           serverSide
           total={query.data?.total ?? 0}
-          currentPage={page}
+          currentPage={query.data?.page ?? page}
           onPageChange={(nextPage) => {
             setPage(nextPage);
             setSelectedRows(new Set());
@@ -395,6 +403,7 @@ export function SharedFacilities() {
               : null
           }
           isLoading={query.isPending}
+          isFetching={query.isFetching}
           isStale={query.isError && !!query.data}
           onRetry={() => query.refetch()}
           tableLabel="Shared facilities"

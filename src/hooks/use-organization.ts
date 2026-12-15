@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { organizationService } from "@/services/organization-service";
 import { useAppStore } from "@/store/app-store";
+import { useAuthStore } from "@/store/auth-store";
 import { buildSubdomainUrl, getSubdomain } from "@/lib/subdomain-utils";
 import {
   Organization,
@@ -17,8 +18,9 @@ import { parseApiError } from "@/lib/error-utils";
  * Hook to fetch all organizations the current user belongs to
  */
 export function useMyOrganizations() {
+  const userId = useAuthStore((state) => state.user?.id);
   return useQuery({
-    queryKey: ["organizations", "me"],
+    queryKey: ["organizations", "me", userId ?? "anonymous"],
     queryFn: async () => {
       const response = await organizationService.getMyOrganizations();
       return response.data;

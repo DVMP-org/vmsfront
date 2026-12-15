@@ -37,6 +37,16 @@ export function useBookings(params: BookingListParams = {}, enabled = true) {
     queryKey: bookingKeys.list(params),
     queryFn: async () => unwrap(await bookingsService.list(params)),
     enabled,
+    placeholderData: (previousData, previousQuery) => {
+      const previousParams = previousQuery?.queryKey[2] as
+        | BookingListParams
+        | undefined;
+      if (!previousParams) return undefined;
+      return JSON.stringify({ ...previousParams, page: undefined }) ===
+        JSON.stringify({ ...params, page: undefined })
+        ? previousData
+        : undefined;
+    },
   });
 }
 

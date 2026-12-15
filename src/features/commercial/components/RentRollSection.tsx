@@ -34,11 +34,13 @@ export function RentRollSection({
   rows,
   isLoading,
   errorMessage,
+  isStale = false,
   onRetry,
 }: {
   rows: RentRollRow[];
   isLoading: boolean;
   errorMessage: string | null;
+  isStale?: boolean;
   onRetry: () => void;
 }) {
   const totals = ageingTotals(rows);
@@ -153,6 +155,7 @@ export function RentRollSection({
         searchPlaceholder="Search spaces or tenants"
         isLoading={isLoading}
         errorMessage={errorMessage}
+        isStale={isStale}
         onRetry={onRetry}
         emptyMessage="No tenant or balance is attached to this property yet."
         tableLabel="Commercial rent roll"

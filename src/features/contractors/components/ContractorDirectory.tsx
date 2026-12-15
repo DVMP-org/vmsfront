@@ -337,10 +337,11 @@ export function ContractorDirectory() {
               }}
               serverSide
               total={query.data?.total ?? 0}
-              currentPage={page}
+              currentPage={query.data?.page ?? page}
               onPageChange={setPage}
               pageSize={20}
               isLoading={query.isPending}
+              isFetching={query.isFetching}
               errorMessage={
                 query.isError && !query.data
                   ? parseApiError(query.error).message

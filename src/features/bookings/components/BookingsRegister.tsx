@@ -357,7 +357,7 @@ export function BookingsRegister() {
         initialSearch={search}
         serverSide
         total={canQuery ? (list.data?.total ?? 0) : 0}
-        currentPage={page}
+        currentPage={list.data?.page ?? page}
         onPageChange={setPage}
         pageSize={PAGE_SIZE}
         pageSizeOptions={[PAGE_SIZE]}
@@ -418,6 +418,7 @@ export function BookingsRegister() {
           setPage(1);
         }}
         isLoading={list.isPending || !canQuery}
+        isFetching={list.isFetching}
         errorMessage={
           list.isError && !list.data
             ? "The bookings register is unavailable right now."

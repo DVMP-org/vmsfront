@@ -168,7 +168,7 @@ export function GuestsDirectory() {
                 searchPlaceholder="Search by name, email or phone"
                 serverSide
                 total={list.data?.total ?? 0}
-                currentPage={page}
+                currentPage={list.data?.page ?? page}
                 onPageChange={setPage}
                 pageSize={PAGE_SIZE}
                 pageSizeOptions={[PAGE_SIZE]}
@@ -195,7 +195,8 @@ export function GuestsDirectory() {
                     setPage(1);
                 }}
                 isLoading={list.isPending}
-                isStale={list.isError && guests.length > 0}
+                isFetching={list.isFetching}
+                isStale={list.isError && Boolean(list.data)}
                 errorMessage={
                     list.isError && guests.length === 0
                         ? "Guests could not be loaded."

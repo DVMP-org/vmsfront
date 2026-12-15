@@ -102,6 +102,11 @@ function HospitalityWorkspace({
     queryKey: ["hospitality", context, "list", page, status],
     queryFn: () => hospitalityApi.list(page, status),
     enabled: canListStays,
+    placeholderData: (previousData, previousQuery) =>
+      previousQuery?.queryKey[1] === context &&
+      previousQuery.queryKey[4] === status
+        ? previousData
+        : undefined,
   });
   const reserved = useQuery({
     queryKey: ["hospitality", context, "list", 1, "reserved"],
@@ -396,11 +401,12 @@ function HospitalityWorkspace({
             searchable={false}
             serverSide
             total={canListStays ? (list.data?.total ?? 0) : 0}
-            currentPage={page}
+            currentPage={list.data?.page ?? page}
             onPageChange={setPage}
             pageSize={10}
             pageSizeOptions={[10]}
             isLoading={canListStays && list.isPending}
+            isFetching={canListStays && list.isFetching}
             errorMessage={
               !canListStays
                 ? "You need permission to view stays."

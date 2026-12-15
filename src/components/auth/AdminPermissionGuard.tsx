@@ -173,7 +173,17 @@ export function AdminPermissionGuard({ children }: AdminPermissionGuardProps) {
   }
 
   const moduleRoute = matchedRoute;
-  if (requiresManagementContext && workspace.isError) {
+  const workspaceDenied =
+    workspace.isError &&
+    [401, 403, 404].includes(getApiErrorStatus(workspace.error) ?? 0);
+  if (
+    requiresManagementContext &&
+    workspace.isError &&
+    (workspaceDenied ||
+      !workspace.data ||
+      !hasAccess ||
+      !managementAccess)
+  ) {
     return (
       <RequestErrorState
         variant="blocking"
@@ -231,5 +241,21 @@ export function AdminPermissionGuard({ children }: AdminPermissionGuardProps) {
     );
   }
 
-  return <>{children}</>;
+  return (
+    <>
+      {workspace.isError && workspace.data ? (
+        <div className="px-4 pt-3 sm:px-6">
+          <RequestErrorState
+            title="Workspace access check could not be refreshed"
+            description="Showing this page using the last successful Site access check."
+            tone="warning"
+            onRetry={() => void workspace.refetch()}
+            isRetrying={workspace.isFetching}
+            retryLabel="Retry check"
+          />
+        </div>
+      ) : null}
+      {children}
+    </>
+  );
 }

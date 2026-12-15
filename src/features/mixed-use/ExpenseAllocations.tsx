@@ -143,6 +143,14 @@ export function ExpenseAllocations() {
       }),
     enabled: !!selectedSite?.id,
     retry: false,
+    placeholderData: (previousData, previousQuery) =>
+      previousQuery &&
+      previousQuery.queryKey[1] === selectedSite?.id &&
+      previousQuery.queryKey[3] === pageSize &&
+      previousQuery.queryKey[4] === search &&
+      previousQuery.queryKey[5] === statusFilter
+        ? previousData
+        : undefined,
   });
   const tree = useQuery({
     queryKey: ["property-tree", "mixed-use-expenses", selectedSite?.id],
@@ -555,7 +563,7 @@ export function ExpenseAllocations() {
           }}
           serverSide
           total={query.data?.total ?? 0}
-          currentPage={page}
+          currentPage={query.data?.page ?? page}
           onPageChange={(nextPage) => {
             setPage(nextPage);
             setSelectedRows(new Set());
@@ -572,6 +580,7 @@ export function ExpenseAllocations() {
               : null
           }
           isLoading={query.isPending}
+          isFetching={query.isFetching}
           isStale={query.isError && !!query.data}
           onRetry={() => query.refetch()}
           tableLabel="Shared expense allocations"

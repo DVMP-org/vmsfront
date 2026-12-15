@@ -28,6 +28,17 @@ export function useContractors(
     queryKey: contractorKeys.list(siteId, params),
     queryFn: () => contractorsApi.list(params),
     enabled: Boolean(siteId),
+    placeholderData: (previousData, previousQuery) => {
+      const previousParams = previousQuery?.queryKey[3] as
+        | Parameters<typeof contractorsApi.list>[0]
+        | undefined;
+      if (!previousParams || previousQuery?.queryKey[1] !== (siteId ?? "no-site"))
+        return undefined;
+      return JSON.stringify({ ...previousParams, page: undefined }) ===
+        JSON.stringify({ ...params, page: undefined })
+        ? previousData
+        : undefined;
+    },
     staleTime: 30_000,
   });
 }

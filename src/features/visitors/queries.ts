@@ -21,6 +21,17 @@ export function useVisitors(
     queryKey: visitorKeys.register(siteId, params),
     queryFn: () => visitorRegisterApi.list(params),
     enabled: Boolean(siteId),
+    placeholderData: (previousData, previousQuery) => {
+      const previousParams = previousQuery?.queryKey[3] as
+        | VisitorRegisterParams
+        | undefined;
+      if (!previousParams || previousQuery?.queryKey[1] !== (siteId ?? "no-site"))
+        return undefined;
+      return JSON.stringify({ ...previousParams, page: undefined }) ===
+        JSON.stringify({ ...params, page: undefined })
+        ? previousData
+        : undefined;
+    },
     retry: false,
   });
 }
