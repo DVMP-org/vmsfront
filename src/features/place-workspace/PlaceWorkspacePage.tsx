@@ -867,7 +867,18 @@ function Overview() {
                 <p className="mt-1 text-[29px] font-bold leading-tight tracking-[-0.035em] tabular-nums">{formatMoney(nextDue.balance, nextDue.currency)}</p>
                 <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">Due {formatCalendarDate(nextDue.due_date)}{nextDue.is_recurring ? ` · ${cadenceLabel(nextDue.acknowledged_cadence ?? nextDue.recurrence)} recurring` : ""}</p>
                 {nextDue.status === "overdue" ? <p className="mt-1 text-xs font-semibold text-[var(--vms-danger)]">Overdue</p> : null}
-                <Link href={`/workspace/${place.id}/charges?charges_definition=${encodeURIComponent(nextDue.definition_id ?? "")}&charge=${encodeURIComponent(nextDue.id)}`} className="mt-5 inline-flex min-h-11 w-fit items-center justify-center gap-4 rounded-lg bg-[#ff6247] px-5 text-sm font-semibold text-white transition hover:bg-[#e95338] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]">View charge <ArrowRight aria-hidden className="size-4" /></Link>
+                <Button
+                  asChild
+                  size="md"
+                  className="mt-5 w-fit gap-4"
+                >
+                  <Link
+                    href={`/workspace/${place.id}/charges?charges_definition=${encodeURIComponent(nextDue.definition_id ?? "")}&charge=${encodeURIComponent(nextDue.id)}`}
+                  >
+                    View charge
+                    <ArrowRight aria-hidden className="size-4" />
+                  </Link>
+                </Button>
                 {nextDue.can_pay && nextDue.status === "scheduled" ? <button type="button" onClick={() => payNext.mutate(nextDue.id)} disabled={payNext.isPending} className="mt-2 w-fit text-xs font-semibold text-[var(--vms-action)] underline-offset-2 hover:underline disabled:opacity-50">{payNext.isPending ? "Opening checkout…" : "Pay now"}</button> : null}
                 {payNext.isError ? <p role="alert" className="mt-2 text-xs text-[var(--vms-danger)]">{parseApiError(payNext.error).message}</p> : null}
                 {openCharges.length > 1 ? <Link href={`/workspace/${place.id}/charges`} className="mt-3 w-fit text-xs text-[var(--vms-ink-muted)] underline-offset-2 hover:underline">{openCharges.length - 1} other open {openCharges.length === 2 ? "charge" : "charges"}</Link> : null}

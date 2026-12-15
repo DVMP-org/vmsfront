@@ -204,6 +204,16 @@ it("summarizes several due charges as readable dated installments", async () => 
   mount("overview");
 
   expect(await screen.findByText("Quarterly service charge")).toBeVisible();
+  const viewCharge = screen.getByRole("link", { name: "View charge" });
+  expect(viewCharge).toHaveAttribute(
+    "href",
+    "/workspace/unit/charges?charges_definition=&charge=schedule-1",
+  );
+  expect(viewCharge).toHaveClass(
+    "bg-[var(--vms-action)]",
+    "text-[var(--vms-on-action)]",
+    "h-10",
+  );
   expect(
     screen.getByRole("link", { name: "3 other open charges" }),
   ).toHaveAttribute("href", "/workspace/unit/charges");
