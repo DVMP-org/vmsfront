@@ -1,5 +1,32 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const harness = vi.hoisted(() => ({
+  auth: {
+    isAuthenticated: true,
+    _hasHydrated: true,
+    user: { id: "user-1" },
+  },
+  preference: { dismissed: false },
+  preferencePending: false,
+  dismiss: vi.fn(),
+}));
+
+vi.mock("@/store/auth-store", () => ({
+  useAuthStore: (selector: (state: typeof harness.auth) => unknown) =>
+    selector(harness.auth),
+}));
+
+vi.mock("@/features/pwa/queries", () => ({
+  usePwaInstallPromptPreference: () => ({
+    data: harness.preference,
+    isPending: harness.preferencePending,
+  }),
+  useDismissPwaInstallPrompt: () => ({
+    mutateAsync: harness.dismiss,
+    isPending: false,
+  }),
+}));
 
 import { PwaInstallPrompt } from "./PwaInstallPrompt";
 
@@ -17,11 +44,20 @@ function createInstallPrompt(outcome: "accepted" | "dismissed" = "accepted") {
 }
 
 describe("PwaInstallPrompt", () => {
+  beforeEach(() => {
+    harness.auth.isAuthenticated = true;
+    harness.auth._hasHydrated = true;
+    harness.auth.user = { id: "user-1" };
+    harness.preference = { dismissed: false };
+    harness.preferencePending = false;
+    harness.dismiss.mockReset().mockResolvedValue({ dismissed: true });
+  });
+
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  it("keeps an install prompt compact and removes it after installation", async () => {
+  it("keeps the install prompt compact and opens the native install request", async () => {
     vi.stubGlobal("matchMedia", () => ({ matches: false }));
     render(<PwaInstallPrompt />);
 
@@ -43,9 +79,10 @@ describe("PwaInstallPrompt", () => {
       ).not.toBeInTheDocument(),
     );
     expect(installPrompt.prompt).toHaveBeenCalledOnce();
+    expect(harness.dismiss).not.toHaveBeenCalled();
   });
 
-  it("lets the user dismiss the install prompt", () => {
+  it("saves dismissal before hiding the prompt", async () => {
     vi.stubGlobal("matchMedia", () => ({ matches: false }));
     render(<PwaInstallPrompt />);
 
@@ -53,6 +90,52 @@ describe("PwaInstallPrompt", () => {
     act(() => window.dispatchEvent(installPrompt.event));
 
     fireEvent.click(screen.getByRole("button", { name: "Dismiss install prompt" }));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("complementary", { name: "Install Enfold" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(harness.dismiss).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the prompt visible and reports an error when saving dismissal fails", async () => {
+    harness.dismiss.mockRejectedValueOnce(new Error("Redis unavailable"));
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    render(<PwaInstallPrompt />);
+
+    const installPrompt = createInstallPrompt("dismissed");
+    act(() => window.dispatchEvent(installPrompt.event));
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss install prompt" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Could not save this preference. Try again.",
+    );
+    expect(screen.getByRole("complementary", { name: "Install Enfold" })).toBeVisible();
+  });
+
+  it("does not display the prompt until the saved preference is loaded", () => {
+    harness.preferencePending = true;
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    const view = render(<PwaInstallPrompt />);
+
+    const installPrompt = createInstallPrompt();
+    act(() => window.dispatchEvent(installPrompt.event));
+    expect(
+      screen.queryByRole("complementary", { name: "Install Enfold" }),
+    ).not.toBeInTheDocument();
+
+    harness.preferencePending = false;
+    view.rerender(<PwaInstallPrompt />);
+    expect(screen.getByRole("complementary", { name: "Install Enfold" })).toBeVisible();
+  });
+
+  it("does not show a prompt the account already dismissed", () => {
+    harness.preference = { dismissed: true };
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    render(<PwaInstallPrompt />);
+
+    const installPrompt = createInstallPrompt();
+    act(() => window.dispatchEvent(installPrompt.event));
     expect(
       screen.queryByRole("complementary", { name: "Install Enfold" }),
     ).not.toBeInTheDocument();
@@ -80,5 +163,17 @@ describe("PwaInstallPrompt", () => {
     expect(screen.getByRole("list")).toHaveTextContent(
       "Choose Add to Home Screen, then tap Add.",
     );
+  });
+
+  it("keeps the install prompt hidden until authentication is restored", () => {
+    harness.auth.isAuthenticated = false;
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    render(<PwaInstallPrompt />);
+
+    const installPrompt = createInstallPrompt();
+    act(() => window.dispatchEvent(installPrompt.event));
+    expect(
+      screen.queryByRole("complementary", { name: "Install Enfold" }),
+    ).not.toBeInTheDocument();
   });
 });

@@ -401,6 +401,7 @@ export async function installCanonicalApi(
     gates: [...(options.gates || [defaultGate])],
     plugins: [...(options.plugins || [])],
     integrations: [...(options.integrations || [])],
+    pwaInstallPromptDismissed: false,
     mutations: [] as string[],
   };
 
@@ -500,6 +501,14 @@ export async function installCanonicalApi(
     }
     if (method === "GET" && path === "/user/me") {
       return fulfill(route, { user });
+    }
+    if (method === "GET" && path === "/user/pwa-install-preference") {
+      return fulfill(route, { dismissed: state.pwaInstallPromptDismissed });
+    }
+    if (method === "PUT" && path === "/user/pwa-install-preference/dismiss") {
+      state.pwaInstallPromptDismissed = true;
+      state.mutations.push("user.pwa_install_prompt.dismiss");
+      return fulfill(route, { dismissed: true });
     }
     if (method === "PUT" && path === "/user/me") {
       state.mutations.push("profile.update");

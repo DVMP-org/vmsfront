@@ -4,6 +4,11 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { Download, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import {
+  useDismissPwaInstallPrompt,
+  usePwaInstallPromptPreference,
+} from "@/features/pwa/queries";
+import { useAuthStore } from "@/store/auth-store";
 
 interface InstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -11,12 +16,21 @@ interface InstallPromptEvent extends Event {
 }
 
 export function PwaInstallPrompt() {
+  const authenticated = useAuthStore((state) => state.isAuthenticated);
+  const authHydrated = useAuthStore((state) => state._hasHydrated);
+  const userId = useAuthStore((state) => state.user?.id ?? null);
   const [installPrompt, setInstallPrompt] =
     useState<InstallPromptEvent | null>(null);
   const [isIosInstall, setIsIosInstall] = useState(false);
   const [isInstalled, setIsInstalled] = useState(false);
   const [showIosSteps, setShowIosSteps] = useState(false);
-  const [dismissed, setDismissed] = useState(false);
+  const [hiddenForSession, setHiddenForSession] = useState(false);
+  const [dismissalError, setDismissalError] = useState(false);
+  const preference = usePwaInstallPromptPreference(
+    userId,
+    authHydrated && authenticated && Boolean(installPrompt || isIosInstall),
+  );
+  const dismissMutation = useDismissPwaInstallPrompt(userId);
 
   useEffect(() => {
     const displayMode = window.matchMedia("(display-mode: standalone)");
@@ -53,7 +67,24 @@ export function PwaInstallPrompt() {
     };
   }, []);
 
-  if (isInstalled || dismissed || (!installPrompt && !isIosInstall)) return null;
+  useEffect(() => {
+    setHiddenForSession(false);
+    setDismissalError(false);
+  }, [userId]);
+
+  const eligible = Boolean(installPrompt || isIosInstall);
+  if (
+    isInstalled ||
+    hiddenForSession ||
+    !authHydrated ||
+    !authenticated ||
+    !userId ||
+    !eligible ||
+    preference.isPending ||
+    preference.data?.dismissed
+  ) {
+    return null;
+  }
 
   const install = async () => {
     if (installPrompt) {
@@ -61,10 +92,20 @@ export function PwaInstallPrompt() {
       const choice = await installPrompt.userChoice;
       setInstallPrompt(null);
       if (choice.outcome === "accepted") setIsInstalled(true);
-      else setDismissed(true);
+      else setHiddenForSession(true);
       return;
     }
     setShowIosSteps(true);
+  };
+
+  const dismiss = async () => {
+    setDismissalError(false);
+    try {
+      await dismissMutation.mutateAsync();
+      setHiddenForSession(true);
+    } catch {
+      setDismissalError(true);
+    }
   };
 
   return (
@@ -100,12 +141,23 @@ export function PwaInstallPrompt() {
         <button
           type="button"
           aria-label="Dismiss install prompt"
-          onClick={() => setDismissed(true)}
+          onClick={() => void dismiss()}
+          disabled={dismissMutation.isPending}
+          aria-busy={dismissMutation.isPending}
           className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[var(--vms-ink-muted)] transition-colors duration-[var(--vms-motion)] hover:bg-[var(--vms-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
         >
           <X aria-hidden="true" className="h-4 w-4" />
         </button>
       </div>
+
+      {dismissalError ? (
+        <p
+          role="alert"
+          className="mt-2 px-2 text-xs leading-5 text-[var(--vms-danger)]"
+        >
+          Could not save this preference. Try again.
+        </p>
+      ) : null}
 
       {isIosInstall ? (
         <ol

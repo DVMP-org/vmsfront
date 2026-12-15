@@ -38,11 +38,16 @@ test.describe("@canonical @pwa", () => {
   });
 
   test("shows a compact install prompt that can be dismissed", async ({
+    context,
     page,
     scenario,
   }) => {
-    await page.goto("/auth/login");
-    await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
+    const api = await installCanonicalApi(page);
+    const tenant = await seedSession(context);
+    await page.goto(`${tenant}/setup/first-site`);
+    await expect(
+      page.getByRole("heading", { name: "Workspaces", exact: true }),
+    ).toBeVisible();
 
     await page.evaluate(() => {
       const installEvent = new Event("beforeinstallprompt", { cancelable: true });
@@ -76,6 +81,23 @@ test.describe("@canonical @pwa", () => {
     });
 
     await prompt.getByRole("button", { name: "Dismiss install prompt" }).click();
+    await expect(prompt).toHaveCount(0);
+    expect(api.mutations).toContain("user.pwa_install_prompt.dismiss");
+
+    await page.reload();
+    await expect(
+      page.getByRole("heading", { name: "Workspaces", exact: true }),
+    ).toBeVisible();
+    await page.evaluate(() => {
+      const installEvent = new Event("beforeinstallprompt", { cancelable: true });
+      Object.defineProperties(installEvent, {
+        prompt: { value: async () => undefined },
+        userChoice: {
+          value: Promise.resolve({ outcome: "dismissed", platform: "web" }),
+        },
+      });
+      window.dispatchEvent(installEvent);
+    });
     await expect(prompt).toHaveCount(0);
   });
 });
