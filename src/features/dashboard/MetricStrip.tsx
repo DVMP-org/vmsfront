@@ -99,7 +99,7 @@ function Sparkline({
       aria-label={sparkline.label}
       className={cn(
         "h-6 shrink-0 overflow-visible",
-        compact ? "w-12 sm:w-[72px]" : "w-[72px]",
+        compact ? "w-[72px] min-[360px]:max-sm:w-12" : "w-[72px]",
       )}
     >
       <polygon points={area} fill={toneStyles[tone].stroke} opacity="0.1" />
@@ -152,7 +152,8 @@ export function MetricStrip({
                 <span
                   className={cn(
                     "grid h-7 w-7 shrink-0 place-items-center rounded-md",
-                    compactMobile && "min-[360px]:h-6 min-[360px]:w-6",
+                    compactMobile &&
+                      "min-[360px]:max-sm:h-6 min-[360px]:max-sm:w-6",
                     toneStyles[tone].tile,
                     toneStyles[tone].icon,
                   )}
@@ -160,7 +161,8 @@ export function MetricStrip({
                   <Icon
                     className={cn(
                       "h-4 w-4",
-                      compactMobile && "min-[360px]:h-3.5 min-[360px]:w-3.5",
+                      compactMobile &&
+                        "min-[360px]:max-sm:h-3.5 min-[360px]:max-sm:w-3.5",
                     )}
                     aria-hidden="true"
                   />
@@ -170,7 +172,7 @@ export function MetricStrip({
                 className={cn(
                   "min-w-0 truncate",
                   compactMobile &&
-                    "min-[360px]:line-clamp-2 min-[360px]:whitespace-normal",
+                    "min-[360px]:max-sm:line-clamp-2 min-[360px]:max-sm:whitespace-normal",
                 )}
               >
                 {metric.label}
@@ -191,14 +193,14 @@ export function MetricStrip({
             <dd
               className={cn(
                 "mt-2 flex min-h-8 items-end justify-between gap-2",
-                compactMobile && "min-[360px]:mt-1.5",
+                compactMobile && "min-[360px]:max-sm:mt-1.5",
               )}
             >
               <span
                 className={cn(
                   "min-w-0 break-words text-[26px] font-semibold leading-8 tracking-[-0.035em] tabular-nums text-[var(--vms-ink)]",
                   compactMobile &&
-                    "min-[360px]:text-[22px] min-[360px]:leading-7",
+                    "min-[360px]:max-sm:text-[22px] min-[360px]:max-sm:leading-7",
                 )}
               >
                 {state === "loading" ? (
@@ -224,7 +226,7 @@ export function MetricStrip({
               className={cn(
                 "mt-1 text-xs leading-[18px]",
                 compactMobile &&
-                  "min-[360px]:text-[11px] min-[360px]:leading-4",
+                  "min-[360px]:max-sm:text-[11px] min-[360px]:max-sm:leading-4",
                 state === "ready" && metric.attention
                   ? "text-[var(--vms-warning)]"
                   : "text-[var(--vms-ink-muted)]",
@@ -257,7 +259,7 @@ export function MetricStrip({
         );
         const classes = cn(
           "min-w-0 bg-[var(--vms-surface)] p-4 sm:p-5",
-          compactMobile && "min-[360px]:p-3",
+          compactMobile && "min-[360px]:max-sm:p-3",
           metrics.length === 5 && index === 4 && "sm:col-span-2 xl:col-span-1",
         );
         return (
@@ -266,7 +268,7 @@ export function MetricStrip({
             className={cn(
               classes,
               metric.href &&
-              "relative transition-colors hover:bg-[var(--vms-surface-subtle)] motion-reduce:transition-none",
+                "relative transition-colors hover:bg-[var(--vms-surface-subtle)] motion-reduce:transition-none",
             )}
           >
             {content}
@@ -287,4 +289,3 @@ export function MetricStrip({
     </section>
   );
 }
-

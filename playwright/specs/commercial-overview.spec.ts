@@ -65,6 +65,7 @@ test.describe("@canonical @commercial Site Admin overview", () => {
       name: "Commercial operating summary",
     });
     await expect(metrics).toBeVisible();
+    const firstMetric = metrics.locator(":scope > div").first();
     expect(
       await metrics.evaluate(
         (element) =>
@@ -72,6 +73,19 @@ test.describe("@canonical @commercial Site Admin overview", () => {
             .length,
       ),
     ).toBe(2);
+    expect(
+      await firstMetric
+        .locator("dd")
+        .first()
+        .locator("span")
+        .first()
+        .evaluate((element) => getComputedStyle(element).fontSize),
+    ).toBe("22px");
+    expect(
+      await firstMetric.evaluate(
+        (element) => getComputedStyle(element).padding,
+      ),
+    ).toBe("12px");
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -94,6 +108,7 @@ test.describe("@canonical @commercial Site Admin overview", () => {
       name: "Commercial operating summary",
     });
     await expect(metrics).toBeVisible();
+    const firstMetric = metrics.locator(":scope > div").first();
     expect(
       await metrics.evaluate(
         (element) =>
@@ -102,9 +117,59 @@ test.describe("@canonical @commercial Site Admin overview", () => {
       ),
     ).toBe(1);
     expect(
+      await firstMetric
+        .locator("dd")
+        .first()
+        .locator("span")
+        .first()
+        .evaluate((element) => getComputedStyle(element).fontSize),
+    ).toBe("26px");
+    expect(
+      await firstMetric.evaluate(
+        (element) => getComputedStyle(element).padding,
+      ),
+    ).toBe("16px");
+    expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     ).toBe(true);
+  });
+
+  test("preserves metric density on desktop", async ({
+    context,
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chromium");
+    await installCommercialOverviewApi(page);
+    const tenant = await seedSession(context, { useCase: "commercial" });
+
+    await page.goto(`${tenant}/admin`);
+
+    const metrics = page.getByRole("region", {
+      name: "Commercial operating summary",
+    });
+    await expect(metrics).toBeVisible();
+    const firstMetric = metrics.locator(":scope > div").first();
+    expect(
+      await metrics.evaluate(
+        (element) =>
+          getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/)
+            .length,
+      ),
+    ).toBe(4);
+    expect(
+      await firstMetric
+        .locator("dd")
+        .first()
+        .locator("span")
+        .first()
+        .evaluate((element) => getComputedStyle(element).fontSize),
+    ).toBe("26px");
+    expect(
+      await firstMetric.evaluate(
+        (element) => getComputedStyle(element).padding,
+      ),
+    ).toBe("20px");
   });
 });
