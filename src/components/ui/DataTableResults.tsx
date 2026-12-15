@@ -209,7 +209,7 @@ export function DataTableResults<T extends Record<string, any>>({
 
   return (
     <div className="w-full overflow-hidden">
-      {isLoading ? (
+      {isLoading && data.length === 0 ? (
         <div
           className="space-y-px rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-line)]"
           role="status"

@@ -76,6 +76,11 @@ export function useBillingStays(
     queryKey: ["hospitality-billing-stays", contextKey, page, status],
     queryFn: () => hospitalityApi.list(page, status),
     enabled,
+    placeholderData: (previousData, previousQuery) =>
+      previousQuery?.queryKey[1] === contextKey &&
+      previousQuery.queryKey[3] === status
+        ? previousData
+        : undefined,
   });
 }
 
@@ -265,6 +270,17 @@ export function useHospitalityGuests(contextKey: string, params: {
     queryKey: guestKeys.list(contextKey, params),
     queryFn: async () => hospitalityApi.guests.list(params),
     enabled,
+    placeholderData: (previousData, previousQuery) => {
+      const previousParams = previousQuery?.queryKey[4] as
+        | typeof params
+        | undefined;
+      if (!previousParams || previousQuery?.queryKey[2] !== contextKey)
+        return undefined;
+      return JSON.stringify({ ...previousParams, page: undefined }) ===
+        JSON.stringify({ ...params, page: undefined })
+        ? previousData
+        : undefined;
+    },
   });
 }
 

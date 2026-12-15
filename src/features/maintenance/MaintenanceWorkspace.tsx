@@ -349,7 +349,7 @@ export function MaintenanceWorkspace({ domain }: { domain: DomainUseCase }) {
           }}
           serverSide
           total={query.data?.total ?? 0}
-          currentPage={page}
+          currentPage={query.data?.page ?? page}
           onPageChange={setPage}
           pageSize={20}
           availableFilters={availableFilters}
@@ -361,6 +361,7 @@ export function MaintenanceWorkspace({ domain }: { domain: DomainUseCase }) {
             setPage((current) => (current === 1 ? current : 1));
           }}
           isLoading={query.isPending}
+          isFetching={query.isFetching}
           errorMessage={
             query.isError && !query.data
               ? parseApiError(query.error).message

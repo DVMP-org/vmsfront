@@ -240,7 +240,11 @@ function Directory({
     queryKey: queryKeys.charges.definitions(contextKey, page, siteId),
     queryFn: () => chargesApi.definitions(page, siteId),
     enabled: !!siteId,
-    placeholderData: (previous) => previous,
+    placeholderData: (previousData, previousQuery) =>
+      previousQuery?.queryKey[1] === contextKey &&
+      previousQuery.queryKey[4] === siteId
+        ? previousData
+        : undefined,
   });
   const activeOnPage =
     query.data?.items.filter((definition) => definition.is_active).length || 0;
@@ -371,7 +375,7 @@ function Directory({
               serverSide
               pageSize={20}
               total={query.data?.total || 0}
-              currentPage={page}
+              currentPage={query.data?.page ?? page}
               onPageChange={setPage}
               isLoading={false}
               emptyMessage="No charges yet."
@@ -718,7 +722,13 @@ function DefinitionDetail({
         assignmentSearch || undefined,
       ),
     enabled: allow("list"),
-    placeholderData: (previous) => previous,
+    placeholderData: (previousData, previousQuery) =>
+      previousQuery?.queryKey[1] === contextKey &&
+      previousQuery.queryKey[3] === id &&
+      previousQuery.queryKey[4] === assignmentStatus &&
+      previousQuery.queryKey[5] === assignmentSearch
+        ? previousData
+        : undefined,
   });
   useEffect(() => {
     setPage(1);
@@ -949,7 +959,7 @@ function DefinitionDetail({
             urlStateKey={`charge-definition-assignments-${id}`}
             pageSize={20}
             total={assignments.data?.total || 0}
-            currentPage={page}
+            currentPage={assignments.data?.page ?? page}
             onPageChange={setPage}
             isFetching={assignments.isFetching}
             isLoading={assignments.isPending}
@@ -1342,7 +1352,11 @@ function AssignmentDetail({
     queryKey: ["charges", contextKey, "schedules", id, page],
     queryFn: () => chargesApi.schedules(id, page),
     enabled: allow("list"),
-    placeholderData: (previous) => previous,
+    placeholderData: (previousData, previousQuery) =>
+      previousQuery?.queryKey[1] === contextKey &&
+      previousQuery.queryKey[3] === id
+        ? previousData
+        : undefined,
   });
   const mutation = useMutation({
     mutationFn: (operation: "transfer" | "assign") => {
@@ -1681,7 +1695,7 @@ function AssignmentDetail({
               serverSide
               pageSize={20}
               total={schedules.data?.total || 0}
-              currentPage={page}
+              currentPage={schedules.data?.page ?? page}
               onPageChange={setPage}
                         selectable={allow("update")}
                         getRowId={(schedule) => schedule.id}

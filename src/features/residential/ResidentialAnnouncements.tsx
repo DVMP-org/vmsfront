@@ -293,7 +293,7 @@ export default function ResidentialAnnouncements() {
               ? parseApiError(announcements.error).message
               : null
           }
-          isStale={announcements.isError && rows.length > 0}
+          isStale={announcements.isError && Boolean(announcements.data)}
           onRetry={() => announcements.refetch()}
           emptyMessage="No announcements yet. Create a draft to communicate with residents."
           tableLabel="Residential announcements"

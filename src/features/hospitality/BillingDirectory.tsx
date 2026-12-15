@@ -195,9 +195,10 @@ export function BillingDirectory() {
             serverSide
             pageSize={10}
             total={stays.data?.total ?? 0}
-            currentPage={page}
+            currentPage={stays.data?.page ?? page}
             onPageChange={setPage}
             isLoading={stays.isPending && !stays.data}
+            isFetching={stays.isFetching}
             errorMessage={
               stays.isError ? parseApiError(stays.error).message : null
             }

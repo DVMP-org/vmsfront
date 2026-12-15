@@ -20,6 +20,7 @@ import { formatNumber } from "@/lib/utils";
 import { formatDateTime } from "@/lib/datetime";
 import { titleCase } from "@/lib/strings";
 import { formatFiltersForAPI } from "@/lib/table-utils";
+import { parseApiError } from "@/lib/error-utils";
 import { Transaction, TransactionType } from "@/types";
 
 const PAGE_SIZE_OPTIONS = [10, 20, 30, 50, 100];
@@ -343,7 +344,7 @@ export default function TransactionsPage() {
           emptyMessage="No transactions match the current search and filters."
           serverSide
           total={total}
-          currentPage={page}
+          currentPage={data?.page ?? page}
           onPageChange={setPage}
           initialSearch={search}
           onSearchChange={(value) => {
@@ -421,7 +422,11 @@ export default function TransactionsPage() {
           }}
           disableClientSideFiltering
           disableClientSideSorting
-          isLoading={isFetching}
+          errorMessage={isError ? parseApiError(error).message : null}
+          isStale={isError && Boolean(data)}
+          onRetry={() => void refetch()}
+          isLoading={isLoading}
+          isFetching={isFetching}
         />
       )}
     </div>

@@ -172,6 +172,8 @@ export function PlaceGroupsWorkspace() {
           errorMessage={
             groups.isError ? parseApiError(groups.error).message : undefined
           }
+          isStale={groups.isError && Boolean(groups.data)}
+          isFetching={groups.isFetching}
           onRetry={() => groups.refetch()}
           emptyMessage={
             noActivePlaces

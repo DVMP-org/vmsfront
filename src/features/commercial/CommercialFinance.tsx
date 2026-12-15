@@ -346,6 +346,11 @@ function CommercialFinanceView({ view }: { view: "register" | "arrears" }) {
                   ).message
                 : null
             }
+            isStale={
+              (tree.isError && Boolean(tree.data)) ||
+              (relationships.isError && Boolean(relationships.data)) ||
+              (assignments.isError && Boolean(assignments.data))
+            }
             onRetry={() => {
               void tree.refetch();
               void relationships.refetch();
@@ -428,7 +433,10 @@ function CommercialFinanceView({ view }: { view: "register" | "arrears" }) {
                   ? parseApiError(tree.error || assignments.error).message
                   : null
               }
-              isStale={(tree.isError || assignments.isError) && rows.length > 0}
+              isStale={
+                (tree.isError || assignments.isError) &&
+                (Boolean(tree.data) || Boolean(assignments.data))
+              }
               onRetry={() => {
                 void tree.refetch();
                 void assignments.refetch();

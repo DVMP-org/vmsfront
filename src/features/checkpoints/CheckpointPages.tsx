@@ -369,7 +369,11 @@ function DefaultCheckpointDirectory() {
       !access.workspace.isPending &&
       !access.workspace.isError &&
       access.workspace.data?.management?.is_administrator === true,
-    placeholderData: keepPreviousData,
+    placeholderData: (previousData, previousQuery) =>
+      previousQuery?.queryKey[1] === access.context &&
+      previousQuery.queryKey[3] === search
+        ? previousData
+        : undefined,
     retry: false,
   });
   useEffect(() => {
@@ -500,7 +504,7 @@ function DefaultCheckpointDirectory() {
         columns={columns}
         serverSide
         total={total}
-        currentPage={page}
+        currentPage={gates.data?.page ?? page}
         pageSize={20}
         onPageChange={setPage}
         initialSearch={search}

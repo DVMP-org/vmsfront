@@ -4,9 +4,12 @@ import Link from "next/link";
 import { ArrowLeft, ShieldAlert } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { PageSkeleton } from "@/components/ui/Skeleton";
+import { RequestErrorState } from "@/components/ui/RequestErrorState";
 import { useAdminProfile } from "@/hooks/use-admin";
 import { useCurrentOrganization } from "@/hooks/use-organization";
+import { getApiErrorStatus } from "@/lib/error-utils";
 import { hasAdminPermission } from "@/lib/permissions";
 
 /**
@@ -25,13 +28,36 @@ export function OrganizationAccessGuard({
   const profile = useAdminProfile();
   const organization = useCurrentOrganization();
 
+  const canManage = hasAdminPermission(profile.data, [
+    "organizations.show",
+    "admins.list",
+  ]);
+  const verificationFailed = profile.isError || organization.isError;
+  const accessCheckRejected = [profile.error, organization.error].some(
+    (error) => [401, 403, 404].includes(getApiErrorStatus(error) ?? 0),
+  );
+
+  if (
+    verificationFailed &&
+    (accessCheckRejected || !profile.data || !canManage)
+  ) {
+    return (
+      <RequestErrorState
+        variant="blocking"
+        title="Organization access could not be verified"
+        description="We couldn’t refresh your organization permissions. Check your connection and try again."
+        onRetry={() => {
+          void profile.refetch();
+          void organization.refetch();
+        }}
+        isRetrying={profile.isFetching || organization.isFetching}
+      />
+    );
+  }
+
   if (profile.isPending || organization.isPending) {
     return <PageSkeleton label="Loading organization administration" />;
   }
-
-  const canManage =
-    !profile.isError &&
-    hasAdminPermission(profile.data, ["organizations.show", "admins.list"]);
 
   if (!canManage) {
     return (
@@ -61,5 +87,32 @@ export function OrganizationAccessGuard({
     );
   }
 
-  return <>{children}</>;
+  return (
+    <>
+      {verificationFailed ? (
+        <div className="px-4 pt-3 sm:px-6">
+          <InlineAlert
+            tone="warning"
+            title="Organization access check could not be refreshed"
+            action={
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  void profile.refetch();
+                  void organization.refetch();
+                }}
+                isLoading={profile.isFetching || organization.isFetching}
+              >
+                Retry check
+              </Button>
+            }
+          >
+            Showing the workspace using the last successful permission check.
+          </InlineAlert>
+        </div>
+      ) : null}
+      {children}
+    </>
+  );
 }

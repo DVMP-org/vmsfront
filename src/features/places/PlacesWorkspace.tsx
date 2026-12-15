@@ -155,7 +155,12 @@ function SitesWorkspace({
         ...(status !== "all" ? { is_active: status === "active" } : {}),
       }),
     enabled: allowed("list"),
-    placeholderData: (previous) => previous,
+    placeholderData: (previousData, previousQuery) =>
+      previousQuery?.queryKey[1] === context &&
+      previousQuery.queryKey[3] === search &&
+      previousQuery.queryKey[4] === status
+        ? previousData
+        : undefined,
   });
   const detail = useQuery({
     queryKey: ["sites", context, "detail", selectedId],
@@ -420,7 +425,7 @@ function SitesWorkspace({
             tableLabel="Organization Sites"
             serverSide
             total={list.data?.total ?? 0}
-            currentPage={page}
+            currentPage={list.data?.page ?? page}
             onPageChange={setPage}
             pageSize={10}
             pageSizeOptions={[10]}

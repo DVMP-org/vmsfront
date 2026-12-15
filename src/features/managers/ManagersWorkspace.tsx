@@ -186,7 +186,7 @@ export function ManagersWorkspace() {
           {notice}
         </InlineAlert>
       ) : null}
-      {managers.isError ? (
+      {managers.isError && !managers.data ? (
         <InlineAlert
           tone="danger"
           title="Managers could not be loaded"
@@ -211,6 +211,12 @@ export function ManagersWorkspace() {
           initialSearch={search}
           onSearchChange={setSearch}
           isLoading={managers.isPending}
+          isFetching={managers.isFetching}
+          errorMessage={
+            managers.isError ? parseApiError(managers.error).message : null
+          }
+          isStale={managers.isError && Boolean(managers.data)}
+          onRetry={() => void managers.refetch()}
           emptyMessage={
             search
               ? "No Site managers match this search."

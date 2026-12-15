@@ -5,7 +5,6 @@ import Link from "next/link";
 import { FormEvent, useEffect, useId, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
-  keepPreviousData,
   useMutation,
   useQuery,
   useQueryClient,
@@ -106,7 +105,12 @@ export function InvitationRegister() {
         search,
       }),
     enabled: canList,
-    placeholderData: keepPreviousData,
+    placeholderData: (previousData, previousQuery) =>
+      previousQuery?.queryKey[1] === access.contextKey &&
+      previousQuery.queryKey[2] === status &&
+      previousQuery.queryKey[4] === search
+        ? previousData
+        : undefined,
     retry: false,
   });
   const summary = useQuery({

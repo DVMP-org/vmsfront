@@ -159,7 +159,7 @@ export function VisitorsRegister({
         columns={columns}
         serverSide
         total={visitors.data?.total ?? 0}
-        currentPage={page}
+        currentPage={visitors.data?.page ?? page}
         pageSize={pageSize}
         onPageChange={setPage}
         onPageSizeChange={(size) => {
@@ -174,6 +174,7 @@ export function VisitorsRegister({
         searchPlaceholder="Search visitors, invitation codes, hosts or places"
         availableFilters={visitorFilters}
         isLoading={visitors.isPending}
+        isFetching={visitors.isFetching}
         isStale={visitors.isError && !!visitors.data}
         errorMessage={
           visitors.isError && !visitors.data

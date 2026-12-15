@@ -304,6 +304,8 @@ export function PlaceDetailsPage({ placeId }: { placeId: string }) {
                   ? parseApiError(relationships.error).message
                   : null
               }
+              isStale={relationships.isError && Boolean(relationships.data)}
+              isFetching={relationships.isFetching}
               onRetry={() => relationships.refetch()}
               emptyMessage={
                 canAssign

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { DataTable, Column } from "@/components/ui/DataTable";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -86,6 +87,7 @@ export default function AdminMetersPage() {
   const {
     data: metersData,
     isLoading,
+    isFetching,
     isError,
     error,
     refetch,
@@ -96,6 +98,10 @@ export default function AdminMetersPage() {
       return response.data;
     },
     enabled: Boolean(selectedSite?.id),
+    placeholderData: (previousData, previousQuery) =>
+      previousQuery?.queryKey[2] === selectedSite?.id
+        ? previousData
+        : undefined,
   });
 
   const { data: discosData, isLoading: discosLoading } = useQuery({
@@ -364,9 +370,28 @@ export default function AdminMetersPage() {
           </div>
         </CardHeader>
         <CardContent>
+          {isError && metersData ? (
+            <InlineAlert
+              className="mb-4"
+              tone="warning"
+              title="Meter results could not be refreshed"
+              action={
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void refetch()}
+                  isLoading={isFetching}
+                >
+                  Retry
+                </Button>
+              }
+            >
+              Showing the last loaded results for this Site.
+            </InlineAlert>
+          ) : null}
           {isLoading ? (
             <TableSkeleton />
-          ) : isError ? (
+          ) : isError && !metersData ? (
             <EmptyState
               icon={AlertCircle}
               title="Meters could not be loaded"
@@ -395,12 +420,12 @@ export default function AdminMetersPage() {
                 columns={columns}
                 searchable={false}
                 showPagination={false}
-                      getRowId={(meter) => meter.id}
+                getRowId={(meter) => meter.id}
                 emptyMessage="No meters found"
               />
               {showPagination && (
                 <PaginationBar
-                  page={page}
+                  page={metersData?.page ?? page}
                   pageSize={pageSize}
                   total={total}
                   totalPages={totalPages}

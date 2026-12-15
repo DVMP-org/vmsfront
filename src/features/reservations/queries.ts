@@ -48,6 +48,16 @@ export function useReservations(params: ReservationListParams = {}) {
   return useQuery({
     queryKey: reservationKeys.list(params),
     queryFn: async () => unwrap(await reservationsService.list(params)),
+    placeholderData: (previousData, previousQuery) => {
+      const previousParams = previousQuery?.queryKey[2] as
+        | ReservationListParams
+        | undefined;
+      if (!previousParams) return undefined;
+      return JSON.stringify({ ...previousParams, page: undefined }) ===
+        JSON.stringify({ ...params, page: undefined })
+        ? previousData
+        : undefined;
+    },
     refetchInterval: (query) =>
       refetchAfterNextExpiry(query.state.data?.items ?? []),
   });

@@ -367,7 +367,10 @@ function ResidentialFinanceView({ view }: { view: "register" | "arrears" }) {
               ? parseApiError(tree.error || assignments.error).message
               : null
           }
-          isStale={(tree.isError || assignments.isError) && rows.length > 0}
+          isStale={
+            (tree.isError || assignments.isError) &&
+            (Boolean(tree.data) || Boolean(assignments.data))
+          }
           onRetry={() => {
             void tree.refetch();
             void assignments.refetch();

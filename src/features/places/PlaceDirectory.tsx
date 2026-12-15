@@ -112,6 +112,13 @@ export function PlaceDirectory() {
         kind: kind || undefined,
         is_active: status ? status === "active" : undefined,
       }),
+    placeholderData: (previousData, previousQuery) =>
+      previousQuery?.queryKey[1] === contextKey &&
+      previousQuery.queryKey[3] === search &&
+      previousQuery.queryKey[4] === kind &&
+      previousQuery.queryKey[5] === status
+        ? previousData
+        : undefined,
     enabled:
       !!site &&
       allowed("places.list") &&
@@ -392,7 +399,7 @@ export function PlaceDirectory() {
             columns={columns}
             serverSide
             pageSize={20}
-            currentPage={page}
+            currentPage={list.data?.page ?? page}
             onPageChange={setPage}
             total={list.data?.total ?? 0}
             onSearchChange={(value) => {
@@ -401,9 +408,9 @@ export function PlaceDirectory() {
             }}
             searchPlaceholder="Search Places"
             isLoading={list.isPending}
-            errorMessage={
-              list.isError ? parseApiError(list.error).message : null
-            }
+            errorMessage={list.isError ? parseApiError(list.error).message : null}
+            isStale={list.isError && Boolean(list.data)}
+            isFetching={list.isFetching}
             onRetry={() => list.refetch()}
             emptyMessage="No Places have been added to this Site yet."
             emptyAction={

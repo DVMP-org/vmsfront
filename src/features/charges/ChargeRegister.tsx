@@ -53,6 +53,12 @@ export function ChargeRegister() {
         search || undefined,
       ),
     enabled: !!site?.id && !access.workspace.isError && canRead,
+    placeholderData: (previousData, previousQuery) =>
+      previousQuery?.queryKey[1] === access.contextKey &&
+      previousQuery.queryKey[3] === status &&
+      previousQuery.queryKey[4] === search
+        ? previousData
+        : undefined,
     retry: false,
   });
   const columns: Column<Schedule>[] = [
@@ -238,10 +244,11 @@ export function ChargeRegister() {
             }}
             urlStateKey="charge-schedules"
             pageSize={20}
-            currentPage={page}
+            currentPage={query.data?.page ?? page}
             total={query.data?.total ?? 0}
             onPageChange={setPage}
             isLoading={query.isPending || access.workspace.isPending}
+            isFetching={query.isFetching}
             errorMessage={
               query.isError ? parseApiError(query.error).message : null
             }
