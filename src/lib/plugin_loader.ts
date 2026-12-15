@@ -5,6 +5,7 @@ import { isPluginPath } from "./plugin-utils";
 import { getSubdomain } from "./subdomain-utils";
 import type { LoadedPlugin, PluginRoute } from "@/types/plugin";
 import { adminService } from "@/services/admin-service";
+import type { PluginManifestData } from "@/types/plugin";
 
 /**
  * All frontend plugins registered here
@@ -30,6 +31,7 @@ interface BackendPlugin {
   name: string;
   version: string;
   enabled: boolean;
+  manifest?: PluginManifestData;
   [key: string]: any;
 }
 
@@ -219,6 +221,15 @@ async function fetchEnabledPlugins(
 }
 
 /**
+ * Returns Core-approved enabled plugin records for artifact-backed widgets.
+ * This path does not import plugin JavaScript from the manifest; the widget
+ * host resolves only immutable artifact IDs through its authenticated API.
+ */
+export async function loadEnabledPluginRecords(): Promise<BackendPlugin[]> {
+  return fetchEnabledPlugins(false);
+}
+
+/**
  * Matches frontend plugin with backend plugin by name
  * @param frontendPlugin Frontend plugin manifest
  * @param backendPlugins Array of backend plugins
@@ -268,6 +279,9 @@ export async function loadPlugins(
         basePath,
         manifest: {
           ...plugin.manifest,
+          // Core's validated manifest is authoritative for runtime contributions.
+          // Local frontend metadata supplies routes and the host entry only.
+          contributes: backendPlugin.manifest?.contributes,
           backendVersion: backendPlugin.version,
         },
         adminRoutes: plugin.adminRoutes,
