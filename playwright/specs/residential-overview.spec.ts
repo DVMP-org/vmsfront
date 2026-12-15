@@ -86,6 +86,10 @@ test.describe("@canonical @residential Site Admin overview", () => {
     await page.goto(`${tenant}/admin`);
 
     const pending = page.getByRole("region", { name: "Pending households" });
+    const metrics = page.getByRole("region", {
+      name: "Residential operating summary",
+    });
+    await expect(metrics).toBeVisible();
     await expect(pending).toContainText(
       "No household relationships are awaiting review.",
     );
@@ -97,6 +101,13 @@ test.describe("@canonical @residential Site Admin overview", () => {
     ).toBeVisible();
 
     const viewport = page.viewportSize();
+    if (viewport?.width === 390) {
+      const metricColumns = await metrics.evaluate(
+        (element) =>
+          getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).length,
+      );
+      expect(metricColumns).toBe(2);
+    }
     if (viewport && viewport.width >= 1024) {
       const pendingBox = await pending.boundingBox();
       const occupancyHeight = await page
@@ -113,5 +124,36 @@ test.describe("@canonical @residential Site Admin overview", () => {
       );
       expect(hasHorizontalOverflow).toBe(false);
     }
+  });
+
+  test("keeps the operating summary single-column at 320px", async ({
+    context,
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "mobile-chromium");
+    await page.setViewportSize({ width: 320, height: 844 });
+    await installCanonicalApi(page, {
+      role: "admin",
+      useCase: "residential",
+      places: residentialPlaces,
+    });
+    const tenant = await seedSession(context, { useCase: "residential" });
+
+    await page.goto(`${tenant}/admin`);
+
+    const metrics = page.getByRole("region", {
+      name: "Residential operating summary",
+    });
+    await expect(metrics).toBeVisible();
+    const metricColumns = await metrics.evaluate(
+      (element) =>
+        getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).length,
+    );
+    expect(metricColumns).toBe(1);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
   });
 });

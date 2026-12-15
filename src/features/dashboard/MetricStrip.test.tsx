@@ -5,6 +5,25 @@ import { Building2 } from "lucide-react";
 import { MetricStrip } from "./MetricStrip";
 
 describe("MetricStrip", () => {
+  it("supports a two-column mobile summary with a narrow-screen fallback", () => {
+    render(
+      <MetricStrip
+        mobileColumns={2}
+        metrics={[
+          { label: "Active properties", value: 4, detail: "4 portfolio roots" },
+          { label: "People in directory", value: 28, detail: "24 active relationships" },
+        ]}
+      />,
+    );
+
+    const strip = screen.getByRole("region", {
+      name: "Property operating metrics",
+    });
+    expect(strip.className).toContain("grid-cols-1");
+    expect(strip.className).toContain("min-[360px]:grid-cols-2");
+    expect(screen.getByText("People in directory")).toBeInTheDocument();
+  });
+
     it("draws a sparkline and a progress rail with accessible names", () => {
         render(
             <MetricStrip

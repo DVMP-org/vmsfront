@@ -229,6 +229,7 @@ export default function CommercialOverview() {
       ) : (
       <MetricStrip
         label="Commercial operating summary"
+        mobileColumns={2}
         metrics={[
           {
             icon: Building2,
