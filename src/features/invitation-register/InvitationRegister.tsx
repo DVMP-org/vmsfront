@@ -43,7 +43,11 @@ import type {
 import { parseApiError } from "@/lib/error-utils";
 import { mapApiFieldErrors } from "@/lib/form-errors";
 import { useSiteAccess } from "@/features/context/use-site-access";
-import { invitationRegisterApi, type InvitationFilter } from "./api";
+import {
+  buildInvitationGuestInput,
+  invitationRegisterApi,
+  type InvitationFilter,
+} from "./api";
 
 const PAGE_SIZE = 25;
 const MAX_GROUP_GUESTS = 20;
@@ -485,6 +489,7 @@ interface GuestDraft {
   id: string;
   name: string;
   email: string;
+  phone: string;
 }
 
 let guestDraftSequence = 0;
@@ -495,6 +500,7 @@ function newGuestDraft(): GuestDraft {
     id: `guest-draft-${guestDraftSequence}`,
     name: "",
     email: "",
+    phone: "",
   };
 }
 
@@ -535,11 +541,7 @@ function CreateInvitationDrawer({
         valid_to: new Date(validTo).toISOString(),
         max_uses: maxUses,
         purpose: purpose.trim() || undefined,
-        guests: guests.map((guest, index) => ({
-          display_name: guest.name.trim(),
-          email: guest.email.trim() || undefined,
-          suffix: String(index + 1).padStart(3, "0"),
-        })),
+        guests: guests.map(buildInvitationGuestInput),
       });
     },
     onSuccess: onSaved,
@@ -648,7 +650,7 @@ function CreateInvitationDrawer({
 
   function updateGuest(
     guestId: string,
-    field: "name" | "email",
+    field: "name" | "email" | "phone",
     value: string,
   ) {
     setGuests((current) =>
@@ -854,7 +856,7 @@ function CreateInvitationDrawer({
             {guests.map((guest, index) => (
               <div
                 key={guest.id}
-                className="grid gap-3 rounded-[var(--vms-radius-control)] bg-[var(--vms-surface-subtle)] p-3 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto] sm:items-end"
+                className="grid gap-3 rounded-[var(--vms-radius-control)] bg-[var(--vms-surface-subtle)] p-3 sm:grid-cols-2 sm:items-end xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
               >
                 <Field
                   id={`invite-guest-${guest.id}`}
@@ -889,6 +891,22 @@ function CreateInvitationDrawer({
                       }
                       className={fieldControlClassName}
                       autoComplete={index === 0 ? "email" : "off"}
+                      placeholder="Optional"
+                    />
+                  )}
+                </Field>
+                <Field id={`invite-guest-phone-${guest.id}`} label="Phone">
+                  {(control) => (
+                    <input
+                      {...control}
+                      type="tel"
+                      value={guest.phone}
+                      maxLength={32}
+                      onChange={(event) =>
+                        updateGuest(guest.id, "phone", event.target.value)
+                      }
+                      className={fieldControlClassName}
+                      autoComplete={index === 0 ? "tel" : "off"}
                       placeholder="Optional"
                     />
                   )}
