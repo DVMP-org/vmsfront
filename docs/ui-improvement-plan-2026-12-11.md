@@ -132,7 +132,7 @@ create a second UI action ledger.
 | UI-6 | Place home priority | Remove the repeated next-charge row from “Coming up”; keep the payment panel as the single next-charge summary and action | In Front PR #336; focused Place suite 31/31 and desktop/mobile Playwright 8/8 pass; screenshots included |
 | UI-7 | Place home action hierarchy | Use the shared near-black primary action for next-charge navigation while preserving the charge destination and payment behavior | Merged in Front PR #341; focused Place tests pass (22), desktop/mobile Playwright passes (2), and scenario screenshots are refreshed. |
 | UI-8 | Place activity on mobile | Reflow recent-activity rows so mobile shows date/time and full event details without truncation; preserve the desktop timeline | Merged in Front PR [#343](https://github.com/DVMP-org/vmsfront/pull/343); 24 focused Place tests pass, desktop/mobile Playwright passes (2), and scenario screenshots are refreshed. |
-| UI-9 | Compact PWA install prompt | Keep installation discoverable in a compact, safe-area-aware prompt that does not cover workspace content; expand iOS instructions only on request | In progress on `ui/pwa-install-prompt-layout`; focused component and desktop/mobile PWA coverage added. |
+| UI-9 | Compact PWA install prompt | Keep installation discoverable in a compact, safe-area-aware prompt that does not cover workspace content; expand iOS instructions only on request | In Front PR [#345](https://github.com/DVMP-org/vmsfront/pull/345); 3 focused component tests, desktop/mobile PWA scenarios and screenshots pass. CI is running. |
 
 Do not combine these PRs into a broad redesign. If a phase discovers a separate
 behavior or authorization defect, log it and give it its own acceptance case.
