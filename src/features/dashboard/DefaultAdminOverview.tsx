@@ -21,6 +21,9 @@ import { parseApiError } from "@/lib/error-utils";
 import { humanize } from "@/lib/strings";
 import { useAppStore } from "@/store/app-store";
 import type { AdminDashboard } from "@/types";
+import type { PluginWidgetHostContext } from "@dvmp-org/plugin-sdk";
+import { workspacePermissions } from "@/features/context/api";
+import { useAuthStore } from "@/store/auth-store";
 
 const validRanges: DashboardRange[] = [7, 14, 30];
 
@@ -42,6 +45,7 @@ export default function DefaultAdminOverview() {
   const context = useWorkspaceContext();
   const organization = useAppStore((state) => state.organization);
   const selectedSite = useAppStore((state) => state.selectedSite);
+  const user = useAuthStore((state) => state.user);
   const data = dashboard.data as AdminDashboard | undefined;
   const [range, setRange] = useState<DashboardRange>(14);
 
@@ -108,6 +112,14 @@ export default function DefaultAdminOverview() {
 
   const useCase =
     humanize(context.data.effective_use_case) || "Operations";
+  const pluginWidgetContext: PluginWidgetHostContext = {
+    organizationId: context.data.organization_id,
+    siteId: selectedSite.id,
+    placeId: context.data.place_id ?? undefined,
+    userId: user?.id ?? "",
+    permissions: workspacePermissions(context.data),
+    activePlugins: context.data.active_plugins,
+  };
 
   return (
     <OperationsDashboard
@@ -130,6 +142,7 @@ export default function DefaultAdminOverview() {
       propertyName={selectedSite.name}
       organizationName={organization?.name || "Organization"}
       useCase={useCase}
+      pluginWidgetContext={pluginWidgetContext}
       updatedAt={dashboard.dataUpdatedAt}
       siteTimezone={context.data.site_timezone}
     />

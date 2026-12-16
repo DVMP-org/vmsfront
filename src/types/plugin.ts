@@ -2,6 +2,12 @@ import { ComponentType } from "react";
 import type {
   MobilePluginManifest,
   MobileWorkspaceContribution,
+  PluginWidgetArtifactReference,
+  PluginWidgetDeclaration,
+  PluginWidgetFrameMessage,
+  PluginWidgetHostContext,
+  PluginWidgetHostMessage,
+  PluginWidgetSlot,
 } from "@dvmp-org/plugin-sdk";
 
 export type {
@@ -16,6 +22,17 @@ export type {
   MobileScreenDeclaration,
   MobileServiceDeclaration,
   MobileWorkspaceContribution,
+  PluginApiClient,
+  PluginHostContext,
+  PluginWidgetDeclaration,
+  PluginWidgetArtifactReference,
+  PluginWidgetFrameMessage,
+  PluginWidgetHostContext,
+  PluginWidgetHostMessage,
+  PluginWidgetContext,
+  PluginWidgetSlot,
+  PluginOperationRequest,
+  PluginWidgetProps,
 } from "@dvmp-org/plugin-sdk";
 
 export interface PluginRoute {
@@ -76,15 +93,32 @@ export interface PluginContribution {
 export type MobilePluginContribution = MobileWorkspaceContribution;
 
 export interface PluginManifestData {
+  prefix?: string;
   supported_domains?: string[];
   requires?: PluginRequirement[];
   contributes?: {
     navigation?: PluginContribution[];
     dashboard?: PluginContribution[];
     actions?: PluginContribution[];
+    widgets?: PluginWidgetDeclaration[];
+    operations?: PluginApiOperationDeclaration[];
     mobile?: MobilePluginManifest;
   };
   configuration?: Partial<PluginConfigurationSchema>;
+}
+
+export interface PluginApiOperationDeclaration {
+  key: string;
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  route: string;
+  capability: string;
+  path_parameters: Record<string, { type: "string"; format: "uuid" }>;
+  request_schema: {
+    type: "object";
+    properties: Record<string, Record<string, unknown>>;
+    required: string[];
+    additionalProperties: false;
+  };
 }
 
 export interface PluginSiteRequirementStatus {
@@ -221,6 +255,7 @@ export interface PluginManifest {
       icon?: string;
     };
   };
+  contributes?: PluginManifestData["contributes"];
 }
 
 export interface FrontendPlugin {
