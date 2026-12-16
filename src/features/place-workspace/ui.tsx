@@ -5,8 +5,10 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Inbox } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
+import { Button } from "@/components/ui/Button";
 import { StatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { parseApiError } from "@/lib/error-utils";
 import { titleCase } from "@/lib/strings";
 import { cn } from "@/lib/utils";
 
@@ -447,4 +449,69 @@ export function PlaceRowSkeleton({ rows = 3 }: { rows?: number }) {
       ))}
     </div>
   );
+}
+
+export function State({
+  query,
+  children,
+  rows = 3,
+  showStaleWarning = true,
+}: {
+  query: {
+    isPending: boolean;
+    isError: boolean;
+    error: unknown;
+    data?: unknown;
+    refetch: () => unknown;
+  };
+  children: ReactNode;
+  rows?: number;
+  showStaleWarning?: boolean;
+}) {
+  if (query.isPending) return <PlaceRowSkeleton rows={rows} />;
+  if (query.isError && query.data !== undefined) {
+    if (!showStaleWarning) return <>{children}</>;
+    return (
+      <div className="space-y-3">
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--vms-warning-accent)] bg-[var(--vms-warning-subtle)] px-3 py-2.5 text-sm text-[var(--vms-ink)]"
+        >
+          <p className="min-w-0">
+            These are the latest available records. Refresh failed:{" "}
+            {parseApiError(query.error).message}
+          </p>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              void query.refetch();
+            }}
+          >
+            Retry
+          </Button>
+        </div>
+        {children}
+      </div>
+    );
+  }
+  if (query.isError)
+    return (
+      <div
+        role="alert"
+        className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--vms-danger)] bg-[var(--vms-danger-subtle)] px-3 py-2.5 text-sm text-[var(--vms-danger)]"
+      >
+        <p className="min-w-0">{parseApiError(query.error).message}</p>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            void query.refetch();
+          }}
+        >
+          Retry
+        </Button>
+      </div>
+    );
+  return <>{children}</>;
 }

@@ -359,6 +359,20 @@ open service requests and is hidden when neither applies. Focused Place tests
 passed 31/31 and the fixture-backed desktop/mobile Place financial overview
 passed 8/8 on 2026-12-14. The shared fixture refreshed both screenshots.
 
+**UI-11:** `PlaceChargesSection` now owns the Place charges workspace, including
+charge definitions, schedule selection, payment and frequency acknowledgement.
+`PlaceWorkspacePage` only dispatches the section. The charge detail view no
+longer renders the charge activity chart and now goes from the summary straight
+to the schedule table; the definitions register keeps the chart. Focused
+component tests (2) and Place page tests (22) pass; Playwright and browser checks
+were not run.
+
+**UI-12:** `PlaceMaintenanceSection` now owns the Place maintenance section,
+including status tabs, filters, request submission, pagination and the request
+details drawer. The shared `State` loading and error wrapper moved to `ui.tsx`
+for Announcements and Maintenance. Focused component tests (2) and the Place
+workspace suite (55) pass; Playwright and browser checks were not run.
+
 **Likely files:** `src/features/place-workspace/PlaceWorkspacePage.tsx`,
 `src/features/{residential,commercial,hospitality,mixed-use}/*Overview.tsx`,
 and `src/components/ui/DataTable.tsx`.

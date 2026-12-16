@@ -329,10 +329,12 @@ it("shows filtered schedule balances by due month in charge detail", async () =>
   mount("charges");
 
   expect(
-    await screen.findByRole("heading", { name: "Charge activity · NGN" }),
+    await screen.findByRole("button", { name: "All charges" }),
   ).toBeVisible();
-  expect(screen.getByRole("button", { name: /Outstanding:/ })).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: /Paid:/ })).toBeInTheDocument();
+  expect(await screen.findByText("Next due")).toBeVisible();
+  expect(
+    screen.queryByRole("heading", { name: /Charge activity/ }),
+  ).not.toBeInTheDocument();
 });
 it("lists only visits that are still upcoming and not yet active", async () => {
   const future = new Date(Date.now() + 5 * 86_400_000).toISOString();
