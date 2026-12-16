@@ -5,7 +5,6 @@ import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
   Building2,
-  Clock3,
   Home,
   Megaphone,
   Plus,
@@ -15,25 +14,15 @@ import {
   WalletCards,
   Wrench,
 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
-import { differenceInCalendarDays } from "date-fns/differenceInCalendarDays";
 
 import { MetricStrip } from "@/features/dashboard/MetricStrip";
 import { Button, buttonVariants } from "@/components/ui/Button";
-import { DataTable, type Column } from "@/components/ui/DataTable";
-import { StatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
 import type { Assignment } from "@/features/charges/api";
 import {
   maintenanceApi,
   type MaintenanceRequest,
 } from "@/features/maintenance/api";
 import type { WorkspaceRelationship } from "@/types";
-import {
-  formatTime,
-  relativeTime as formatRelativeTime,
-  toDateInputValue,
-  toZonedDateTimeInputValue,
-} from "@/lib/datetime";
 import { formatMoneyWithCode } from "@/lib/currency";
 import { parseApiError } from "@/lib/error-utils";
 import { OperationsInsightRow } from "@/features/dashboard/OperationsInsightRow";
@@ -42,26 +31,8 @@ import { ResidentialShell, useResidentialAccess } from "./ResidentialShell";
 import { PendingHouseholdsPanel } from "./PendingHouseholdsPanel";
 import { descendantIds, flattenPlaces, residentialApi } from "./api";
 import { occupancyRoles, titleCase, type Announcement } from "./contracts";
-
-interface UnitActivityRow {
-  id: string;
-  name: string;
-  building: string;
-  residents: string;
-  occupancyStatus: "occupied" | "vacant";
-  balance: string | null;
-  openRequests: number | null;
-  updatedAt: string;
-}
-
-interface ActivityEntry {
-  id: string;
-  icon: LucideIcon;
-  title: string;
-  detail: string;
-  occurredAt: string;
-  tone: "success" | "info" | "warning";
-}
+import { ResidentialRecentActivity, type ResidentialActivityEntry } from "./ResidentialRecentActivity";
+import { ResidentialUnitActivity, type ResidentialUnitActivityRow } from "./ResidentialUnitActivity";
 
 export default function ResidentialOverview() {
   const {
@@ -173,7 +144,7 @@ export default function ResidentialOverview() {
           ? null
           : unitRequests.length,
       updatedAt,
-    } satisfies UnitActivityRow;
+    } satisfies ResidentialUnitActivityRow;
   });
   const recentActivity = buildRecentActivity({
     relationships: scopedRelationships,
@@ -470,7 +441,7 @@ export default function ResidentialOverview() {
         }
       >
         {!firstUse ? (
-          <UnitActivity
+          <ResidentialUnitActivity
             rows={unitRows}
             loading={loading}
             timeZone={siteTimezone}
@@ -483,7 +454,7 @@ export default function ResidentialOverview() {
           />
         ) : null}
         {!firstUse || recentActivity.length || announcements.isError ? (
-          <RecentActivity
+          <ResidentialRecentActivity
             entries={recentActivity}
             timeZone={siteTimezone}
             announcementsError={
@@ -496,299 +467,6 @@ export default function ResidentialOverview() {
         ) : null}
       </div>
     </ResidentialShell>
-  );
-}
-
-function UnitActivity({
-  rows,
-  loading,
-  timeZone,
-  maintenanceError,
-  onRetry,
-}: {
-  rows: UnitActivityRow[];
-  loading: boolean;
-  timeZone?: string | null;
-  maintenanceError: string | null;
-  onRetry: () => void;
-}) {
-  const columns: Column<UnitActivityRow>[] = [
-    {
-      key: "name",
-      header: "Unit",
-      sortable: true,
-      minWidth: 190,
-      accessor: (row) => (
-        <div>
-          <strong className="block text-sm">{row.name}</strong>
-          <span className="text-xs text-[var(--vms-ink-muted)]">
-            {row.building}
-          </span>
-        </div>
-      ),
-    },
-    {
-      key: "residents",
-      header: "Resident",
-      sortable: true,
-      minWidth: 180,
-      accessor: (row) => (
-        <span className="line-clamp-2 max-w-52 text-sm">{row.residents}</span>
-      ),
-    },
-    {
-      key: "occupancyStatus",
-      header: "Occupancy",
-      sortable: true,
-      minWidth: 125,
-      accessor: (row) => (
-        <StatusBadge
-          tone={row.occupancyStatus === "occupied" ? "success" : "neutral"}
-        >
-          {titleCase(row.occupancyStatus)}
-        </StatusBadge>
-      ),
-    },
-    {
-      key: "balance",
-      header: "Balance",
-      minWidth: 145,
-      accessor: (row) => (
-        <span
-          className={
-            row.balance
-              ? "font-semibold tabular-nums text-[var(--vms-danger)]"
-              : "tabular-nums text-[var(--vms-ink-muted)]"
-          }
-        >
-          {row.balance || "No balance"}
-        </span>
-      ),
-    },
-    {
-      key: "openRequests",
-      header: "Open requests",
-      sortable: true,
-      minWidth: 120,
-      accessor: (row) => (
-        <span className="tabular-nums">
-          {row.openRequests === null ? "—" : row.openRequests}
-        </span>
-      ),
-      responsiveHide: "lg",
-    },
-    {
-      key: "updatedAt",
-      header: "Updated",
-      sortable: true,
-      minWidth: 145,
-      accessor: (row) => (
-        <span className="whitespace-nowrap text-xs text-[var(--vms-ink-muted)]">
-          {relativeTime(row.updatedAt, timeZone)}
-        </span>
-      ),
-      responsiveHide: "xl",
-    },
-    {
-      key: "actions",
-      header: "",
-      mobileHide: true,
-      minWidth: 88,
-      accessor: (row) => (
-        <Button asChild size="sm" variant="ghost">
-          <Link
-            href={`/admin/residential/units?unit=${row.id}`}
-            aria-label={`Open ${row.name}`}
-          >
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-        </Button>
-      ),
-    },
-  ];
-  return (
-    <section className="overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]">
-      <div className="flex items-center justify-between gap-3 border-b border-[var(--vms-line)] px-4 py-4">
-        <div>
-          <h2 className="flex items-center gap-2 text-base font-semibold">
-            <Building2 className="h-4 w-4" aria-hidden="true" />
-            Unit activity
-          </h2>
-          <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
-            Current status, balances and requests by unit.
-          </p>
-        </div>
-        <Button asChild size="sm" variant="ghost">
-          <Link href="/admin/residential/units">View all</Link>
-        </Button>
-      </div>
-      {maintenanceError ? (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--vms-line)] px-4 py-3 text-sm text-[var(--vms-danger)]"
-        >
-          <p>Request counts unavailable: {maintenanceError}</p>
-          <Button size="sm" variant="outline" onClick={onRetry}>
-            Retry maintenance
-          </Button>
-        </div>
-      ) : null}
-      <div className="p-3 sm:p-4">
-        <DataTable
-          data={rows.slice(0, 5)}
-          columns={columns}
-          tableLabel="Residential unit activity"
-          searchable={false}
-          showPagination={false}
-          enableViewControls={false}
-          isLoading={loading}
-          emptyMessage="No units have been created at this property."
-          mobileSummary={(row) => (
-            <div className="space-y-3">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-[var(--vms-ink)]">
-                    {row.name}
-                  </p>
-                  <p className="mt-0.5 truncate text-xs text-[var(--vms-ink-muted)]">
-                    {row.building}
-                  </p>
-                </div>
-                <StatusBadge tone={row.occupancyStatus === "occupied" ? "success" : "neutral"}>
-                  {titleCase(row.occupancyStatus)}
-                </StatusBadge>
-              </div>
-              <p className="text-sm text-[var(--vms-ink-muted)]">
-                {row.residents || "No active household"}
-              </p>
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-[var(--vms-line)] pt-3 text-xs">
-                <div>
-                  <dt className="text-[var(--vms-ink-muted)]">Balance</dt>
-                  <dd className="mt-0.5 font-semibold tabular-nums text-[var(--vms-ink)]">
-                    {row.balance || "No balance"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[var(--vms-ink-muted)]">Open requests</dt>
-                  <dd className="mt-0.5 font-semibold tabular-nums text-[var(--vms-ink)]">
-                    {row.openRequests === null ? "Unavailable" : row.openRequests}
-                  </dd>
-                </div>
-                <div className="col-span-2">
-                  <dt className="text-[var(--vms-ink-muted)]">Updated</dt>
-                  <dd className="mt-0.5 text-[var(--vms-ink)]">
-                    {relativeTime(row.updatedAt, timeZone)}
-                  </dd>
-                </div>
-              </dl>
-              <div className="border-t border-[var(--vms-line)] pt-2">
-                <Button asChild size="sm" variant="outline" className="min-h-11">
-                  <Link href={`/admin/residential/units?unit=${row.id}`}>
-                    Open unit
-                  </Link>
-                </Button>
-              </div>
-            </div>
-          )}
-        />
-      </div>
-    </section>
-  );
-}
-
-function RecentActivity({
-  entries,
-  timeZone,
-  announcementsError,
-  canManageVisitors,
-}: {
-  entries: ActivityEntry[];
-  timeZone?: string | null;
-  announcementsError: string | null;
-  canManageVisitors: boolean;
-}) {
-  return (
-    <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]">
-      <div className="border-b border-[var(--vms-line)] px-4 py-4">
-        <h2 className="flex items-center gap-2 text-base font-semibold">
-          <Clock3 className="h-4 w-4" aria-hidden="true" />
-          Recent activity
-        </h2>
-        <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
-          Latest unit, household and operations updates.
-        </p>
-      </div>
-      {entries.length ? (
-        <ol className="space-y-0 px-4">
-          {entries.map((entry, index) => {
-            const Icon = entry.icon;
-            const toneClass = {
-              success:
-                "bg-[var(--vms-success-subtle)] text-[var(--vms-success)]",
-              info: "bg-[color-mix(in_srgb,var(--vms-info)_9%,white)] text-[var(--vms-info)]",
-              warning:
-                "bg-[var(--vms-warning-subtle)] text-[var(--vms-warning)]",
-            }[entry.tone];
-            return (
-              <li
-                key={entry.id}
-                className="relative grid grid-cols-[auto_minmax(0,1fr)] gap-3 py-4"
-              >
-                {index < entries.length - 1 ? (
-                  <span
-                    className="absolute bottom-0 left-[17px] top-12 w-px bg-[var(--vms-line)]"
-                    aria-hidden="true"
-                  />
-                ) : null}
-                <span
-                  className={`relative z-10 grid h-9 w-9 place-items-center rounded-full ${toneClass}`}
-                >
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                </span>
-                <div className="min-w-0">
-                  <div className="flex items-start justify-between gap-3">
-                    <strong className="text-sm">{entry.title}</strong>
-                    <time
-                      dateTime={entry.occurredAt}
-                      className="shrink-0 text-[11px] text-[var(--vms-ink-muted)]"
-                    >
-                      {relativeTime(entry.occurredAt, timeZone)}
-                    </time>
-                  </div>
-                  <p className="mt-1 text-xs leading-5 text-[var(--vms-ink-muted)]">
-                    {entry.detail}
-                  </p>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-      ) : (
-        <div className="p-5 text-sm text-[var(--vms-ink-muted)]">
-          {announcementsError
-            ? "No recent activity is available while announcements are offline."
-            : "No recent residential activity has been recorded."}
-        </div>
-      )}
-      <div className="flex flex-wrap gap-4 border-t border-[var(--vms-line)] px-4 py-3">
-        <Link
-          href="/admin/residential/maintenance"
-          className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold underline-offset-4 hover:underline"
-        >
-          Maintenance
-          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-        </Link>
-        {canManageVisitors ? (
-          <Link
-            href="/admin/invitations"
-            className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold underline-offset-4 hover:underline"
-          >
-            Visitor access
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </Link>
-        ) : null}
-      </div>
-    </section>
   );
 }
 
@@ -853,8 +531,8 @@ function buildRecentActivity({
   relationships: WorkspaceRelationship[];
   maintenance: MaintenanceRequest[];
   announcements: Announcement[];
-}): ActivityEntry[] {
-  const relationshipEntries: ActivityEntry[] = relationships.map(
+}): ResidentialActivityEntry[] {
+  const relationshipEntries: ResidentialActivityEntry[] = relationships.map(
     (relationship) => ({
       id: `relationship-${relationship.id}-${relationship.updated_at}`,
       icon: UserCheck,
@@ -869,7 +547,7 @@ function buildRecentActivity({
       tone: relationship.status === "pending" ? "warning" : "success",
     }),
   );
-  const maintenanceEntries: ActivityEntry[] = maintenance.map((request) => ({
+  const maintenanceEntries: ResidentialActivityEntry[] = maintenance.map((request) => ({
     id: `maintenance-${request.id}-${request.updated_at}`,
     icon: Wrench,
     title: "Maintenance request updated",
@@ -877,7 +555,7 @@ function buildRecentActivity({
     occurredAt: request.updated_at,
     tone: request.priority === "urgent" ? "warning" : "info",
   }));
-  const announcementEntries: ActivityEntry[] = announcements
+  const announcementEntries: ResidentialActivityEntry[] = announcements
     .filter((announcement) => announcement.published_at)
     .map((announcement) => ({
       id: `announcement-${announcement.id}`,
@@ -887,7 +565,7 @@ function buildRecentActivity({
       occurredAt: announcement.published_at!,
       tone: "info",
     }));
-  const entries: ActivityEntry[] = [
+  const entries: ResidentialActivityEntry[] = [
     ...relationshipEntries,
     ...maintenanceEntries,
     ...announcementEntries,
@@ -899,23 +577,4 @@ function buildRecentActivity({
         Date.parse(right.occurredAt) - Date.parse(left.occurredAt),
     )
     .slice(0, 6);
-}
-
-function relativeTime(value: string, timeZone?: string | null) {
-  if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
-  const dateKey = timeZone
-    ? toZonedDateTimeInputValue(date, timeZone).slice(0, 10)
-    : toDateInputValue(date);
-  const todayKey = timeZone
-    ? toZonedDateTimeInputValue(new Date(), timeZone).slice(0, 10)
-    : toDateInputValue(new Date());
-  const days = differenceInCalendarDays(
-    new Date(`${todayKey}T00:00:00`),
-    new Date(`${dateKey}T00:00:00`),
-  );
-  if (days === 0) return `Today, ${formatTime(date, timeZone)}`;
-  if (days === 1) return `Yesterday, ${formatTime(date, timeZone)}`;
-  return formatRelativeTime(value);
 }
