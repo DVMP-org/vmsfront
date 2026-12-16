@@ -8,7 +8,6 @@ import { useAuthStore } from "@/store/auth-store";
 import type {
   Resident,
   Admin,
-  ResidentProfileUpdatePayload,
   AdminProfileUpdatePayload,
 } from "@/types";
 
@@ -21,30 +20,6 @@ export function useResidentProfileDetails(options?: { enabled?: boolean }) {
     },
     retry: false,
     enabled: options?.enabled ?? true,
-  });
-}
-
-export function useUpdateResidentProfile() {
-  const queryClient = useQueryClient();
-  const { updateUser } = useAuthStore();
-
-  return useMutation({
-    mutationFn: (data: ResidentProfileUpdatePayload) =>
-      residentService.updateResidentProfile(data),
-    onSuccess: (response) => {
-      queryClient.invalidateQueries({ queryKey: ["profile", "resident"] });
-      const nextUser = response.data?.user;
-      if (nextUser) {
-        updateUser(nextUser);
-      }
-      toast.success("Profile updated successfully");
-    },
-    onError: (error: any) => {
-      toast.error(
-        error?.response?.data?.detail ??
-          "Unable to update resident profile right now.",
-      );
-    },
   });
 }
 
