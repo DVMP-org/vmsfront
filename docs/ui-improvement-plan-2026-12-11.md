@@ -4,7 +4,7 @@ Date: 2026-12-11
 Scope: `vmsfront`, with emphasis on Site Admin and Party/Place UI  
 Status: UI-1 through UI-12 are merged as Front PRs #238, #239, #242, #243,
 #254, #336, #341, #343, #345, #347, #348 and #349. UI-13 is in Front PR #351;
-UI-14 is the Place overview extraction on a stacked branch.
+UI-14 is in Front PR #354, stacked on #351.
 
 ## Summary
 
@@ -137,7 +137,7 @@ create a second UI action ledger.
 | UI-11 | Place charges section | Extract the Place charges workspace section into its own module and remove the charge activity chart from the charge detail view | Merged as Front PR [#348](https://github.com/DVMP-org/vmsfront/pull/348); focused component tests (2), Place page tests (22), typecheck, lint, package boundaries and `git diff --check` pass; browser E2E not run. |
 | UI-12 | Place maintenance section | Extract the Place maintenance workspace section into its own module and move the shared Place state wrapper into the shared UI module | Merged as Front PR [#349](https://github.com/DVMP-org/vmsfront/pull/349); focused component tests (2), Place workspace suite (55), typecheck, lint, package boundaries and `git diff --check` pass; browser E2E not run. |
 | UI-13 | Place announcements section | Extract the Place announcements workspace section and shared priority helpers into their own modules, and remove the unused announcement alert card | In Front PR [#351](https://github.com/DVMP-org/vmsfront/pull/351); focused component tests (2), Place workspace suite (57), typecheck, lint, package boundaries and `git diff --check` pass; browser E2E not run. |
-| UI-14 | Place overview section | Extract the Place workspace overview into its own module and move its query/payment ownership to existing feature query hooks without changing routes, gates, cache keys, or UI | In progress on a stacked Front branch after PR #351; Place workspace tests (22), typecheck, focused lint, and desktop/mobile Playwright scenarios (8) pass; refreshed scenario screenshots included. |
+| UI-14 | Place overview section | Extract the Place workspace overview into its own module and move its query/payment ownership to existing feature query hooks without changing routes, gates, cache keys, or UI | In Front PR [#354](https://github.com/DVMP-org/vmsfront/pull/354), stacked on #351; Place workspace tests (22), typecheck, focused lint, and desktop/mobile Playwright scenarios (8) pass; refreshed scenario screenshots included. |
 
 Do not combine these PRs into a broad redesign. If a phase discovers a separate
 behavior or authorization defect, log it and give it its own acceptance case.
