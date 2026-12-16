@@ -4,8 +4,9 @@ Date: 2026-12-11
 Scope: `vmsfront`, with emphasis on Site Admin and Party/Place UI  
 Status: UI-1 through UI-12 are merged as Front PRs #238, #239, #242, #243,
 #254, #336, #341, #343, #345, #347, #348 and #349. UI-13 and UI-14 were
-merged into the stacked UI branch by PRs #351 and #354; this PR promotes both
-sections directly to `master`.
+merged into the stacked UI branch by PRs #351 and #354; Front PR
+[#355](https://github.com/DVMP-org/vmsfront/pull/355) promotes both sections
+directly to `master`.
 Mobile finance summary evidence completed locally on 2026-12-13.
 
 ## Summary
@@ -138,8 +139,8 @@ create a second UI action ledger.
 | UI-10 | Mobile operational metric hierarchy | Show residential and commercial overview metrics in a readable two-column grid at phone widths while retaining a single column below 360px and existing desktop spans | Merged as Front PR [#347](https://github.com/DVMP-org/vmsfront/pull/347); focused component tests (4), desktop/mobile overview scenarios (8 passed, 4 skipped), lint and typecheck pass; desktop sizing covered; 390px and 320px screenshots included. |
 | UI-11 | Place charges section | Extract the Place charges workspace section into its own module and remove the charge activity chart from the charge detail view | Merged as Front PR [#348](https://github.com/DVMP-org/vmsfront/pull/348); focused component tests (2), Place page tests (22), typecheck, lint, package boundaries and `git diff --check` pass; browser E2E not run. |
 | UI-12 | Place maintenance section | Extract the Place maintenance workspace section into its own module and move the shared Place state wrapper into the shared UI module | Merged as Front PR [#349](https://github.com/DVMP-org/vmsfront/pull/349); focused component tests (2), Place workspace suite (55), typecheck, lint, package boundaries and `git diff --check` pass; browser E2E not run. |
-| UI-13 | Place announcements section | Extract the Place announcements workspace section and shared priority helpers into their own modules, and remove the unused announcement alert card | Previously merged into the stacked UI branch by Front PR [#351](https://github.com/DVMP-org/vmsfront/pull/351); this PR promotes it directly to `master`. Component tests (2), Place route tests (22), and the desktop/mobile announcements scenario (2) pass; refreshed screenshots are included. |
-| UI-14 | Place overview section | Extract the Place workspace overview into its own module and move its query/payment ownership to existing feature query hooks without changing routes, gates, cache keys, or UI | Previously merged into the stacked UI branch by Front PR [#354](https://github.com/DVMP-org/vmsfront/pull/354); this PR promotes it directly to `master`. Component and Place route tests (24), typecheck, focused lint, package boundaries, and desktop/mobile Place overview scenarios (10) pass; refreshed screenshots are included. |
+| UI-13 | Place announcements section | Extract the Place announcements workspace section and shared priority helpers into their own modules, and remove the unused announcement alert card | Previously merged into the stacked UI branch by Front PR [#351](https://github.com/DVMP-org/vmsfront/pull/351); promoted directly to `master` by Front PR [#355](https://github.com/DVMP-org/vmsfront/pull/355). Component tests (2), Place route tests (22), and the desktop/mobile announcements scenario (2) pass; refreshed screenshots are included. |
+| UI-14 | Place overview section | Extract the Place workspace overview into its own module and move its query/payment ownership to existing feature query hooks without changing routes, gates, cache keys, or UI | Previously merged into the stacked UI branch by Front PR [#354](https://github.com/DVMP-org/vmsfront/pull/354); promoted directly to `master` by Front PR [#355](https://github.com/DVMP-org/vmsfront/pull/355). Component and Place route tests (24), typecheck, focused lint, package boundaries, and desktop/mobile Place scenarios (10) pass; refreshed screenshots are included. |
 
 Do not combine these PRs into a broad redesign. If a phase discovers a separate
 behavior or authorization defect, log it and give it its own acceptance case.
