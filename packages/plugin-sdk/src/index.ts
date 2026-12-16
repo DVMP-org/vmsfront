@@ -12,6 +12,8 @@ export interface PluginManifest {
 export type PluginWidgetSlot =
   | "site.dashboard.attention"
   | "site.dashboard.my_work"
+  | "site.dashboard.after_metrics"
+  | "site.dashboard.after_insights"
   | "site.work_order.summary";
 
 /** Declarative widget metadata returned in a Core-validated plugin manifest. */
@@ -45,6 +47,7 @@ export interface PluginScope {
   siteId?: string;
   placeId?: string;
   persona?: string;
+  domain?: "residential" | "commercial" | "hospitality" | "mixed_use";
 }
 
 /** Safe scope passed to plugin widgets; no identity or credentials. */
@@ -86,11 +89,12 @@ export interface PluginWidgetProps {
 export interface PluginRouteDeclaration {
   key: string;
   title: string;
-  /** Route path relative to the plugin's declared basePath. Supports :params. */
+  /** Absolute host path such as /work-orders/tasks. Supports :params. */
   path: string;
   permission: string;
   layout: "admin" | "workspace";
   exportName: string;
+  artifact?: PluginWidgetArtifactReference;
 }
 
 export interface PluginRouteContribution extends PluginRouteDeclaration {}
@@ -128,11 +132,12 @@ export type PluginWidgetFrameMessage =
 
 export type PluginWidgetHostMessage =
   | {
-      type: "vms-plugin-widget:init";
+      type: "vms-plugin-ui:connect";
       protocolVersion: 1;
-      plugin: string;
-      widget: string;
+      plugin: { id: string; version: string };
+      contribution: { kind: "route" | "widget"; key: string };
       context: Readonly<PluginScope>;
+      params?: Readonly<Record<string, string>>;
     }
   | {
       type: "vms-plugin-widget:api-result";

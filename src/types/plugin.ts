@@ -8,6 +8,7 @@ import type {
   PluginWidgetHostContext,
   PluginWidgetHostMessage,
   PluginWidgetSlot,
+  PluginRouteDeclaration,
 } from "@dvmp-org/plugin-sdk";
 
 export type {
@@ -31,6 +32,7 @@ export type {
   PluginWidgetHostMessage,
   PluginWidgetContext,
   PluginWidgetSlot,
+  PluginRouteDeclaration,
   PluginOperationRequest,
   PluginWidgetProps,
 } from "@dvmp-org/plugin-sdk";
@@ -101,6 +103,7 @@ export interface PluginManifestData {
     dashboard?: PluginContribution[];
     actions?: PluginContribution[];
     widgets?: PluginWidgetDeclaration[];
+    routes?: PluginRouteDeclaration[];
     operations?: PluginApiOperationDeclaration[];
     mobile?: MobilePluginManifest;
   };

@@ -9,8 +9,7 @@ import type {
 } from "@dvmp-org/plugin-sdk";
 import { loadEnabledPluginRecords } from "@/lib/plugin_loader";
 import type { BackendPlugin } from "@/types/plugin";
-import { PluginWidgetMount } from "./PluginWidgetMount";
-import { PLUGIN_WIDGET_REGISTRY } from "./widget-registry";
+import { PluginArtifactFrame } from "./PluginArtifactFrame";
 
 function canUseWidget(
   widget: PluginWidgetDeclaration,
@@ -60,11 +59,13 @@ export function PluginWidgetSlot({
       // Core's workspace context is authoritative for Site activation.
       if (!context.activePlugins.includes(plugin.name)) return [];
       return (plugin.manifest?.contributes?.widgets ?? []).flatMap((widget) => {
-        if (widget.slot !== slot || !canUseWidget(widget, context)) return [];
-        const registration = PLUGIN_WIDGET_REGISTRY.find(
-          (entry) => entry.plugin === plugin.name && entry.key === widget.key,
-        );
-        return registration ? [{ plugin, widget, registration }] : [];
+        if (
+          widget.slot !== slot ||
+          !widget.artifact ||
+          !canUseWidget(widget, context) ||
+          (widget.domains?.length && (!context.domain || !widget.domains.includes(context.domain)))
+        ) return [];
+        return [{ plugin, widget }];
       });
     });
   }, [context, plugins, slot]);
@@ -74,19 +75,23 @@ export function PluginWidgetSlot({
 
   return (
     <div className="grid gap-4" data-plugin-widget-slot={slot}>
-      {widgets.map(({ plugin, widget, registration }) => (
-        <PluginWidgetMount
+      {widgets.map(({ plugin, widget }) => (
+        <PluginArtifactFrame
           key={`${plugin.id}:${widget.key}`}
-          registration={registration}
+          kind="widget"
           title={widget.title}
           pluginId={plugin.id}
           pluginVersion={plugin.version}
+          pluginSlug={plugin.name}
+          contributionKey={widget.key}
+          artifact={widget.artifact!}
           pluginPrefix={plugin.manifest?.prefix || `/${plugin.name}`}
           operations={plugin.manifest?.contributes?.operations ?? []}
           scope={{
             organizationId: context.organizationId,
             siteId: context.siteId,
             placeId: context.placeId ?? undefined,
+            domain: context.domain,
           }}
           permissions={context.permissions}
         />

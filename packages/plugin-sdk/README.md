@@ -1,25 +1,32 @@
 # VMS Plugin SDK
 
-`@dvmp-org/plugin-sdk` defines the shared React widget and host API contracts.
+`@dvmp-org/plugin-sdk` defines the plugin contribution and sandbox bridge contracts.
 
 ## Widgets
 
 Declare widgets in Core's `contributes.widgets` manifest using a stable key,
 title, required permission, and a host-owned slot:
 
-- `site.dashboard.my_work`
-- `site.dashboard.attention`
+- `site.dashboard.after_metrics` — all four domain overviews, after summary metrics.
+- `site.dashboard.after_insights` — all four domain overviews, after the operations insight row.
+- `site.dashboard.my_work` and `site.dashboard.attention` — general Site dashboard areas.
 - `site.work_order.summary`
 
-VMSFront mounts a React component only when Core declares the widget, the Site
-activates the plugin, the user has the contribution permission, and the plugin
-component is included in the VMSFront lazy import registry. Manifest data cannot
-provide executable code or a module URL.
+VMSFront mounts an immutable Core artifact only when Core declares it, the Site
+activates the plugin, the effective dashboard domain matches the widget's
+optional `domains` declaration, and the user has the contribution permission. Artifacts are fetched through the authenticated
+host API, SHA-256 checked, then rendered in an `allow-scripts`-only iframe with
+a transferred `MessagePort`. The host never follows a manifest URL or path and
+never sends bearer credentials to the plugin. Network, nested frames, objects,
+forms, and referrers are blocked inside the frame.
 
-Widget components receive a `PluginWidgetProps` value. Route page components
-receive `PluginPageProps`, which adds decoded route parameters. Both receive
-the same host-provided API client and scoped context. Its context contains
-plugin identity, organization/Site/Place scope, and the host API client:
+The SDK client is created inside the plugin from the transferred MessagePort.
+Its context contains plugin identity and organization/Site/Place scope, but no
+user identity or credentials. Declared routes mount at
+`/plugins/{plugin_slug}{route.path}`; Studio publishes route paths as absolute
+paths and assigns each contribution its own artifact ID (equal to its key).
+The current release uses the same HTML bytes, version, and SHA-256 for all its
+route and widget artifacts.
 
 ```ts
 const rows = await context.api.request("enfold-work-management.work_orders.list");
