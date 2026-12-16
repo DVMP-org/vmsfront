@@ -4,6 +4,7 @@ Date: 2026-12-11
 Scope: `vmsfront`, with emphasis on Site Admin and Party/Place UI  
 Status: UI-1 through UI-12 are merged as Front PRs #238, #239, #242, #243,
 #254, #336, #341, #343, #345, #347, #348 and #349. UI-13 is in Front PR #351.
+Mobile finance summary evidence completed locally on 2026-12-13.
 
 ## Summary
 
