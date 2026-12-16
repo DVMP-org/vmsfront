@@ -3,14 +3,12 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
-  AlertTriangle,
   ArrowRight,
   Building2,
   FileText,
   History,
   Megaphone,
   ReceiptText,
-  Search,
   Ticket,
   Wrench,
   Users,
@@ -29,30 +27,30 @@ import { ProfilePage } from "@/features/profile/ProfilePage";
 import { WalletSection } from "@/features/wallet/WalletSection";
 import { qualifiedPlaceName, roleLabel } from "@/features/workspaces/catalog";
 import { partyPluginSection } from "@/plugins/registry";
-import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 import { parseApiError } from "@/lib/error-utils";
 import { formatMoney } from "@/lib/currency";
 import {
   formatCalendarDate,
   formatDate,
-  formatDateTime,
   formatTime,
 } from "@/lib/datetime";
 import { titleCase } from "@/lib/strings";
 import { cn } from "@/lib/utils";
 import { domainExperience } from "@/config/domains";
 import { cadenceLabel } from "./cadence";
+import { announcementPriorityRank } from "./announcements";
 import { LeaseSummaryCard } from "./LeaseSummaryCard";
 import { LeaseWorkspaceSection } from "./LeaseWorkspaceSection";
 import { MovementsSection } from "./MovementsSection";
 import { PartyBadgeStrip } from "./PartyBadgeStrip";
 import { PlaceAddressLine } from "./PlaceAddressLine";
+import { PlaceAnnouncementsSection } from "./PlaceAnnouncementsSection";
 import { PlaceChargesSection } from "./PlaceChargesSection";
 import { PlaceMaintenanceSection } from "./PlaceMaintenanceSection";
 import { PlaceRecentActivity } from "./PlaceRecentActivity";
 import { PlaceQuickActions } from "./PlaceQuickActions";
 import { VisitorsSection } from "./VisitorsSection";
-import { placeWorkspaceApi, type Announcement } from "./api";
+import { placeWorkspaceApi } from "./api";
 import { usePlaceWorkspace } from "./PlaceWorkspaceShell";
 import {
   placeWorkspaceNavigation,
@@ -63,157 +61,11 @@ import {
   EmptyRow,
   PageHeading,
   PlaceRowSkeleton,
-  State,
   StatusPill,
-  Tabs,
   surfaceClass,
   surfacePad,
 } from "./ui";
 
-const announcementPriorities = ["low", "normal", "high", "urgent"] as const;
-type AnnouncementPriority = (typeof announcementPriorities)[number];
-
-function announcementTone(priority?: string | null): AnnouncementPriority {
-  const value = (priority ?? "normal") as AnnouncementPriority;
-  return announcementPriorities.includes(value) ? value : "normal";
-}
-
-function announcementPriorityRank(priority?: string | null) {
-  return announcementPriorities.indexOf(announcementTone(priority));
-}
-
-function announcementPriorityLabel(priority?: string | null) {
-  const labels: Record<AnnouncementPriority, string> = {
-    low: "FYI",
-    normal: "Notice",
-    high: "Important",
-    urgent: "Urgent",
-  };
-  return labels[announcementTone(priority)];
-}
-
-const announcementStyles: Record<
-  AnnouncementPriority,
-  {
-    row: string;
-    border: string;
-    accentText: string;
-    icon: string;
-    badge: "neutral" | "info" | "warning" | "danger";
-    Icon: typeof Megaphone;
-  }
-> = {
-  low: {
-    row: "bg-[var(--vms-surface-subtle)]",
-    border: "border-[var(--vms-line)]",
-    accentText: "text-[var(--vms-ink-muted)]",
-    icon: "bg-white text-[var(--vms-ink-muted)]",
-    badge: "neutral",
-    Icon: Megaphone,
-  },
-  normal: {
-    row: "bg-[var(--vms-surface)]",
-    border: "border-[var(--vms-line)]",
-    accentText: "text-[var(--vms-info)]",
-    icon: "bg-[var(--vms-surface-subtle)] text-[var(--vms-action)]",
-    badge: "info",
-    Icon: Megaphone,
-  },
-  high: {
-    row: "bg-[var(--vms-coral-soft)]",
-    border: "border-[color-mix(in_srgb,var(--vms-warning-accent)_35%,white)]",
-    accentText: "text-[var(--vms-focus)]",
-    icon: "bg-white/70 text-[var(--vms-focus)]",
-    badge: "warning",
-    Icon: AlertTriangle,
-  },
-  urgent: {
-    row: "bg-[var(--vms-danger-subtle)]",
-    border: "border-[var(--vms-danger)]",
-    accentText: "text-[var(--vms-danger)]",
-    icon: "bg-white text-[var(--vms-danger)]",
-    badge: "danger",
-    Icon: AlertTriangle,
-  },
-};
-
-const announcementShadows = [
-  "shadow-[0_12px_28px_-16px_rgba(15,27,49,0.32)]",
-  "shadow-[0_7px_18px_-13px_rgba(15,27,49,0.24)]",
-  "shadow-[0_4px_12px_-10px_rgba(15,27,49,0.18)]",
-] as const;
-
-function AnnouncementAlert({
-  tone,
-  title,
-  meta,
-  href,
-  depth = 0,
-  onDismiss,
-}: {
-  tone: AnnouncementPriority;
-  title: string;
-  meta: string;
-  href: string;
-  /** 0 = foreground card; higher values are recessed layers. */
-  depth?: number;
-  onDismiss?: () => void;
-}) {
-  const style = announcementStyles[tone];
-  const Icon = style.Icon;
-  return (
-    <div
-      data-priority={tone}
-      className={cn(
-        "relative flex min-h-12 items-center gap-2.5",
-        "rounded-[10px] border px-3 py-2",
-        announcementShadows[Math.min(depth, announcementShadows.length - 1)],
-        "transition-all duration-200",
-        style.row,
-        style.border,
-      )}
-    >
-      <Icon aria-hidden className={cn("h-4 w-4 shrink-0", style.accentText)} />
-      <Badge variant={style.badge}>{announcementPriorityLabel(tone)}</Badge>
-      <p className="min-w-0 flex-1 truncate text-sm font-medium text-[var(--vms-ink)]">
-        {title}
-      </p>
-      <span className="hidden shrink-0 text-[11px] text-[var(--vms-ink-muted)] sm:block">
-        {meta}
-      </span>
-      <Link
-        href={href}
-        className="shrink-0 text-[11px] font-semibold text-[var(--vms-ink)] underline decoration-[var(--vms-line-strong)] underline-offset-4 hover:decoration-[var(--vms-ink)]"
-      >
-        View more
-      </Link>
-      {onDismiss ? (
-        <button
-          type="button"
-          onClick={onDismiss}
-          aria-label={`Dismiss ${title}`}
-          className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-[var(--vms-ink-muted)] transition hover:bg-white/70 hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
-        >
-          <span aria-hidden className="text-base leading-none">
-            ×
-          </span>
-        </button>
-      ) : null}
-    </div>
-  );
-}
-const relative = (value: string, timeZone?: string | null) => {
-  const then = new Date(value).getTime();
-  if (Number.isNaN(then)) return formatDate(value, timeZone);
-  const minutes = Math.round((Date.now() - then) / 60000);
-  if (minutes < 1) return "Just now";
-  if (minutes < 60) return `${minutes} min ago`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours} hr ago`;
-  const days = Math.round(hours / 24);
-  if (days < 7) return `${days} d ago`;
-  return formatDate(value, timeZone);
-};
 /** Dismissed announcement ids survive reloads for this Party + Place. */
 function readDismissedAnnouncements(key: string): string[] {
   try {
@@ -388,7 +240,7 @@ export function PlaceWorkspacePage({ section }: { section: string }) {
       )}
       {section === "visitors" && <Visitors />}
       {section === "movements" && <Movements />}
-      {section === "announcements" && <Announcements />}
+      {section === "announcements" && <PlaceAnnouncementsSection />}
       {section === "charges" &&
         (isHospitalityGuest ? (
           <GuestStayBill
@@ -785,213 +637,6 @@ function Overview() {
         hasFailedSources={failedActivitySources.length > 0}
         siteTimezone={context.site_timezone}
       />
-    </div>
-  );
-}
-function Announcements() {
-  const { place, party, site_timezone } = usePlaceWorkspace();
-  const queryConfig = useMemo(
-    () => ({
-      announcements_tab: {
-        defaultValue: "all",
-        deserialize: (value: string | null) =>
-          value && ["all", "important", "notice", "fyi"].includes(value)
-            ? value
-            : "all",
-      },
-      announcements_search: { defaultValue: "" },
-    }),
-    [],
-  );
-  const { initializeFromUrl, syncToUrl } = useUrlQuerySync({
-    config: queryConfig,
-    skipInitialSync: true,
-  });
-  const [tab, setTab] = useState<"all" | "important" | "notice" | "fyi">(
-    () => initializeFromUrl("announcements_tab") || "all",
-  );
-  const [search, setSearch] = useState(
-    () => initializeFromUrl("announcements_search") || "",
-  );
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  useEffect(() => {
-    syncToUrl({ announcements_tab: tab, announcements_search: search });
-  }, [search, syncToUrl, tab]);
-  const query = useQuery({
-    queryKey: ["place-announcements", place.id, party.id],
-    queryFn: () => placeWorkspaceApi.announcements(place.id),
-    retry: false,
-  });
-  const items = useMemo(() => query.data ?? [], [query.data]);
-  const matches = (item: Announcement, bucket: typeof tab) => {
-    const tone = announcementTone(item.priority);
-    if (bucket === "all") return true;
-    if (bucket === "important") return tone === "high" || tone === "urgent";
-    if (bucket === "notice") return tone === "normal";
-    return tone === "low";
-  };
-  const filtered = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    return items.filter(
-      (item) =>
-        matches(item, tab) &&
-        (!term ||
-          item.title.toLowerCase().includes(term) ||
-          item.body.toLowerCase().includes(term)),
-    );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, tab, search]);
-  const selected =
-    filtered.find((item) => item.id === selectedId) ?? filtered[0] ?? null;
-
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <Tabs
-          label="Announcement filters"
-          value={tab}
-          onChange={(value) => {
-            setTab(value);
-            setSelectedId(null);
-          }}
-          tabs={[
-            { value: "all", label: "All", count: items.length },
-            {
-              value: "important",
-              label: "Important",
-              count: items.filter((item) => matches(item, "important")).length,
-            },
-            {
-              value: "notice",
-              label: "Notices",
-              count: items.filter((item) => matches(item, "notice")).length,
-            },
-            {
-              value: "fyi",
-              label: "FYI",
-              count: items.filter((item) => matches(item, "fyi")).length,
-            },
-          ]}
-        />
-        <div className="flex items-center gap-2 rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface)] px-3 lg:w-72">
-          <Search
-            aria-hidden
-            className="h-4 w-4 shrink-0 text-[var(--vms-ink-muted)]"
-          />
-          <input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search announcements…"
-            aria-label="Search announcements"
-            className="min-h-10 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-[var(--vms-ink-muted)]"
-          />
-        </div>
-      </div>
-
-      <State query={query} rows={4}>
-        {!filtered.length ? (
-          <EmptyRow
-            icon={Megaphone}
-            title={
-              search ? "No matching announcements" : "No announcements yet"
-            }
-            description={
-              search
-                ? "Try a different word, or clear the search to see every notice."
-                : "Notices published for this Place will appear here."
-            }
-          />
-        ) : (
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-start">
-            <ul className="min-w-0 space-y-2.5">
-              {filtered.map((item) => {
-                const tone = announcementTone(item.priority);
-                const style = announcementStyles[tone];
-                const active = selected?.id === item.id;
-                return (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedId(item.id)}
-                      aria-current={active ? "true" : undefined}
-                      className={cn(
-                        "w-full rounded-xl border px-4 py-3.5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]",
-                        active
-                          ? "border-[var(--vms-action)] bg-[var(--vms-surface)] shadow-[0_1px_2px_rgba(15,27,49,0.06)]"
-                          : "border-[var(--vms-line)] bg-[var(--vms-surface)] hover:border-[var(--vms-line-strong)]",
-                      )}
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <Badge variant={style.badge}>
-                          {announcementPriorityLabel(item.priority)}
-                        </Badge>
-                        <span className="shrink-0 text-[11px] text-[var(--vms-ink-muted)]">
-                          {relative(item.published_at, site_timezone)}
-                        </span>
-                      </div>
-                      <p className="mt-2 text-sm font-semibold text-[var(--vms-ink)]">
-                        {item.title}
-                      </p>
-                      <p className="mt-1 line-clamp-2 text-xs leading-5 text-[var(--vms-ink-muted)]">
-                        {item.body}
-                      </p>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-
-            {selected ? (
-              <aside className="min-w-0 lg:sticky lg:top-4">
-                <article
-                  className={cn(surfaceClass, "px-4 py-4 sm:px-5 sm:py-5")}
-                >
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge
-                      variant={
-                        announcementStyles[announcementTone(selected.priority)]
-                          .badge
-                      }
-                    >
-                      {announcementPriorityLabel(selected.priority)}
-                    </Badge>
-                    {selected.is_pinned ? (
-                      <Badge variant="neutral">Pinned</Badge>
-                    ) : null}
-                  </div>
-                  <h2 className="mt-2 text-lg font-semibold leading-6 tracking-[-0.01em] text-[var(--vms-ink)]">
-                    {selected.title}
-                  </h2>
-                  <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
-                    Published {formatDateTime(selected.published_at, site_timezone)} · by{" "}
-                    {qualifiedPlaceName(place)} management
-                  </p>
-                  <div className="mt-4 space-y-3 border-t border-[var(--vms-line)] pt-4 text-sm leading-6 text-[var(--vms-ink)]">
-                    {selected.body
-                      .split(/\n{2,}/)
-                      .filter(Boolean)
-                      .map((paragraph, index) => (
-                        <p
-                          key={index}
-                          className="whitespace-pre-wrap break-words"
-                        >
-                          {paragraph}
-                        </p>
-                      ))}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedId(null)}
-                    className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[var(--vms-ink)] underline underline-offset-4 lg:hidden"
-                  >
-                    Back to the list
-                  </button>
-                </article>
-              </aside>
-            ) : null}
-          </div>
-        )}
-      </State>
     </div>
   );
 }
