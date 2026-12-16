@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchPluginRoutePath } from "./declared-routes";
-import { createPluginConnectMessage } from "./plugin-bridge";
+import { matchPluginRoutePath, routeSupportsDomain } from "./declared-routes";
 
 describe("declared plugin routes", () => {
   it("matches absolute published route paths and decodes declared parameters", () => {
@@ -21,21 +20,10 @@ describe("declared plugin routes", () => {
     )).toBeNull();
   });
 
-  it("uses the Studio runtime connect envelope and carries route params over the host channel", () => {
-    expect(createPluginConnectMessage({
-      pluginId: "plugin-1",
-      pluginVersion: "1.2.3",
-      kind: "route",
-      contributionKey: "enfold-work-management.order.detail",
-      context: { organizationId: "org-1", siteId: "site-1", domain: "residential" },
-      params: { orderId: "order-1" },
-    })).toEqual({
-      type: "vms-plugin-ui:connect",
-      protocolVersion: 1,
-      plugin: { id: "plugin-1", version: "1.2.3" },
-      contribution: { kind: "route", key: "enfold-work-management.order.detail" },
-      context: { organizationId: "org-1", siteId: "site-1", domain: "residential" },
-      params: { orderId: "order-1" },
-    });
+  it("allows routes without domain restrictions and gates restricted routes", () => {
+    expect(routeSupportsDomain(undefined, "commercial")).toBe(true);
+    expect(routeSupportsDomain(["residential", "hospitality"], "hospitality")).toBe(true);
+    expect(routeSupportsDomain(["residential"], "commercial")).toBe(false);
+    expect(routeSupportsDomain(["residential"], undefined)).toBe(false);
   });
 });

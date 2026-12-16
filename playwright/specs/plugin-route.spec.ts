@@ -1,14 +1,10 @@
-import { createHash } from "node:crypto";
 import type { Route } from "@playwright/test";
 import { expect, test } from "../fixtures/test";
 import { installCanonicalApi, seedSession } from "../fixtures/canonical-api";
 import { vmsConfig } from "../configs/vms.config";
 
-const pluginSlug = "enfold-work-management";
-const routeKey = `${pluginSlug}.work_order.detail`;
-const orderId = "order-e2e-42";
-const artifactHtml = `<!doctype html><html><head></head><body><div id="plugin-root"></div><script type="module">window.addEventListener("message",(event)=>{const message=event.data;if(event.source!==window.parent||message?.type!=="vms-plugin-ui:connect"||!event.ports[0])return;document.querySelector("#plugin-root").textContent=message.contribution.key+" "+message.params.orderId+" "+message.context.domain;});</script></body></html>`;
-const sha256 = createHash("sha256").update(artifactHtml).digest("hex");
+const pluginSlug = "electricity";
+const routeKey = "electricity.meters";
 
 async function fixtureResponse(route: Route, payload: unknown) {
   const origin = route.request().headers().origin;
@@ -33,7 +29,7 @@ async function fixtureResponse(route: Route, payload: unknown) {
   });
 }
 
-test("mounts a declared plugin route from the verified artifact and passes decoded route params", async ({
+test("mounts a Core-declared plugin route from the bundled React component", async ({
   context,
   page,
   scenario,
@@ -62,7 +58,7 @@ test("mounts a declared plugin route from the verified artifact and passes decod
           selected_site: { id: "site-harbour", name: "Harbour Court", slug: "harbour-court", use_case: "residential", parent_site_id: null },
           authoritative_site: { id: "site-harbour", name: "Harbour Court", slug: "harbour-court", use_case: "residential", parent_site_id: null },
         },
-        active_plugins: [pluginSlug],
+      active_plugins: [pluginSlug],
       },
     });
   });
@@ -73,32 +69,23 @@ test("mounts a declared plugin route from the verified artifact and passes decod
       version: "0.1.0",
       enabled: true,
       manifest: {
-        prefix: `/${pluginSlug}`,
         contributes: {
           routes: [{
             key: routeKey,
-            title: "Work order detail",
-            path: "/work-orders/:orderId",
-            permission: `${pluginSlug}.work_orders.view`,
+            title: "Electricity meters",
+            path: "/meters",
+            permission: "electricity.read",
             layout: "admin",
-            exportName: "WorkOrderDetailPage",
-            artifact: { id: routeKey, version: "0.1.0", path: "ignored/source/path.html", sha256 },
+            exportName: "AdminMetersPage",
           }],
           operations: [],
         },
       },
     }] });
   });
-  let artifactRequests = 0;
-  await page.route(`${vmsConfig.apiOrigin}/sites/site-harbour/plugins/${pluginSlug}/artifacts/${encodeURIComponent(routeKey)}/versions/0.1.0`, async (route) => {
-    if (route.request().method() === "GET") artifactRequests += 1;
-    await fixtureResponse(route, artifactHtml);
-  });
-
   await scenario.step("Open the installed plugin route", async () => {
-    await page.goto(`${tenant}/plugins/${pluginSlug}/work-orders/${encodeURIComponent(orderId)}`);
-    const pluginFrame = page.frameLocator('iframe[title="Work order detail"]');
-    await expect.poll(() => artifactRequests).toBeGreaterThanOrEqual(1);
-    await expect(pluginFrame.getByText(`${routeKey} ${orderId} residential`)).toBeVisible();
+    await page.goto(`${tenant}/plugins/${pluginSlug}/meters`);
+    await expect(page.getByRole("heading", { name: "Electricity meters" })).toBeVisible();
+    await expect(page.locator("iframe")).toHaveCount(0);
   });
 });

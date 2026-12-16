@@ -1,3 +1,10 @@
+export function routeSupportsDomain(
+  domains: string[] | undefined,
+  domain: string | null | undefined,
+): boolean {
+  return !domains?.length || (typeof domain === "string" && domains.includes(domain));
+}
+
 export function matchPluginRoutePath(
   pathname: string,
   pluginSlug: string,

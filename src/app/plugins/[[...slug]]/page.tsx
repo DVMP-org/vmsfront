@@ -14,9 +14,9 @@ import { useWorkspaceContext } from "@/features/context/use-workspace-context";
 import { FileQuestion, PlugZap } from "lucide-react";
 import { loadEnabledPluginRecords } from "@/lib/plugin_loader";
 import type { BackendPlugin } from "@/types/plugin";
-import { PluginArtifactFrame } from "@/features/plugin-contributions/PluginArtifactFrame";
+import { PluginContributionMount } from "@/features/plugin-contributions/PluginContributionMount";
 import { workspacePermissions } from "@/features/context/api";
-import { matchPluginRoutePath } from "@/features/plugin-contributions/declared-routes";
+import { matchPluginRoutePath, routeSupportsDomain } from "@/features/plugin-contributions/declared-routes";
 
 
 function PluginContent() {
@@ -114,15 +114,18 @@ function PluginContent() {
     for (const plugin of backendPlugins) {
       if (plugin.name !== requestedSlug || !activePlugins.includes(plugin.name)) continue;
       for (const route of plugin.manifest?.contributes?.routes ?? []) {
-        if (!route.artifact || route.artifact.id !== route.key) continue;
         if (!permissions.includes("*") && !permissions.includes(route.permission)) continue;
+        if (!routeSupportsDomain(route.domains, domain)) continue;
         const params = matchPluginRoutePath(`/plugins${fullPath}`, plugin.name, route.path);
         if (!params) continue;
-        return { plugin, route, params, permissions, domain };
+        const frontendPlugin = plugins.find((item) => item.name === plugin.name);
+        const Component = frontendPlugin?.contributions?.routes?.[route.key];
+        if (!Component) continue;
+        return { plugin, route, params, permissions, domain, Component };
       }
     }
     return null;
-  }, [activePlugins, backendPlugins, fullPath, slugPath, workspaceContext.data]);
+  }, [activePlugins, backendPlugins, fullPath, plugins, slugPath, workspaceContext.data]);
 
   // Show loading state while plugins are being loaded
   if (isLoading || workspaceContext.isPending || backendPlugins === null) {
@@ -139,18 +142,14 @@ function PluginContent() {
   }
 
   if (declaredRoute && workspaceContext.data) {
-    const { plugin, route, params, permissions, domain } = declaredRoute;
+    const { plugin, route, params, permissions, domain, Component } = declaredRoute;
     return (
       <DashboardLayout type={route.layout === "admin" ? "admin" : "resident"}>
         <PluginErrorBoundary pluginName={route.title}>
-          <PluginArtifactFrame
-            kind="route"
-            title={route.title}
+          <PluginContributionMount
+            Component={Component}
             pluginId={plugin.id}
-            pluginSlug={plugin.name}
             pluginVersion={plugin.version}
-            contributionKey={route.key}
-            artifact={route.artifact!}
             operations={plugin.manifest?.contributes?.operations ?? []}
             pluginPrefix={plugin.manifest?.prefix || `/${plugin.name}`}
             scope={{
