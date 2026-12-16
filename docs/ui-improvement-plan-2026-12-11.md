@@ -2,9 +2,11 @@
 
 Date: 2026-12-11  
 Scope: `vmsfront`, with emphasis on Site Admin and Party/Place UI  
-Status: UI-1 through UI-9 are merged as Front PRs #238, #239, #242, #243,
-#254, #336, #341, #343 and #345. Mobile finance summary evidence completed
-locally on 2026-12-13; operational overview metric density is UI-10.
+Status: UI-1 through UI-12 are merged as Front PRs #238, #239, #242, #243,
+#254, #336, #341, #343, #345, #347, #348 and #349. UI-13 and UI-14 were
+merged into the stacked UI branch by PRs #351 and #354; this PR promotes both
+sections directly to `master`.
+Mobile finance summary evidence completed locally on 2026-12-13.
 
 ## Summary
 
@@ -133,7 +135,11 @@ create a second UI action ledger.
 | UI-7 | Place home action hierarchy | Use the shared near-black primary action for next-charge navigation while preserving the charge destination and payment behavior | Merged in Front PR #341; focused Place tests pass (22), desktop/mobile Playwright passes (2), and scenario screenshots are refreshed. |
 | UI-8 | Place activity on mobile | Reflow recent-activity rows so mobile shows date/time and full event details without truncation; preserve the desktop timeline | Merged in Front PR [#343](https://github.com/DVMP-org/vmsfront/pull/343); 24 focused Place tests pass, desktop/mobile Playwright passes (2), and scenario screenshots are refreshed. |
 | UI-9 | Compact PWA install prompt | Keep installation discoverable in a compact, safe-area-aware prompt that does not cover workspace content; expand iOS instructions only on request; persist dismissal per signed-in account | Merged in Front PR [#345](https://github.com/DVMP-org/vmsfront/pull/345); authenticated dismissal survives reload in desktop/mobile PWA scenarios. Paired Core Redis API: [#406](https://github.com/DVMP-org/vmscore/pull/406). |
-| UI-10 | Mobile operational metric hierarchy | Show residential and commercial overview metrics in a readable two-column grid at phone widths while retaining a single column below 360px and existing desktop spans | In Front PR [#347](https://github.com/DVMP-org/vmsfront/pull/347); focused component tests (4), desktop/mobile overview scenarios (8 passed, 4 skipped), lint and typecheck pass; desktop sizing is covered; 390px and 320px screenshots included. CI and deployment pending. |
+| UI-10 | Mobile operational metric hierarchy | Show residential and commercial overview metrics in a readable two-column grid at phone widths while retaining a single column below 360px and existing desktop spans | Merged as Front PR [#347](https://github.com/DVMP-org/vmsfront/pull/347); focused component tests (4), desktop/mobile overview scenarios (8 passed, 4 skipped), lint and typecheck pass; desktop sizing covered; 390px and 320px screenshots included. |
+| UI-11 | Place charges section | Extract the Place charges workspace section into its own module and remove the charge activity chart from the charge detail view | Merged as Front PR [#348](https://github.com/DVMP-org/vmsfront/pull/348); focused component tests (2), Place page tests (22), typecheck, lint, package boundaries and `git diff --check` pass; browser E2E not run. |
+| UI-12 | Place maintenance section | Extract the Place maintenance workspace section into its own module and move the shared Place state wrapper into the shared UI module | Merged as Front PR [#349](https://github.com/DVMP-org/vmsfront/pull/349); focused component tests (2), Place workspace suite (55), typecheck, lint, package boundaries and `git diff --check` pass; browser E2E not run. |
+| UI-13 | Place announcements section | Extract the Place announcements workspace section and shared priority helpers into their own modules, and remove the unused announcement alert card | Previously merged into the stacked UI branch by Front PR [#351](https://github.com/DVMP-org/vmsfront/pull/351); this PR promotes it directly to `master`. Component tests (2), Place route tests (22), and the desktop/mobile announcements scenario (2) pass; refreshed screenshots are included. |
+| UI-14 | Place overview section | Extract the Place workspace overview into its own module and move its query/payment ownership to existing feature query hooks without changing routes, gates, cache keys, or UI | Previously merged into the stacked UI branch by Front PR [#354](https://github.com/DVMP-org/vmsfront/pull/354); this PR promotes it directly to `master`. Component and Place route tests (24), typecheck, focused lint, package boundaries, and desktop/mobile Place overview scenarios (10) pass; refreshed screenshots are included. |
 
 Do not combine these PRs into a broad redesign. If a phase discovers a separate
 behavior or authorization defect, log it and give it its own acceptance case.
@@ -372,6 +378,23 @@ including status tabs, filters, request submission, pagination and the request
 details drawer. The shared `State` loading and error wrapper moved to `ui.tsx`
 for Announcements and Maintenance. Focused component tests (2) and the Place
 workspace suite (55) pass; Playwright and browser checks were not run.
+
+**UI-13:** `PlaceAnnouncementsSection` now owns the announcements workspace,
+including status tabs, search, the notice list and the selected notice detail.
+The shared announcement priority helpers live in `announcements.ts`. Removed the
+unused `AnnouncementAlert` card and its dead style fields. Focused component
+tests (2) and the Place workspace suite (57) pass; Playwright and browser checks
+were not run.
+
+**UI-14:** `PlaceOverviewSection` now owns the resident Place home composition,
+including query state for announcements, charges, invitations, maintenance and
+movements, payment checkout, quick actions, upcoming work, announcements and
+recent activity. Query keys, module gates, retry behavior and the rendered
+layout stay the same. The financial overview Playwright fixture now generates
+an upcoming visit relative to run time, so it continues to exercise the
+upcoming state after the original hard-coded visit expires. Place workspace
+tests passed (22), typecheck and focused lint passed, and desktop/mobile
+Playwright passed (8/8) with refreshed scenario screenshots.
 
 **Likely files:** `src/features/place-workspace/PlaceWorkspacePage.tsx`,
 `src/features/{residential,commercial,hospitality,mixed-use}/*Overview.tsx`,
