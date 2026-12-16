@@ -179,6 +179,9 @@ test.describe("@canonical @workspace resident financial overview", () => {
   }, testInfo) => {
     await installCanonicalApi(page, { role: "occupant" });
     const tenant = await seedSession(context);
+    // This overview omits visits after their access window expires.
+    const visitStartsAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const visitEndsAt = new Date(visitStartsAt.getTime() + 60 * 60 * 1000);
 
     await page.route(
       `${vmsConfig.apiOrigin}/workspace/places/${placeId}/**`,
@@ -253,7 +256,7 @@ test.describe("@canonical @workspace resident financial overview", () => {
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ success: true, data }) });
     });
     await page.route(`${vmsConfig.apiOrigin}/workspace/visit-authorizations**`, async (route) => {
-      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ success: true, data: { items: [{ id: "visit-home", status: "approved", valid_from: "2026-12-15T10:00:00Z", valid_to: "2026-12-15T11:00:00Z", requested_at: "2026-12-09T08:00:00Z", guests: [{ display_name_snapshot: "Engineering inspection" }] }], total: 1, page: 1, page_size: 100 } }) });
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ success: true, data: { items: [{ id: "visit-home", status: "approved", valid_from: visitStartsAt.toISOString(), valid_to: visitEndsAt.toISOString(), requested_at: new Date().toISOString(), guests: [{ display_name_snapshot: "Engineering inspection" }] }], total: 1, page: 1, page_size: 100 } }) });
     });
     await page.goto(`${tenant}/workspace/${placeId}`);
     for (const action of ["Invite visitor", "Pay charges", "Request maintenance", "View documents"]) {

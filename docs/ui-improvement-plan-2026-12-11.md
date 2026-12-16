@@ -3,7 +3,8 @@
 Date: 2026-12-11  
 Scope: `vmsfront`, with emphasis on Site Admin and Party/Place UI  
 Status: UI-1 through UI-12 are merged as Front PRs #238, #239, #242, #243,
-#254, #336, #341, #343, #345, #347, #348 and #349. UI-13 is in Front PR #351.
+#254, #336, #341, #343, #345, #347, #348 and #349. UI-13 is in Front PR #351;
+UI-14 is in Front PR #354, stacked on #351.
 Mobile finance summary evidence completed locally on 2026-12-13.
 
 ## Summary
@@ -137,6 +138,7 @@ create a second UI action ledger.
 | UI-11 | Place charges section | Extract the Place charges workspace section into its own module and remove the charge activity chart from the charge detail view | Merged as Front PR [#348](https://github.com/DVMP-org/vmsfront/pull/348); focused component tests (2), Place page tests (22), typecheck, lint, package boundaries and `git diff --check` pass; browser E2E not run. |
 | UI-12 | Place maintenance section | Extract the Place maintenance workspace section into its own module and move the shared Place state wrapper into the shared UI module | Merged as Front PR [#349](https://github.com/DVMP-org/vmsfront/pull/349); focused component tests (2), Place workspace suite (55), typecheck, lint, package boundaries and `git diff --check` pass; browser E2E not run. |
 | UI-13 | Place announcements section | Extract the Place announcements workspace section and shared priority helpers into their own modules, and remove the unused announcement alert card | In Front PR [#351](https://github.com/DVMP-org/vmsfront/pull/351); focused component tests (2), Place workspace suite (57), typecheck, lint, package boundaries and `git diff --check` pass; browser E2E not run. |
+| UI-14 | Place overview section | Extract the Place workspace overview into its own module and move its query/payment ownership to existing feature query hooks without changing routes, gates, cache keys, or UI | In Front PR [#354](https://github.com/DVMP-org/vmsfront/pull/354), stacked on #351; Place workspace tests (22), typecheck, focused lint, and desktop/mobile Playwright scenarios (8) pass; refreshed scenario screenshots included. |
 
 Do not combine these PRs into a broad redesign. If a phase discovers a separate
 behavior or authorization defect, log it and give it its own acceptance case.
@@ -382,6 +384,16 @@ The shared announcement priority helpers live in `announcements.ts`. Removed the
 unused `AnnouncementAlert` card and its dead style fields. Focused component
 tests (2) and the Place workspace suite (57) pass; Playwright and browser checks
 were not run.
+
+**UI-14:** `PlaceOverviewSection` now owns the resident Place home composition,
+including query state for announcements, charges, invitations, maintenance and
+movements, payment checkout, quick actions, upcoming work, announcements and
+recent activity. Query keys, module gates, retry behavior and the rendered
+layout stay the same. The financial overview Playwright fixture now generates
+an upcoming visit relative to run time, so it continues to exercise the
+upcoming state after the original hard-coded visit expires. Place workspace
+tests passed (22), typecheck and focused lint passed, and desktop/mobile
+Playwright passed (8/8) with refreshed scenario screenshots.
 
 **Likely files:** `src/features/place-workspace/PlaceWorkspacePage.tsx`,
 `src/features/{residential,commercial,hospitality,mixed-use}/*Overview.tsx`,

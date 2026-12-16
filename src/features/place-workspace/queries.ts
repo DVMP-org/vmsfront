@@ -3,6 +3,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { accessJourneyApi } from "@/features/access-journey/api";
+import { myChargesApi } from "@/features/charges/my-charges/api";
 import { parseApiError } from "@/lib/error-utils";
 
 import { placeWorkspaceApi } from "./api";
@@ -11,6 +13,86 @@ export const workspaceAgreementKeys = {
   leases: (placeId: string, partyId: string) =>
     ["place-leases", placeId, partyId] as const,
 };
+
+export const placeOverviewKeys = {
+  announcements: (placeId: string, partyId: string) =>
+    ["place-announcements", placeId, partyId] as const,
+  charges: (placeId: string, partyId: string) =>
+    ["place-charges", placeId, partyId, 1] as const,
+  invitations: (placeId: string, partyId: string) =>
+    ["workspace", "visit-authorizations", placeId, partyId] as const,
+  maintenance: (placeId: string) => ["place-maintenance", placeId, 1] as const,
+  movements: (placeId: string, partyId: string) =>
+    ["place-movements", placeId, partyId, 1] as const,
+};
+
+export function usePlaceOverviewAnnouncements(
+  placeId: string,
+  partyId: string,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: placeOverviewKeys.announcements(placeId, partyId),
+    queryFn: () => placeWorkspaceApi.announcements(placeId),
+    enabled,
+    retry: false,
+  });
+}
+
+export function usePlaceOverviewCharges(
+  placeId: string,
+  partyId: string,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: placeOverviewKeys.charges(placeId, partyId),
+    queryFn: () => placeWorkspaceApi.charges(placeId, 1),
+    enabled,
+    retry: false,
+  });
+}
+
+export function usePlaceOverviewInvitations(
+  placeId: string,
+  partyId: string,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: placeOverviewKeys.invitations(placeId, partyId),
+    queryFn: () => accessJourneyApi.list(placeId),
+    enabled,
+    retry: false,
+  });
+}
+
+export function usePlaceOverviewMaintenance(placeId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: placeOverviewKeys.maintenance(placeId),
+    queryFn: () => placeWorkspaceApi.maintenance(placeId, 1),
+    enabled,
+    retry: false,
+  });
+}
+
+export function usePlaceOverviewMovements(
+  placeId: string,
+  partyId: string,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: placeOverviewKeys.movements(placeId, partyId),
+    queryFn: () => placeWorkspaceApi.movements(placeId, 1),
+    enabled,
+    retry: false,
+  });
+}
+
+export function usePayPlaceOverviewCharge() {
+  return useMutation({
+    mutationFn: myChargesApi.pay,
+    onSuccess: (checkout) => window.location.assign(checkout.authorization_url),
+  });
+}
 
 /** The caller's own agreements on this Place. */
 export function useLeaseAgreements(
