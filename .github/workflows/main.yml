@@ -112,6 +112,48 @@ jobs:
             exit 1
           fi
 
+      - name: Checkout Core release tooling
+        if: ${{ vars.PLUGIN_RELEASE_CORE_REPOSITORY != '' }}
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.PLUGIN_RELEASE_CORE_REPOSITORY }}
+          ref: ${{ vars.PLUGIN_RELEASE_CORE_REF || 'master' }}
+          token: ${{ secrets.PLUGIN_RELEASE_TOKEN }}
+          path: .plugin-core
+          persist-credentials: false
+
+      - name: Set up Python for plugin frontend projection
+        if: ${{ vars.PLUGIN_RELEASE_CORE_REPOSITORY != '' }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Project approved plugin frontends
+        if: ${{ vars.PLUGIN_RELEASE_CORE_REPOSITORY != '' }}
+        env:
+          PLUGIN_RELEASE_REPOSITORY: ${{ vars.PLUGIN_RELEASE_REPOSITORY || 'DVMP-org/vms-platform-admin' }}
+          PLUGIN_RELEASE_TOKEN: ${{ secrets.PLUGIN_RELEASE_TOKEN }}
+          PLUGIN_RELEASE_KEY_ID: ${{ vars.PLUGIN_RELEASE_KEY_ID }}
+          PLUGIN_RELEASE_PUBLIC_KEY: ${{ vars.PLUGIN_RELEASE_PUBLIC_KEY }}
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip cryptography python-dotenv pydantic-settings
+          artifact_dir="${RUNNER_TEMP}/plugin-releases"
+          python .plugin-core/scripts/fetch_plugin_releases.py \
+            --registry .plugin-core/vmscore/plugins/migration_streams.json \
+            --artifact-dir "${artifact_dir}"
+          python .plugin-core/scripts/reconcile_plugin_releases.py \
+            --registry .plugin-core/vmscore/plugins/migration_streams.json \
+            --from-registry \
+            --artifact-dir "${artifact_dir}" \
+            --installed-root "${RUNNER_TEMP}/plugin-installed" \
+            --frontend-root src/plugins
+          git add -f src/plugins/generated
+          if ! git diff --cached --quiet; then
+            git -c user.name="VMS Release" -c user.email="release@invalid" commit -m "chore: include approved plugin frontend releases"
+          fi
+          rm -rf .plugin-core
+
       - name: Push to Heroku
         env:
           HEROKU_API_KEY: ${{ secrets.HEROKU_API_KEY }}
