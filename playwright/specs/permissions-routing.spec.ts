@@ -140,7 +140,27 @@ test.describe("@canonical @permissions management and tenant boundaries", () => 
     context,
     page,
   }) => {
-    await installCanonicalApi(page);
+    await installCanonicalApi(page, {
+      integrations: [
+        {
+          id: "ai-chat-model",
+          name: "ai_chat",
+          provider: "ai",
+          description: "Organization chat model for assistant responses.",
+          logo_url: null,
+          enabled: false,
+          configured: false,
+          capabilities: ["ai.chat"],
+          config: {
+            name: "AI Chat Model",
+            description: "Connect this organization to a supported chat model.",
+            type: "ai",
+            capabilities: ["ai.chat"],
+            credentials: {},
+          },
+        },
+      ],
+    });
     const tenant = await seedSession(context);
 
     await page.goto(`${tenant}/organization/plugins`);
@@ -158,5 +178,9 @@ test.describe("@canonical @permissions management and tenant boundaries", () => 
     await expect(
       page.getByText(/organization-wide|every active place/i).first(),
     ).toBeVisible();
+    await page.goto(`${tenant}/organization/integrations`);
+    const aiCard = page.locator("article").filter({ hasText: "AI Chat Model" });
+    await expect(aiCard).toBeVisible();
+    await expect(aiCard.locator("svg.lucide-sparkles")).toBeVisible();
   });
 });

@@ -65,7 +65,18 @@ const whatsapp = {
   configured: false,
 };
 
-function healthyResponse(items = [twilio, stripe, whatsapp]) {
+const aiChat = {
+  id: "ai-chat",
+  name: "ai_chat",
+  provider: "ai",
+  description: "Organization chat model for the VMS assistant.",
+  config: { name: "AI Chat Model" },
+  logo_url: null,
+  enabled: false,
+  configured: false,
+};
+
+function healthyResponse(items = [twilio, stripe, whatsapp, aiChat]) {
   return {
     data: {
       items,
@@ -107,6 +118,10 @@ describe("integration catalog", () => {
 
     const whatsappCard = screen.getByText("Whatsapp").closest("article");
     expect(within(whatsappCard!).getByText("Needs setup")).toBeInTheDocument();
+
+    const aiCard = screen.getByText("AI Chat Model").closest("article");
+    expect(aiCard).not.toBeNull();
+    expect(aiCard!.querySelector("svg.lucide-sparkles")).not.toBeNull();
   });
 
   it("summarises connection state without fabricating metrics", () => {
@@ -121,7 +136,7 @@ describe("integration catalog", () => {
     ).toHaveTextContent("2");
     expect(
       within(summary).getByText("Needs setup").closest("div"),
-    ).toHaveTextContent("1");
+    ).toHaveTextContent("2");
   });
 
   it("filters by search, status and category", () => {

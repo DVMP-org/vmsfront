@@ -29,6 +29,7 @@ export interface PaymentEndpointOverrides {
 }
 
 export type IntegrationType =
+  | "ai"
   | "messaging"
   | "payment"
   | "access_control"
@@ -39,6 +40,7 @@ export type IntegrationType =
   | "other";
 
 export type IntegrationCapability =
+  | "ai.chat"
   | "send_message"
   | "receive_message"
   | "send_media"
@@ -153,6 +155,7 @@ export type CredentialFormValues = Record<string, string | number | boolean>;
 
 // Integration categories for filtering
 export const INTEGRATION_TYPE_LABELS: Record<IntegrationType, string> = {
+  ai: "AI",
   messaging: "Messaging",
   payment: "Payment",
   access_control: "Access Control",
@@ -167,6 +170,7 @@ export const INTEGRATION_CAPABILITY_LABELS: Record<
   IntegrationCapability,
   string
 > = {
+  "ai.chat": "AI chat responses",
   send_message: "Send messages",
   receive_message: "Receive messages",
   send_media: "Send media",
