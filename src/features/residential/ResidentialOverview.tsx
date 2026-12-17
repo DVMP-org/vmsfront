@@ -37,6 +37,7 @@ import {
 import { formatMoneyWithCode } from "@/lib/currency";
 import { parseApiError } from "@/lib/error-utils";
 import { OperationsInsightRow } from "@/features/dashboard/OperationsInsightRow";
+import { PluginDashboardSlot } from "@/features/plugin-contributions/PluginDashboardSlot";
 import { PanelState } from "@/features/dashboard/DashboardPrimitives";
 import { ResidentialShell, useResidentialAccess } from "./ResidentialShell";
 import { PendingHouseholdsPanel } from "./PendingHouseholdsPanel";
@@ -274,10 +275,14 @@ export default function ResidentialOverview() {
         ]}
       />
 
+      <PluginDashboardSlot slot="site.dashboard.after_metrics" domain="residential" />
+
       <OperationsInsightRow
         useCase="residential"
         propertyName={selectedSite?.name || "this property"}
       />
+
+      <PluginDashboardSlot slot="site.dashboard.after_insights" domain="residential" />
 
       {hasLoadError ? (
         <section

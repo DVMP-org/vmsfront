@@ -1,38 +1,45 @@
 # VMS Plugin SDK
 
-`@dvmp-org/plugin-sdk` defines the shared React widget and host API contracts.
+`@dvmp-org/plugin-sdk` defines typed React contribution props and the host API
+contract for plugins bundled with VMSFront.
 
-## Widgets
+## Widgets, pages, and routes
 
 Declare widgets in Core's `contributes.widgets` manifest using a stable key,
 title, required permission, and a host-owned slot:
 
-- `site.dashboard.my_work`
-- `site.dashboard.attention`
+- `site.dashboard.after_metrics` — below summary metrics across Site domains.
+- `site.dashboard.after_insights` — below the operations insight row.
+- `site.dashboard.my_work` and `site.dashboard.attention` — Site dashboard areas.
 - `site.work_order.summary`
 
-VMSFront mounts a React component only when Core declares the widget, the Site
-activates the plugin, the user has the contribution permission, and the plugin
-component is included in the VMSFront lazy import registry. Manifest data cannot
-provide executable code or a module URL.
+Declare pages as routes with a stable key, absolute path, layout, permission,
+and React export name. The plugin's `contributions` registry maps those keys to
+React components. VMSFront bundles the trusted components with its release and
+mounts them directly in the existing React tree after Core reports the plugin
+active for the selected Site and the user has permission. Site activation never
+uploads or fetches executable plugin code.
 
-Widget components receive a `PluginWidgetProps` value. Route page components
-receive `PluginPageProps`, which adds decoded route parameters. Both receive
-the same host-provided API client and scoped context. Its context contains
-plugin identity, organization/Site/Place scope, and the host API client:
+Components receive `PluginWidgetProps` or `PluginPageProps`. The host supplies
+one React runtime, the authenticated API client, effective organization/Site/
+Place scope, and the route parameters. Plugins do not store or receive bearer
+tokens. Requests are constrained to manifest-declared operations and Core
+rechecks tenant scope and authorization for each request.
 
-```ts
-const rows = await context.api.request("enfold-work-management.work_orders.list");
-const created = await context.api.request("enfold-work-management.work_orders.tasks.create", {
-  pathParameters: { order_id },
-  body: { title: "Inspect the lobby" },
-});
+```tsx
+export function WorkOrdersWidget({ context }: PluginWidgetProps) {
+  const [orders, setOrders] = useState<WorkOrder[]>([]);
+  useEffect(() => {
+    void context.api.request<WorkOrder[]>("enfold-work-management.work_orders.list").then(setOrders);
+  }, [context.api, context.scope.siteId]);
+  return <WorkOrderSummary orders={orders} />;
+}
 ```
 
-The host accepts only manifest-declared operation keys, verifies path and body
-arguments against their schemas, checks the current capability, then calls
-Core through the authenticated VMSFront API client. The SDK has no bearer-token
-field or token storage.
+The `api` client in `PluginHostContext` uses VMSFront's authenticated transport.
+Plugin components own their React state; a mutation can re-request data after
+success or use the application's query library when that package is available
+to the plugin.
 
 ## Publishing
 

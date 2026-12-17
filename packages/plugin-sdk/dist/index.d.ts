@@ -7,7 +7,7 @@ export interface PluginManifest {
     permissions: string[];
 }
 /** Named extension points owned by the VMS host. Plugins cannot add slots. */
-export type PluginWidgetSlot = "site.dashboard.attention" | "site.dashboard.my_work" | "site.work_order.summary";
+export type PluginWidgetSlot = "site.dashboard.attention" | "site.dashboard.my_work" | "site.dashboard.after_metrics" | "site.dashboard.after_insights" | "site.work_order.summary";
 /** Declarative widget metadata returned in a Core-validated plugin manifest. */
 export interface PluginWidgetDeclaration {
     key: string;
@@ -16,15 +16,6 @@ export interface PluginWidgetDeclaration {
     permission: string;
     workspace?: "site";
     domains?: string[];
-    /** Core-issued immutable artifact reference. A URL or source code is never accepted. */
-    artifact?: PluginWidgetArtifactReference;
-}
-export interface PluginWidgetArtifactReference {
-    id: string;
-    version: string;
-    sha256: string;
-    /** Build metadata only. The host never navigates to this path. */
-    path?: string;
 }
 export type PluginSlot = PluginWidgetSlot;
 export interface PluginWidgetContribution extends PluginWidgetDeclaration {
@@ -35,6 +26,7 @@ export interface PluginScope {
     siteId?: string;
     placeId?: string;
     persona?: string;
+    domain?: "residential" | "commercial" | "hospitality" | "mixed_use";
 }
 /** Safe scope passed to plugin widgets; no identity or credentials. */
 export interface PluginWidgetContext extends PluginScope {
@@ -67,7 +59,7 @@ export interface PluginWidgetProps {
 export interface PluginRouteDeclaration {
     key: string;
     title: string;
-    /** Route path relative to the plugin's declared basePath. Supports :params. */
+    /** Absolute host path such as /work-orders/tasks. Supports :params. */
     path: string;
     permission: string;
     layout: "admin" | "workspace";
@@ -78,55 +70,6 @@ export interface PluginRouteContribution extends PluginRouteDeclaration {
 export interface PluginPageProps extends PluginWidgetProps {
     params: Readonly<Record<string, string>>;
 }
-export interface PluginApiRequestMessage {
-    type: "vms-plugin-widget:api-request";
-    requestId: string;
-    operation: string;
-    pathParameters: Record<string, string>;
-    body: Record<string, unknown>;
-}
-export interface PluginApiResultMessage<TResponse = unknown> {
-    type: "vms-plugin-widget:api-result";
-    requestId: string;
-    ok: boolean;
-    result?: TResponse;
-    error?: {
-        code?: string;
-        message: string;
-    };
-}
-export type PluginWidgetFrameMessage = {
-    type: "vms-plugin-widget:ready";
-} | {
-    type: "vms-plugin-widget:resize";
-    height: number;
-} | {
-    type: "vms-plugin-widget:api-request";
-    requestId: string;
-    operation: string;
-    pathParameters: Record<string, string>;
-    body: Record<string, unknown>;
-};
-export type PluginWidgetHostMessage = {
-    type: "vms-plugin-widget:init";
-    protocolVersion: 1;
-    plugin: string;
-    widget: string;
-    context: Readonly<PluginScope>;
-} | {
-    type: "vms-plugin-widget:api-result";
-    requestId: string;
-    ok: boolean;
-    result?: unknown;
-    error?: {
-        code?: string;
-        message: string;
-    };
-};
-/** Create the SDK client used when a plugin executes behind the host MessagePort. */
-export declare function createPluginApiClient(port: MessagePort, options?: {
-    timeoutMs?: number;
-}): PluginApiClient;
 /** Typed widget identity helper for plugin manifest declarations. */
 export declare function definePluginWidget<T extends PluginWidgetDeclaration>(declaration: T): T;
 /** Workspace values accepted by the canonical vmscore plugin manifest parser. */

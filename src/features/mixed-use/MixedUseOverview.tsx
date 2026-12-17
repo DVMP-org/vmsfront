@@ -15,6 +15,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { contextualAdminLinks } from "@/config/admin-routes";
 import { OperationsInsightRow } from "@/features/dashboard/OperationsInsightRow";
+import { PluginDashboardSlot } from "@/features/plugin-contributions/PluginDashboardSlot";
 import {
   PanelState,
   ReportPanel,
@@ -226,6 +227,7 @@ export function MixedUseOverview() {
           metrics={summaryMetrics}
         />
       )}
+      <PluginDashboardSlot slot="site.dashboard.after_metrics" domain="mixed_use" />
       {tree.data?.length ? (
         <ReportPanel
           title="Place structure"
@@ -290,6 +292,7 @@ export function MixedUseOverview() {
         useCase="mixed_use"
         propertyName={selectedSite?.name || "this property"}
       />
+      <PluginDashboardSlot slot="site.dashboard.after_insights" domain="mixed_use" />
 
       <ReportPanel
         title="Site operations"

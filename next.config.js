@@ -5,6 +5,7 @@ const nextConfig = {
   reactStrictMode: true,
   trailingSlash: true,
   output: "standalone",
+  outputFileTracingRoot: __dirname,
   transpilePackages: ["@dvmp-org/api-client", "@dvmp-org/ui"],
   images: {
     domains: [

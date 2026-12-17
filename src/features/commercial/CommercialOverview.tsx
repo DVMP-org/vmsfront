@@ -14,6 +14,7 @@ import { DataTable, type Column } from "@/components/ui/DataTable";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { MetricStrip } from "@/features/dashboard/MetricStrip";
 import { OperationsInsightRow } from "@/features/dashboard/OperationsInsightRow";
+import { PluginDashboardSlot } from "@/features/plugin-contributions/PluginDashboardSlot";
 import {
   PanelState,
   ReportPanel,
@@ -327,10 +328,14 @@ export default function CommercialOverview() {
       />
       )}
 
+      <PluginDashboardSlot slot="site.dashboard.after_metrics" domain="commercial" />
+
       <OperationsInsightRow
         useCase="commercial"
         propertyName={selectedSite?.name || "this property"}
       />
+
+      <PluginDashboardSlot slot="site.dashboard.after_insights" domain="commercial" />
 
       {errors.length ? (
         <section

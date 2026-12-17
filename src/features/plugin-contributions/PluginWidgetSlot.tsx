@@ -7,10 +7,9 @@ import type {
   PluginWidgetHostContext,
   PluginWidgetSlot as PluginWidgetSlotName,
 } from "@dvmp-org/plugin-sdk";
-import { loadEnabledPluginRecords } from "@/lib/plugin_loader";
-import type { BackendPlugin } from "@/types/plugin";
-import { PluginWidgetMount } from "./PluginWidgetMount";
-import { PLUGIN_WIDGET_REGISTRY } from "./widget-registry";
+import { loadPlugins } from "@/lib/plugin_loader";
+import type { LoadedPlugin } from "@/types/plugin";
+import { PluginContributionMount } from "./PluginContributionMount";
 
 function canUseWidget(
   widget: PluginWidgetDeclaration,
@@ -42,11 +41,11 @@ export function PluginWidgetSlot({
   slot: PluginWidgetSlotName;
   context: PluginWidgetHostContext;
 }) {
-  const [plugins, setPlugins] = useState<BackendPlugin[] | null>(null);
+  const [plugins, setPlugins] = useState<LoadedPlugin[] | null>(null);
 
   useEffect(() => {
     let live = true;
-    loadEnabledPluginRecords().then((loaded) => {
+    loadPlugins(false).then((loaded) => {
       if (live) setPlugins(loaded);
     });
     return () => {
@@ -60,11 +59,13 @@ export function PluginWidgetSlot({
       // Core's workspace context is authoritative for Site activation.
       if (!context.activePlugins.includes(plugin.name)) return [];
       return (plugin.manifest?.contributes?.widgets ?? []).flatMap((widget) => {
-        if (widget.slot !== slot || !canUseWidget(widget, context)) return [];
-        const registration = PLUGIN_WIDGET_REGISTRY.find(
-          (entry) => entry.plugin === plugin.name && entry.key === widget.key,
-        );
-        return registration ? [{ plugin, widget, registration }] : [];
+        if (
+          widget.slot !== slot ||
+          !canUseWidget(widget, context) ||
+          (widget.domains?.length && (!context.domain || !widget.domains.includes(context.domain)))
+        ) return [];
+        const Component = plugin.contributions?.widgets?.[widget.key];
+        return Component ? [{ plugin, widget, Component }] : [];
       });
     });
   }, [context, plugins, slot]);
@@ -74,19 +75,19 @@ export function PluginWidgetSlot({
 
   return (
     <div className="grid gap-4" data-plugin-widget-slot={slot}>
-      {widgets.map(({ plugin, widget, registration }) => (
-        <PluginWidgetMount
-          key={`${plugin.id}:${widget.key}`}
-          registration={registration}
-          title={widget.title}
-          pluginId={plugin.id}
-          pluginVersion={plugin.version}
-          pluginPrefix={plugin.manifest?.prefix || `/${plugin.name}`}
+      {widgets.map(({ plugin, widget, Component }) => (
+        <PluginContributionMount
+          key={`${plugin.backendId ?? plugin.name}:${widget.key}`}
+          Component={Component}
+          pluginId={plugin.backendId ?? plugin.name}
+          pluginVersion={plugin.manifest.version ?? "0.0.0"}
+          pluginPrefix={`/${plugin.name}`}
           operations={plugin.manifest?.contributes?.operations ?? []}
           scope={{
             organizationId: context.organizationId,
             siteId: context.siteId,
             placeId: context.placeId ?? undefined,
+            domain: context.domain,
           }}
           permissions={context.permissions}
         />

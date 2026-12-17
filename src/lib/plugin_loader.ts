@@ -221,9 +221,8 @@ async function fetchEnabledPlugins(
 }
 
 /**
- * Returns Core-approved enabled plugin records for artifact-backed widgets.
- * This path does not import plugin JavaScript from the manifest; the widget
- * host resolves only immutable artifact IDs through its authenticated API.
+ * Returns Core-approved enabled plugin records and their bundled React modules.
+ * Core declarations select exports; plugin code is part of the VMSFront build.
  */
 export async function loadEnabledPluginRecords(): Promise<BackendPlugin[]> {
   return fetchEnabledPlugins(false);
@@ -286,6 +285,7 @@ export async function loadPlugins(
         },
         adminRoutes: plugin.adminRoutes,
         residentRoutes: plugin.residentRoutes,
+        contributions: plugin.contributions,
         backendId: backendPlugin.id,
       } as LoadedPlugin;
     })

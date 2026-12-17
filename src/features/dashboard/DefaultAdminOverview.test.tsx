@@ -184,7 +184,10 @@ describe("operating dashboard", () => {
     });
     render(<AdminDashboardPage />);
     expect(mocks.replace).not.toHaveBeenCalled();
-    expect(screen.getByRole("status")).toHaveTextContent(
+    const staleDataBanner = screen
+      .getByRole("heading", { name: "Data may be out of date" })
+      .closest('[role="status"]');
+    expect(staleDataBanner).toHaveTextContent(
       "Preparing workspace context",
     );
   });
