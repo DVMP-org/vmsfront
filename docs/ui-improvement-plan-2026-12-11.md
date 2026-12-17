@@ -2,11 +2,10 @@
 
 Date: 2026-12-11  
 Scope: `vmsfront`, with emphasis on Site Admin and Party/Place UI  
-Status: UI-1 through UI-12 are merged as Front PRs #238, #239, #242, #243,
-#254, #336, #341, #343, #345, #347, #348 and #349. UI-13 and UI-14 were
-merged into the stacked UI branch by PRs #351 and #354; Front PR
-[#355](https://github.com/DVMP-org/vmsfront/pull/355) promotes both sections
-directly to `master`.
+Status: UI-1 through UI-16 are merged to `master` through Front PRs #238,
+#239, #242, #243, #254, #336, #341, #343, #345, #347, #348, #349, #351,
+#354, #355, #357 and #359. UI-17 is the current review slice: persistent
+Hospitality stay filters and pagination.
 Mobile finance summary evidence completed locally on 2026-12-13.
 
 ## Summary
@@ -141,6 +140,9 @@ create a second UI action ledger.
 | UI-12 | Place maintenance section | Extract the Place maintenance workspace section into its own module and move the shared Place state wrapper into the shared UI module | Merged as Front PR [#349](https://github.com/DVMP-org/vmsfront/pull/349); focused component tests (2), Place workspace suite (55), typecheck, lint, package boundaries and `git diff --check` pass; browser E2E not run. |
 | UI-13 | Place announcements section | Extract the Place announcements workspace section and shared priority helpers into their own modules, and remove the unused announcement alert card | Previously merged into the stacked UI branch by Front PR [#351](https://github.com/DVMP-org/vmsfront/pull/351); promoted directly to `master` by Front PR [#355](https://github.com/DVMP-org/vmsfront/pull/355). Component tests (2), Place route tests (22), and the desktop/mobile announcements scenario (2) pass; refreshed screenshots are included. |
 | UI-14 | Place overview section | Extract the Place workspace overview into its own module and move its query/payment ownership to existing feature query hooks without changing routes, gates, cache keys, or UI | Previously merged into the stacked UI branch by Front PR [#354](https://github.com/DVMP-org/vmsfront/pull/354); promoted directly to `master` by Front PR [#355](https://github.com/DVMP-org/vmsfront/pull/355). Component and Place route tests (24), typecheck, focused lint, package boundaries, and desktop/mobile Place scenarios (10) pass; refreshed screenshots are included. |
+| UI-15 | Residential overview activity panels | Extract Unit activity and Recent activity presentation into feature components while leaving scoped data aggregation, permission gates, and event mapping in the overview | Merged to `master` by Front PR [#357](https://github.com/DVMP-org/vmsfront/pull/357). Component tests (4), desktop/mobile Residential overview Playwright (5 passed, 1 expected 320px skip), typecheck, focused lint, package boundaries, and build passed; refreshed screenshots are included. |
+| UI-16 | Commercial overview panels | Extract the five commercial operational panels into presentational feature components while keeping Site-scoped queries, aggregation, and first-use gating in the page | Merged in Front PR #359 on 2026-12-17. Panel tests (5), Commercial workspace tests (13), desktop/mobile Playwright (5 passed, 3 expected project skips), typecheck, focused lint, package boundaries, and Next production build passed; refreshed screenshots included. |
+| UI-17 | Hospitality stay URL state | Persist the validated stay-status filter and shared-table pagination in the URL; preserve unrelated query state and reset pagination when the status changes | In review. Focused Hospitality overview tests (9), desktop/mobile Playwright (2), and app typecheck pass; filter, reload and pagination scenario screenshots included. Focused lint could not initialize because this worktree resolves duplicate `@next/next` plugin instances. |
 
 Do not combine these PRs into a broad redesign. If a phase discovers a separate
 behavior or authorization defect, log it and give it its own acceptance case.
@@ -396,6 +398,38 @@ an upcoming visit relative to run time, so it continues to exercise the
 upcoming state after the original hard-coded visit expires. Place workspace
 tests passed (22), typecheck and focused lint passed, and desktop/mobile
 Playwright passed (8/8) with refreshed scenario screenshots.
+
+**UI-15:** `ResidentialUnitActivity` and `ResidentialRecentActivity` now own
+the two presentation sections from the Site Admin overview. The page continues
+to own Organization/Site scoping, query state, permission gates, resident and
+maintenance aggregation, announcement mapping, and route selection. The
+extraction preserves the existing layout and responsive table behavior.
+Focused component tests pass (4), the fixture-backed desktop/mobile overview
+scenario passes (5) with the expected 320px-only skip, app typecheck, focused
+lint and package boundaries pass, and refreshed scenario screenshots are
+included. The production build passed before the final assertion-only E2E
+adjustment.
+
+**UI-16:** the Commercial overview's occupancy, lease expiry, outstanding
+charges, maintenance, and contractor access panels are being moved into
+focused presentational components. `CommercialOverview` remains responsible
+for Site and Place scope, query ownership, derived counts, first-use state, and
+permission gating. The extraction removes an unused legacy lease table
+definition that was never rendered. Visual and workflow behavior should remain
+unchanged. Focused component tests pass (5), the existing Commercial workspace
+suite passes (13), desktop/mobile Playwright passes (5 with 3 project-specific
+skips), app typecheck, focused lint, package boundaries, and the E2E production
+build pass. The shared fixture refreshed desktop and mobile screenshots.
+
+**UI-17:** the Hospitality stay-status filter and server-side table pagination
+now persist in URL query state. Invalid statuses are ignored, changing status
+resets the page in the same URL update, and drawer selection plus unrelated
+query parameters remain intact. Focused component tests pass (9), desktop and
+mobile Chromium coverage passes (2), and app typecheck passes. The E2E scenario
+starts on page two, changes status, verifies page one, reloads, and confirms the
+filtered list remains selected; shared screenshots are included. Focused lint
+could not initialize because of duplicate `@next/next` plugin resolution in
+this nested worktree.
 
 **Likely files:** `src/features/place-workspace/PlaceWorkspacePage.tsx`,
 `src/features/{residential,commercial,hospitality,mixed-use}/*Overview.tsx`,

@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/DataTable";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { formatDateTime } from "@/lib/datetime";
+import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 import { OperationsInsightRow } from "@/features/dashboard/OperationsInsightRow";
 import { PluginDashboardSlot } from "@/features/plugin-contributions/PluginDashboardSlot";
 import { contextApi } from "@/features/context/api";
@@ -28,10 +29,38 @@ import { RoomReadinessPanel } from "@/features/hospitality/RoomReadinessPanel";
 import { StayReviewDrawer } from "@/features/hospitality/StayReviewDrawer";
 import { StayStatusBadge } from "@/features/hospitality/components/StayStatusBadge";
 import { useHospitalitySiteRooms } from "@/features/hospitality/queries";
-import { guestName, Stay } from "@/features/hospitality/contracts";
+import {
+  guestName,
+  Stay,
+  type StayStatus,
+} from "@/features/hospitality/contracts";
 import { titleCase } from "@/lib/strings";
 import "@/app/admin/hospitality/styles.css";
 import PageLoader from "@/components/ui/PageLoader";
+
+type StayStatusFilter = "" | StayStatus;
+
+const STAY_STATUS_VALUES: readonly StayStatus[] = [
+  "reserved",
+  "checked_in",
+  "checked_out",
+  "cancelled",
+  "no_show",
+];
+
+function parseStayStatus(value: string | null): StayStatusFilter {
+  return STAY_STATUS_VALUES.includes(value as StayStatus)
+    ? (value as StayStatus)
+    : "";
+}
+
+const STAY_STATUS_QUERY_CONFIG = {
+  stay_status: {
+    defaultValue: "",
+    deserialize: parseStayStatus,
+  },
+  "list.hospitality-stays.page": { defaultValue: 1 },
+};
 
 const RoomOperationsAnalytics = dynamic(
   () =>
@@ -79,7 +108,12 @@ function HospitalityWorkspace({
   const router = useRouter();
   const client = useQueryClient();
   const [page, setPage] = useState(1);
-  const [status, setStatus] = useState("");
+  const { initializeFromUrl, syncToUrl, searchParams } = useUrlQuerySync({
+    config: STAY_STATUS_QUERY_CONFIG,
+  });
+  const [status, setStatus] = useState<StayStatusFilter>(() =>
+    initializeFromUrl("stay_status"),
+  );
   const [selected, setSelected] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   useEffect(() => {
@@ -87,6 +121,9 @@ function HospitalityWorkspace({
     const stayId = new URLSearchParams(window.location.search).get("stay");
     if (stayId) setSelected(stayId);
   }, []);
+  useEffect(() => {
+    setStatus(parseStayStatus(searchParams.get("stay_status")));
+  }, [searchParams]);
   const profile = useQuery({
     queryKey: ["hospitality-profile", context],
     queryFn: async () => (await adminService.getAdminProfile()).data,
@@ -146,7 +183,9 @@ function HospitalityWorkspace({
     const url = new URL(window.location.href);
     if (url.searchParams.has("stay")) {
       url.searchParams.delete("stay");
-      router.replace(`${url.pathname}${url.search}${url.hash}`, { scroll: false });
+      router.replace(`${url.pathname}${url.search}${url.hash}`, {
+        scroll: false,
+      });
     }
   };
   if (!enabled || profile.isPending || !profile.isFetchedAfterMount)
@@ -316,7 +355,10 @@ function HospitalityWorkspace({
         />
       </div>
       <div className="mt-4">
-        <PluginDashboardSlot slot="site.dashboard.after_metrics" domain="hospitality" />
+        <PluginDashboardSlot
+          slot="site.dashboard.after_metrics"
+          domain="hospitality"
+        />
       </div>
       <div className="mt-4">
         <OperationsInsightRow
@@ -325,7 +367,10 @@ function HospitalityWorkspace({
         />
       </div>
       <div className="mt-4">
-        <PluginDashboardSlot slot="site.dashboard.after_insights" domain="hospitality" />
+        <PluginDashboardSlot
+          slot="site.dashboard.after_insights"
+          domain="hospitality"
+        />
       </div>
       {notice && (
         <p role="status" className="stay-notice">
@@ -380,10 +425,16 @@ function HospitalityWorkspace({
             <label>
               Status
               <select
+                aria-label="Filter stays by status"
                 value={status}
                 onChange={(e) => {
-                  setStatus(e.target.value);
+                  const nextStatus = parseStayStatus(e.target.value);
+                  setStatus(nextStatus);
                   setPage(1);
+                  syncToUrl({
+                    stay_status: nextStatus,
+                    "list.hospitality-stays.page": 1,
+                  });
                 }}
               >
                 <option value="">All statuses</option>
@@ -405,6 +456,7 @@ function HospitalityWorkspace({
             data={canListStays ? (list.data?.items ?? []) : []}
             columns={stayColumns}
             tableLabel="Hospitality stays"
+            urlStateKey="hospitality-stays"
             searchable={false}
             serverSide
             total={canListStays ? (list.data?.total ?? 0) : 0}

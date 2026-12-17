@@ -140,6 +140,7 @@ with `--grep @wallet`, `--grep @modules`, `--grep @assignments` or
   Site creation
 - unauthenticated access rejection
 - Site module setting changes and persistence after a fresh read
+- tagged knowledge upload, lifecycle reads, and cross-organization isolation
 - Place create, read, update, archive and activate
 - Party assignment to a Place and confirmation in the Site people register
 - invalid Place input and the empty wallet trend for a timezone-aware date range

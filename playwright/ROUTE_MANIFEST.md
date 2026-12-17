@@ -109,6 +109,7 @@ Routes: **133**
 | `/organization/administrators/` | Organization management | Pending | — | `src/app/organization/administrators/page.tsx` |
 | `/organization/integrations/` | Organization management | Pending | — | `src/app/organization/integrations/page.tsx` |
 | `/organization/integrations/:id/` | Organization management | Pending | — | `src/app/organization/integrations/[id]/page.tsx` |
+| `/organization/knowledge/` | Organization management | Partial | `knowledge-documents.spec.ts` — tagged upload and queued processing state | `src/app/organization/knowledge/page.tsx` |
 | `/organization/managers/` | Organization management | Pending | — | `src/app/organization/managers/page.tsx` |
 | `/organization/plugins/` | Organization management | Pending | — | `src/app/organization/plugins/page.tsx` |
 | `/organization/policies/` | Organization management | Pending | — | `src/app/organization/policies/page.tsx` |

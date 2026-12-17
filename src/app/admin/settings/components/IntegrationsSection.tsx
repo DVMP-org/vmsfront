@@ -499,7 +499,7 @@ function IntegrationCard({
   onConfigure: () => void;
   onToggle: () => void;
 }) {
-  const name = titleCase(integration.name);
+  const name = integration.config?.name?.trim() || titleCase(integration.name);
   const status = integrationStatus(integration);
   const description =
     integration.description?.trim() || integration.config?.description?.trim();

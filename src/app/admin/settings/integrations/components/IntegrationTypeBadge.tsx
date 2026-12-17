@@ -18,6 +18,7 @@ import {
   HardDrive,
   UserCheck,
   Puzzle,
+  Sparkles,
 } from "lucide-react";
 
 interface IntegrationTypeBadgeProps {
@@ -29,6 +30,7 @@ export const INTEGRATION_TYPE_ICONS: Record<
   IntegrationType,
   React.ElementType
 > = {
+  ai: Sparkles,
   messaging: MessageSquare,
   payment: CreditCard,
   access_control: Shield,

@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   Building2,
   Home,
+  BookOpen,
   LayoutGrid,
   Menu,
   Plug,
@@ -85,6 +86,12 @@ const navigationGroups: { label: string; items: OrganizationNavItem[] }[] = [
         label: "Plugins",
         icon: Puzzle,
         permissions: ["admins.list"],
+      },
+      {
+        href: "/organization/knowledge",
+        label: "Knowledge documents",
+        icon: BookOpen,
+        permissions: ["organizations.show"],
       },
       {
         href: "/organization/settings",
