@@ -29,6 +29,7 @@ export interface FixtureOptions {
   gates?: Json[];
   plugins?: Json[];
   integrations?: Json[];
+  knowledgeDocuments?: Json[];
   loginErrorMessage?: string;
 }
 
@@ -401,6 +402,7 @@ export async function installCanonicalApi(
     gates: [...(options.gates || [defaultGate])],
     plugins: [...(options.plugins || [])],
     integrations: [...(options.integrations || [])],
+    knowledgeDocuments: [...(options.knowledgeDocuments || [])],
     userPreferences: {} as Record<string, unknown>,
     mutations: [] as string[],
   };
@@ -431,10 +433,14 @@ export async function installCanonicalApi(
       return;
     }
 
-    const payload =
-      method === "GET" || method === "HEAD"
-        ? null
-        : (request.postDataJSON() as Json | null);
+    let payload: Json | null = null;
+    if (method !== "GET" && method !== "HEAD") {
+      try {
+        payload = request.postDataJSON() as Json | null;
+      } catch {
+        // Multipart upload requests are parsed by their endpoint fixture.
+      }
+    }
 
     if (method === "POST" && path === "/auth/login") {
       if (options.loginErrorMessage) {
@@ -1539,6 +1545,42 @@ export async function installCanonicalApi(
     }
     if (method === "GET" && path === "/admin/integrations") {
       return fulfill(route, paginated(state.integrations));
+    }
+    if (method === "GET" && path === "/admin/knowledge-documents") {
+      return fulfill(route, state.knowledgeDocuments);
+    }
+    if (method === "POST" && path === "/admin/knowledge-documents") {
+      const multipart = request.postData() || "";
+      const field = (name: string) => multipart.match(new RegExp(`name="${name}"\\r\\n\\r\\n([^\\r\\n]*)`))?.[1];
+      const filename = multipart.match(/name="file"; filename="([^"]+)"/)?.[1] || "uploaded-document.txt";
+      let tags: string[] = [];
+      try { tags = JSON.parse(field("tags") || "[]"); } catch { tags = []; }
+      const now = "2026-12-17T10:00:00Z";
+      const document = {
+        id: `knowledge-${state.knowledgeDocuments.length + 1}`,
+        title: field("title") || filename,
+        scope: "organization",
+        created_at: now,
+        updated_at: now,
+        latest_version: {
+          id: `knowledge-version-${state.knowledgeDocuments.length + 1}`,
+          version: 1,
+          filename,
+          content_type: "text/plain",
+          checksum_sha256: "synthetic",
+          size_bytes: 256,
+          tags,
+          status: "queued",
+          error_code: null,
+          safe_metadata: {},
+          created_at: now,
+          processed_at: null,
+        },
+        versions: [],
+      };
+      state.knowledgeDocuments.unshift(document);
+      state.mutations.push("knowledge.upload");
+      return fulfill(route, document, 202);
     }
     if (method === "POST" && path === "/admin/integrations") {
       state.mutations.push("integration.create");
