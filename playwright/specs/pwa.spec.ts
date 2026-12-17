@@ -2,7 +2,7 @@ import { expect, test } from "../fixtures/test";
 import { installCanonicalApi, seedSession } from "../fixtures/canonical-api";
 
 test.describe("@canonical @pwa", () => {
-  test("shows the workspace API error instead of an offline page", async ({
+  test("shows the workspace API error instead of an offline page when the network is available", async ({
     context,
     page,
   }) => {
@@ -24,7 +24,7 @@ test.describe("@canonical @pwa", () => {
     await expect(page.getByText(/you’re offline|you're offline/i)).toHaveCount(0);
   });
 
-  test("keeps PWA installation assets without publishing an offline page", async ({
+  test("keeps PWA installation assets and publishes the offline fallback", async ({
     page,
   }) => {
     await page.goto("/auth/login");
@@ -34,7 +34,46 @@ test.describe("@canonical @pwa", () => {
     expect((await manifestResponse.json()).display).toBe("standalone");
 
     const offlinePageResponse = await page.request.get("/offline.html");
-    expect(offlinePageResponse.status()).toBe(404);
+    expect(offlinePageResponse.ok()).toBe(true);
+    expect(await offlinePageResponse.text()).toContain("You're offline");
+  });
+
+  test("shows an offline fallback for a new navigation without caching workspace data", async ({
+    context,
+    page,
+    scenario,
+  }) => {
+    const testOrigin = new URL("http://localhost");
+    testOrigin.port = process.env.E2E_WEB_PORT || "3106";
+    await page.goto(`${testOrigin.origin}/auth/login/`);
+    await page.evaluate(async () => {
+      if (!("serviceWorker" in navigator)) {
+        throw new Error("The browser did not expose service workers for localhost");
+      }
+      await navigator.serviceWorker.ready;
+      if (navigator.serviceWorker.controller) return;
+      await new Promise<void>((resolve) => {
+        navigator.serviceWorker.addEventListener("controllerchange", () => resolve(), {
+          once: true,
+        });
+      });
+    });
+
+    await context.setOffline(true);
+    try {
+      const response = await page.goto(`${testOrigin.origin}/offline-check/`);
+      expect(response?.status()).toBe(200);
+      await expect(page.getByRole("heading", { name: "You're offline" })).toBeVisible();
+      await expect(
+        page.getByText(/account data stays protected and isn't stored on this device/i),
+      ).toBeVisible();
+      expect(new URL(page.url()).pathname).toBe("/offline-check/");
+      await scenario.step("offline navigation fallback", async () => {
+        await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+      });
+    } finally {
+      await context.setOffline(false);
+    }
   });
 
   test("shows a compact install prompt that can be dismissed", async ({

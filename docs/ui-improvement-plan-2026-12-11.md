@@ -2,10 +2,10 @@
 
 Date: 2026-12-11  
 Scope: `vmsfront`, with emphasis on Site Admin and Party/Place UI  
-Status: UI-1 through UI-16 are merged to `master` through Front PRs #238,
+Status: UI-1 through UI-17 are merged to `master` through Front PRs #238,
 #239, #242, #243, #254, #336, #341, #343, #345, #347, #348, #349, #351,
-#354, #355, #357 and #359. UI-17 is the current review slice: persistent
-Hospitality stay filters and pagination.
+#354, #355, #357, #359 and #360. UI-18 is the current review slice: a safe,
+offline navigation fallback for the installable web app.
 Mobile finance summary evidence completed locally on 2026-12-13.
 
 ## Summary
@@ -142,7 +142,8 @@ create a second UI action ledger.
 | UI-14 | Place overview section | Extract the Place workspace overview into its own module and move its query/payment ownership to existing feature query hooks without changing routes, gates, cache keys, or UI | Previously merged into the stacked UI branch by Front PR [#354](https://github.com/DVMP-org/vmsfront/pull/354); promoted directly to `master` by Front PR [#355](https://github.com/DVMP-org/vmsfront/pull/355). Component and Place route tests (24), typecheck, focused lint, package boundaries, and desktop/mobile Place scenarios (10) pass; refreshed screenshots are included. |
 | UI-15 | Residential overview activity panels | Extract Unit activity and Recent activity presentation into feature components while leaving scoped data aggregation, permission gates, and event mapping in the overview | Merged to `master` by Front PR [#357](https://github.com/DVMP-org/vmsfront/pull/357). Component tests (4), desktop/mobile Residential overview Playwright (5 passed, 1 expected 320px skip), typecheck, focused lint, package boundaries, and build passed; refreshed screenshots are included. |
 | UI-16 | Commercial overview panels | Extract the five commercial operational panels into presentational feature components while keeping Site-scoped queries, aggregation, and first-use gating in the page | Merged in Front PR #359 on 2026-12-17. Panel tests (5), Commercial workspace tests (13), desktop/mobile Playwright (5 passed, 3 expected project skips), typecheck, focused lint, package boundaries, and Next production build passed; refreshed screenshots included. |
-| UI-17 | Hospitality stay URL state | Persist the validated stay-status filter and shared-table pagination in the URL; preserve unrelated query state and reset pagination when the status changes | In review. Focused Hospitality overview tests (9), desktop/mobile Playwright (2), and app typecheck pass; filter, reload and pagination scenario screenshots included. Focused lint could not initialize because this worktree resolves duplicate `@next/next` plugin instances. |
+| UI-17 | Hospitality stay URL state | Persist the validated stay-status filter and shared-table pagination in the URL; preserve unrelated query state and reset pagination when the status changes | Merged in Front PR [#360](https://github.com/DVMP-org/vmsfront/pull/360); 9 component tests and desktop/mobile Playwright scenarios pass; screenshots included. |
+| UI-18 | Offline navigation fallback | Cache one static, accessible offline page and serve it only when a same-origin document navigation cannot reach the network; keep authenticated responses and writes online-only | Current PR. Service-worker contract test and desktop/mobile Chromium scenarios pass; screenshots included. |
 
 Do not combine these PRs into a broad redesign. If a phase discovers a separate
 behavior or authorization defect, log it and give it its own acceptance case.
@@ -431,6 +432,16 @@ filtered list remains selected; shared screenshots are included. Focused lint
 could not initialize because of duplicate `@next/next` plugin resolution in
 this nested worktree.
 
+**UI-18:** the installable web app now pre-caches a small static offline page.
+Same-origin document navigations remain network-first and show that page only
+when the network request fails. The worker does not intercept API requests,
+cache authenticated HTML, or queue writes. The offline page explains that
+account data is intentionally unavailable offline and offers a retry action.
+The service-worker contract test passes (1), and focused desktop/mobile
+Chromium scenarios pass (2) with refreshed screenshots. This closes the
+navigation fallback gap; full offline workspace data and offline writes remain
+out of scope until they have a tenant-safe synchronization and conflict model.
+
 **Likely files:** `src/features/place-workspace/PlaceWorkspacePage.tsx`,
 `src/features/{residential,commercial,hospitality,mixed-use}/*Overview.tsx`,
 and `src/components/ui/DataTable.tsx`.
@@ -484,6 +495,28 @@ columns at 390px, one column at 320px, remain fully labelled, and introduce no
 horizontal overflow. Capture both domains and viewport states through the
 shared Playwright fixture; other MetricStrip consumers keep their current
 layout unless they opt into the mobile variant.
+
+### Phase 7 — Give installed Enfold a safe offline entry point
+
+**Observed issue:** the PWA manifest and install flow exist, but a network
+failure during page navigation produces the browser's generic connection error.
+The worker previously removed app-cache entries, and no offline page existed.
+
+**UI-18:** pre-cache a single static HTML fallback in the existing
+OneSignal-compatible service worker. Keep document navigations network-first;
+on a failed same-origin navigation, serve the fallback without changing the
+requested URL. Do not cache API responses or authenticated page HTML, and do
+not queue mutations. The fallback uses the Enfold neutral surface, readable
+type, safe-area padding, a keyboard-visible retry button and reduced-motion
+support.
+
+**Acceptance:** the manifest and offline page load; a connected API failure
+still shows the API error; a failed navigation shows the offline fallback on
+desktop and mobile; API requests are not intercepted; OneSignal registration
+and existing install dismissal still work. Shared Playwright fixture captures
+the offline state. Full offline account data, cross-device synchronization and
+offline writes require a separate tenant-safe product and conflict-resolution
+design.
 
 ## Measurement and regression gates
 
