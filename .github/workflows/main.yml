@@ -46,7 +46,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package: [api-client, config, domain, plugin-sdk, ui]
+        package: [api-client, config, domain, ui]
     permissions:
       contents: read
       packages: write

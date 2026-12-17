@@ -19,6 +19,7 @@ import {
 import { PageHeader } from "@/components/ui/PageHeader";
 import { formatDateTime } from "@/lib/datetime";
 import { OperationsInsightRow } from "@/features/dashboard/OperationsInsightRow";
+import { PluginDashboardSlot } from "@/features/plugin-contributions/PluginDashboardSlot";
 import { contextApi } from "@/features/context/api";
 import { hospitalityApi } from "@/features/hospitality/api";
 import { HospitalityMetricStrip } from "@/features/hospitality/HospitalityMetricStrip";
@@ -315,10 +316,16 @@ function HospitalityWorkspace({
         />
       </div>
       <div className="mt-4">
+        <PluginDashboardSlot slot="site.dashboard.after_metrics" domain="hospitality" />
+      </div>
+      <div className="mt-4">
         <OperationsInsightRow
           useCase="hospitality"
           propertyName={propertyName || "this property"}
         />
+      </div>
+      <div className="mt-4">
+        <PluginDashboardSlot slot="site.dashboard.after_insights" domain="hospitality" />
       </div>
       {notice && (
         <p role="status" className="stay-notice">

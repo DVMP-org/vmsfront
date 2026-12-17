@@ -1,0 +1,42 @@
+name: Publish Plugin SDK
+
+on:
+  push:
+    tags:
+      - "plugin-sdk-v*"
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.2
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+          cache: pnpm
+          registry-url: https://npm.pkg.github.com
+          scope: "@dvmp-org"
+      - run: pnpm install --frozen-lockfile
+      - name: Verify release tag matches SDK version
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#plugin-sdk-v}"
+          PACKAGE_VERSION="$(node -p "require('./packages/plugin-sdk/package.json').version")"
+          test -n "$TAG_VERSION"
+          test "$TAG_VERSION" = "$PACKAGE_VERSION"
+      - name: Build and test SDK
+        run: |
+          pnpm --filter @dvmp-org/plugin-sdk build
+          pnpm --filter @dvmp-org/plugin-sdk test
+      - name: Publish private SDK package
+        run: npm publish ./packages/plugin-sdk --access restricted
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

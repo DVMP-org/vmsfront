@@ -8,11 +8,96 @@ export interface PluginManifest {
   permissions: string[];
 }
 
-export interface PluginHostContext {
+/** Named extension points owned by the VMS host. Plugins cannot add slots. */
+export type PluginWidgetSlot =
+  | "site.dashboard.attention"
+  | "site.dashboard.my_work"
+  | "site.dashboard.after_metrics"
+  | "site.dashboard.after_insights"
+  | "site.work_order.summary";
+
+/** Declarative widget metadata returned in a Core-validated plugin manifest. */
+export interface PluginWidgetDeclaration {
+  key: string;
+  title: string;
+  slot: PluginWidgetSlot;
+  permission: string;
+  workspace?: "site";
+  domains?: string[];
+}
+
+export type PluginSlot = PluginWidgetSlot;
+
+export interface PluginWidgetContribution extends PluginWidgetDeclaration {
+  exportName?: string;
+}
+
+export interface PluginScope {
   organizationId: string;
-  organizationSlug: string;
+  siteId?: string;
+  placeId?: string;
+  persona?: string;
+  domain?: "residential" | "commercial" | "hospitality" | "mixed_use";
+}
+
+/** Safe scope passed to plugin widgets; no identity or credentials. */
+export interface PluginWidgetContext extends PluginScope {}
+
+/** Host-only scope used to decide whether a contribution can mount. */
+export interface PluginWidgetHostContext extends PluginWidgetContext {
   userId: string;
   permissions: string[];
+  activePlugins: string[];
+}
+
+export interface PluginOperationRequest {
+  pathParameters?: Record<string, string>;
+  body?: Record<string, unknown>;
+}
+
+/** Host-provided API surface. It exposes operations, never bearer credentials. */
+export interface PluginApiClient {
+  request<TResponse = unknown>(
+    operation: string,
+    request?: PluginOperationRequest,
+  ): Promise<TResponse>;
+  close(): void;
+}
+
+export interface PluginHostContext {
+  pluginId: string;
+  pluginVersion: string;
+  scope: Readonly<PluginScope>;
+  api: PluginApiClient;
+}
+
+export interface PluginWidgetProps {
+  context: PluginHostContext;
+}
+
+/** A plugin-owned React page mounted at a declared host route. */
+export interface PluginRouteDeclaration {
+  key: string;
+  title: string;
+  /** Absolute host path such as /work-orders/tasks. Supports :params. */
+  path: string;
+  permission: string;
+  layout: "admin" | "workspace";
+  exportName: string;
+  domains?: string[];
+}
+
+export interface PluginRouteContribution extends PluginRouteDeclaration {}
+
+export interface PluginPageProps extends PluginWidgetProps {
+  params: Readonly<Record<string, string>>;
+}
+
+/** Typed widget identity helper for plugin manifest declarations. */
+export function definePluginWidget<T extends PluginWidgetDeclaration>(
+  declaration: T,
+): T {
+  return declaration;
 }
 
 /** Workspace values accepted by the canonical vmscore plugin manifest parser. */

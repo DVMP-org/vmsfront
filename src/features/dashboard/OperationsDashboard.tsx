@@ -25,6 +25,8 @@ import type {
   AnalyticsTimeSeries,
   OperationsAttention,
 } from "@/types";
+import type { PluginWidgetHostContext } from "@dvmp-org/plugin-sdk";
+import { PluginWidgetSlot } from "@/features/plugin-contributions/PluginWidgetSlot";
 import {
   OperationsPulsePanel,
 } from "./OperationsPulsePanel";
@@ -86,6 +88,7 @@ export function OperationsDashboard({
   updatedAt,
   siteTimezone,
   setupPanel,
+  pluginWidgetContext,
 }: {
   data: AdminDashboard;
   analytics?: AnalyticsSummary;
@@ -109,6 +112,7 @@ export function OperationsDashboard({
   updatedAt?: number;
   siteTimezone?: string | null;
   setupPanel?: React.ReactNode;
+  pluginWidgetContext: PluginWidgetHostContext;
 }) {
   const metrics = data.metrics;
   const activeProperties = data.root_places.filter((place) => place.is_active);
@@ -280,6 +284,11 @@ export function OperationsDashboard({
         ]}
       />
 
+      <PluginWidgetSlot
+        slot="site.dashboard.my_work"
+        context={pluginWidgetContext}
+      />
+
       <div className="grid gap-4 xl:grid-cols-[minmax(0,7fr)_minmax(320px,3fr)]">
         <OperationsPulsePanel
           analytics={analytics}
@@ -291,16 +300,22 @@ export function OperationsDashboard({
           onRetry={onRetryAnalytics}
         />
 
-        <AttentionQueue
-          queue={attention}
-          useCase={useCase}
-          propertyName={propertyName}
-          timeZone={siteTimezone}
-          isLoading={attentionPending}
-          isError={attentionError}
-          isRetrying={attentionFetching}
-          onRetry={onRetryAttention}
-        />
+        <div className="space-y-4">
+          <PluginWidgetSlot
+            slot="site.dashboard.attention"
+            context={pluginWidgetContext}
+          />
+          <AttentionQueue
+            queue={attention}
+            useCase={useCase}
+            propertyName={propertyName}
+            timeZone={siteTimezone}
+            isLoading={attentionPending}
+            isError={attentionError}
+            isRetrying={attentionFetching}
+            onRetry={onRetryAttention}
+          />
+        </div>
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,7fr)_minmax(320px,3fr)]">

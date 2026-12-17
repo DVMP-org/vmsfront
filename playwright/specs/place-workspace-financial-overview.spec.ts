@@ -173,12 +173,85 @@ async function installPlaceWorkspaceRoutes(
 }
 
 test.describe("@canonical @workspace resident financial overview", () => {
+  test("filters Place announcements and opens the selected notice", async ({
+    context,
+    page,
+  }) => {
+    await installCanonicalApi(page, { role: "occupant" });
+    const tenant = await seedSession(context);
+    await page.route(
+      `${vmsConfig.apiOrigin}/workspace/places/${placeId}/context`,
+      async (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            success: true,
+            data: { ...placeContext, modules: ["communication"] },
+          }),
+        }),
+    );
+    await page.route(
+      `${vmsConfig.apiOrigin}/workspace/places/${placeId}/announcements`,
+      async (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            success: true,
+            data: [
+              {
+                id: "notice-water",
+                title: "Water supply maintenance",
+                body: "Water service pauses from 10:00 to 12:00.\n\nPlease store enough water before work begins.",
+                priority: "urgent",
+                published_at: "2026-12-09T10:00:00Z",
+                is_pinned: true,
+              },
+              {
+                id: "notice-gym",
+                title: "Updated gym hours",
+                body: "The gym opens at 05:00 from Monday.",
+                priority: "normal",
+                published_at: "2026-12-08T10:00:00Z",
+                is_pinned: false,
+              },
+            ],
+          }),
+        }),
+    );
+
+    await page.goto(`${tenant}/workspace/${placeId}/announcements`);
+    await expect(
+      page.getByRole("heading", { name: "Announcements" }),
+    ).toBeVisible();
+    await expect(page.getByText("Water supply maintenance").first()).toBeVisible();
+    await expect(page.getByText("Updated gym hours").first()).toBeVisible();
+
+    await page.getByRole("tab", { name: /Important/ }).click();
+    await expect(page.getByText("Water supply maintenance").first()).toBeVisible();
+    await expect(page.getByText("Updated gym hours")).toHaveCount(0);
+
+    await page.getByRole("tab", { name: /All/ }).click();
+    await page.getByRole("textbox", { name: "Search announcements" }).fill("gym");
+    await expect(page.getByText("Updated gym hours").first()).toBeVisible();
+    await expect(page.getByText("Water supply maintenance")).toHaveCount(0);
+    await expect(
+      page
+        .getByRole("article")
+        .getByText("The gym opens at 05:00 from Monday."),
+    ).toBeVisible();
+  });
+
   test("shows the reference-style Place home with real charge navigation", async ({
     context,
     page,
   }, testInfo) => {
     await installCanonicalApi(page, { role: "occupant" });
     const tenant = await seedSession(context);
+    // This overview omits visits after their access window expires.
+    const visitStartsAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const visitEndsAt = new Date(visitStartsAt.getTime() + 60 * 60 * 1000);
 
     await page.route(
       `${vmsConfig.apiOrigin}/workspace/places/${placeId}/**`,
@@ -239,6 +312,8 @@ test.describe("@canonical @workspace resident financial overview", () => {
   test("shows every available home action and the live visit, request, agreement and notice", async ({ context, page }) => {
     await installCanonicalApi(page, { role: "occupant" });
     const tenant = await seedSession(context);
+    const visitStartsAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const visitEndsAt = new Date(visitStartsAt.getTime() + 60 * 60 * 1000);
     const fullContext = { ...placeContext, modules: ["billing", "access_control", "maintenance", "communication", "leases", "documents"] };
     await page.route(`${vmsConfig.apiOrigin}/workspace/places/${placeId}/**`, async (route) => {
       const path = new URL(route.request().url()).pathname;
@@ -253,7 +328,7 @@ test.describe("@canonical @workspace resident financial overview", () => {
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ success: true, data }) });
     });
     await page.route(`${vmsConfig.apiOrigin}/workspace/visit-authorizations**`, async (route) => {
-      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ success: true, data: { items: [{ id: "visit-home", status: "approved", valid_from: "2026-12-15T10:00:00Z", valid_to: "2026-12-15T11:00:00Z", requested_at: "2026-12-09T08:00:00Z", guests: [{ display_name_snapshot: "Engineering inspection" }] }], total: 1, page: 1, page_size: 100 } }) });
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ success: true, data: { items: [{ id: "visit-home", status: "approved", valid_from: visitStartsAt.toISOString(), valid_to: visitEndsAt.toISOString(), requested_at: new Date().toISOString(), guests: [{ display_name_snapshot: "Engineering inspection" }] }], total: 1, page: 1, page_size: 100 } }) });
     });
     await page.goto(`${tenant}/workspace/${placeId}`);
     for (const action of ["Invite visitor", "Pay charges", "Request maintenance", "View documents"]) {

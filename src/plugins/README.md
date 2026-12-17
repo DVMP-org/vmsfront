@@ -291,6 +291,26 @@ Each plugin component is wrapped in `PluginErrorBoundary`:
 
 If a plugin crashes, only that plugin shows an error, not the entire application.
 
+### Dashboard widgets
+
+Plugins can contribute React widgets to host-owned Site slots. Declare each
+widget in the Core `plugin.json` manifest under `contributes.widgets` with a
+stable `key`, `title`, `slot`, and required `permission`. Supported slots are
+`site.dashboard.my_work`, `site.dashboard.attention`,
+`site.dashboard.after_metrics`, `site.dashboard.after_insights`, and
+`site.work_order.summary`.
+
+The VMSFront release statically bundles plugin React components with the host
+React runtime. Each bundled plugin exports a typed component registry keyed by
+its Core-declared route and widget keys. Core installation and Site activation
+select which declared contributions render; neither operation uploads or
+executes browser code. Components render in the existing React tree and receive
+the host's authenticated API client through `context.api`. API operations and
+permissions are checked against Core's validated manifest, while Core remains
+authoritative for authorization on every request. Plugin components use normal
+React state and the host's query/cache hooks where applicable; no iframe, nested
+React runtime, token handling, or postMessage bridge is used.
+
 ### Component Examples
 
 **Admin Component** (`pages/admin/Dashboard.tsx`):

@@ -2,6 +2,10 @@ import { ComponentType } from "react";
 import type {
   MobilePluginManifest,
   MobileWorkspaceContribution,
+  PluginWidgetDeclaration,
+  PluginWidgetHostContext,
+  PluginWidgetSlot,
+  PluginRouteDeclaration,
 } from "@dvmp-org/plugin-sdk";
 
 export type {
@@ -16,6 +20,15 @@ export type {
   MobileScreenDeclaration,
   MobileServiceDeclaration,
   MobileWorkspaceContribution,
+  PluginApiClient,
+  PluginHostContext,
+  PluginWidgetDeclaration,
+  PluginWidgetHostContext,
+  PluginWidgetContext,
+  PluginWidgetSlot,
+  PluginRouteDeclaration,
+  PluginOperationRequest,
+  PluginWidgetProps,
 } from "@dvmp-org/plugin-sdk";
 
 export interface PluginRoute {
@@ -24,6 +37,11 @@ export interface PluginRoute {
   title?: string; // Display title for sidebar navigation
   icon?: string; // Icon name (e.g., "zap", "credit-card")
   auth?: boolean;
+}
+
+export interface PluginUIContributions {
+  routes?: Record<string, ComponentType<import("@dvmp-org/plugin-sdk").PluginPageProps>>;
+  widgets?: Record<string, ComponentType<import("@dvmp-org/plugin-sdk").PluginWidgetProps>>;
 }
 
 export interface PluginConfig {
@@ -76,15 +94,33 @@ export interface PluginContribution {
 export type MobilePluginContribution = MobileWorkspaceContribution;
 
 export interface PluginManifestData {
+  prefix?: string;
   supported_domains?: string[];
   requires?: PluginRequirement[];
   contributes?: {
     navigation?: PluginContribution[];
     dashboard?: PluginContribution[];
     actions?: PluginContribution[];
+    widgets?: PluginWidgetDeclaration[];
+    routes?: PluginRouteDeclaration[];
+    operations?: PluginApiOperationDeclaration[];
     mobile?: MobilePluginManifest;
   };
   configuration?: Partial<PluginConfigurationSchema>;
+}
+
+export interface PluginApiOperationDeclaration {
+  key: string;
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  route: string;
+  capability: string;
+  path_parameters: Record<string, { type: "string"; format: "uuid" }>;
+  request_schema: {
+    type: "object";
+    properties: Record<string, Record<string, unknown>>;
+    required: string[];
+    additionalProperties: false;
+  };
 }
 
 export interface PluginSiteRequirementStatus {
@@ -221,12 +257,14 @@ export interface PluginManifest {
       icon?: string;
     };
   };
+  contributes?: PluginManifestData["contributes"];
 }
 
 export interface FrontendPlugin {
   manifest: PluginManifest;
   adminRoutes?: PluginRoute[];
   residentRoutes?: PluginRoute[];
+  contributions?: PluginUIContributions;
 }
 
 export interface LoadedPlugin {
@@ -235,6 +273,7 @@ export interface LoadedPlugin {
   manifest: PluginManifest;
   adminRoutes?: PluginRoute[];
   residentRoutes?: PluginRoute[];
+  contributions?: PluginUIContributions;
   backendId?: string;
 }
 
