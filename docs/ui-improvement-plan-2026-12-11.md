@@ -2,11 +2,10 @@
 
 Date: 2026-12-11  
 Scope: `vmsfront`, with emphasis on Site Admin and Party/Place UI  
-Status: UI-1 through UI-14 are merged to `master` through Front PRs #238,
+Status: UI-1 through UI-15 are merged to `master` through Front PRs #238,
 #239, #242, #243, #254, #336, #341, #343, #345, #347, #348, #349, #351,
-#354 and #355. UI-15 is under review in Front PR
-[#357](https://github.com/DVMP-org/vmsfront/pull/357): Residential overview
-activity sections.
+#354, #355 and #357. UI-16 is the current review slice: Commercial overview
+panels.
 Mobile finance summary evidence completed locally on 2026-12-13.
 
 ## Summary
@@ -141,7 +140,8 @@ create a second UI action ledger.
 | UI-12 | Place maintenance section | Extract the Place maintenance workspace section into its own module and move the shared Place state wrapper into the shared UI module | Merged as Front PR [#349](https://github.com/DVMP-org/vmsfront/pull/349); focused component tests (2), Place workspace suite (55), typecheck, lint, package boundaries and `git diff --check` pass; browser E2E not run. |
 | UI-13 | Place announcements section | Extract the Place announcements workspace section and shared priority helpers into their own modules, and remove the unused announcement alert card | Previously merged into the stacked UI branch by Front PR [#351](https://github.com/DVMP-org/vmsfront/pull/351); promoted directly to `master` by Front PR [#355](https://github.com/DVMP-org/vmsfront/pull/355). Component tests (2), Place route tests (22), and the desktop/mobile announcements scenario (2) pass; refreshed screenshots are included. |
 | UI-14 | Place overview section | Extract the Place workspace overview into its own module and move its query/payment ownership to existing feature query hooks without changing routes, gates, cache keys, or UI | Previously merged into the stacked UI branch by Front PR [#354](https://github.com/DVMP-org/vmsfront/pull/354); promoted directly to `master` by Front PR [#355](https://github.com/DVMP-org/vmsfront/pull/355). Component and Place route tests (24), typecheck, focused lint, package boundaries, and desktop/mobile Place scenarios (10) pass; refreshed screenshots are included. |
-| UI-15 | Residential overview activity panels | Extract Unit activity and Recent activity presentation into feature components while leaving scoped data aggregation, permission gates, and event mapping in the overview | Under review in Front PR [#357](https://github.com/DVMP-org/vmsfront/pull/357). Component tests (4), desktop/mobile Residential overview Playwright (5 passed, 1 expected 320px skip), typecheck, focused lint, package boundaries, and build pass; refreshed screenshots are included. |
+| UI-15 | Residential overview activity panels | Extract Unit activity and Recent activity presentation into feature components while leaving scoped data aggregation, permission gates, and event mapping in the overview | Merged to `master` by Front PR [#357](https://github.com/DVMP-org/vmsfront/pull/357). Component tests (4), desktop/mobile Residential overview Playwright (5 passed, 1 expected 320px skip), typecheck, focused lint, package boundaries, and build passed; refreshed screenshots are included. |
+| UI-16 | Commercial overview panels | Extract the five commercial operational panels into presentational feature components while keeping Site-scoped queries, aggregation, and first-use gating in the page | Ready for review. Panel tests (5), Commercial workspace tests (13), desktop/mobile Playwright (5 passed, 3 expected project skips), typecheck, focused lint, package boundaries, and Next production build pass; refreshed screenshots are included. |
 
 Do not combine these PRs into a broad redesign. If a phase discovers a separate
 behavior or authorization defect, log it and give it its own acceptance case.
@@ -408,6 +408,17 @@ scenario passes (5) with the expected 320px-only skip, app typecheck, focused
 lint and package boundaries pass, and refreshed scenario screenshots are
 included. The production build passed before the final assertion-only E2E
 adjustment.
+
+**UI-16:** the Commercial overview's occupancy, lease expiry, outstanding
+charges, maintenance, and contractor access panels are being moved into
+focused presentational components. `CommercialOverview` remains responsible
+for Site and Place scope, query ownership, derived counts, first-use state, and
+permission gating. The extraction removes an unused legacy lease table
+definition that was never rendered. Visual and workflow behavior should remain
+unchanged. Focused component tests pass (5), the existing Commercial workspace
+suite passes (13), desktop/mobile Playwright passes (5 with 3 project-specific
+skips), app typecheck, focused lint, package boundaries, and the E2E production
+build pass. The shared fixture refreshed desktop and mobile screenshots.
 
 **Likely files:** `src/features/place-workspace/PlaceWorkspacePage.tsx`,
 `src/features/{residential,commercial,hospitality,mixed-use}/*Overview.tsx`,
