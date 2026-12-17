@@ -32,12 +32,13 @@
   "include": [
     "**/*.ts",
     "**/*.tsx",
+    ".next-e2e/types/**/*.ts",
     ".next/types/**/*.ts",
     "export/types/**/*.ts",
     "next-env.d.ts",
     "src/plugins/electricity/index.js",
     "src/plugins/electricity/routes.js",
-    ".next-e2e/types/**/*.ts"
+    ".next-e2e-work-orders/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",
