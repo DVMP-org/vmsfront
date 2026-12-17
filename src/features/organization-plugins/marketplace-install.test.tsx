@@ -65,16 +65,34 @@ const catalogPlugin = {
   can_install: true,
   can_enable: true,
   manifest: {
-    supported_domains: ["residential", "commercial", "hospitality", "mixed_use"],
+    supported_domains: [
+      "residential",
+      "commercial",
+      "hospitality",
+      "mixed_use",
+    ],
     contributes: {
       routes: [
         { key: "enfold-work-management.work-orders", path: "/work-orders" },
+        {
+          key: "enfold-work-management.work-order-detail",
+          path: "/work-orders/:orderId",
+        },
       ],
       widgets: [
         {
           key: "enfold-work-management.attention",
           slot: "site.dashboard.after_insights",
           domains: ["residential", "commercial", "hospitality", "mixed_use"],
+        },
+        {
+          key: "enfold-work-management.my_work",
+          slot: "site.dashboard.after_metrics",
+          domains: ["residential", "commercial", "hospitality", "mixed_use"],
+        },
+        {
+          key: "enfold-work-management.work_order_summary",
+          slot: "site.work_order.summary",
         },
       ],
     },
@@ -131,7 +149,9 @@ describe("organization plugin marketplace installation", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: /Catalogue/ }));
 
-    expect(await screen.findByText("Enfold Work Management")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Enfold Work Management"),
+    ).toBeInTheDocument();
     expect(
       screen.getByText("Coordinate work across an organization and its Sites."),
     ).toBeInTheDocument();
@@ -172,7 +192,9 @@ describe("organization plugin marketplace installation", () => {
 
     expect(screen.getByText("Enfold Work Management")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Activate" }));
-    fireEvent.click(screen.getByRole("button", { name: "Activate for this Site" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Activate for this Site" }),
+    );
 
     expect(mocks.activate).toHaveBeenCalledWith(
       { pluginId: "enfold-work-management", bindings: {} },
