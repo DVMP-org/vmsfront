@@ -15,7 +15,7 @@ async function fixtureResponse(route: Route, payload: unknown) {
       headers: {
         "access-control-allow-origin": origin || "*",
         "access-control-allow-credentials": "true",
-        "access-control-allow-methods": "GET,POST,OPTIONS",
+        "access-control-allow-methods": "GET,POST,PATCH,OPTIONS",
         "access-control-allow-headers":
           route.request().headers()["access-control-request-headers"] || "*",
       },
@@ -36,7 +36,7 @@ async function fixtureResponse(route: Route, payload: unknown) {
 
 const operation = (
   key: string,
-  method: "GET" | "POST",
+  method: "GET" | "POST" | "PATCH",
   route: string,
   capability: string,
   properties: Record<string, unknown> = {},
@@ -64,13 +64,40 @@ const workOrderOperations = [
     `${enfoldPlugin}.work_orders.view`,
   ),
   operation(
+    `${enfoldPlugin}.work_orders.my_work`,
+    "GET",
+    "work-orders/my-work",
+    `${enfoldPlugin}.work_orders.view`,
+  ),
+  operation(
+    `${enfoldPlugin}.work_orders.get`,
+    "GET",
+    "work-orders/{order_id}",
+    `${enfoldPlugin}.work_orders.view`,
+    {},
+    [],
+    { order_id: { type: "string", format: "uuid" } },
+  ),
+  operation(
+    `${enfoldPlugin}.work_orders.update_status`,
+    "PATCH",
+    "work-orders/{order_id}",
+    `${enfoldPlugin}.work_orders.manage`,
+    { status: { type: "string", enum: ["open", "assigned", "in_progress", "on_hold", "completed", "changes_requested", "cancelled"] } },
+    ["status"],
+    { order_id: { type: "string", format: "uuid" } },
+  ),
+  operation(
     `${enfoldPlugin}.work_orders.create`,
     "POST",
     "work-orders",
     `${enfoldPlugin}.work_orders.manage`,
     {
       title: { type: "string", minLength: 1, maxLength: 180 },
+      description: { type: "string" },
+      place_id: { type: "string", format: "uuid" },
       priority: { type: "string", enum: ["low", "normal", "high", "urgent"] },
+      due_at: { type: "string", format: "date-time" },
     },
     ["title"],
   ),
@@ -85,6 +112,15 @@ const workOrderOperations = [
     },
     ["title"],
     { order_id: { type: "string", format: "uuid" } },
+  ),
+  operation(
+    `${enfoldPlugin}.work_orders.tasks.update_status`,
+    "PATCH",
+    "work-orders/{order_id}/tasks/{task_id}",
+    `${enfoldPlugin}.work_orders.manage`,
+    { status: { type: "string", enum: ["open", "assigned", "in_progress", "on_hold", "completed", "changes_requested", "cancelled"] } },
+    ["status"],
+    { order_id: { type: "string", format: "uuid" }, task_id: { type: "string", format: "uuid" } },
   ),
 ];
 
@@ -127,6 +163,14 @@ function workOrderManifest() {
           permission: `${enfoldPlugin}.work_orders.view`,
           domains: ["residential", "commercial", "hospitality", "mixed_use"],
         },
+        {
+          key: `${enfoldPlugin}.work_order_pulse`,
+          title: "Work order pulse",
+          slot: "site.dashboard.after_metrics",
+          permission: `${enfoldPlugin}.work_orders.view`,
+          exportName: "WorkOrderSummaryWidget",
+          domains: ["residential", "commercial", "hospitality", "mixed_use"],
+        },
       ],
       operations: workOrderOperations,
     },
@@ -158,6 +202,8 @@ test("mounts the installed Work Management pages and dashboard widgets with Site
           assignee_name: "Chidi Nwosu",
         },
       ],
+      assignments: [],
+      events: [],
     },
   ];
   const createdRequests: Array<{ url: string; body: unknown }> = [];
@@ -228,6 +274,14 @@ test("mounts the installed Work Management pages and dashboard widgets with Site
     async (route) => {
       const request = route.request();
       const path = new URL(request.url()).pathname;
+      if (request.method() === "GET" && path.endsWith("/work-orders/my-work")) {
+        await fixtureResponse(route, orders.filter((order) => order.assignee_name));
+        return;
+      }
+      if (request.method() === "GET" && path.endsWith(`/work-orders/${orderId}`)) {
+        await fixtureResponse(route, orders.find((order) => order.id === orderId));
+        return;
+      }
       if (request.method() === "GET" && path.endsWith("/work-orders")) {
         await fixtureResponse(
           route,
@@ -238,7 +292,7 @@ test("mounts the installed Work Management pages and dashboard widgets with Site
         );
         return;
       }
-      const body = request.postDataJSON() as Record<string, unknown>;
+      const body = (request.postDataJSON() ?? {}) as Record<string, unknown>;
       createdRequests.push({ url: path, body });
       if (request.method() === "POST" && path.endsWith("/work-orders")) {
         orders.unshift({
@@ -259,6 +313,12 @@ test("mounts the installed Work Management pages and dashboard widgets with Site
           title: String(body.title),
           status: "open",
         });
+      } else if (request.method() === "PATCH" && path.endsWith(`/work-orders/${orderId}`)) {
+        const order = orders.find((item) => item.id === orderId);
+        if (order) order.status = String(body.status);
+      } else if (request.method() === "PATCH" && path.includes(`/work-orders/${orderId}/tasks/`)) {
+        const task = orders.find((item) => item.id === orderId)?.tasks?.find((item) => item.id === path.split("/").at(-1));
+        if (task) task.status = String(body.status);
       } else {
         await route.fulfill({
           status: 404,
@@ -278,6 +338,8 @@ test("mounts the installed Work Management pages and dashboard widgets with Site
     await expect(page.getByText("Repair lobby lift")).toBeVisible();
     await expect(page.getByText("WO-2026-0042")).toBeVisible();
     await expect(page.getByText("Harbour Court · Lobby")).toBeVisible();
+    await expect(page.getByText("Open work").first()).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Overdue/ })).toBeVisible();
     await expect(
       page.locator("[data-plugin-page='enfold-work-management.work-orders']"),
     ).toBeVisible();
@@ -285,10 +347,14 @@ test("mounts the installed Work Management pages and dashboard widgets with Site
   });
 
   await scenario.step("Create a Site work order", async () => {
+    await page.getByRole("button", { name: "Create work order" }).click();
     await page
       .getByRole("textbox", { name: "Work order title" })
       .fill("Replace corridor lights");
-    await page.getByRole("button", { name: "Create work order" }).click();
+    await page
+      .getByTestId("work-order-create-form")
+      .getByRole("button", { name: "Create work order" })
+      .click();
     await expect(page.getByText("Replace corridor lights")).toBeVisible();
     expect(createdRequests).toContainEqual({
       url: `/${enfoldPlugin}/work-orders`,
@@ -308,12 +374,17 @@ test("mounts the installed Work Management pages and dashboard widgets with Site
     await expect(
       page.getByRole("heading", { name: "Repair lobby lift" }),
     ).toBeVisible();
-    await expect(page.getByText("Inspect lift controller")).toBeVisible();
+    await expect(page.getByText("Inspect lift controller", { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Task plan" })).toBeVisible();
     await expect(
       page.locator(
         "[data-plugin-widget-slot='site.work_order.summary'] [data-plugin-widget='enfold-work-management-summary']",
       ),
     ).toBeVisible();
+    await page.getByRole("combobox", { name: "Update work-order status" }).selectOption("on_hold");
+    await expect(page.getByRole("status").filter({ hasText: "Work order moved to On Hold" })).toBeVisible();
+    await page.getByRole("combobox", { name: "Status for Inspect lift controller" }).selectOption("completed");
+    await expect(page.getByText("1 / 1 complete")).toBeVisible();
     await page
       .getByRole("textbox", { name: "Task title" })
       .fill("Confirm replacement part");
@@ -321,10 +392,19 @@ test("mounts the installed Work Management pages and dashboard widgets with Site
     await expect(
       page.getByRole("status").filter({ hasText: "Task added" }),
     ).toBeVisible();
-    await expect(page.getByText("Confirm replacement part")).toBeVisible();
+    await expect(page.getByText("Confirm replacement part", { exact: true })).toBeVisible();
+    await expect(page.getByText("1 / 2 complete")).toBeVisible();
     expect(createdRequests).toContainEqual({
       url: `/${enfoldPlugin}/work-orders/${orderId}/tasks`,
       body: { title: "Confirm replacement part", estimated_hours: 1 },
+    });
+    expect(createdRequests).toContainEqual({
+      url: `/${enfoldPlugin}/work-orders/${orderId}`,
+      body: { status: "on_hold" },
+    });
+    expect(createdRequests).toContainEqual({
+      url: `/${enfoldPlugin}/work-orders/${orderId}/tasks/${taskId}`,
+      body: { status: "completed" },
     });
   });
 
@@ -332,6 +412,7 @@ test("mounts the installed Work Management pages and dashboard widgets with Site
     "Render Work Management widgets in the Site dashboard slots",
     async () => {
       await page.goto(`${tenant}/admin`);
+      await page.locator("main").first().evaluate((element) => element.scrollTo(0, 0));
       await expect(
         page.locator("[data-plugin-widget='enfold-work-management']").first(),
       ).toBeVisible();
@@ -348,6 +429,9 @@ test("mounts the installed Work Management pages and dashboard widgets with Site
         page.locator(
           "[data-plugin-widget-slot='site.dashboard.after_metrics']",
         ),
+      ).toBeVisible();
+      await expect(
+        page.locator("[data-plugin-widget='enfold-work-management-summary']"),
       ).toBeVisible();
       await expect(
         page.locator(
