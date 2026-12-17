@@ -99,8 +99,25 @@ test.describe("@canonical @residential Site Admin overview", () => {
     await expect(
       page.getByRole("region", { name: "Resource pulse" }),
     ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Unit activity" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Recent activity" }),
+    ).toBeVisible();
 
     const viewport = page.viewportSize();
+    if (viewport && viewport.width < 768) {
+      await expect(
+        page.getByRole("link", { name: "Open unit" }).first(),
+      ).toBeVisible();
+    } else {
+      await expect(
+        page
+          .getByRole("table", { name: "Residential unit activity" })
+          .getByText("Flat 2B"),
+      ).toBeVisible();
+    }
     if (viewport?.width === 390) {
       const metricColumns = await metrics.evaluate(
         (element) =>

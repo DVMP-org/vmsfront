@@ -2,11 +2,11 @@
 
 Date: 2026-12-11  
 Scope: `vmsfront`, with emphasis on Site Admin and Party/Place UI  
-Status: UI-1 through UI-12 are merged as Front PRs #238, #239, #242, #243,
-#254, #336, #341, #343, #345, #347, #348 and #349. UI-13 and UI-14 were
-merged into the stacked UI branch by PRs #351 and #354; Front PR
-[#355](https://github.com/DVMP-org/vmsfront/pull/355) promotes both sections
-directly to `master`.
+Status: UI-1 through UI-14 are merged to `master` through Front PRs #238,
+#239, #242, #243, #254, #336, #341, #343, #345, #347, #348, #349, #351,
+#354 and #355. UI-15 is under review in Front PR
+[#357](https://github.com/DVMP-org/vmsfront/pull/357): Residential overview
+activity sections.
 Mobile finance summary evidence completed locally on 2026-12-13.
 
 ## Summary
@@ -141,6 +141,7 @@ create a second UI action ledger.
 | UI-12 | Place maintenance section | Extract the Place maintenance workspace section into its own module and move the shared Place state wrapper into the shared UI module | Merged as Front PR [#349](https://github.com/DVMP-org/vmsfront/pull/349); focused component tests (2), Place workspace suite (55), typecheck, lint, package boundaries and `git diff --check` pass; browser E2E not run. |
 | UI-13 | Place announcements section | Extract the Place announcements workspace section and shared priority helpers into their own modules, and remove the unused announcement alert card | Previously merged into the stacked UI branch by Front PR [#351](https://github.com/DVMP-org/vmsfront/pull/351); promoted directly to `master` by Front PR [#355](https://github.com/DVMP-org/vmsfront/pull/355). Component tests (2), Place route tests (22), and the desktop/mobile announcements scenario (2) pass; refreshed screenshots are included. |
 | UI-14 | Place overview section | Extract the Place workspace overview into its own module and move its query/payment ownership to existing feature query hooks without changing routes, gates, cache keys, or UI | Previously merged into the stacked UI branch by Front PR [#354](https://github.com/DVMP-org/vmsfront/pull/354); promoted directly to `master` by Front PR [#355](https://github.com/DVMP-org/vmsfront/pull/355). Component and Place route tests (24), typecheck, focused lint, package boundaries, and desktop/mobile Place scenarios (10) pass; refreshed screenshots are included. |
+| UI-15 | Residential overview activity panels | Extract Unit activity and Recent activity presentation into feature components while leaving scoped data aggregation, permission gates, and event mapping in the overview | Under review in Front PR [#357](https://github.com/DVMP-org/vmsfront/pull/357). Component tests (4), desktop/mobile Residential overview Playwright (5 passed, 1 expected 320px skip), typecheck, focused lint, package boundaries, and build pass; refreshed screenshots are included. |
 
 Do not combine these PRs into a broad redesign. If a phase discovers a separate
 behavior or authorization defect, log it and give it its own acceptance case.
@@ -396,6 +397,17 @@ an upcoming visit relative to run time, so it continues to exercise the
 upcoming state after the original hard-coded visit expires. Place workspace
 tests passed (22), typecheck and focused lint passed, and desktop/mobile
 Playwright passed (8/8) with refreshed scenario screenshots.
+
+**UI-15:** `ResidentialUnitActivity` and `ResidentialRecentActivity` now own
+the two presentation sections from the Site Admin overview. The page continues
+to own Organization/Site scoping, query state, permission gates, resident and
+maintenance aggregation, announcement mapping, and route selection. The
+extraction preserves the existing layout and responsive table behavior.
+Focused component tests pass (4), the fixture-backed desktop/mobile overview
+scenario passes (5) with the expected 320px-only skip, app typecheck, focused
+lint and package boundaries pass, and refreshed scenario screenshots are
+included. The production build passed before the final assertion-only E2E
+adjustment.
 
 **Likely files:** `src/features/place-workspace/PlaceWorkspacePage.tsx`,
 `src/features/{residential,commercial,hospitality,mixed-use}/*Overview.tsx`,
