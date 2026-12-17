@@ -9,7 +9,7 @@ import type { FrontendPlugin } from "@/types/plugin";
 const manifest = {
   name: "enfold-work-management",
   title: "Enfold Work Management",
-  version: "0.1.4",
+  version: "0.1.5",
   frontend: { basePath: "/enfold-work-management" },
 };
 
