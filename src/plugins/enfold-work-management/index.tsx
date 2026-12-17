@@ -9,7 +9,7 @@ import type { FrontendPlugin } from "@/types/plugin";
 const manifest = {
   name: "enfold-work-management",
   title: "Enfold Work Management",
-  version: "0.1.0",
+  version: "0.1.6",
   frontend: { basePath: "/enfold-work-management" },
 };
 
@@ -30,6 +30,8 @@ const plugin: FrontendPlugin = {
       "enfold-work-management.my_work":
         MyWorkWidget as ComponentType<PluginWidgetProps>,
       "enfold-work-management.work_order_summary":
+        WorkOrderSummaryWidget as ComponentType<PluginWidgetProps>,
+      "enfold-work-management.work_order_pulse":
         WorkOrderSummaryWidget as ComponentType<PluginWidgetProps>,
     },
   },
