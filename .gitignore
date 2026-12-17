@@ -12,6 +12,9 @@
 # testing
 /coverage
 
+# Release-projected plugin bundles are regenerated from the approved registry
+/src/plugins/generated/*/
+
 # Browser evidence images are generated locally; keep their Markdown reports in Git.
 /docs/evidence/**/*.png
 /docs/evidence/**/*.jpg

@@ -184,10 +184,7 @@ describe("operating dashboard", () => {
     });
     render(<AdminDashboardPage />);
     expect(mocks.replace).not.toHaveBeenCalled();
-    const staleDataBanner = screen
-      .getByRole("heading", { name: "Data may be out of date" })
-      .closest('[role="status"]');
-    expect(staleDataBanner).toHaveTextContent(
+    expect(screen.getByRole("status")).toHaveTextContent(
       "Preparing workspace context",
     );
   });
@@ -292,7 +289,10 @@ describe("operating dashboard", () => {
       refetch: mocks.refetch,
     });
     render(<AdminDashboardPage />);
-    expect(screen.getByRole("status")).toHaveTextContent(
+    const staleDataBanner = screen
+      .getByRole("heading", { name: "Data may be out of date" })
+      .closest('[role="status"]');
+    expect(staleDataBanner).toHaveTextContent(
       "The latest dashboard snapshot could not be loaded",
     );
     expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled();
@@ -327,7 +327,9 @@ describe("operating dashboard", () => {
     });
     render(<AdminDashboardPage />);
     // Directory people stay separate from place relationships and visitor activity.
-    expect(screen.getAllByText("People in directory").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("People in directory").length).toBeGreaterThan(
+      0,
+    );
     expect(
       screen.queryByRole("link", { name: /active relationships/ }),
     ).toBeNull();

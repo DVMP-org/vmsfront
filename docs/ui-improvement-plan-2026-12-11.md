@@ -2,11 +2,10 @@
 
 Date: 2026-12-11  
 Scope: `vmsfront`, with emphasis on Site Admin and Party/Place UI  
-Status: UI-1 through UI-12 are merged as Front PRs #238, #239, #242, #243,
-#254, #336, #341, #343, #345, #347, #348 and #349. UI-13 and UI-14 were
-merged into the stacked UI branch by PRs #351 and #354; Front PR
-[#355](https://github.com/DVMP-org/vmsfront/pull/355) promotes both sections
-directly to `master`.
+Status: UI-1 through UI-17 are merged to `master` through Front PRs #238,
+#239, #242, #243, #254, #336, #341, #343, #345, #347, #348, #349, #351,
+#354, #355, #357, #359 and #360. UI-18 is the current review slice: a safe,
+offline navigation fallback for the installable web app.
 Mobile finance summary evidence completed locally on 2026-12-13.
 
 ## Summary
@@ -141,6 +140,10 @@ create a second UI action ledger.
 | UI-12 | Place maintenance section | Extract the Place maintenance workspace section into its own module and move the shared Place state wrapper into the shared UI module | Merged as Front PR [#349](https://github.com/DVMP-org/vmsfront/pull/349); focused component tests (2), Place workspace suite (55), typecheck, lint, package boundaries and `git diff --check` pass; browser E2E not run. |
 | UI-13 | Place announcements section | Extract the Place announcements workspace section and shared priority helpers into their own modules, and remove the unused announcement alert card | Previously merged into the stacked UI branch by Front PR [#351](https://github.com/DVMP-org/vmsfront/pull/351); promoted directly to `master` by Front PR [#355](https://github.com/DVMP-org/vmsfront/pull/355). Component tests (2), Place route tests (22), and the desktop/mobile announcements scenario (2) pass; refreshed screenshots are included. |
 | UI-14 | Place overview section | Extract the Place workspace overview into its own module and move its query/payment ownership to existing feature query hooks without changing routes, gates, cache keys, or UI | Previously merged into the stacked UI branch by Front PR [#354](https://github.com/DVMP-org/vmsfront/pull/354); promoted directly to `master` by Front PR [#355](https://github.com/DVMP-org/vmsfront/pull/355). Component and Place route tests (24), typecheck, focused lint, package boundaries, and desktop/mobile Place scenarios (10) pass; refreshed screenshots are included. |
+| UI-15 | Residential overview activity panels | Extract Unit activity and Recent activity presentation into feature components while leaving scoped data aggregation, permission gates, and event mapping in the overview | Merged to `master` by Front PR [#357](https://github.com/DVMP-org/vmsfront/pull/357). Component tests (4), desktop/mobile Residential overview Playwright (5 passed, 1 expected 320px skip), typecheck, focused lint, package boundaries, and build passed; refreshed screenshots are included. |
+| UI-16 | Commercial overview panels | Extract the five commercial operational panels into presentational feature components while keeping Site-scoped queries, aggregation, and first-use gating in the page | Merged in Front PR #359 on 2026-12-17. Panel tests (5), Commercial workspace tests (13), desktop/mobile Playwright (5 passed, 3 expected project skips), typecheck, focused lint, package boundaries, and Next production build passed; refreshed screenshots included. |
+| UI-17 | Hospitality stay URL state | Persist the validated stay-status filter and shared-table pagination in the URL; preserve unrelated query state and reset pagination when the status changes | Merged in Front PR [#360](https://github.com/DVMP-org/vmsfront/pull/360); 9 component tests and desktop/mobile Playwright scenarios pass; screenshots included. |
+| UI-18 | Offline navigation fallback | Cache one static, accessible offline page and serve it only when a same-origin document navigation cannot reach the network; keep authenticated responses and writes online-only | Current PR. Service-worker contract test and desktop/mobile Chromium scenarios pass; screenshots included. |
 
 Do not combine these PRs into a broad redesign. If a phase discovers a separate
 behavior or authorization defect, log it and give it its own acceptance case.
@@ -397,6 +400,48 @@ upcoming state after the original hard-coded visit expires. Place workspace
 tests passed (22), typecheck and focused lint passed, and desktop/mobile
 Playwright passed (8/8) with refreshed scenario screenshots.
 
+**UI-15:** `ResidentialUnitActivity` and `ResidentialRecentActivity` now own
+the two presentation sections from the Site Admin overview. The page continues
+to own Organization/Site scoping, query state, permission gates, resident and
+maintenance aggregation, announcement mapping, and route selection. The
+extraction preserves the existing layout and responsive table behavior.
+Focused component tests pass (4), the fixture-backed desktop/mobile overview
+scenario passes (5) with the expected 320px-only skip, app typecheck, focused
+lint and package boundaries pass, and refreshed scenario screenshots are
+included. The production build passed before the final assertion-only E2E
+adjustment.
+
+**UI-16:** the Commercial overview's occupancy, lease expiry, outstanding
+charges, maintenance, and contractor access panels are being moved into
+focused presentational components. `CommercialOverview` remains responsible
+for Site and Place scope, query ownership, derived counts, first-use state, and
+permission gating. The extraction removes an unused legacy lease table
+definition that was never rendered. Visual and workflow behavior should remain
+unchanged. Focused component tests pass (5), the existing Commercial workspace
+suite passes (13), desktop/mobile Playwright passes (5 with 3 project-specific
+skips), app typecheck, focused lint, package boundaries, and the E2E production
+build pass. The shared fixture refreshed desktop and mobile screenshots.
+
+**UI-17:** the Hospitality stay-status filter and server-side table pagination
+now persist in URL query state. Invalid statuses are ignored, changing status
+resets the page in the same URL update, and drawer selection plus unrelated
+query parameters remain intact. Focused component tests pass (9), desktop and
+mobile Chromium coverage passes (2), and app typecheck passes. The E2E scenario
+starts on page two, changes status, verifies page one, reloads, and confirms the
+filtered list remains selected; shared screenshots are included. Focused lint
+could not initialize because of duplicate `@next/next` plugin resolution in
+this nested worktree.
+
+**UI-18:** the installable web app now pre-caches a small static offline page.
+Same-origin document navigations remain network-first and show that page only
+when the network request fails. The worker does not intercept API requests,
+cache authenticated HTML, or queue writes. The offline page explains that
+account data is intentionally unavailable offline and offers a retry action.
+The service-worker contract test passes (1), and focused desktop/mobile
+Chromium scenarios pass (2) with refreshed screenshots. This closes the
+navigation fallback gap; full offline workspace data and offline writes remain
+out of scope until they have a tenant-safe synchronization and conflict model.
+
 **Likely files:** `src/features/place-workspace/PlaceWorkspacePage.tsx`,
 `src/features/{residential,commercial,hospitality,mixed-use}/*Overview.tsx`,
 and `src/components/ui/DataTable.tsx`.
@@ -450,6 +495,28 @@ columns at 390px, one column at 320px, remain fully labelled, and introduce no
 horizontal overflow. Capture both domains and viewport states through the
 shared Playwright fixture; other MetricStrip consumers keep their current
 layout unless they opt into the mobile variant.
+
+### Phase 7 — Give installed Enfold a safe offline entry point
+
+**Observed issue:** the PWA manifest and install flow exist, but a network
+failure during page navigation produces the browser's generic connection error.
+The worker previously removed app-cache entries, and no offline page existed.
+
+**UI-18:** pre-cache a single static HTML fallback in the existing
+OneSignal-compatible service worker. Keep document navigations network-first;
+on a failed same-origin navigation, serve the fallback without changing the
+requested URL. Do not cache API responses or authenticated page HTML, and do
+not queue mutations. The fallback uses the Enfold neutral surface, readable
+type, safe-area padding, a keyboard-visible retry button and reduced-motion
+support.
+
+**Acceptance:** the manifest and offline page load; a connected API failure
+still shows the API error; a failed navigation shows the offline fallback on
+desktop and mobile; API requests are not intercepted; OneSignal registration
+and existing install dismissal still work. Shared Playwright fixture captures
+the offline state. Full offline account data, cross-device synchronization and
+offline writes require a separate tenant-safe product and conflict-resolution
+design.
 
 ## Measurement and regression gates
 

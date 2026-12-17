@@ -31,7 +31,11 @@ vi.mock("@/store/auth-store", () => ({
   useAuthStore: (select: any) => select({ user: { id: "user" } }),
 }));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace: vi.fn() }),
+  useRouter: () => ({
+    replace: (url: string) => window.history.replaceState(null, "", url),
+  }),
+  usePathname: () => window.location.pathname,
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 vi.mock("@/services/admin-service", () => ({
   adminService: { getAdminProfile: mocks.profile },
@@ -115,6 +119,7 @@ function mount() {
 }
 beforeEach(() => {
   vi.resetAllMocks();
+  window.history.replaceState(null, "", "/");
   mocks.profile.mockResolvedValue({ data: { effective_permissions: ["*"] } });
   mocks.dailyFlow.mockResolvedValue({ arrivals: 2, departures: 1 });
   mocks.list.mockResolvedValue({
@@ -166,6 +171,33 @@ beforeEach(() => {
       ],
     },
   });
+});
+it("restores stay status from the URL and preserves other query state", async () => {
+  window.history.replaceState(
+    null,
+    "",
+    "/admin?stay_status=checked_in&stay=stay&source=guest-link",
+  );
+  mount();
+
+  const list = await screen.findByRole("region", { name: "Stay list" });
+  const status = within(list).getByRole("combobox", {
+    name: "Filter stays by status",
+  });
+  expect(status).toHaveValue("checked_in");
+  expect(mocks.list).toHaveBeenCalledWith(1, "checked_in");
+
+  fireEvent.change(status, { target: { value: "reserved" } });
+
+  await waitFor(() =>
+    expect(new URLSearchParams(window.location.search).get("stay_status")).toBe(
+      "reserved",
+    ),
+  );
+  expect(new URLSearchParams(window.location.search).get("source")).toBe(
+    "guest-link",
+  );
+  expect(new URLSearchParams(window.location.search).get("stay")).toBe("stay");
 });
 it("prioritizes stays and room readiness over generic administration", async () => {
   mount();
@@ -349,7 +381,5 @@ it("uses canonical checkin grants for a scoped operator", async () => {
   expect(
     await screen.findByRole("button", { name: "Hotel check-in" }),
   ).toBeEnabled();
-  expect(
-    screen.queryByRole("button", { name: "Edit stay dates" }),
-  ).toBeNull();
+  expect(screen.queryByRole("button", { name: "Edit stay dates" })).toBeNull();
 });
