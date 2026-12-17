@@ -9,7 +9,7 @@ Routes: **133**
 | Route | Audience | Coverage | Playwright case(s) | Source |
 | --- | --- | --- | --- | --- |
 | `/` | Public / shared | Partial | `onboarding.spec.ts` — completed first Site setup returns to Workspaces | `src/app/page.tsx` |
-| `/admin/` | Site administration | Partial | `permissions-routing.spec.ts` — authorized Site administrator workspace entry | `src/app/admin/page.tsx` |
+| `/admin/` | Site administration | Partial | `permissions-routing.spec.ts` — authorized Site administrator workspace entry; `plugin-route.spec.ts` — installed Work Management widgets at Site dashboard slots | `src/app/admin/page.tsx` |
 | `/admin/ai-assistant/` | Site administration | Pending | — | `src/app/admin/ai-assistant/page.tsx` |
 | `/admin/analytics/` | Site administration | Partial | `analytics.spec.ts` — bounded query controls, insight layout, investigation and method drawer | `src/app/admin/analytics/page.tsx` |
 | `/admin/bookings/` | Site administration | Pending | — | `src/app/admin/bookings/page.tsx` |
@@ -126,7 +126,7 @@ Routes: **133**
 | `/payment/success/` | Public / shared | Pending | — | `src/app/payment/success/page.tsx` |
 | `/plans/` | Public / shared | Partial | `onboarding.spec.ts` — plan selection and activation | `src/app/plans/page.tsx` |
 | `/platform/:slug/` | Platform | Pending | — | `src/app/platform/[slug]/page.tsx` |
-| `/plugins/*slug?/` | Plugin | Pending | — | `src/app/plugins/[[...slug]]/page.tsx` |
+| `/plugins/*slug?/` | Plugin | Partial | `plugin-route.spec.ts` — installed Camera and Electricity pages; Work Management register, detail, task workflow and declared summary widget | `src/app/plugins/[[...slug]]/page.tsx` |
 | `/pricing/` | Public / shared | Pending | — | `src/app/pricing/page.tsx` |
 | `/product/` | Public / shared | Pending | — | `src/app/product/page.tsx` |
 | `/profile/` | Public / shared | Pending | — | `src/app/profile/page.tsx` |

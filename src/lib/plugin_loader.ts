@@ -1,9 +1,10 @@
 import electricity from "@/plugins/electricity";
 import camera from "@/plugins/camera";
+import enfoldWorkManagement from "@/plugins/enfold-work-management";
 import { getCookie } from "@/lib/cookies";
 import { isPluginPath } from "./plugin-utils";
 import { getSubdomain } from "./subdomain-utils";
-import type { LoadedPlugin, PluginRoute } from "@/types/plugin";
+import type { FrontendPlugin, LoadedPlugin, PluginRoute } from "@/types/plugin";
 import { adminService } from "@/services/admin-service";
 import type { PluginManifestData } from "@/types/plugin";
 
@@ -21,7 +22,7 @@ import type { PluginManifestData } from "@/types/plugin";
  * const PLUGINS = [electricity, myPlugin];
  * ```
  */
-const FRONTEND_PLUGINS = [electricity, camera];
+const FRONTEND_PLUGINS = [electricity, camera, enfoldWorkManagement];
 
 /**
  * Backend plugin from API
@@ -38,11 +39,7 @@ interface BackendPlugin {
 /**
  * Validates a plugin structure
  */
-function validatePlugin(plugin: any): plugin is {
-  manifest: any;
-  adminRoutes?: any[];
-  residentRoutes?: any[];
-} {
+function validatePlugin(plugin: any): plugin is FrontendPlugin {
   if (!plugin) {
     console.error("Plugin is null or undefined");
     return false;
@@ -72,8 +69,11 @@ function validatePlugin(plugin: any): plugin is {
     Array.isArray(plugin.adminRoutes) && plugin.adminRoutes.length > 0;
   const hasResidentRoutes =
     Array.isArray(plugin.residentRoutes) && plugin.residentRoutes.length > 0;
+  const hasBundledContributions =
+    Object.keys(plugin.contributions?.routes ?? {}).length > 0 ||
+    Object.keys(plugin.contributions?.widgets ?? {}).length > 0;
 
-  if (!hasAdminRoutes && !hasResidentRoutes) {
+  if (!hasAdminRoutes && !hasResidentRoutes && !hasBundledContributions) {
     console.warn(`Plugin ${plugin.manifest.name} has no routes defined`);
   }
 
