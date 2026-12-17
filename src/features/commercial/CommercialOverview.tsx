@@ -10,20 +10,11 @@ import {
   WalletCards,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { DataTable, type Column } from "@/components/ui/DataTable";
-import { StatusBadge } from "@/components/ui/StatusBadge";
 import { MetricStrip } from "@/features/dashboard/MetricStrip";
 import { OperationsInsightRow } from "@/features/dashboard/OperationsInsightRow";
 import { PluginDashboardSlot } from "@/features/plugin-contributions/PluginDashboardSlot";
-import {
-  PanelState,
-  ReportPanel,
-  SeeAllLink,
-} from "@/features/dashboard/DashboardPrimitives";
 import { formatMoneyWithCode } from "@/lib/currency";
-import { formatDate } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
-import { titleCase } from "@/lib/strings";
 
 import { CommercialShell, useCommercialAccess } from "./CommercialShell";
 import { descendantIds, flattenPlaces, isCommercialInventory } from "./api";
@@ -34,13 +25,17 @@ import {
   useCommercialRelationships,
   useCommercialTree,
 } from "./queries";
+import { buildLeaseAttention, buildOccupancy } from "./lib";
 import {
-  buildLeaseAttention,
-  buildOccupancy,
-  expiryBuckets,
-  leaseTone,
-  type LeaseAttention,
-} from "./lib";
+  LeaseExpiryPanel,
+  OccupancyPanel,
+} from "./overview/CommercialLeasePanels";
+import {
+  ContractorAccessPanel,
+  MaintenancePanel,
+  OutstandingChargesPanel,
+} from "./overview/CommercialOperationsPanels";
+import { EmptyRow } from "./overview/CommercialPanelPrimitives";
 
 export default function CommercialOverview() {
   const { selectedSite, contextKey, canManageInventory, siteTimezone } =
@@ -160,51 +155,6 @@ export default function CommercialOverview() {
     maintenanceComplete &&
     maintenanceRows.length === 0;
 
-  const leaseColumns: Column<LeaseAttention>[] = [
-    {
-      key: "tenant",
-      header: "Tenant",
-      sortable: true,
-      accessor: (lease) => (
-        <div>
-          <strong className="block">{lease.tenant}</strong>
-          <span className="text-xs text-[var(--vms-ink-muted)]">
-            {titleCase(lease.role)}
-          </span>
-        </div>
-      ),
-    },
-    {
-      key: "space",
-      header: "Space",
-      sortable: true,
-      accessor: (lease) => lease.space,
-    },
-    {
-      key: "state",
-      header: "Lease state",
-      sortable: true,
-      accessor: (lease) => (
-        <StatusBadge tone={leaseTone(lease.state)}>
-          {titleCase(lease.state)}
-        </StatusBadge>
-      ),
-    },
-    {
-      key: "ends_at",
-      header: "Expiry",
-      sortable: true,
-      accessor: (lease) =>
-        lease.ends_at
-          ? `${formatDate(lease.ends_at, siteTimezone)} · ${
-              lease.days === null
-                ? ""
-                : `${Math.abs(lease.days)}d ${lease.days < 0 ? "ago" : "left"}`
-            }`
-          : "Open ended",
-    },
-  ];
-
   return (
     <CommercialShell
       title="Overview"
@@ -212,7 +162,9 @@ export default function CommercialOverview() {
       primaryAction={
         <Button asChild>
           <Link href="/admin/commercial/inventory">
-            {firstUse && canManageInventory ? "Set up spaces" : "Open inventory"}
+            {firstUse && canManageInventory
+              ? "Set up spaces"
+              : "Open inventory"}
             <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
           </Link>
         </Button>
@@ -220,7 +172,9 @@ export default function CommercialOverview() {
     >
       {firstUse ? (
         <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] px-5 py-5 sm:px-6">
-          <h2 className="text-base font-semibold">Set up commercial inventory</h2>
+          <h2 className="text-base font-semibold">
+            Set up commercial inventory
+          </h2>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--vms-ink-muted)]">
             {canManageInventory
               ? "Add leasable offices, retail units or standalone commercial spaces. Once spaces exist, this dashboard can show occupancy, tenancies, collections and work orders for the Site."
@@ -228,114 +182,120 @@ export default function CommercialOverview() {
           </p>
         </section>
       ) : (
-      <MetricStrip
-        label="Commercial operating summary"
-        mobileColumns={2}
-        metrics={[
-          {
-            icon: Building2,
-            label: "Spaces",
-            value: `${relationshipsComplete ? "" : "≥"}${occupiedCount}/${inventory.length}`,
-            detail: inventory.length
-              ? occupancyRate === null
-                ? "Known occupied spaces; full rate unavailable"
-                : `${occupancyRate}% occupied`
-              : "No lettable spaces configured",
-            tone: "info",
-            progress:
-              relationshipsComplete && inventory.length
+        <MetricStrip
+          label="Commercial operating summary"
+          mobileColumns={2}
+          metrics={[
+            {
+              icon: Building2,
+              label: "Spaces",
+              value: `${relationshipsComplete ? "" : "≥"}${occupiedCount}/${inventory.length}`,
+              detail: inventory.length
+                ? occupancyRate === null
+                  ? "Known occupied spaces; full rate unavailable"
+                  : `${occupancyRate}% occupied`
+                : "No lettable spaces configured",
+              tone: "info",
+              progress:
+                relationshipsComplete && inventory.length
+                  ? {
+                      value: occupiedCount,
+                      max: inventory.length,
+                      label: `${occupiedCount} of ${inventory.length} spaces occupied`,
+                    }
+                  : undefined,
+              state:
+                tree.isPending || relationships.isPending
+                  ? "loading"
+                  : tree.isError || relationships.isError
+                    ? "error"
+                    : "ready",
+            },
+            {
+              icon: BriefcaseBusiness,
+              label: "Tenancies",
+              value: relationshipsComplete
+                ? tenants.length
+                : `≥${tenants.length}`,
+              detail: relationshipsComplete
+                ? `${leases.length} active relationships`
+                : "Active relationships in loaded results",
+              tone: "info",
+              status: leaseAttention.length
                 ? {
-                  value: occupiedCount,
-                  max: inventory.length,
-                  label: `${occupiedCount} of ${inventory.length} spaces occupied`,
-                }
+                    label: `${leaseAttention.length} expiring`,
+                    tone: "warning" as const,
+                  }
                 : undefined,
-            state:
-              tree.isPending || relationships.isPending
-                ? "loading"
-                : tree.isError || relationships.isError
-                  ? "error"
-                  : "ready",
-          },
-          {
-            icon: BriefcaseBusiness,
-            label: "Tenancies",
-            value: relationshipsComplete
-              ? tenants.length
-              : `≥${tenants.length}`,
-            detail: relationshipsComplete
-              ? `${leases.length} active relationships`
-              : "Active relationships in loaded results",
-            tone: "info",
-            status: leaseAttention.length
-              ? {
-                label: `${leaseAttention.length} expiring`,
-                tone: "warning" as const,
-              }
-              : undefined,
-            state:
-              tree.isPending || relationships.isPending
-                ? "loading"
-                : tree.isError || relationships.isError
-                  ? "error"
-                  : "ready",
-          },
-          {
-            icon: WalletCards,
-            label: "Outstanding",
-            value: outstandingLabel,
-            detail: `${outstandingAssignments.length} assignments with a positive balance`,
-            attention: outstandingAssignments.length > 0,
-            tone: outstandingAssignments.length ? "warning" : "success",
-            status: outstandingAssignments.length
-              ? {
-                label: `${outstandingAssignments.length} open`,
-                tone: "warning" as const,
-              }
-              : undefined,
-            state:
-              tree.isPending || assignments.isPending
-                ? "loading"
-                : tree.isError || assignments.isError
-                  ? "error"
-                  : "ready",
-          },
-          {
-            icon: ClipboardList,
-            label: "Work orders",
-            value: maintenanceComplete
-              ? openWorkOrders.length
-              : `≥${openWorkOrders.length}`,
-            detail: overdueWorkOrders.length
-              ? `${maintenanceComplete ? "" : "At least "}${overdueWorkOrders.length} past their due date`
-              : "No overdue orders in loaded results",
-            attention: overdueWorkOrders.length > 0,
-            tone: overdueWorkOrders.length ? "danger" : "success",
-            status: openWorkOrders.length
-              ? {
-                label: `${overdueWorkOrders.length} overdue`,
-                tone: overdueWorkOrders.length ? "danger" : "neutral",
-              }
-              : undefined,
-            state:
-              tree.isPending || maintenance.isPending
-                ? "loading"
-                : tree.isError || maintenance.isError
-                  ? "error"
-                  : "ready",
-          },
-        ]}
-      />
+              state:
+                tree.isPending || relationships.isPending
+                  ? "loading"
+                  : tree.isError || relationships.isError
+                    ? "error"
+                    : "ready",
+            },
+            {
+              icon: WalletCards,
+              label: "Outstanding",
+              value: outstandingLabel,
+              detail: `${outstandingAssignments.length} assignments with a positive balance`,
+              attention: outstandingAssignments.length > 0,
+              tone: outstandingAssignments.length ? "warning" : "success",
+              status: outstandingAssignments.length
+                ? {
+                    label: `${outstandingAssignments.length} open`,
+                    tone: "warning" as const,
+                  }
+                : undefined,
+              state:
+                tree.isPending || assignments.isPending
+                  ? "loading"
+                  : tree.isError || assignments.isError
+                    ? "error"
+                    : "ready",
+            },
+            {
+              icon: ClipboardList,
+              label: "Work orders",
+              value: maintenanceComplete
+                ? openWorkOrders.length
+                : `≥${openWorkOrders.length}`,
+              detail: overdueWorkOrders.length
+                ? `${maintenanceComplete ? "" : "At least "}${overdueWorkOrders.length} past their due date`
+                : "No overdue orders in loaded results",
+              attention: overdueWorkOrders.length > 0,
+              tone: overdueWorkOrders.length ? "danger" : "success",
+              status: openWorkOrders.length
+                ? {
+                    label: `${overdueWorkOrders.length} overdue`,
+                    tone: overdueWorkOrders.length ? "danger" : "neutral",
+                  }
+                : undefined,
+              state:
+                tree.isPending || maintenance.isPending
+                  ? "loading"
+                  : tree.isError || maintenance.isError
+                    ? "error"
+                    : "ready",
+            },
+          ]}
+        />
       )}
 
-      <PluginDashboardSlot slot="site.dashboard.after_metrics" domain="commercial" />
+      <PluginDashboardSlot
+        slot="site.dashboard.after_metrics"
+        domain="commercial"
+      />
 
       <OperationsInsightRow
         useCase="commercial"
         propertyName={selectedSite?.name || "this property"}
       />
 
-      <PluginDashboardSlot slot="site.dashboard.after_insights" domain="commercial" />
+      <PluginDashboardSlot
+        slot="site.dashboard.after_insights"
+        domain="commercial"
+      />
 
       {errors.length ? (
         <section
@@ -365,167 +325,39 @@ export default function CommercialOverview() {
         </section>
       ) : null}
 
-      {!firstUse ? <div className="grid gap-4 xl:grid-cols-2">
-        <ReportPanel
-          title="Occupancy by building"
-          description="Occupied spaces against everything currently lettable."
-          action={
-            <SeeAllLink href="/admin/commercial/inventory">
-              Inventory
-            </SeeAllLink>
-          }
-          bodyClassName="p-4 sm:p-5"
-        >
-          {tree.isPending || relationships.isPending ? (
-            <PanelSkeleton rows={3} />
-          ) : tree.isError || relationships.isError ? (
-            <PanelState
-              compact
-              kind="error"
-              title="Occupancy is unavailable"
-              description="Space or tenancy data could not be loaded."
+      {!firstUse ? (
+        <>
+          <div className="grid gap-4 xl:grid-cols-2">
+            <OccupancyPanel
+              rows={occupancy}
+              complete={relationshipsComplete}
+              isPending={tree.isPending || relationships.isPending}
+              isError={tree.isError || relationships.isError}
               onRetry={() => {
                 void tree.refetch();
                 void relationships.refetch();
               }}
             />
-          ) : occupancy.length ? (
-            <div>
-              {!relationshipsComplete ? (
-                <p
-                  role="status"
-                  className="mb-3 text-xs leading-5 text-[var(--vms-ink-muted)]"
-                >
-                  Active relationships are paginated. Occupied counts below are
-                  lower bounds; full rates are unavailable.
-                </p>
-              ) : null}
-              <ul className="space-y-3">
-                {occupancy.map((row) => {
-                  const rate = row.total ? (row.occupied / row.total) * 100 : 0;
-                  return (
-                    <li key={row.label}>
-                      <div className="flex items-baseline justify-between gap-3 text-sm">
-                        <span className="truncate font-medium">
-                          {row.label}
-                          {row.standalone ? (
-                            <span className="ml-1.5 text-xs font-normal text-[var(--vms-ink-muted)]">
-                              standalone
-                            </span>
-                          ) : null}
-                        </span>
-                        <span className="shrink-0 tabular-nums text-[var(--vms-ink-muted)]">
-                          {relationshipsComplete
-                            ? row.occupied
-                            : `≥${row.occupied}`}
-                          /{row.total}
-                          {relationshipsComplete
-                            ? ` · ${Math.round(rate)}%`
-                            : ""}
-                        </span>
-                      </div>
-                      {relationshipsComplete ? (
-                        <div
-                          className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[var(--vms-surface-subtle)]"
-                          role="img"
-                          aria-label={`${row.label}: ${Math.round(rate)}% occupied`}
-                        >
-                          <span
-                            className="block h-full rounded-full bg-[var(--vms-action)]"
-                            style={{ width: `${Math.max(rate, 2)}%` }}
-                          />
-                        </div>
-                      ) : null}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ) : (
-            <EmptyRow
-              message="No lettable spaces yet. Add inventory to see occupancy."
-              href="/admin/commercial/inventory"
-              label="Add spaces"
-            />
-          )}
-        </ReportPanel>
-
-        <ReportPanel
-          title="Lease expiry"
-          description="Where tenancy needs a decision next."
-          action={
-            <SeeAllLink href="/admin/commercial/tenants">Parties</SeeAllLink>
-          }
-          bodyClassName="p-4 sm:p-5"
-        >
-          {relationships.isPending ? (
-            <PanelSkeleton rows={4} />
-          ) : relationships.isError ? (
-            <PanelState
-              compact
-              kind="error"
-              title="Lease expiry is unavailable"
-              description={parseApiError(relationships.error).message}
+            <LeaseExpiryPanel
+              leases={leases}
+              complete={relationshipsComplete}
+              isPending={relationships.isPending}
+              isError={relationships.isError}
+              errorMessage={
+                relationships.isError
+                  ? parseApiError(relationships.error).message
+                  : ""
+              }
               onRetry={() => void relationships.refetch()}
             />
-          ) : (
-            <div>
-              {!relationshipsComplete ? (
-                <p
-                  role="status"
-                  className="mb-3 text-xs leading-5 text-[var(--vms-ink-muted)]"
-                >
-                  Counts below are lower bounds from the loaded active
-                  relationships.
-                </p>
-              ) : null}
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {expiryBuckets(leases).map((bucket) => (
-                  <div
-                    key={bucket.key}
-                    className="rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] p-3"
-                  >
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--vms-ink-muted)]">
-                      {bucket.label}
-                    </p>
-                    <p
-                      className={
-                        bucket.danger && bucket.count > 0
-                          ? "mt-1 text-2xl font-semibold tabular-nums text-[var(--vms-danger)]"
-                          : "mt-1 text-2xl font-semibold tabular-nums"
-                      }
-                    >
-                      {relationshipsComplete
-                        ? bucket.count
-                        : `≥${bucket.count}`}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </ReportPanel>
-      </div> : null}
+          </div>
 
-      {!firstUse ? <div className="grid gap-4 xl:grid-cols-2">
-        <ReportPanel
-          title="Outstanding charges"
-          description="Positive assignment balances at this property, due dates first."
-          action={
-            <SeeAllLink href="/admin/commercial/finance">
-              Collections
-            </SeeAllLink>
-          }
-          bodyClassName="p-4 sm:p-5"
-        >
-          {tree.isPending || assignments.isPending ? (
-            <PanelSkeleton rows={3} />
-          ) : tree.isError || assignments.isError ? (
-            <PanelState
-              compact
-              kind="error"
-              title="Outstanding charges are unavailable"
-              description={
+          <div className="grid gap-4 xl:grid-cols-2">
+            <OutstandingChargesPanel
+              assignments={outstandingAssignments}
+              isPending={tree.isPending || assignments.isPending}
+              isError={tree.isError || assignments.isError}
+              errorMessage={
                 parseApiError(tree.error || assignments.error).message
               }
               onRetry={() => {
@@ -533,60 +365,12 @@ export default function CommercialOverview() {
                 void assignments.refetch();
               }}
             />
-          ) : outstandingAssignments.length ? (
-            <ul className="divide-y divide-[var(--vms-line)]">
-              {outstandingAssignments.slice(0, 5).map((assignment) => (
-                <li
-                  key={assignment.id}
-                  className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
-                >
-                  <div className="min-w-0">
-                    <Link
-                      href={`/admin/charges/assignments/${assignment.id}`}
-                      className="block truncate text-sm font-semibold underline-offset-4 hover:underline"
-                    >
-                      {assignment.charge_definition.name}
-                    </Link>
-                    <p className="truncate text-xs text-[var(--vms-ink-muted)]">
-                      {assignment.target_place.name}
-                      {assignment.current_responsibility?.responsible_party
-                        ?.display_name
-                        ? ` · ${assignment.current_responsibility.responsible_party.display_name}`
-                        : ""}
-                    </p>
-                  </div>
-                  <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--vms-warning)]">
-                    {formatMoneyWithCode(
-                      assignment.outstanding_amount,
-                      assignment.charge_definition.currency,
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <EmptyRow message="No outstanding balances." />
-          )}
-        </ReportPanel>
-
-        <ReportPanel
-          title="Maintenance"
-          description="Work orders from the shared maintenance register."
-          action={
-            <SeeAllLink href="/admin/commercial/maintenance">
-              Work orders
-            </SeeAllLink>
-          }
-          bodyClassName="p-4 sm:p-5"
-        >
-          {tree.isPending || maintenance.isPending ? (
-            <PanelSkeleton rows={3} />
-          ) : tree.isError || maintenance.isError ? (
-            <PanelState
-              compact
-              kind="error"
-              title="Work orders are unavailable"
-              description={
+            <MaintenancePanel
+              requests={openWorkOrders}
+              complete={maintenanceComplete}
+              isPending={tree.isPending || maintenance.isPending}
+              isError={tree.isError || maintenance.isError}
+              errorMessage={
                 parseApiError(tree.error || maintenance.error).message
               }
               onRetry={() => {
@@ -594,163 +378,30 @@ export default function CommercialOverview() {
                 void maintenance.refetch();
               }}
             />
-          ) : openWorkOrders.length ? (
-            <ul className="divide-y divide-[var(--vms-line)]">
-              {openWorkOrders.slice(0, 5).map((request) => (
-                <li
-                  key={request.id}
-                  className="flex items-start justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold">
-                      {request.title}
-                    </p>
-                    <p className="truncate text-xs text-[var(--vms-ink-muted)]">
-                      {request.place.name} · {titleCase(request.priority)}
-                    </p>
-                  </div>
-                  <StatusBadge
-                    tone={
-                      request.due_at && new Date(request.due_at) < new Date()
-                        ? "danger"
-                        : "neutral"
-                    }
-                  >
-                    {titleCase(request.status)}
-                  </StatusBadge>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <EmptyRow
-              message={
-                maintenanceComplete
-                  ? "No open work orders."
-                  : "No open work orders in the loaded results."
-              }
-            />
-          )}
-        </ReportPanel>
-      </div> : null}
-
-      {!firstUse || contractorRows.length > 0 || contractors.isPending || contractors.isError ? <ReportPanel
-        title="Contractor access"
-        description="Selected Site registrations and access or permit records needing attention."
-        action={<SeeAllLink href="/admin/contractors">Contractors</SeeAllLink>}
-        bodyClassName="p-4 sm:p-5"
-      >
-        {contractors.isPending ? (
-          <PanelSkeleton rows={2} />
-        ) : contractors.isError ? (
-          <PanelState
-            compact
-            kind="error"
-            title="Contractor access is unavailable"
-            description={parseApiError(contractors.error).message}
-            onRetry={() => void contractors.refetch()}
-          />
-        ) : contractorRows.length ? (
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Stat
-              label="Active registrations"
-              value={
-                contractorsComplete
-                  ? activeContractors.length
-                  : `≥${activeContractors.length}`
-              }
-            />
-            <Stat
-              label="Access or permit attention"
-              value={
-                contractorsComplete
-                  ? contractorWatch.length
-                  : `≥${contractorWatch.length}`
-              }
-              attention={contractorWatch.length > 0}
-            />
-            <Stat
-              label="Under permit"
-              value={`${contractorsComplete ? "" : "≥"}${contractorRows.filter((item) => item.requires_permit).length}`}
-            />
           </div>
-        ) : (
-          <EmptyRow
-            message={
-              contractorsComplete
-                ? "No contractors registered for this Site."
-                : "No contractors for this Site in the loaded results."
-            }
-            href="/admin/contractors"
-            label="Register one"
-          />
-        )}
-      </ReportPanel> : null}
-
-
-    </CommercialShell>
-  );
-}
-
-function PanelSkeleton({ rows }: { rows: number }) {
-  return (
-    <div role="status" aria-label="Loading panel" className="space-y-2.5">
-      {Array.from({ length: rows }).map((_, index) => (
-        <div
-          key={index}
-          className="h-8 animate-pulse rounded-[var(--vms-radius-control)] bg-[var(--vms-surface-subtle)] motion-reduce:animate-none"
-        />
-      ))}
-    </div>
-  );
-}
-
-function EmptyRow({
-  message,
-  href,
-  label,
-}: {
-  message: string;
-  href?: string;
-  label?: string;
-}) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--vms-radius-control)] bg-[var(--vms-surface-subtle)] px-3 py-3 text-sm text-[var(--vms-ink-muted)]">
-      <span>{message}</span>
-      {href && label ? (
-        <Link
-          href={href}
-          className="text-xs font-semibold text-[var(--vms-ink)] underline-offset-4 hover:underline"
-        >
-          {label}
-        </Link>
+        </>
       ) : null}
-    </div>
-  );
-}
 
-function Stat({
-  label,
-  value,
-  attention = false,
-}: {
-  label: string;
-  value: number | string;
-  attention?: boolean;
-}) {
-  return (
-    <div className="rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] p-3">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--vms-ink-muted)]">
-        {label}
-      </p>
-      <p
-        className={
-          attention
-            ? "mt-1 text-2xl font-semibold tabular-nums text-[var(--vms-warning)]"
-            : "mt-1 text-2xl font-semibold tabular-nums"
-        }
-      >
-        {value}
-      </p>
-    </div>
+      {!firstUse ||
+      contractorRows.length > 0 ||
+      contractors.isPending ||
+      contractors.isError ? (
+        <ContractorAccessPanel
+          activeCount={activeContractors.length}
+          attentionCount={contractorWatch.length}
+          permitCount={
+            contractorRows.filter((item) => item.requires_permit).length
+          }
+          complete={contractorsComplete}
+          hasContractors={contractorRows.length > 0}
+          isPending={contractors.isPending}
+          isError={contractors.isError}
+          errorMessage={
+            contractors.isError ? parseApiError(contractors.error).message : ""
+          }
+          onRetry={() => void contractors.refetch()}
+        />
+      ) : null}
+    </CommercialShell>
   );
 }

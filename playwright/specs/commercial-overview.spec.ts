@@ -49,7 +49,40 @@ async function installCommercialOverviewApi(
   );
 }
 
+async function expectCommercialOverviewPanels(
+  page: Parameters<typeof installCanonicalApi>[0],
+) {
+  for (const name of [
+    "Occupancy by building",
+    "Lease expiry",
+    "Outstanding charges",
+    "Maintenance",
+    "Contractor access",
+  ]) {
+    await expect(
+      page.getByRole("heading", { name, exact: true }),
+    ).toBeVisible();
+  }
+}
+
 test.describe("@canonical @commercial Site Admin overview", () => {
+  test("shows operational panels as responsive report sections", async ({
+    context,
+    page,
+  }) => {
+    await installCommercialOverviewApi(page);
+    const tenant = await seedSession(context, { useCase: "commercial" });
+
+    await page.goto(`${tenant}/admin`);
+    await expectCommercialOverviewPanels(page);
+
+    const occupancy = page.getByRole("region", {
+      name: "Occupancy by building",
+    });
+    await occupancy.scrollIntoViewIfNeeded();
+    await expect(occupancy).toBeVisible();
+  });
+
   test("shows two operating metric columns at 390px", async ({
     context,
     page,
@@ -65,6 +98,7 @@ test.describe("@canonical @commercial Site Admin overview", () => {
       name: "Commercial operating summary",
     });
     await expect(metrics).toBeVisible();
+    await expectCommercialOverviewPanels(page);
     const firstMetric = metrics.locator(":scope > div").first();
     expect(
       await metrics.evaluate(
@@ -108,6 +142,7 @@ test.describe("@canonical @commercial Site Admin overview", () => {
       name: "Commercial operating summary",
     });
     await expect(metrics).toBeVisible();
+    await expectCommercialOverviewPanels(page);
     const firstMetric = metrics.locator(":scope > div").first();
     expect(
       await metrics.evaluate(
@@ -150,6 +185,7 @@ test.describe("@canonical @commercial Site Admin overview", () => {
       name: "Commercial operating summary",
     });
     await expect(metrics).toBeVisible();
+    await expectCommercialOverviewPanels(page);
     const firstMetric = metrics.locator(":scope > div").first();
     expect(
       await metrics.evaluate(
