@@ -9,7 +9,7 @@ on:
 
 jobs:
   build:
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     timeout-minutes: 30
     permissions:
       contents: read
@@ -23,7 +23,7 @@ jobs:
       NEXT_PUBLIC_ENFORCE_SUBSCRIPTIONS: false
       NEXT_APP_DOMAIN: enfold.to
     steps:
-      - uses: useblacksmith/checkout@v1
+      - uses: actions/checkout@v4
       - name: Install pnpm
         uses: pnpm/action-setup@v4
         with:
@@ -41,7 +41,7 @@ jobs:
   publish-packages-ci:
     if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     needs: build
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -51,7 +51,7 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: useblacksmith/checkout@v1
+      - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
         with:
           version: 10.33.2
@@ -81,7 +81,7 @@ jobs:
     name: Deploy Front to Heroku
     if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     needs: build
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     timeout-minutes: 30
     environment:
       name: production
@@ -92,7 +92,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: useblacksmith/checkout@v1
+      - uses: actions/checkout@v4
         with:
           persist-credentials: false
           fetch-depth: 0
@@ -114,7 +114,7 @@ jobs:
 
       - name: Checkout Core release tooling
         if: ${{ vars.PLUGIN_RELEASE_CORE_REPOSITORY != '' }}
-        uses: useblacksmith/checkout@v1
+        uses: actions/checkout@v4
         with:
           repository: ${{ vars.PLUGIN_RELEASE_CORE_REPOSITORY }}
           ref: ${{ vars.PLUGIN_RELEASE_CORE_REF || 'master' }}
