@@ -70,6 +70,18 @@ const workOrderOperations = [
     `${enfoldPlugin}.work_orders.view`,
   ),
   operation(
+    `${enfoldPlugin}.work_orders.places`,
+    "GET",
+    "work-orders/places",
+    `${enfoldPlugin}.work_orders.view`,
+  ),
+  operation(
+    `${enfoldPlugin}.work_orders.assignable_workers`,
+    "GET",
+    "work-orders/assignable-workers",
+    `${enfoldPlugin}.work_orders.assign`,
+  ),
+  operation(
     `${enfoldPlugin}.work_orders.get`,
     "GET",
     "work-orders/{order_id}",
@@ -79,12 +91,19 @@ const workOrderOperations = [
     { order_id: { type: "string", format: "uuid" } },
   ),
   operation(
-    `${enfoldPlugin}.work_orders.update_status`,
+    `${enfoldPlugin}.work_orders.update`,
     "PATCH",
     "work-orders/{order_id}",
     `${enfoldPlugin}.work_orders.manage`,
-    { status: { type: "string", enum: ["open", "assigned", "in_progress", "on_hold", "completed", "changes_requested", "cancelled"] } },
-    ["status"],
+    {
+      title: { type: "string", minLength: 1, maxLength: 180 },
+      description: { type: "string" },
+      place_id: { type: "string", format: "uuid" },
+      priority: { type: "string", enum: ["low", "normal", "high", "urgent"] },
+      due_at: { type: "string", format: "date-time" },
+      status: { type: "string", enum: ["open", "assigned", "in_progress", "on_hold", "completed", "changes_requested", "cancelled"] },
+    },
+    [],
     { order_id: { type: "string", format: "uuid" } },
   ),
   operation(
@@ -108,19 +127,61 @@ const workOrderOperations = [
     `${enfoldPlugin}.work_orders.manage`,
     {
       title: { type: "string", minLength: 1, maxLength: 180 },
+      description: { type: "string" },
+      parent_task_id: { type: "string", format: "uuid" },
+      due_at: { type: "string", format: "date-time" },
       estimated_hours: { type: "number", minimum: 0 },
     },
     ["title"],
     { order_id: { type: "string", format: "uuid" } },
   ),
   operation(
-    `${enfoldPlugin}.work_orders.tasks.update_status`,
+    `${enfoldPlugin}.work_orders.tasks.update`,
     "PATCH",
     "work-orders/{order_id}/tasks/{task_id}",
     `${enfoldPlugin}.work_orders.manage`,
-    { status: { type: "string", enum: ["open", "assigned", "in_progress", "on_hold", "completed", "changes_requested", "cancelled"] } },
-    ["status"],
+    {
+      title: { type: "string", minLength: 1, maxLength: 180 },
+      description: { type: "string" },
+      parent_task_id: { type: "string", format: "uuid" },
+      due_at: { type: "string", format: "date-time" },
+      estimated_hours: { type: "number", minimum: 0 },
+      status: { type: "string", enum: ["open", "assigned", "in_progress", "on_hold", "completed", "changes_requested", "cancelled"] },
+    },
+    [],
     { order_id: { type: "string", format: "uuid" }, task_id: { type: "string", format: "uuid" } },
+  ),
+  operation(
+    `${enfoldPlugin}.work_orders.tasks.delete`,
+    "DELETE",
+    "work-orders/{order_id}/tasks/{task_id}",
+    `${enfoldPlugin}.work_orders.manage`,
+    {},
+    [],
+    { order_id: { type: "string", format: "uuid" }, task_id: { type: "string", format: "uuid" } },
+  ),
+  operation(
+    `${enfoldPlugin}.work_orders.assignments.create`,
+    "POST",
+    "work-orders/{order_id}/assignments",
+    `${enfoldPlugin}.work_orders.assign`,
+    {
+      user_id: { type: "string", format: "uuid" },
+      task_id: { type: "string", format: "uuid" },
+      assignment_role: { type: "string", enum: ["lead_manager", "supporting_manager", "task_owner", "assignee", "reviewer", "follower"] },
+      allocated_hours: { type: "number", minimum: 0 },
+    },
+    ["user_id", "assignment_role"],
+    { order_id: { type: "string", format: "uuid" } },
+  ),
+  operation(
+    `${enfoldPlugin}.work_orders.assignments.revoke`,
+    "POST",
+    "work-orders/{order_id}/assignments/{assignment_id}/revoke",
+    `${enfoldPlugin}.work_orders.assign`,
+    { reason: { type: "string", maxLength: 240 } },
+    [],
+    { order_id: { type: "string", format: "uuid" }, assignment_id: { type: "string", format: "uuid" } },
   ),
 ];
 
@@ -154,13 +215,15 @@ function workOrderManifest() {
           title: "My work",
           slot: "site.dashboard.after_metrics",
           permission: `${enfoldPlugin}.work_orders.view`,
+          grid_span: 6,
           domains: ["residential", "commercial", "hospitality", "mixed_use"],
         },
         {
           key: `${enfoldPlugin}.attention`,
           title: "Work order attention",
-          slot: "site.dashboard.after_insights",
+          slot: "site.dashboard.after_metrics",
           permission: `${enfoldPlugin}.work_orders.view`,
+          grid_span: 6,
           domains: ["residential", "commercial", "hospitality", "mixed_use"],
         },
         {
@@ -169,6 +232,7 @@ function workOrderManifest() {
           slot: "site.dashboard.after_metrics",
           permission: `${enfoldPlugin}.work_orders.view`,
           exportName: "WorkOrderSummaryWidget",
+          grid_span: 12,
           domains: ["residential", "commercial", "hospitality", "mixed_use"],
         },
       ],
@@ -278,6 +342,18 @@ test("mounts the installed Work Management pages and dashboard widgets with Site
         await fixtureResponse(route, orders.filter((order) => order.assignee_name));
         return;
       }
+      if (request.method() === "GET" && path.endsWith("/work-orders/places")) {
+        await fixtureResponse(route, [
+          { id: "place-harbour", name: "Harbour Court · Lobby", kind: "space" },
+        ]);
+        return;
+      }
+      if (request.method() === "GET" && path.endsWith("/work-orders/assignable-workers")) {
+        await fixtureResponse(route, [
+          { id: "30000000-0000-4000-8000-000000000003", display_name: "Lara James", role: "employee", source: "staff" },
+        ]);
+        return;
+      }
       if (request.method() === "GET" && path.endsWith(`/work-orders/${orderId}`)) {
         await fixtureResponse(route, orders.find((order) => order.id === orderId));
         return;
@@ -315,10 +391,17 @@ test("mounts the installed Work Management pages and dashboard widgets with Site
         });
       } else if (request.method() === "PATCH" && path.endsWith(`/work-orders/${orderId}`)) {
         const order = orders.find((item) => item.id === orderId);
-        if (order) order.status = String(body.status);
+        if (order) {
+          if (body.status) order.status = String(body.status);
+          if (body.title) order.title = String(body.title);
+          if (body.priority) order.priority = String(body.priority);
+        }
       } else if (request.method() === "PATCH" && path.includes(`/work-orders/${orderId}/tasks/`)) {
         const task = orders.find((item) => item.id === orderId)?.tasks?.find((item) => item.id === path.split("/").at(-1));
-        if (task) task.status = String(body.status);
+        if (task) {
+          if (body.status) task.status = String(body.status);
+          if (body.title) task.title = String(body.title);
+        }
       } else {
         await route.fulfill({
           status: 404,
@@ -347,14 +430,10 @@ test("mounts the installed Work Management pages and dashboard widgets with Site
   });
 
   await scenario.step("Create a Site work order", async () => {
-    await page.getByRole("button", { name: "Create work order" }).click();
-    await page
-      .getByRole("textbox", { name: "Work order title" })
-      .fill("Replace corridor lights");
-    await page
-      .getByTestId("work-order-create-form")
-      .getByRole("button", { name: "Create work order" })
-      .click();
+    await page.getByRole("button", { name: "New work order" }).click();
+    const createDialog = page.getByRole("dialog", { name: "Create a work order" });
+    await createDialog.getByRole("textbox", { name: /Title/ }).fill("Replace corridor lights");
+    await createDialog.getByRole("button", { name: "Create work order" }).click();
     await expect(page.getByText("Replace corridor lights")).toBeVisible();
     expect(createdRequests).toContainEqual({
       url: `/${enfoldPlugin}/work-orders`,
@@ -385,10 +464,10 @@ test("mounts the installed Work Management pages and dashboard widgets with Site
     await expect(page.getByRole("status").filter({ hasText: "Work order moved to On Hold" })).toBeVisible();
     await page.getByRole("combobox", { name: "Status for Inspect lift controller" }).selectOption("completed");
     await expect(page.getByText("1 / 1 complete")).toBeVisible();
-    await page
-      .getByRole("textbox", { name: "Task title" })
-      .fill("Confirm replacement part");
     await page.getByRole("button", { name: "Add task" }).click();
+    const taskDialog = page.getByRole("dialog", { name: "Add task" });
+    await taskDialog.getByRole("textbox", { name: /Task title/ }).fill("Confirm replacement part");
+    await taskDialog.getByRole("button", { name: "Add task" }).click();
     await expect(
       page.getByRole("status").filter({ hasText: "Task added" }),
     ).toBeVisible();
@@ -425,31 +504,38 @@ test("mounts the installed Work Management pages and dashboard widgets with Site
       await expect(
         page.getByText("Replace corridor lights").first(),
       ).toBeVisible();
+      const metricsSlot = page.locator(
+        "[data-plugin-widget-slot='site.dashboard.after_metrics']",
+      );
+      await expect(metricsSlot).toBeVisible();
       await expect(
-        page.locator(
-          "[data-plugin-widget-slot='site.dashboard.after_metrics']",
+        metricsSlot.locator(
+          "[data-plugin-widget-key='enfold-work-management.my_work']",
         ),
-      ).toBeVisible();
+      ).toHaveAttribute("data-plugin-widget-span", "6");
+      await expect(
+        metricsSlot.locator(
+          "[data-plugin-widget-key='enfold-work-management.attention']",
+        ),
+      ).toHaveAttribute("data-plugin-widget-span", "6");
       await expect(
         page.locator("[data-plugin-widget='enfold-work-management-summary']"),
-      ).toBeVisible();
-      await expect(
-        page.locator(
-          "[data-plugin-widget-slot='site.dashboard.after_insights']",
-        ),
       ).toBeVisible();
     },
   );
 
   await scenario.step(
-    "Inspect the lower Work Management dashboard slot",
+    "Verify paired Work Management widgets share one row",
     async () => {
-      const attentionSlot = page.locator(
-        "[data-plugin-widget-slot='site.dashboard.after_insights']",
+      const metricsSlot = page.locator(
+        "[data-plugin-widget-slot='site.dashboard.after_metrics']",
       );
-      await attentionSlot.scrollIntoViewIfNeeded();
+      await metricsSlot.scrollIntoViewIfNeeded();
       await expect(
-        attentionSlot.getByRole("heading", { name: "Work order attention" }),
+        metricsSlot.getByRole("heading", { name: "My work" }),
+      ).toBeVisible();
+      await expect(
+        metricsSlot.getByRole("heading", { name: "Work order attention" }),
       ).toBeVisible();
     },
   );

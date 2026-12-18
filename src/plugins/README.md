@@ -295,10 +295,13 @@ If a plugin crashes, only that plugin shows an error, not the entire application
 
 Plugins can contribute React widgets to host-owned Site slots. Declare each
 widget in the Core `plugin.json` manifest under `contributes.widgets` with a
-stable `key`, `title`, `slot`, and required `permission`. Supported slots are
+stable `key`, `title`, `slot`, required `permission`, and optional `grid_span`
+(`6` for half row or `12` for full row, default `12`). Supported slots are
 `site.dashboard.my_work`, `site.dashboard.attention`,
 `site.dashboard.after_metrics`, `site.dashboard.after_insights`, and
-`site.work_order.summary`.
+`site.work_order.summary`. The host lays widgets out on a 12-column grid and
+expands unpaired half-width widgets to full width so rows never leave an
+orphaned column.
 
 The VMSFront release statically bundles plugin React components with the host
 React runtime. Each bundled plugin exports a typed component registry keyed by
