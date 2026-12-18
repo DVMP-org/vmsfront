@@ -31,6 +31,10 @@ export interface FixtureOptions {
   integrations?: Json[];
   knowledgeDocuments?: Json[];
   loginErrorMessage?: string;
+  assistant?: {
+    available?: boolean;
+    reason?: string | null;
+  };
 }
 
 const user = {
@@ -405,6 +409,44 @@ export async function installCanonicalApi(
     knowledgeDocuments: [...(options.knowledgeDocuments || [])],
     userPreferences: {} as Record<string, unknown>,
     mutations: [] as string[],
+  };
+
+  const assistantUsage = {
+    period_start: "2026-12-01T00:00:00Z",
+    period_end: "2027-01-01T00:00:00Z",
+    requests_used: 4,
+    requests_limit: 300,
+    remaining_requests: 296,
+    tokens_used: 12000,
+    tokens_limit: 250000,
+    remaining_tokens: 238000,
+  };
+  const assistantEntitlement = {
+    licensed: true,
+    status: "active",
+    source: "plan",
+    reason: null,
+    plan_id: "plan-e2e",
+    plan_name: "Pro Plan",
+    grace_ends_at: null,
+  };
+  const assistantAvailability = (management: boolean) => {
+    const available = management && (options.assistant?.available ?? true);
+    return {
+      available,
+      reason: available
+        ? null
+        : (options.assistant?.reason ??
+          (management ? "module_disabled" : "workspace_unsupported")),
+      module: "ai_assistant",
+      workspace: management ? "site" : "organization",
+      principal: management ? "site_admin" : null,
+      module_enabled: available,
+      entitled: available,
+      provider_configured: available,
+      usage: available ? assistantUsage : null,
+      entitlement: available ? assistantEntitlement : null,
+    };
   };
 
   await page.route(`${vmsConfig.apiOrigin}/**`, async (route) => {
@@ -833,6 +875,28 @@ export async function installCanonicalApi(
           effective_permissions: management ? ["*"] : [],
         },
         active_plugins: [],
+        assistant: assistantAvailability(management),
+      });
+    }
+    if (method === "GET" && path === "/admin/ai-assistant/availability") {
+      return fulfill(route, assistantAvailability(state.role === "admin"));
+    }
+    if (
+      method === "GET" &&
+      path === "/admin/organization/ai-assistant/usage"
+    ) {
+      return fulfill(route, {
+        organization_id: state.organization.id,
+        module: "ai_assistant",
+        entitled: true,
+        provider_configured: true,
+        entitlement: assistantEntitlement,
+        usage: assistantUsage,
+        rate_limits: {
+          user_requests_per_minute: 10,
+          organization_requests_per_minute: 60,
+          window_seconds: 60,
+        },
       });
     }
     if (method === "GET" && path === "/admin/dashboard") {

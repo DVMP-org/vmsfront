@@ -3,19 +3,13 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { X } from "lucide-react";
-import { apiClient } from "@/lib/api-client";
-import type { ApiResponse } from "@/types";
 
-type ChatResult = {
-  trace_id?: string;
-  conversation_id: string;
-  answer: string;
-  sources?: string[] | null;
-  tool_runs?: Array<{ name: string; status: string }> | null;
-  usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number } | null;
-  model?: string;
-  latency_ms?: number;
-};
+import { InlineAlert } from "@/components/ui/InlineAlert";
+import { parseApiError } from "@/lib/error-utils";
+import type { ChatResult } from "./api";
+import { assistantUnavailableCopy, assistantUsageCopy } from "./copy";
+import { useAssistantAvailability, useAssistantChat } from "./queries";
+
 type Message = { role: "user" | "assistant"; text: string; result?: ChatResult };
 
 export function AiAssistant({
@@ -30,30 +24,41 @@ export function AiAssistant({
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [conversationId, setConversationId] = useState<string>();
-  const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
+  const availabilityQuery = useAssistantAvailability();
+  const chat = useAssistantChat();
+  const availability = availabilityQuery.data;
+  const pending = chat.isPending;
+  const available = availability?.available === true;
+  const unavailable = availability
+    ? availability.available
+      ? null
+      : assistantUnavailableCopy(availability.reason)
+    : availabilityQuery.isError
+      ? assistantUnavailableCopy(null)
+      : null;
+  const usageCopy = assistantUsageCopy(availability?.usage);
 
   async function send(event: FormEvent) {
     event.preventDefault();
     const message = input.trim();
-    if (!message || pending) return;
+    if (!message || pending || !available) return;
     setMessages((items) => [...items, { role: "user", text: message }]);
     setInput("");
     setError(undefined);
-    setPending(true);
     try {
-      const response = await apiClient.post<ApiResponse<ChatResult>>("/admin/ai-assistant/chat", {
-        conversation_id: conversationId,
+      const result = await chat.mutateAsync({
+        conversation_id: conversationId ?? null,
         message,
       });
-      const result = response.data;
       setConversationId(result.conversation_id);
-      setMessages((items) => [...items, { role: "assistant", text: result.answer, result }]);
+      setMessages((items) => [
+        ...items,
+        { role: "assistant", text: result.answer, result },
+      ]);
     } catch (cause) {
-      const failure = cause as { response?: { data?: { detail?: string; message?: string } } };
-      setError(failure.response?.data?.message || failure.response?.data?.detail || "The assistant could not complete this request.");
-    } finally {
-      setPending(false);
+      setError(parseApiError(cause).message);
+      void availabilityQuery.refetch();
     }
   }
 
@@ -120,6 +125,15 @@ export function AiAssistant({
         </div>
       )}
 
+      {unavailable ? (
+        <InlineAlert tone="warning" title={unavailable.title}>
+          {unavailable.description}
+        </InlineAlert>
+      ) : null}
+      {usageCopy ? (
+        <p className="shrink-0 text-xs text-slate-500">{usageCopy}</p>
+      ) : null}
+
       <section
         className={`min-h-0 flex-1 space-y-4 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-sm ${layout === "page" ? "sm:p-6" : ""}`}
         aria-label="Conversation"
@@ -127,30 +141,94 @@ export function AiAssistant({
       >
         {messages.length === 0 && (
           <p className="py-10 text-center text-sm text-slate-500">
-            Try “How do invitations work?” or ask about a record in the
-            selected Site.
+            {unavailable
+              ? unavailable.description
+              : "Try “How do invitations work?” or ask about a record in the selected Site."}
           </p>
         )}
         {messages.map((message, index) => (
-          <article key={`${index}-${message.role}`} className={`max-w-[90%] rounded-2xl px-4 py-3 text-sm leading-6 ${message.role === "user" ? "ml-auto bg-slate-900 text-white" : "bg-slate-100 text-slate-900"}`}>
+          <article
+            key={`${index}-${message.role}`}
+            className={`max-w-[90%] rounded-2xl px-4 py-3 text-sm leading-6 ${message.role === "user" ? "ml-auto bg-slate-900 text-white" : "bg-slate-100 text-slate-900"}`}
+          >
             <p className="whitespace-pre-wrap">{message.text}</p>
-            {message.result && <details className="mt-3 border-t border-slate-300 pt-2 text-xs text-slate-600">
-              <summary className="cursor-pointer font-medium">Developer diagnostics</summary>
-              <p className="mt-2">Model: {message.result.model ?? "not reported"} · tokens: {message.result.usage?.total_tokens ?? "not reported"} · latency: {message.result.latency_ms ?? "not reported"} ms</p>
-              {message.result.trace_id && <p className="mt-1">Trace ID: {message.result.trace_id}</p>}
-              {(message.result.tool_runs ?? []).length > 0 && <p className="mt-1">Tools: {(message.result.tool_runs ?? []).map((run) => `${run.name} (${run.status})`).join(", ")}</p>}
-              {(message.result.sources ?? []).length > 0 && <p className="mt-1">Sources: {(message.result.sources ?? []).join(", ")}</p>}
-            </details>}
+            {message.result && (
+              <details className="mt-3 border-t border-slate-300 pt-2 text-xs text-slate-600">
+                <summary className="cursor-pointer font-medium">
+                  Developer diagnostics
+                </summary>
+                <p className="mt-2">
+                  Model: {message.result.model ?? "not reported"} · tokens:{" "}
+                  {message.result.usage?.total_tokens ?? "not reported"} ·
+                  latency: {message.result.latency_ms ?? "not reported"} ms
+                </p>
+                {message.result.trace_id && (
+                  <p className="mt-1">Trace ID: {message.result.trace_id}</p>
+                )}
+                {(message.result.tool_runs ?? []).length > 0 && (
+                  <p className="mt-1">
+                    Tools:{" "}
+                    {(message.result.tool_runs ?? [])
+                      .map((run) => `${run.name} (${run.status})`)
+                      .join(", ")}
+                  </p>
+                )}
+                {(message.result.sources ?? []).length > 0 && (
+                  <p className="mt-1">
+                    Sources: {(message.result.sources ?? []).join(", ")}
+                  </p>
+                )}
+              </details>
+            )}
           </article>
         ))}
-        {pending && <p className="text-sm text-slate-500" role="status">Checking authorized sources…</p>}
-        {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800" role="alert">{error}</p>}
+        {pending && (
+          <p className="text-sm text-slate-500" role="status">
+            Checking authorized sources…
+          </p>
+        )}
+        {availabilityQuery.isLoading && !availability ? (
+          <p className="text-sm text-slate-500" role="status">
+            Checking assistant availability…
+          </p>
+        ) : null}
+        {error && (
+          <p
+            className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800"
+            role="alert"
+          >
+            {error}
+          </p>
+        )}
       </section>
 
-      <form onSubmit={send} className="flex shrink-0 gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">
-        <label className="sr-only" htmlFor="assistant-message">Message</label>
-        <input id="assistant-message" value={input} onChange={(event) => setInput(event.target.value)} maxLength={2000} placeholder="Ask about a workflow or authorized record" className="min-w-0 flex-1 rounded-xl px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-slate-400" disabled={pending} />
-        <button type="submit" disabled={pending || !input.trim()} className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">Send</button>
+      <form
+        onSubmit={send}
+        className="flex shrink-0 gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm"
+      >
+        <label className="sr-only" htmlFor="assistant-message">
+          Message
+        </label>
+        <input
+          id="assistant-message"
+          value={input}
+          onChange={(event) => setInput(event.target.value)}
+          maxLength={2000}
+          placeholder={
+            unavailable
+              ? unavailable.title
+              : "Ask about a workflow or authorized record"
+          }
+          className="min-w-0 flex-1 rounded-xl px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-slate-400"
+          disabled={pending || !available}
+        />
+        <button
+          type="submit"
+          disabled={pending || !available || !input.trim()}
+          className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Send
+        </button>
       </form>
       {!hideHeader && (
         <p className="shrink-0 text-xs text-slate-500">

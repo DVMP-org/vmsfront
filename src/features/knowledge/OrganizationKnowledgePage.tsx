@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { useAdminProfile } from "@/hooks/use-admin";
 import { hasAdminPermission } from "@/lib/permissions";
 import { parseApiError } from "@/lib/error-utils";
+import { AssistantUsageCard } from "@/features/ai-assistant/AssistantUsageCard";
 import { useKnowledgeDocuments, useRetryKnowledgeDocument, useUploadKnowledgeDocument } from "./queries";
 import type { KnowledgeStatus } from "./api";
 
@@ -50,6 +51,7 @@ export function OrganizationKnowledgePage() {
   return (
     <div className="space-y-5">
       <PageHeader eyebrow="Organization administration" title="Knowledge documents" description="Manage the private documents that your organization's AI workflows can search." />
+      <AssistantUsageCard />
       <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4 sm:p-5">
         <div className="mb-4 flex items-start gap-3">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[var(--vms-surface-subtle)] text-[var(--vms-ink-muted)]"><BookOpen className="h-4 w-4" aria-hidden="true" /></span>

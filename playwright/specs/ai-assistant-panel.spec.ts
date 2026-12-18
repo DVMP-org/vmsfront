@@ -18,6 +18,9 @@ test.describe("@canonical @assistant Site assistant panel", () => {
       ).toBeVisible();
       await expect(page.getByRole("textbox", { name: "Message" })).toBeVisible();
       await expect(
+        page.getByText("296 of 300 requests", { exact: false }),
+      ).toBeVisible();
+      await expect(
         page.getByText("The assistant can read records only.", { exact: false }),
       ).toBeVisible();
     });
@@ -56,7 +59,7 @@ test.describe("@canonical @assistant Site assistant panel", () => {
 
     await page.goto(`${tenant}/admin`);
     await expect(
-      page.getByRole("link", { name: "Buildings & spaces" }),
+      page.getByRole("link", { name: "Buildings & spaces" }).first(),
     ).toBeVisible();
     const assistantButton = page.locator(
       'button[aria-controls="workspace-assistant-panel"]',
@@ -104,7 +107,7 @@ test.describe("@canonical @assistant Site assistant panel", () => {
     await page.goto(`${tenant}/admin`);
 
     await expect(
-      page.getByRole("link", { name: "Buildings & spaces" }),
+      page.getByRole("link", { name: "Buildings & spaces" }).first(),
     ).toBeVisible();
     const assistantButton = page.locator(
       'button[aria-controls="workspace-assistant-panel"]',
@@ -134,5 +137,24 @@ test.describe("@canonical @assistant Site assistant panel", () => {
       ).toHaveCount(0);
       await expect(assistantButton).toHaveAttribute("aria-expanded", "false");
     });
+  });
+
+  test("hides the entry when server module availability is blocked", async ({
+    context,
+    page,
+  }) => {
+    await installCanonicalApi(page, {
+      role: "admin",
+      assistant: { available: false, reason: "module_disabled" },
+    });
+    const tenant = await seedSession(context);
+    await page.goto(`${tenant}/admin`);
+
+    await expect(
+      page.getByRole("link", { name: "Buildings & spaces" }).first(),
+    ).toBeVisible();
+    await expect(
+      page.locator('button[aria-controls="workspace-assistant-panel"]'),
+    ).toHaveCount(0);
   });
 });

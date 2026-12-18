@@ -10,6 +10,9 @@ vi.mock("@/hooks/use-admin", () => ({
 vi.mock("@/lib/permissions", () => ({
   hasAdminPermission: (_profile: unknown, permission: string) => permission === "organizations.update",
 }));
+vi.mock("@/features/ai-assistant/AssistantUsageCard", () => ({
+  AssistantUsageCard: () => <div data-testid="assistant-usage-card" />,
+}));
 vi.mock("./queries", () => ({
   useKnowledgeDocuments: () => ({ data: mocks.docs, isLoading: false, isError: false, refetch: mocks.refetch }),
   useUploadKnowledgeDocument: () => ({ mutateAsync: mocks.upload, isPending: false }),
