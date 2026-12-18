@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api-client";
+import type { AssistantAvailability } from "@/features/ai-assistant/api";
 import type { LeaseDocument } from "@/features/leases/api";
 import type {
   ApiResponse,
@@ -20,6 +21,8 @@ export interface PlaceContext {
   site_timezone: string | null;
   /** Plugin slugs active on this Place's Site. */
   active_plugins?: string[];
+  /** Server-owned assistant availability for this workspace. */
+  assistant?: AssistantAvailability;
   /** Navigation contributed by those plugins for the party workspace. */
   plugin_navigation?: Array<{
     plugin: string;

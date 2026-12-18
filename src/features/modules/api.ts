@@ -11,6 +11,8 @@ export type DomainModuleKey =
   | "service_requests"
   | "communication"
   | "documents"
+  | "contractors"
+  | "ai_assistant"
   | "residential"
   | "commercial"
   | "hospitality"

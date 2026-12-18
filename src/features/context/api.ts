@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api-client";
+import type { AssistantAvailability } from "@/features/ai-assistant/api";
 import { ApiResponse, Organization } from "@/types";
 
 export type UseCase =
@@ -42,6 +43,7 @@ export interface WorkspaceContext {
   module_groups: ModuleGroup[];
   /** Plugin slugs the selected Site has activated. */
   active_plugins: string[];
+  assistant: AssistantAvailability;
   management?: {
     mode: "local" | "inherited" | "none";
     management_required: boolean;

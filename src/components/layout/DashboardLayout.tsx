@@ -4,6 +4,7 @@ import { Suspense, useState, useEffect, useCallback, useRef } from "react";
 import dynamic from "next/dynamic";
 import { Header } from "./Header";
 import { AiAssistant } from "@/features/ai-assistant/AiAssistant";
+import { useAssistantAvailability } from "@/features/ai-assistant/queries";
 import { SlideOver } from "@/components/ui/SlideOver";
 import { useAppStore } from "@/store/app-store";
 import { useAuthStore } from "@/store/auth-store";
@@ -67,9 +68,14 @@ export function DashboardLayout({ children, type }: DashboardLayoutProps) {
     organization?.id ?? "",
     selectedSite?.id ?? "",
   ].join(":");
-  const assistantEnabled =
+  const assistantFeatureEnabled =
     type === "admin" &&
     process.env.NEXT_PUBLIC_AI_ASSISTANT_ENABLED === "true";
+  const assistantAvailability = useAssistantAvailability(
+    assistantFeatureEnabled,
+  );
+  const assistantEnabled =
+    assistantFeatureEnabled && assistantAvailability.data?.available === true;
   const sidebarRef = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion();
   // Keep the first render deterministic. The effect below applies the
@@ -110,6 +116,10 @@ export function DashboardLayout({ children, type }: DashboardLayoutProps) {
   const handleAssistantClose = useCallback(() => {
     setAssistantOpen(false);
   }, []);
+
+  useEffect(() => {
+    if (!assistantEnabled) setAssistantOpen(false);
+  }, [assistantEnabled]);
 
   useEffect(() => {
     if (!isMobile || !sidebarOpen) return;

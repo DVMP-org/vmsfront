@@ -12,6 +12,8 @@ test.describe("@canonical @organization Knowledge documents", () => {
     await page.goto(`${tenant}/organization/knowledge`);
 
     await expect(page.getByRole("heading", { name: "Knowledge documents", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "AI assistant usage" })).toBeVisible();
+    await expect(page.getByText("4 of 300 used")).toBeVisible();
     await expect(page.getByRole("heading", { name: "No knowledge documents yet" })).toBeVisible();
     const file = page.getByLabel("Document file");
     await file.setInputFiles({

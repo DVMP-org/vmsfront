@@ -1,7 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { HTMLAttributes, ReactNode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DashboardLayout } from "./DashboardLayout";
+
+const assistantAvailability = vi.hoisted(() => ({
+  data: { available: true } as { available: boolean } | undefined,
+}));
 
 vi.mock("next/dynamic", () => ({
   default: () => function MockSidebar() {
@@ -44,6 +48,10 @@ vi.mock("@/features/ai-assistant/AiAssistant", () => ({
       ) : null}
     </section>
   ),
+}));
+
+vi.mock("@/features/ai-assistant/queries", () => ({
+  useAssistantAvailability: () => assistantAvailability,
 }));
 
 vi.mock("@/components/ui/SlideOver", () => ({
@@ -104,6 +112,10 @@ vi.mock("framer-motion", async () => {
     AnimatePresence: ({ children }: { children: ReactNode }) => children,
     useReducedMotion: () => false,
   };
+});
+
+beforeEach(() => {
+  assistantAvailability.data = { available: true };
 });
 
 afterEach(() => {
@@ -172,6 +184,18 @@ describe("DashboardLayout AI assistant entry", () => {
 
   it("keeps the entry hidden when the preview flag is off", () => {
     vi.stubEnv("NEXT_PUBLIC_AI_ASSISTANT_ENABLED", "false");
+    render(
+      <DashboardLayout type="admin">
+        <p>Site page content</p>
+      </DashboardLayout>,
+    );
+
+    expect(screen.queryByRole("button", { name: "Ask" })).toBeNull();
+  });
+
+  it("keeps the entry hidden when server availability is false", () => {
+    vi.stubEnv("NEXT_PUBLIC_AI_ASSISTANT_ENABLED", "true");
+    assistantAvailability.data = { available: false };
     render(
       <DashboardLayout type="admin">
         <p>Site page content</p>
