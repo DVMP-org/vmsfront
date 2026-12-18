@@ -1,7 +1,7 @@
 PNPM ?= pnpm
 APP ?= admin
 
-.PHONY: install serve dev-app build build-apps lint lint-apps typecheck typecheck-app test test-apps test-e2e verify clean
+.PHONY: install serve dev-app build build-apps lint lint-apps typecheck typecheck-app test test-apps test-e2e verify clean heroku-release
 
 install:
 	$(PNPM) install --frozen-lockfile
@@ -44,3 +44,6 @@ verify:
 
 clean:
 	$(PNPM) exec turbo run clean
+
+heroku-release:
+	HEROKU_APP="$(HEROKU_APP)" HEROKU_REMOTE="$(HEROKU_REMOTE)" PYTHON="$(PYTHON)" ./scripts/heroku_release.sh

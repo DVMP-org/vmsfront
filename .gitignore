@@ -71,6 +71,7 @@ next-env.d.ts
 
 SETUP.md
 *.sh
+!scripts/heroku_release.sh
 certificates
 # Sentry Config File
 
