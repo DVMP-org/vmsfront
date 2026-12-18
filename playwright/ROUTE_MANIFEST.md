@@ -4,14 +4,15 @@ Generated from `src/app/**/page.tsx` by `node playwright/scripts/generate-route-
 
 Every route stays `Pending` until a named Playwright case asserts the loaded page and its supported actions, states, facets and contextual panels. Link the test case in the Coverage column when its assertions pass. Dynamic parameters use `:name`; catch-all parameters use `*name`. This inventory does not claim workflow completion.
 
-Routes: **133**
+Routes: **137**
 
 | Route | Audience | Coverage | Playwright case(s) | Source |
 | --- | --- | --- | --- | --- |
 | `/` | Public / shared | Partial | `onboarding.spec.ts` — completed first Site setup returns to Workspaces | `src/app/page.tsx` |
 | `/admin/` | Site administration | Partial | `permissions-routing.spec.ts` — authorized Site administrator workspace entry; `plugin-route.spec.ts` — installed Work Management widgets at Site dashboard slots | `src/app/admin/page.tsx` |
-| `/admin/ai-assistant/` | Site administration | Pending | — | `src/app/admin/ai-assistant/page.tsx` |
+| `/admin/ai-assistant/` | Site administration | Partial | `ai-assistant-panel.spec.ts` — dedicated assistant route and shared assistant panel, desktop and mobile | `src/app/admin/ai-assistant/page.tsx` |
 | `/admin/analytics/` | Site administration | Partial | `analytics.spec.ts` — bounded query controls, insight layout, investigation and method drawer | `src/app/admin/analytics/page.tsx` |
+| `/admin/attention/` | Site administration | Pending | — | `src/app/admin/attention/page.tsx` |
 | `/admin/bookings/` | Site administration | Pending | — | `src/app/admin/bookings/page.tsx` |
 | `/admin/bookings/:bookingId/` | Site administration | Pending | — | `src/app/admin/bookings/[bookingId]/page.tsx` |
 | `/admin/charges/` | Site administration | Pending | — | `src/app/admin/charges/page.tsx` |
@@ -128,6 +129,7 @@ Routes: **133**
 | `/platform/:slug/` | Platform | Pending | — | `src/app/platform/[slug]/page.tsx` |
 | `/plugins/*slug?/` | Plugin | Partial | `plugin-route.spec.ts` — installed Camera and Electricity pages; Work Management register, detail, task workflow and declared summary widget | `src/app/plugins/[[...slug]]/page.tsx` |
 | `/pricing/` | Public / shared | Pending | — | `src/app/pricing/page.tsx` |
+| `/privacy/` | Public / shared | Pending | — | `src/app/privacy/page.tsx` |
 | `/product/` | Public / shared | Pending | — | `src/app/product/page.tsx` |
 | `/profile/` | Public / shared | Pending | — | `src/app/profile/page.tsx` |
 | `/resident/onboarding/` | Public / shared | Pending | — | `src/app/resident/onboarding/page.tsx` |
@@ -135,6 +137,7 @@ Routes: **133**
 | `/resources/guides/:slug/` | Public / shared | Pending | — | `src/app/resources/guides/[slug]/page.tsx` |
 | `/setup/first-site/` | Public / shared | Partial | `onboarding.spec.ts` — first Site setup, reload and completed-setup recovery | `src/app/setup/first-site/page.tsx` |
 | `/solutions/:slug/` | Public / shared | Pending | — | `src/app/solutions/[slug]/page.tsx` |
+| `/terms/` | Public / shared | Pending | — | `src/app/terms/page.tsx` |
 | `/use-cases/` | Public / shared | Pending | — | `src/app/use-cases/page.tsx` |
 | `/workspace/:placeId/` | Party / Place | Pending | — | `src/app/workspace/[placeId]/page.tsx` |
 | `/workspace/:placeId/:section/` | Party / Place | Pending | — | `src/app/workspace/[placeId]/[section]/page.tsx` |

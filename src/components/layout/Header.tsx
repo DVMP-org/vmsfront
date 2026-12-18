@@ -14,6 +14,7 @@ import {
   Plug,
   Puzzle,
   Settings,
+  Sparkles,
   UserCog,
   Users,
 } from "lucide-react";
@@ -76,6 +77,9 @@ const organizationCommands: AdminRoute[] = [
 interface HeaderProps {
   onMenuClick?: () => void;
   sidebarOpen?: boolean;
+  onAssistantToggle?: () => void;
+  assistantOpen?: boolean;
+  assistantEnabled?: boolean;
   type: "resident" | "admin" | "select" | "auth";
   /**
    * Brand link target. Workspace shells pass ``/?lobby=1`` so the logo returns
@@ -90,6 +94,9 @@ const LOBBY_HREF = "/?lobby=1";
 export const Header = memo(function Header({
   onMenuClick,
   sidebarOpen,
+  onAssistantToggle,
+  assistantOpen,
+  assistantEnabled,
   type,
   logoHref = "/organizations",
 }: HeaderProps) {
@@ -245,6 +252,20 @@ export const Header = memo(function Header({
 
         {currentUser ? (
           <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+            {type === "admin" && assistantEnabled && onAssistantToggle ? (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={onAssistantToggle}
+                aria-label={assistantOpen ? "Close VMS assistant" : "Open VMS assistant"}
+                aria-expanded={Boolean(assistantOpen)}
+                aria-controls="workspace-assistant-panel"
+                className="h-11 gap-2 px-3 text-white/90 hover:bg-white/10 hover:text-white focus-visible:ring-[var(--vms-coral-accent)]"
+              >
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
+                <span className="hidden sm:inline">Ask</span>
+              </Button>
+            ) : null}
             {isOrganizationRoute && commandProfile.data ? (
               <OrganizationCreateMenu
                 permissions={commandProfile.data.effective_permissions}
