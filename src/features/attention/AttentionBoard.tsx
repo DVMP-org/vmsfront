@@ -30,7 +30,7 @@ import {
     ATTENTION_BOARD_LIMIT,
     attentionCategories,
     attentionCategoryHref,
-    attentionKindMeta,
+    attentionCategoryMeta,
     attentionSummary,
     filterAttention,
     type AttentionFilter,
@@ -177,7 +177,7 @@ export function AttentionBoard() {
                             </button>
                         </li>
                         {categories.map((category) => {
-                            const meta = attentionKindMeta(category.kind);
+                            const meta = attentionCategoryMeta(category);
                             const on = kind === category.kind;
                             return (
                                 <li key={category.kind}>
@@ -267,7 +267,7 @@ export function AttentionBoard() {
                     </div>
                 ) : (
                     filtered.categories.map((category) => {
-                        const meta = attentionKindMeta(category.kind);
+                        const meta = attentionCategoryMeta(category);
                         const Icon = meta.Icon;
                         return (
                             <section
@@ -290,9 +290,11 @@ export function AttentionBoard() {
                                             <h3 className="text-sm font-semibold leading-5">
                                                 {meta.label}
                                             </h3>
-                                            <p className="mt-0.5 text-[11px] leading-4 text-[var(--vms-ink-muted)]">
-                                                {meta.purpose}
-                                            </p>
+                                            {meta.purpose ? (
+                                                <p className="mt-0.5 text-[11px] leading-4 text-[var(--vms-ink-muted)]">
+                                                    {meta.purpose}
+                                                </p>
+                                            ) : null}
                                         </div>
                                     </div>
                                     <div className="flex shrink-0 items-center gap-3">
@@ -306,7 +308,11 @@ export function AttentionBoard() {
                                             {category.count}
                                         </span>
                                         <SeeAllLink
-                                            href={attentionCategoryHref(category.kind, useCase)}
+                                            href={attentionCategoryHref(
+                                                category.kind,
+                                                useCase,
+                                                category,
+                                            )}
                                         >
                                             Open {meta.label.toLowerCase()}
                                         </SeeAllLink>
@@ -318,6 +324,7 @@ export function AttentionBoard() {
                                             <AttentionItemRow
                                                 item={item}
                                                 useCase={useCase}
+                                                meta={meta}
                                             />
                                         </li>
                                     ))}

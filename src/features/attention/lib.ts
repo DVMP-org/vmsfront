@@ -1,8 +1,14 @@
 import {
+  AlarmClock,
   BedDouble,
+  CalendarClock,
+  ClipboardList,
   CreditCard,
   FileClock,
   FileText,
+  Hammer,
+  ListChecks,
+  Receipt,
   ShieldAlert,
   Wrench,
 } from "lucide-react";
@@ -105,8 +111,57 @@ const FALLBACK_KIND: AttentionKindMeta = {
   purpose: "Unclassified work awaiting a decision.",
 };
 
+const PLUGIN_ATTENTION_ICONS: Record<string, LucideIcon> = {
+  "alarm-clock": AlarmClock,
+  "bed-double": BedDouble,
+  "calendar-clock": CalendarClock,
+  "clipboard-list": ClipboardList,
+  "credit-card": CreditCard,
+  "file-clock": FileClock,
+  "file-text": FileText,
+  hammer: Hammer,
+  "list-checks": ListChecks,
+  receipt: Receipt,
+  "shield-alert": ShieldAlert,
+  wrench: Wrench,
+};
+
+const ATTENTION_TONES: readonly ToneName[] = [
+  "neutral",
+  "info",
+  "success",
+  "warning",
+  "danger",
+];
+
+export const ATTENTION_ICON_NAMES = Object.keys(PLUGIN_ATTENTION_ICONS);
+
 export function attentionKindMeta(kind: string): AttentionKindMeta {
   return ATTENTION_KIND_META[kind as AttentionKind] ?? FALLBACK_KIND;
+}
+
+function pluginAttentionTone(tone?: string | null): ToneName {
+  return ATTENTION_TONES.includes(tone as ToneName)
+    ? (tone as ToneName)
+    : "neutral";
+}
+
+function pluginAttentionIcon(icon?: string | null): LucideIcon {
+  return (icon && PLUGIN_ATTENTION_ICONS[icon]) || ShieldAlert;
+}
+
+/** Resolve a category's presentation, preferring Core-projected plugin metadata. */
+export function attentionCategoryMeta(
+  category: AttentionCategory,
+): AttentionKindMeta {
+  if (!category.plugin_slug) return attentionKindMeta(category.kind);
+  return {
+    label: category.label || category.kind,
+    href: attentionCategoryHref(category.kind, "", category),
+    Icon: pluginAttentionIcon(category.icon),
+    tone: pluginAttentionTone(category.tone),
+    purpose: "",
+  };
 }
 
 /** Most consequential first: overdue money and work outrank informational kinds. */
@@ -119,7 +174,7 @@ const TONE_RANK: Record<ToneName, number> = {
 };
 
 export function attentionTitle(item: AttentionItem) {
-  return CODE_COPY[item.code] ?? item.code.replaceAll("_", " ");
+  return item.label ?? CODE_COPY[item.code] ?? item.code.replaceAll("_", " ");
 }
 
 export function attentionContext(item: AttentionItem) {
@@ -152,6 +207,7 @@ function maintenanceHref(
 
 /** Where an operator resolves this exact item. */
 export function attentionItemHref(item: AttentionItem, useCase: string) {
+  if (item.href) return item.href;
   if (item.code === "stay.extension_requested") {
     return item.booking_id
       ? `/admin/bookings/${item.booking_id}?tab=extension-request`
@@ -162,7 +218,14 @@ export function attentionItemHref(item: AttentionItem, useCase: string) {
 }
 
 /** Where an operator can see the rest of a category. */
-export function attentionCategoryHref(kind: string, useCase: string) {
+export function attentionCategoryHref(
+  kind: string,
+  useCase: string,
+  category?: AttentionCategory,
+) {
+  if (category?.plugin_slug) {
+    return `/admin/attention?kind=${encodeURIComponent(kind)}`;
+  }
   if (kind === "maintenance") return maintenanceHref(null, useCase);
   return attentionKindMeta(kind).href;
 }
@@ -228,16 +291,27 @@ export function attentionDetail(item: AttentionItem, timeZone?: string | null) {
   return details.join(" · ");
 }
 
-/** Categories with work, most consequential first. */
+/** Categories with work, most consequential first; plugin categories follow. */
 export function attentionCategories(queue?: OperationsAttention) {
   return [...(queue?.categories ?? [])]
     .filter((category) => category.count > 0)
+    .map((category, index) => ({
+      category,
+      index,
+      plugin: Boolean(category.plugin_slug),
+      meta: attentionCategoryMeta(category),
+    }))
     .sort((left, right) => {
-      const rank =
-        TONE_RANK[attentionKindMeta(left.kind).tone] -
-        TONE_RANK[attentionKindMeta(right.kind).tone];
-      return rank !== 0 ? rank : right.count - left.count;
-    });
+      if (left.plugin !== right.plugin) return left.plugin ? 1 : -1;
+      if (left.plugin && right.plugin) return left.index - right.index;
+      const rank = TONE_RANK[left.meta.tone] - TONE_RANK[right.meta.tone];
+      if (rank !== 0) return rank;
+      if (left.category.count !== right.category.count) {
+        return right.category.count - left.category.count;
+      }
+      return left.index - right.index;
+    })
+    .map(({ category }) => category);
 }
 
 /** Every item the queue returned, most consequential first. */
@@ -251,7 +325,7 @@ export interface AttentionFilter {
   /** Free text matched against the title, code, place and party. */
   query?: string;
   /** `all` shows every category. */
-  kind?: AttentionKind | "all";
+  kind?: string;
 }
 
 export function filterAttention(
@@ -288,7 +362,7 @@ export function attentionDistribution(categories: AttentionCategory[]) {
   const total = categories.reduce((sum, category) => sum + category.count, 0);
   return categories.map((category) => ({
     category,
-    kind: attentionKindMeta(category.kind),
+    kind: attentionCategoryMeta(category),
     percent: total ? Math.max(2, Math.round((category.count / total) * 100)) : 0,
   }));
 }

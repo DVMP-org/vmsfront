@@ -300,6 +300,14 @@ stable `key`, `title`, `slot`, and required `permission`. Supported slots are
 `site.dashboard.after_metrics`, `site.dashboard.after_insights`, and
 `site.work_order.summary`.
 
+Plugins can also contribute to the Core-owned attention queue through the
+backend `contributes.attention` contract and `register_attention` provider hook.
+The attention API returns plugin category `label`, `tone`, `icon` and
+`plugin_slug` metadata plus item `label` and Core-built `href`; the attention
+board and dashboard panel render those values without reading plugin code. A
+plugin widget in `site.dashboard.attention` remains a separate display surface
+and does not merge into the queue.
+
 The VMSFront release statically bundles plugin React components with the host
 React runtime. Each bundled plugin exports a typed component registry keyed by
 its Core-declared route and widget keys. Core installation and Site activation

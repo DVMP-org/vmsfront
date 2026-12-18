@@ -13,6 +13,7 @@ import {
     attentionItemHref,
     attentionKindMeta,
     attentionTitle,
+    type AttentionKindMeta,
 } from "./lib";
 
 /**
@@ -23,15 +24,17 @@ export function AttentionItemRow({
     item,
     useCase,
     timeZone,
+    meta,
     dense = false,
 }: {
     item: AttentionItem;
     useCase: string;
     timeZone?: string | null;
+    meta?: AttentionKindMeta;
     dense?: boolean;
 }) {
-    const meta = attentionKindMeta(item.kind);
-    const Icon = meta.Icon;
+    const resolvedMeta = meta ?? attentionKindMeta(item.kind);
+    const Icon = resolvedMeta.Icon;
     const due = attentionDueState(item.due_at);
     const detail = attentionDetail(item, timeZone);
     const showDue = due && (due.tone === "danger" || due.tone === "warning");
@@ -47,7 +50,7 @@ export function AttentionItemRow({
             <span
                 className={cn(
                     "h-8 w-8 rounded-[var(--vms-radius-control)]",
-                    toneTile(meta.tone),
+                    toneTile(resolvedMeta.tone),
                 )}
             >
                 <Icon className="h-4 w-4" aria-hidden />
@@ -74,7 +77,7 @@ export function AttentionItemRow({
                 aria-hidden
                 className={cn(
                     "hidden shrink-0 text-[11px] font-semibold opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 sm:block",
-                    toneStyles[meta.tone].pillText,
+                    toneStyles[resolvedMeta.tone].pillText,
                 )}
             >
                 Open

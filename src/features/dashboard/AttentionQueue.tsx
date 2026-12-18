@@ -8,8 +8,8 @@ import { toneStyles } from "@/lib/tone";
 import { AttentionItemRow } from "@/features/attention/AttentionItemRow";
 import {
   attentionCategoryHref,
+  attentionCategoryMeta,
   attentionDistribution,
-  attentionKindMeta,
 } from "@/features/attention/lib";
 import type { AttentionCategory, OperationsAttention } from "@/types";
 import { PanelState, ReportPanel, SeeAllLink } from "./DashboardPrimitives";
@@ -76,7 +76,7 @@ function CategoryBlock({
   timeZone?: string | null;
     visibleItems: number;
 }) {
-  const meta = attentionKindMeta(category.kind);
+  const meta = attentionCategoryMeta(category);
   const Icon = meta.Icon;
   const items = category.items.slice(0, visibleItems);
   const remaining = category.count - items.length;
@@ -99,9 +99,11 @@ function CategoryBlock({
             <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--vms-ink)]">
               {meta.label}
             </p>
-            <p className="mt-0.5 truncate text-[11px] leading-4 text-[var(--vms-ink-muted)]">
-              {meta.purpose}
-            </p>
+            {meta.purpose ? (
+              <p className="mt-0.5 truncate text-[11px] leading-4 text-[var(--vms-ink-muted)]">
+                {meta.purpose}
+              </p>
+            ) : null}
           </div>
         </div>
         <span
@@ -121,6 +123,7 @@ function CategoryBlock({
               item={item}
               useCase={useCase}
               timeZone={timeZone}
+              meta={meta}
               dense
             />
           </li>
@@ -128,7 +131,9 @@ function CategoryBlock({
       </ul>
       {remaining > 0 ? (
         <div className="px-4 pb-3 sm:px-5">
-          <SeeAllLink href={attentionCategoryHref(category.kind, useCase)}>
+          <SeeAllLink
+            href={attentionCategoryHref(category.kind, useCase, category)}
+          >
             {remaining} more in {meta.label}
           </SeeAllLink>
         </div>

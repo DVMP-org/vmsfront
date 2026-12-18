@@ -3,9 +3,11 @@ import { describe, expect, it } from "vitest";
 import type { OperationsAttention } from "@/types";
 import {
     attentionCategories,
+    attentionCategoryMeta,
     attentionDueState,
     attentionItemHref,
     attentionKindMeta,
+    attentionTitle,
     attentionSummary,
     filterAttention,
 } from "./lib";
@@ -163,6 +165,48 @@ describe("attention lib", () => {
     it("keeps a label and tone for unknown kinds", () => {
         expect(attentionKindMeta("unknown")).toEqual(
             expect.objectContaining({ label: "Other", tone: "neutral" }),
+        );
+    });
+
+    it("renders plugin categories after core categories with their metadata", () => {
+        const pluginQueue: OperationsAttention = {
+            ...queue,
+            total: 3,
+            categories: [
+                queue.categories[1],
+                {
+                    kind: "enfold-work-management.work_orders",
+                    count: 1,
+                    label: "Work orders",
+                    tone: "warning",
+                    icon: "clipboard-list",
+                    plugin_slug: "enfold-work-management",
+                    items: [
+                        {
+                            code: "enfold-work-management.work_order.overdue",
+                            kind: "enfold-work-management.work_orders",
+                            subject_type: "work_order",
+                            subject_id: "order-1",
+                            site_id: "site",
+                            label: "Work order past due",
+                            href: "/plugins/enfold-work-management/work-orders/order-1",
+                        },
+                    ],
+                },
+            ],
+        };
+        const plugin = pluginQueue.categories[1];
+
+        expect(attentionCategories(pluginQueue).map((item) => item.kind)).toEqual([
+            "maintenance",
+            "enfold-work-management.work_orders",
+        ]);
+        expect(attentionCategoryMeta(plugin)).toEqual(
+            expect.objectContaining({ label: "Work orders", tone: "warning" }),
+        );
+        expect(attentionTitle(plugin.items[0])).toBe("Work order past due");
+        expect(attentionItemHref(plugin.items[0], "residential")).toBe(
+            "/plugins/enfold-work-management/work-orders/order-1",
         );
     });
 });

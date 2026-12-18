@@ -901,9 +901,11 @@ export interface AdminDashboard {
 export type AttentionKind =
   "access" | "billing" | "maintenance" | "stay" | "lease" | "documents";
 
+export type AttentionTone = "neutral" | "info" | "success" | "warning" | "danger";
+
 export interface AttentionItem {
   code: string;
-  kind: AttentionKind;
+  kind: string;
   subject_type: string;
   subject_id: string;
   site_id: string;
@@ -915,12 +917,21 @@ export interface AttentionItem {
   amount?: string | number | null;
   currency?: string | null;
   booking_id?: string | null;
+  /** Copy resolved from a plugin's declared code catalog when present. */
+  label?: string | null;
+  /** Core-built navigation target for plugin items. */
+  href?: string | null;
 }
 
 export interface AttentionCategory {
-  kind: AttentionKind;
+  kind: string;
   count: number;
   items: AttentionItem[];
+  /** Plugin category presentation metadata projected by Core. */
+  label?: string | null;
+  tone?: AttentionTone | string | null;
+  icon?: string | null;
+  plugin_slug?: string | null;
 }
 
 export interface OperationsAttention {
