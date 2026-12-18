@@ -3,6 +3,10 @@
 import { Suspense, useState, useEffect, useCallback, useRef } from "react";
 import dynamic from "next/dynamic";
 import { Header } from "./Header";
+import { AiAssistant } from "@/features/ai-assistant/AiAssistant";
+import { SlideOver } from "@/components/ui/SlideOver";
+import { useAppStore } from "@/store/app-store";
+import { useAuthStore } from "@/store/auth-store";
 
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
@@ -54,6 +58,18 @@ interface DashboardLayoutProps {
 
 export function DashboardLayout({ children, type }: DashboardLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const organization = useAppStore((state) => state.organization);
+  const selectedSite = useAppStore((state) => state.selectedSite);
+  const userId = useAuthStore((state) => state.user?.id);
+  const assistantScopeKey = [
+    userId ?? "",
+    organization?.id ?? "",
+    selectedSite?.id ?? "",
+  ].join(":");
+  const assistantEnabled =
+    type === "admin" &&
+    process.env.NEXT_PUBLIC_AI_ASSISTANT_ENABLED === "true";
   const sidebarRef = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion();
   // Keep the first render deterministic. The effect below applies the
@@ -82,6 +98,17 @@ export function DashboardLayout({ children, type }: DashboardLayoutProps) {
 
   const handleMenuClick = useCallback(() => {
     setSidebarOpen((prev) => !prev);
+  }, []);
+
+  const handleAssistantToggle = useCallback(() => {
+    setAssistantOpen((open) => {
+      if (!open) setSidebarOpen(false);
+      return !open;
+    });
+  }, []);
+
+  const handleAssistantClose = useCallback(() => {
+    setAssistantOpen(false);
   }, []);
 
   useEffect(() => {
@@ -147,6 +174,9 @@ export function DashboardLayout({ children, type }: DashboardLayoutProps) {
         <Header
           onMenuClick={handleMenuClick}
           sidebarOpen={sidebarOpen}
+          onAssistantToggle={handleAssistantToggle}
+          assistantOpen={assistantOpen}
+          assistantEnabled={assistantEnabled}
           type={type}
           logoHref="/?lobby=1"
         />
@@ -167,7 +197,7 @@ export function DashboardLayout({ children, type }: DashboardLayoutProps) {
         </AnimatePresence>
 
         <AnimatePresence mode="wait">
-          {(isMobile ? sidebarOpen : true) && (
+          {(isMobile ? sidebarOpen : !(assistantEnabled && assistantOpen)) && (
             <motion.div
               ref={sidebarRef}
               key="sidebar-container"
@@ -217,7 +247,36 @@ export function DashboardLayout({ children, type }: DashboardLayoutProps) {
             </div>
           </main>
         </div>
+        {assistantEnabled && assistantOpen && !isMobile ? (
+          <aside
+            aria-label="VMS assistant"
+            className="hidden h-full w-[min(28rem,40vw)] shrink-0 border-l border-[var(--vms-line)] bg-[var(--vms-surface)] p-4 lg:block"
+          >
+            <AiAssistant
+              key={assistantScopeKey}
+              layout="panel"
+              onClose={handleAssistantClose}
+            />
+          </aside>
+        ) : null}
       </div>
+      {assistantEnabled ? (
+        <SlideOver
+          isOpen={assistantOpen && isMobile}
+          onClose={handleAssistantClose}
+          title="VMS assistant"
+          description="Ask about VMS workflows or records available in your current Site and permissions."
+          ariaLabel="VMS assistant"
+          size="full"
+          bodyClassName="px-4 py-3 sm:px-5 sm:py-4"
+        >
+          <AiAssistant
+            key={assistantScopeKey}
+            layout="panel"
+            hideHeader
+          />
+        </SlideOver>
+      ) : null}
     </div>
   );
 }

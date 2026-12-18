@@ -119,6 +119,8 @@ export default defineConfig({
       NEXT_PUBLIC_API_URL: process.env.API_BASE_URL || "https://enfoldapi.to",
       NEXT_PUBLIC_BASE_DOMAIN: process.env.VMS_BASE_DOMAIN || defaultBaseDomain,
       NEXT_PUBLIC_ENFORCE_SUBSCRIPTIONS: "false",
+      NEXT_PUBLIC_AI_ASSISTANT_ENABLED:
+        process.env.NEXT_PUBLIC_AI_ASSISTANT_ENABLED || "false",
       PORT: webPort,
       HOSTNAME: "0.0.0.0",
       NEXT_TELEMETRY_DISABLED: "1",

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { FormEvent } from "react";
+import { X } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
 import type { ApiResponse } from "@/types";
 
@@ -17,7 +18,15 @@ type ChatResult = {
 };
 type Message = { role: "user" | "assistant"; text: string; result?: ChatResult };
 
-export function AiAssistant() {
+export function AiAssistant({
+  layout = "page",
+  onClose,
+  hideHeader = false,
+}: {
+  layout?: "page" | "panel";
+  onClose?: () => void;
+  hideHeader?: boolean;
+}) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [conversationId, setConversationId] = useState<string>();
@@ -55,20 +64,73 @@ export function AiAssistant() {
   }
 
   return (
-    <main className="mx-auto flex min-h-[calc(100vh-7rem)] w-full max-w-4xl flex-col gap-5 px-4 py-6 sm:px-6">
-      <header className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Development spike · read only</p>
-          <h1 className="mt-2 text-2xl font-semibold text-slate-950">Enfold Assistant</h1>
-          <p className="mt-1 max-w-2xl text-sm text-slate-600">Ask about Enfold workflows or records available to your selected Site and account permissions.</p>
+    <main
+      id={layout === "panel" ? "workspace-assistant-panel" : undefined}
+      className={
+        layout === "panel"
+          ? "flex h-full min-h-0 w-full flex-col gap-3"
+          : "mx-auto flex min-h-[calc(100vh-7rem)] w-full max-w-4xl flex-col gap-5 px-4 py-6 sm:px-6"
+      }
+    >
+      {!hideHeader && (
+        <header className="flex shrink-0 items-start justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
+              Read only preview
+            </p>
+            <h1 className="mt-2 text-2xl font-semibold text-slate-950">
+              VMS assistant
+            </h1>
+            <p className="mt-1 max-w-2xl text-sm text-slate-600">
+              Ask about VMS workflows or records available in your selected
+              Site and permissions.
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={reset}
+              className="min-h-11 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50"
+              aria-label="Start a new conversation"
+            >
+              New chat
+            </button>
+            {onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                className="grid h-11 w-11 place-items-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
+                aria-label="Close assistant"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        </header>
+      )}
+      {hideHeader && (
+        <div className="flex shrink-0 justify-end">
+          <button
+            type="button"
+            onClick={reset}
+            className="min-h-11 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50"
+          >
+            New chat
+          </button>
         </div>
-        <button type="button" onClick={reset} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50" aria-label="Start a new conversation">
-          New chat
-        </button>
-      </header>
+      )}
 
-      <section className="flex-1 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6" aria-label="Conversation" aria-live="polite">
-        {messages.length === 0 && <p className="py-10 text-center text-sm text-slate-500">Try “How do invitations work?” or ask about an invitation in the selected Site.</p>}
+      <section
+        className={`min-h-0 flex-1 space-y-4 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-sm ${layout === "page" ? "sm:p-6" : ""}`}
+        aria-label="Conversation"
+        aria-live="polite"
+      >
+        {messages.length === 0 && (
+          <p className="py-10 text-center text-sm text-slate-500">
+            Try “How do invitations work?” or ask about a record in the
+            selected Site.
+          </p>
+        )}
         {messages.map((message, index) => (
           <article key={`${index}-${message.role}`} className={`max-w-[90%] rounded-2xl px-4 py-3 text-sm leading-6 ${message.role === "user" ? "ml-auto bg-slate-900 text-white" : "bg-slate-100 text-slate-900"}`}>
             <p className="whitespace-pre-wrap">{message.text}</p>
@@ -85,12 +147,17 @@ export function AiAssistant() {
         {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800" role="alert">{error}</p>}
       </section>
 
-      <form onSubmit={send} className="flex gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">
+      <form onSubmit={send} className="flex shrink-0 gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">
         <label className="sr-only" htmlFor="assistant-message">Message</label>
         <input id="assistant-message" value={input} onChange={(event) => setInput(event.target.value)} maxLength={2000} placeholder="Ask about a workflow or authorized record" className="min-w-0 flex-1 rounded-xl px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-slate-400" disabled={pending} />
         <button type="submit" disabled={pending || !input.trim()} className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">Send</button>
       </form>
-      <p className="text-xs text-slate-500">The assistant can read records only. Continue to use Enfold for actions and decisions.</p>
+      {!hideHeader && (
+        <p className="shrink-0 text-xs text-slate-500">
+          The assistant can read records only. Use VMS to take actions or make
+          decisions.
+        </p>
+      )}
     </main>
   );
 }
