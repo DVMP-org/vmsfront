@@ -6,7 +6,7 @@ import type { PluginWidgetProps } from "@dvmp-org/plugin-sdk";
 import { AlertTriangle, ArrowRight, CalendarClock, CheckCircle2, ClipboardList } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
-import { operations, isOverdue, type WorkOrder } from "../types";
+import { errorMessage, operations, isOverdue, type WorkOrder } from "../types";
 
 export function WorkOrderSummaryWidget({ context }: PluginWidgetProps) {
   const [orders, setOrders] = useState<WorkOrder[]>([]);
@@ -15,7 +15,7 @@ export function WorkOrderSummaryWidget({ context }: PluginWidgetProps) {
     let active = true;
     context.api.request<WorkOrder[]>(operations.list)
       .then((result) => { if (active) setOrders(Array.isArray(result) ? result : []); })
-      .catch((reason: unknown) => { if (active) setError(reason instanceof Error ? reason.message : "Work order totals are unavailable."); });
+      .catch((reason: unknown) => { if (active) setError(errorMessage(reason, "Work order totals are unavailable.")); });
     return () => { active = false; };
   }, [context.api, context.scope.siteId]);
   const metrics = useMemo(() => {

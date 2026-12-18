@@ -16,6 +16,9 @@ export type PluginWidgetSlot =
   | "site.dashboard.after_insights"
   | "site.work_order.summary";
 
+/** A widget occupies half or all of the host's 12-column overview grid. */
+export type PluginWidgetGridSpan = 6 | 12;
+
 /** Declarative widget metadata returned in a Core-validated plugin manifest. */
 export interface PluginWidgetDeclaration {
   key: string;
@@ -24,6 +27,8 @@ export interface PluginWidgetDeclaration {
   permission: string;
   workspace?: "site";
   domains?: string[];
+  /** Defaults to 12 (full row). The host fills rows without orphaned columns. */
+  grid_span?: PluginWidgetGridSpan;
 }
 
 export type PluginSlot = PluginWidgetSlot;
@@ -97,6 +102,15 @@ export interface PluginPageProps extends PluginWidgetProps {
 export function definePluginWidget<T extends PluginWidgetDeclaration>(
   declaration: T,
 ): T {
+  const span = declaration.grid_span;
+  if (
+    span !== undefined &&
+    (typeof span !== "number" ||
+      !Number.isInteger(span) ||
+      (span !== 6 && span !== 12))
+  ) {
+    throw new RangeError("Plugin widget grid_span must be 6 or 12.");
+  }
   return declaration;
 }
 

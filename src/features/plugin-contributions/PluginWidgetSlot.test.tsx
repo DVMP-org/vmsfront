@@ -5,7 +5,7 @@ import type { PluginWidgetProps } from "@dvmp-org/plugin-sdk";
 import type { LoadedPlugin } from "@/types/plugin";
 import { loadPlugins } from "@/lib/plugin_loader";
 import { apiClient } from "@/lib/api-client";
-import { PluginWidgetSlot } from "./PluginWidgetSlot";
+import { PluginWidgetSlot, resolveWidgetSpans } from "./PluginWidgetSlot";
 
 vi.mock("@/lib/plugin_loader", () => ({ loadPlugins: vi.fn() }));
 vi.mock("@/lib/api-client", () => ({
@@ -97,5 +97,71 @@ describe("Core-declared plugin widgets", () => {
     );
     expect(screen.queryByText(/Open work orders/)).toBeNull();
     expect(apiClient.get).not.toHaveBeenCalled();
+  });
+
+  it("lays out half-width widgets in the same row", async () => {
+    const paired = {
+      ...plugin,
+      manifest: {
+        ...plugin.manifest,
+        contributes: {
+          ...plugin.manifest.contributes,
+          widgets: [
+            { ...plugin.manifest.contributes.widgets[0], grid_span: 6 },
+            {
+              ...plugin.manifest.contributes.widgets[0],
+              key: "enfold-work-management.attention",
+              title: "Work order attention",
+              grid_span: 6,
+            },
+          ],
+        },
+      },
+      contributions: {
+        widgets: {
+          "enfold-work-management.my-work": WorkOrdersWidget,
+          "enfold-work-management.attention": WorkOrdersWidget,
+        },
+      },
+    } as unknown as LoadedPlugin;
+    vi.mocked(loadPlugins).mockResolvedValue([paired]);
+    vi.mocked(apiClient.get).mockResolvedValue({ count: 1 } as never);
+
+    render(<PluginWidgetSlot slot="site.dashboard.after_metrics" context={context} />);
+
+    const slot = await screen.findAllByText("Open work orders: 1").then((nodes) =>
+      nodes[0]?.closest("[data-plugin-widget-slot]"),
+    );
+    expect(slot).not.toBeNull();
+    const first = slot?.querySelector("[data-plugin-widget-key='enfold-work-management.my-work']");
+    const second = slot?.querySelector("[data-plugin-widget-key='enfold-work-management.attention']");
+    expect(first).toHaveAttribute("data-plugin-widget-span", "6");
+    expect(second).toHaveAttribute("data-plugin-widget-span", "6");
+    expect(first?.className).toContain("md:col-span-6");
+    expect(second?.className).toContain("md:col-span-6");
+  });
+});
+
+describe("resolveWidgetSpans", () => {
+  const widget = (grid_span?: 6 | 12) => ({
+    key: `w-${grid_span ?? "default"}`,
+    title: "Widget",
+    slot: "site.dashboard.after_metrics" as const,
+    permission: "enfold.work_orders.view",
+    grid_span,
+  });
+
+  it("pairs consecutive half-width widgets", () => {
+    expect(resolveWidgetSpans([widget(6), widget(6)])).toEqual([6, 6]);
+  });
+
+  it("promotes an unpaired half-width widget to a full row", () => {
+    expect(resolveWidgetSpans([widget(6)])).toEqual([12]);
+    expect(resolveWidgetSpans([widget(6), widget(12)])).toEqual([12, 12]);
+    expect(resolveWidgetSpans([widget(6), widget(6), widget(6)])).toEqual([6, 6, 12]);
+  });
+
+  it("keeps explicit full-width widgets on their own rows", () => {
+    expect(resolveWidgetSpans([widget(), widget(12)])).toEqual([12, 12]);
   });
 });

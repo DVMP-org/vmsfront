@@ -8,6 +8,8 @@ export interface PluginManifest {
 }
 /** Named extension points owned by the VMS host. Plugins cannot add slots. */
 export type PluginWidgetSlot = "site.dashboard.attention" | "site.dashboard.my_work" | "site.dashboard.after_metrics" | "site.dashboard.after_insights" | "site.work_order.summary";
+/** A widget occupies half or all of the host's 12-column overview grid. */
+export type PluginWidgetGridSpan = 6 | 12;
 /** Declarative widget metadata returned in a Core-validated plugin manifest. */
 export interface PluginWidgetDeclaration {
     key: string;
@@ -16,6 +18,8 @@ export interface PluginWidgetDeclaration {
     permission: string;
     workspace?: "site";
     domains?: string[];
+    /** Defaults to 12 (full row). The host fills rows without orphaned columns. */
+    grid_span?: PluginWidgetGridSpan;
 }
 export type PluginSlot = PluginWidgetSlot;
 export interface PluginWidgetContribution extends PluginWidgetDeclaration {
@@ -64,6 +68,7 @@ export interface PluginRouteDeclaration {
     permission: string;
     layout: "admin" | "workspace";
     exportName: string;
+    domains?: string[];
 }
 export interface PluginRouteContribution extends PluginRouteDeclaration {
 }
