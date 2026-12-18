@@ -160,4 +160,44 @@ describe("AttentionBoard", () => {
         );
         expect(mocks.refetch).toHaveBeenCalledOnce();
     });
+
+    it("renders plugin categories with their declared metadata and link", () => {
+        setAttention({
+            ...queue,
+            total: 6,
+            categories: [
+                ...queue.categories,
+                {
+                    kind: "enfold-work-management.work_orders",
+                    count: 1,
+                    label: "Work orders",
+                    tone: "warning",
+                    icon: "clipboard-list",
+                    plugin_slug: "enfold-work-management",
+                    items: [
+                        {
+                            code: "enfold-work-management.work_order.overdue",
+                            kind: "enfold-work-management.work_orders",
+                            subject_type: "work_order",
+                            subject_id: "order-1",
+                            site_id: "site",
+                            label: "Work order past due",
+                            href: "/plugins/enfold-work-management/work-orders/order-1",
+                        },
+                    ],
+                },
+            ],
+        });
+        render(<AttentionBoard />);
+
+        expect(
+            screen.getByRole("region", { name: "Work orders" }),
+        ).toHaveTextContent("Work order past due");
+        expect(
+            screen.getByRole("link", { name: /Work order past due/ }),
+        ).toHaveAttribute(
+            "href",
+            "/plugins/enfold-work-management/work-orders/order-1",
+        );
+    });
 });
