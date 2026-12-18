@@ -59,7 +59,7 @@ test.describe("@canonical @assistant Site assistant panel", () => {
 
     await page.goto(`${tenant}/admin`);
     await expect(
-      page.getByRole("link", { name: "Buildings & spaces" }),
+      page.getByRole("link", { name: "Buildings & spaces" }).first(),
     ).toBeVisible();
     const assistantButton = page.locator(
       'button[aria-controls="workspace-assistant-panel"]',
@@ -107,7 +107,7 @@ test.describe("@canonical @assistant Site assistant panel", () => {
     await page.goto(`${tenant}/admin`);
 
     await expect(
-      page.getByRole("link", { name: "Buildings & spaces" }),
+      page.getByRole("link", { name: "Buildings & spaces" }).first(),
     ).toBeVisible();
     const assistantButton = page.locator(
       'button[aria-controls="workspace-assistant-panel"]',
@@ -151,7 +151,7 @@ test.describe("@canonical @assistant Site assistant panel", () => {
     await page.goto(`${tenant}/admin`);
 
     await expect(
-      page.getByRole("link", { name: "Buildings & spaces" }),
+      page.getByRole("link", { name: "Buildings & spaces" }).first(),
     ).toBeVisible();
     await expect(
       page.locator('button[aria-controls="workspace-assistant-panel"]'),
