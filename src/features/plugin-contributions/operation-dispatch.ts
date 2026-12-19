@@ -4,6 +4,7 @@ import type { PluginApiOperationDeclaration } from "@/types/plugin";
 type ApiClient = {
   get<T = unknown>(url: string, config?: { params?: Record<string, unknown> }): Promise<T>;
   post<T = unknown>(url: string, body?: unknown): Promise<T>;
+  postIdempotent?<T = unknown>(url: string, body?: unknown): Promise<T>;
   put<T = unknown>(url: string, body?: unknown): Promise<T>;
   patch<T = unknown>(url: string, body?: unknown): Promise<T>;
   delete<T = unknown>(url: string, config?: { data?: unknown }): Promise<T>;
@@ -32,14 +33,18 @@ function validateBody(schema: PluginRequestSchema, body: Record<string, unknown>
       errors.push(`Undeclared argument '${key}'.`);
       continue;
     }
-    const expectedType = property.type;
+    const expectedType = property.type === "integer" ? "number" : property.type;
     const actualType = Array.isArray(value)
       ? "array"
       : value === null
         ? "null"
         : typeof value;
     if (expectedType && expectedType !== actualType) {
-      errors.push(`Argument '${key}' must be ${String(expectedType)}.`);
+      errors.push(`Argument '${key}' must be ${String(property.type)}.`);
+      continue;
+    }
+    if (property.type === "integer" && !Number.isInteger(value)) {
+      errors.push(`Argument '${key}' must be an integer.`);
       continue;
     }
     if (typeof value === "string") {
@@ -176,7 +181,12 @@ export async function dispatchPluginApiOperation<TResponse = unknown>({
   if (operation.method === "DELETE") {
     return (await api.delete<TResponse>(url, { data: body })) as TResponse;
   }
-  if (operation.method === "POST") return api.post<TResponse>(url, body);
+  if (operation.method === "POST") {
+    if (operation.idempotent && typeof api.postIdempotent === "function") {
+      return api.postIdempotent<TResponse>(url, body);
+    }
+    return api.post<TResponse>(url, body);
+  }
   if (operation.method === "PUT") return api.put<TResponse>(url, body);
   return api.patch<TResponse>(url, body);
 }

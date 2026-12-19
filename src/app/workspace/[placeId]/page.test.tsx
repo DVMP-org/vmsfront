@@ -27,6 +27,24 @@ const m = vi.hoisted(() => ({
   movements: vi.fn(),
   invitations: vi.fn(),
 }));
+const generatedPlugins = vi.hoisted(() => ({
+  PartyPluginPage: () => null,
+}));
+vi.mock("@/plugins/generated/plugin-registry.generated", () => ({
+  GENERATED_PLUGINS: [
+    {
+      manifest: {
+        name: "electricity",
+        title: "Electricity",
+        version: "0.1.1",
+        frontend: { basePath: "/electricity" },
+      },
+      contributions: {
+        routes: { "electricity.party": generatedPlugins.PartyPluginPage },
+      },
+    },
+  ],
+}));
 vi.mock("@/features/place-workspace/PlaceWorkspaceShell", () => ({
   usePlaceWorkspace: () => m.context,
 }));
@@ -508,6 +526,70 @@ it("denies direct settings navigation for an ordinary resident", () => {
   mount("settings");
   expect(screen.getByText("Page unavailable")).toBeVisible();
   expect(m.members).not.toHaveBeenCalled();
+});
+
+it("mounts the bundled party plugin page for an active navigation section", () => {
+  m.context = {
+    ...m.context,
+    organization_id: "org-1",
+    site_id: "site-1",
+    active_plugins: ["electricity"],
+    plugin_navigation: [
+      {
+        plugin: "electricity",
+        key: "electricity.party",
+        label: "Electricity",
+        route: "/electricity",
+        permission: "electricity.purchases.list",
+      },
+    ],
+    plugin_pages: [
+      {
+        plugin: "electricity",
+        plugin_id: "plugin-electricity",
+        version: "0.1.1",
+        prefix: "/electricity",
+        routes: [
+          {
+            key: "electricity.party",
+            title: "Electricity",
+            path: "/electricity",
+            permission: "electricity.purchases.list",
+            layout: "workspace",
+            exportName: "ElectricityPartyPage",
+            domains: ["residential"],
+          },
+        ],
+        operations: [],
+      },
+    ],
+  };
+
+  mount("electricity");
+
+  expect(screen.getByRole("heading", { name: "Electricity" })).toBeVisible();
+  expect(screen.queryByText("Plugin page unavailable")).not.toBeInTheDocument();
+});
+
+it("shows an unavailable state when the active plugin projects no bundled page", () => {
+  m.context = {
+    ...m.context,
+    active_plugins: ["electricity"],
+    plugin_navigation: [
+      {
+        plugin: "electricity",
+        key: "electricity.party",
+        label: "Electricity",
+        route: "/electricity",
+        permission: "electricity.purchases.list",
+      },
+    ],
+    plugin_pages: [],
+  };
+
+  mount("electricity");
+
+  expect(screen.getByText("Plugin page unavailable")).toBeVisible();
 });
 
 it("renders invitations through the Party workspace tools", () => {

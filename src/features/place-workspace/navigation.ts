@@ -5,6 +5,7 @@ export interface PluginNavItem {
   plugin: string;
   key: string;
   label: string;
+  route: string;
   href: string;
   section: string;
 }
@@ -35,6 +36,7 @@ export function pluginWorkspaceNavigation(
       plugin: entry.plugin,
       key: entry.key,
       label: entry.label,
+      route: entry.route,
       href: `/workspace/${context.place.id}${entry.route}`.replace(/\/+$/, ""),
       section: entry.route.replace(/^\/+|\/+$/g, "").split("/")[0],
     }))

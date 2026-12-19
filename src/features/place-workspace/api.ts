@@ -1,6 +1,7 @@
 import { apiClient } from "@/lib/api-client";
 import type { AssistantAvailability } from "@/features/ai-assistant/api";
 import type { LeaseDocument } from "@/features/leases/api";
+import type { PluginApiOperationDeclaration } from "@/types/plugin";
 import type {
   ApiResponse,
   WorkspaceParty,
@@ -17,6 +18,7 @@ export interface PlaceContext {
     "residential" | "commercial" | "hospitality" | "mixed_use";
   modules: string[];
   maintenance_categories: string[];
+  organization_id?: string;
   site_id: string;
   site_timezone: string | null;
   /** Plugin slugs active on this Place's Site. */
@@ -31,6 +33,27 @@ export interface PlaceContext {
     route: string;
     permission: string;
   }>;
+  /** Bundled plugin routes and operations active plugins project here. */
+  plugin_pages?: PlacePluginPage[];
+}
+
+export interface PlacePluginRoute {
+  key: string;
+  title: string;
+  path: string;
+  permission: string;
+  layout: "admin" | "workspace";
+  exportName: string;
+  domains?: string[];
+}
+
+export interface PlacePluginPage {
+  plugin: string;
+  plugin_id?: string;
+  version?: string;
+  prefix?: string;
+  routes: PlacePluginRoute[];
+  operations: PluginApiOperationDeclaration[];
 }
 export interface Announcement {
   id: string;

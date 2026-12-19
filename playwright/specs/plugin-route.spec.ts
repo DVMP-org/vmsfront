@@ -639,6 +639,264 @@ test("mounts the Core-declared Electricity route from the bundled React componen
   });
 });
 
+test("mounts the installed Electricity party page from its bundled React module", async ({
+  context,
+  page,
+  scenario,
+}) => {
+  await installCanonicalApi(page, { role: "occupant", useCase: "residential" });
+  const tenant = await seedSession(context);
+  const placeId = "33333333-3333-4333-8333-333333333333";
+  const meterId = "11111111-1111-4111-8111-111111111111";
+  const partyOperations = [
+    operation(
+      "electricity.meters.list",
+      "GET",
+      "meters",
+      "electricity.meters.list",
+      {
+        place_id: { type: "string", format: "uuid" },
+        page: { type: "integer", minimum: 1 },
+        page_size: { type: "integer", minimum: 1, maximum: 100 },
+      },
+    ),
+    operation(
+      "electricity.purchases.list",
+      "GET",
+      "purchases",
+      "electricity.purchases.list",
+      {
+        place_id: { type: "string", format: "uuid" },
+        page: { type: "integer", minimum: 1 },
+        page_size: { type: "integer", minimum: 1, maximum: 100 },
+      },
+    ),
+    operation(
+      "electricity.purchases.quote",
+      "POST",
+      "purchase/quote",
+      "electricity.purchases.manage",
+      {
+        meter_id: { type: "string", format: "uuid" },
+        amount: { type: "string", minLength: 1, maxLength: 32 },
+      },
+      ["meter_id", "amount"],
+    ),
+    {
+      ...operation(
+        "electricity.purchases.token",
+        "POST",
+        "purchase/token",
+        "electricity.purchases.manage",
+        {
+          meter_id: { type: "string", format: "uuid" },
+          amount: { type: "string", minLength: 1, maxLength: 32 },
+          tender: { type: "string", enum: ["wallet", "gateway"] },
+        },
+        ["meter_id", "amount"],
+      ),
+      idempotent: true,
+    },
+    operation(
+      "electricity.wallet.summary",
+      "GET",
+      "wallet",
+      "electricity.purchases.list",
+    ),
+  ];
+  await page.route(
+    `${vmsConfig.apiOrigin}/workspace/places/${placeId}/**`,
+    async (route) => {
+      const path = new URL(route.request().url()).pathname;
+      if (!path.endsWith("/context")) {
+        await route.fallback();
+        return;
+      }
+      await fixtureResponse(route, {
+        success: true,
+        data: {
+          organization_id: "org-harbour",
+          place: {
+            id: placeId,
+            name: "Apartment E1",
+            slug: "apartment-e1",
+            kind: "unit",
+            is_active: true,
+            site_id: "site-harbour",
+            site_name: "Harbour Court",
+            effective_use_case: "residential",
+          },
+          party: {
+            id: "party-harbour",
+            display_name: "Resident",
+            is_active: true,
+          },
+          relationships: [
+            {
+              id: "relationship-harbour",
+              organization_id: "org-harbour",
+              role: "resident",
+              status: "active",
+              place: { id: placeId },
+              party: { id: "party-harbour" },
+            },
+          ],
+          is_place_admin: false,
+          effective_use_case: "residential",
+          modules: ["access_control", "billing"],
+          maintenance_categories: [],
+          site_id: "site-harbour",
+          site_timezone: "Africa/Lagos",
+          active_plugins: ["electricity"],
+          plugin_navigation: [
+            {
+              plugin: "electricity",
+              key: "electricity.party",
+              label: "Electricity",
+              route: "/electricity",
+              permission: "electricity.purchases.list",
+            },
+          ],
+          plugin_pages: [
+            {
+              plugin: "electricity",
+              plugin_id: "plugin-electricity",
+              version: "0.1.1",
+              prefix: "/electricity",
+              routes: [
+                {
+                  key: "electricity.party",
+                  title: "Electricity",
+                  path: "/electricity",
+                  permission: "electricity.purchases.list",
+                  layout: "workspace",
+                  exportName: "ElectricityPartyPage",
+                  domains: ["residential", "commercial", "mixed_use"],
+                },
+              ],
+              operations: partyOperations,
+            },
+          ],
+        },
+      });
+    },
+  );
+  await page.route(`${vmsConfig.apiOrigin}/electricity/**`, async (route) => {
+    const url = new URL(route.request().url());
+    const method = route.request().method();
+    if (url.pathname.endsWith("/electricity/wallet") && method === "GET") {
+      await fixtureResponse(route, {
+        success: true,
+        data: {
+          currency: "NGN",
+          status: "active",
+          available: "5000.00",
+          held: "0.00",
+          posted: "5000.00",
+          available_minor: 500000,
+        },
+      });
+      return;
+    }
+    if (url.pathname.endsWith("/electricity/meters") && method === "GET") {
+      await fixtureResponse(route, {
+        success: true,
+        data: {
+          items: [
+            {
+              id: meterId,
+              meter_number: "04123456789",
+              meter_name: "Main meter",
+              meter_type: "prepaid",
+              disco: "ikeja-electric",
+              disco_name: "Ikeja Electric",
+              is_active: true,
+            },
+          ],
+          total: 1,
+          page: 1,
+          page_size: 100,
+        },
+      });
+      return;
+    }
+    if (url.pathname.endsWith("/electricity/purchases") && method === "GET") {
+      await fixtureResponse(route, {
+        success: true,
+        data: {
+          items: [
+            {
+              id: "purchase-seed",
+              meter: { meter_number: "04123456789" },
+              amount: 1000,
+              currency: "NGN",
+              reference: "ELEC-SEED",
+              status: "confirmed",
+              token: "1234-5678",
+              units: "25",
+              created_at: "2026-12-18T10:00:00Z",
+            },
+          ],
+          total: 1,
+          page: 1,
+          page_size: 10,
+        },
+      });
+      return;
+    }
+    if (url.pathname.endsWith("/electricity/purchase/quote")) {
+      await fixtureResponse(route, {
+        success: true,
+        data: {
+          default_tender: "wallet",
+          tenders: ["wallet"],
+          wallet: {
+            currency: "NGN",
+            available: "5000.00",
+            available_minor: 500000,
+          },
+        },
+      });
+      return;
+    }
+    if (url.pathname.endsWith("/electricity/purchase/token")) {
+      await fixtureResponse(route, {
+        success: true,
+        data: {
+          purchase_id: "purchase-e2e",
+          reference: "ELEC-E2E",
+          tender: "wallet",
+          status: "confirmed",
+          amount: 1000,
+          currency: "NGN",
+          token: "5555-6666",
+        },
+      });
+      return;
+    }
+    await route.fallback();
+  });
+
+  await scenario.step("Open the Electricity workspace section", async () => {
+    await page.goto(`${tenant}/workspace/${placeId}/electricity`);
+    await expect(
+      page.getByRole("heading", { name: "Electricity" }),
+    ).toBeVisible();
+    await expect(page.getByText("04123456789").first()).toBeVisible();
+    await expect(page.getByText(/5,000\.00/).first()).toBeVisible();
+    await expect(page.locator("iframe")).toHaveCount(0);
+  });
+
+  await scenario.step("Buy a token from the bundled Electricity page", async () => {
+    await page.getByRole("button", { name: "Buy token" }).first().click();
+    const dialog = page.getByRole("dialog", { name: "Buy electricity token" });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Buy token" }).click();
+    await expect(page.getByText("Token purchased")).toBeVisible();
+    await expect(page.getByText("5555-6666")).toBeVisible();
+  });
+});
+
 test("mounts the installed Camera settings page from its bundled React module", async ({
   context,
   page,
