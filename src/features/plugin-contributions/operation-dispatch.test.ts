@@ -44,6 +44,34 @@ describe("plugin API operation dispatch", () => {
     expect(result).toEqual({ id: "task-1"});
   });
 
+  it("dispatches an idempotent POST through the idempotent client", async () => {
+    const post = vi.fn().mockResolvedValue({ id: "purchase-1" });
+    const postIdempotent = vi.fn().mockResolvedValue({ id: "purchase-1" });
+    const api = { get: vi.fn(), post, postIdempotent, put: vi.fn(), patch: vi.fn(), delete: vi.fn() };
+    const idempotentOperations: PluginApiOperation[] = [
+      {
+        ...operations[0],
+        key: "electricity.purchases.token",
+        route: "purchase/token",
+        capability: "electricity.purchases.manage",
+        path_parameters: {},
+        idempotent: true,
+      },
+    ];
+    const result = await dispatchPluginApiOperation({
+      api,
+      pluginPrefix: "/electricity",
+      operations: idempotentOperations,
+      operation: "electricity.purchases.token",
+      pathParameters: {},
+      body,
+      permissions: ["electricity.purchases.manage"],
+    });
+    expect(postIdempotent).toHaveBeenCalledWith("/electricity/purchase/token", body);
+    expect(post).not.toHaveBeenCalled();
+    expect(result).toEqual({ id: "purchase-1" });
+  });
+
   it("rejects undeclared operations, body fields, path parameters and missing grants", async () => {
     const api = { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() };
     const base = {

@@ -1,6 +1,7 @@
 "use client";
+import { useMemo } from "react";
 import Link from "next/link";
-import { Building2 } from "lucide-react";
+import { Building2, PlugZap } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { AccessWorkspace } from "@/features/access-journey/AccessWorkspace";
 import { GuestStayBill } from "@/features/guest-stay/GuestStayBill";
@@ -11,7 +12,7 @@ import { PlaceDocumentsSection } from "@/features/documents/PlaceDocumentsSectio
 import { ProfilePage } from "@/features/profile/ProfilePage";
 import { WalletSection } from "@/features/wallet/WalletSection";
 import { qualifiedPlaceName } from "@/features/workspaces/catalog";
-import { partyPluginSection } from "@/plugins/registry";
+import { PluginContributionMount } from "@/features/plugin-contributions/PluginContributionMount";
 import { cn } from "@/lib/utils";
 import { LeaseWorkspaceSection } from "./LeaseWorkspaceSection";
 import { MovementsSection } from "./MovementsSection";
@@ -20,6 +21,7 @@ import { PlaceChargesSection } from "./PlaceChargesSection";
 import { PlaceMaintenanceSection } from "./PlaceMaintenanceSection";
 import { VisitorsSection } from "./VisitorsSection";
 import { usePlaceWorkspace } from "./PlaceWorkspaceShell";
+import { resolvePartyPluginPage } from "./plugin-pages";
 import {
   placeWorkspaceNavigation,
   pluginWorkspaceSection,
@@ -77,9 +79,10 @@ export function PlaceWorkspacePage({ section }: { section: string }) {
   const context = usePlaceWorkspace();
   const navigation = placeWorkspaceNavigation(context);
   const pluginSection = pluginWorkspaceSection(context, section);
-  const PluginSection = pluginSection
-    ? partyPluginSection(pluginSection.plugin, section)
-    : null;
+  const pluginPage = useMemo(
+    () => resolvePartyPluginPage(context, section),
+    [context, section],
+  );
   const placeName = qualifiedPlaceName(context.place);
   const isHospitalityGuest =
     context.effective_use_case === "hospitality" &&
@@ -180,7 +183,24 @@ export function PlaceWorkspacePage({ section }: { section: string }) {
         <ProfilePage audience={isHospitalityGuest ? "guest" : "resident"} />
       )}
       {section === "settings" && <PlaceSettingsPage />}
-      {PluginSection ? <PluginSection /> : null}
+      {pluginPage ? (
+        <PluginContributionMount
+          Component={pluginPage.Component}
+          pluginId={pluginPage.pluginId}
+          pluginVersion={pluginPage.pluginVersion}
+          pluginPrefix={pluginPage.pluginPrefix}
+          operations={pluginPage.operations}
+          permissions={pluginPage.permissions}
+          scope={pluginPage.scope}
+          params={{}}
+        />
+      ) : pluginSection ? (
+        <EmptyRow
+          icon={PlugZap}
+          title="Plugin page unavailable"
+          description="The active plugin release does not bundle a page for this section."
+        />
+      ) : null}
     </div>
   );
 }

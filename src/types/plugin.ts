@@ -116,6 +116,7 @@ export interface PluginApiOperationDeclaration {
   method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   route: string;
   capability: string;
+  idempotent?: boolean;
   path_parameters: Record<string, { type: "string"; format: "uuid" }>;
   request_schema: {
     type: "object";
