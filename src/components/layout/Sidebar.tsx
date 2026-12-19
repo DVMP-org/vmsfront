@@ -27,16 +27,15 @@ import { Skeleton } from "../ui/Skeleton";
 import { useAppStore } from "@/store/app-store";
 import { loadPlugins } from "@/lib/plugin_loader";
 import type { LoadedPlugin } from "@/types/plugin";
-import {
-  buildPluginPath,
-  extractRoutePath,
-  isPluginPath,
-  findMatchingRoute,
-  findPluginRouteAndType,
-} from "@/lib/plugin-utils";
+import { findPluginRouteAndType } from "@/lib/plugin-utils";
 import { withSite } from "@/lib/site-context";
 import { useWorkspaceContext } from "@/features/context/use-workspace-context";
 import { workspacePermissions } from "@/features/context/api";
+import {
+  buildPluginNavigationGroups,
+  findActivePluginNavigation,
+  type PluginNavigationLayout,
+} from "@/features/plugin-contributions/plugin-navigation";
 import { canOpenManagementDashboard } from "@/features/workspaces/catalog";
 import { contextualAdminLinks } from "@/config/admin-routes";
 import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
@@ -98,6 +97,8 @@ function NavigationSkeleton({
 const accountLinks = [
   { href: "/profile?context=resident", label: "Profile", icon: UserCog },
 ];
+
+const EMPTY_PLUGIN_NAMES: readonly string[] = [];
 
 const SidebarLink = memo(function SidebarLink({
   link,
@@ -353,54 +354,39 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
     [actualType, activeSiteId],
   );
 
-  // Helper function to get routes for a plugin based on user type - memoized
-  // Strictly filters by type - no fallback to avoid showing wrong routes
-  const getPluginRoutesMemoized = useMemo(() => {
-    return (plugin: (typeof plugins)[0]): typeof plugin.adminRoutes => {
-      // Strict type-based filtering - only return routes for the current sidebar type
-      // Use actualType to ensure consistency with pathname
-      if (actualType === "admin") {
-        return (plugin.adminRoutes || []) as typeof plugin.adminRoutes;
-      }
-      if (actualType === "resident") {
-        return (plugin.residentRoutes || []) as typeof plugin.adminRoutes;
-      }
-      // Should never reach here, but return empty array as fallback
-      return [] as typeof plugin.adminRoutes;
-    };
-  }, [actualType]);
+  const workspaceGrants = useMemo(
+    () => workspacePermissions(workspaceContext.data),
+    [workspaceContext.data],
+  );
+  const activePluginNames = useMemo(
+    () => workspaceContext.data?.active_plugins ?? EMPTY_PLUGIN_NAMES,
+    [workspaceContext.data?.active_plugins],
+  );
+  const navigationLayout = useMemo<PluginNavigationLayout>(
+    () => (actualType === "admin" ? "site_admin" : "party"),
+    [actualType],
+  );
 
-  // Filter plugins to only show those that have routes for the current sidebar type
-  // This ensures plugins only appear in the correct sidebar context
-  // Also deduplicates by plugin name to prevent duplicates
-  const filteredPlugins = useMemo(() => {
-    // Installing a plugin for the organization only makes it eligible. The
-    // Site decides where it runs, so the shell follows the server's
-    // active_plugins list instead of every loaded frontend package.
-    const activePlugins = new Set(workspaceContext.data?.active_plugins ?? []);
-    const seen = new Set<string>();
-    return plugins.filter((plugin) => {
-      // Deduplicate by name first
-      if (seen.has(plugin.name)) {
-        return false;
-      }
-      seen.add(plugin.name);
-
-      if (!activePlugins.has(plugin.name)) {
-        return false;
-      }
-
-      // Only show plugin if it has routes for the current sidebar type
-      // Use actualType to ensure consistency with pathname
-      if (actualType === "admin") {
-        return plugin.adminRoutes && plugin.adminRoutes.length > 0;
-      }
-      if (actualType === "resident") {
-        return plugin.residentRoutes && plugin.residentRoutes.length > 0;
-      }
-      return false;
-    });
-  }, [plugins, actualType, workspaceContext.data?.active_plugins]);
+  // Installing a plugin for the organization only makes it eligible. The Site
+  // decides where it runs, so the shell follows the server's active_plugins
+  // list instead of every loaded frontend package. The compiled route tree is
+  // shared across renders and only recomputed when plugin/context inputs move.
+  const pluginGroups = useMemo(
+    () =>
+      buildPluginNavigationGroups(plugins, {
+        layout: navigationLayout,
+        activePlugins: activePluginNames,
+        permissions: workspaceGrants,
+        domain: workspaceContext.data?.effective_use_case ?? null,
+      }),
+    [
+      plugins,
+      navigationLayout,
+      activePluginNames,
+      workspaceGrants,
+      workspaceContext.data?.effective_use_case,
+    ],
+  );
 
   const links = useMemo(() => {
     let baseLinks =
@@ -580,96 +566,46 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
     });
   };
 
-  // Pre-calculate active routes for all plugins to avoid redundant checks during render
-  // returns Map<PluginName, ActiveRoutePath | null>
-  const activeRoutesMap = useMemo(() => {
-    const map = new Map<string, string | null>();
-    if (!pathname) return map;
+  const activePluginNavigation = useMemo(
+    () => findActivePluginNavigation(pluginGroups, pathname),
+    [pluginGroups, pathname],
+  );
 
-    for (const plugin of plugins) {
-      if (!isPluginPath(pathname, plugin.basePath)) {
-        continue;
-      }
-
-      const routes = getPluginRoutesMemoized(plugin) || [];
-      if (routes?.length === 0) continue;
-
-      const routePath = extractRoutePath(pathname, plugin.basePath);
-      const matchingRoute = findMatchingRoute(routePath, routes, {
-        checkPrefix: true,
-      });
-
-      if (matchingRoute) {
-        map.set(plugin.name, matchingRoute.path);
-      }
-    }
-    return map;
-  }, [pathname, plugins, getPluginRoutesMemoized]);
-
-  // Check if a specific plugin route is active (strict matching)
-  const isPluginRouteActive = (
-    pluginName: string,
-    routePath: string,
-  ): boolean => {
-    const activeRoute = activeRoutesMap.get(pluginName);
-    return activeRoute === routePath;
-  };
-
-  // Check if any route in a plugin is active
-  const isPluginActive = (pluginName: string) => {
-    return activeRoutesMap.has(pluginName);
-  };
-
-  // Auto-expand plugins with active routes
-  // Only checks filteredPlugins which already ensures correct type
-  // Auto-expand plugins and menus with active routes - Consolidated
+  // Auto-expand the plugin that owns the current route, plus the matching
+  // admin menu group. Functional updates keep the effect independent of toggle
+  // state, so a user can still collapse the active group.
   useEffect(() => {
-    if (!pathname || (filteredPlugins.length === 0 && links.length === 0))
-      return;
+    if (!pathname || (pluginGroups.length === 0 && links.length === 0)) return;
 
-    let expandedNeedsUpdate = false;
-    const nextExpandedPlugins = new Set(expandedPlugins);
-    const nextExpandedMenus = new Set(expandedMenus);
-
-    // Auto-expand plugins
-    filteredPlugins.forEach((plugin) => {
-      if (
-        activeRoutesMap.has(plugin.name) &&
-        !nextExpandedPlugins.has(plugin.name)
-      ) {
-        nextExpandedPlugins.add(plugin.name);
-        expandedNeedsUpdate = true;
-      }
-    });
-
-    // Auto-expand admin menus
-    if (actualType === "admin") {
-      links.forEach((link) => {
-        const l = link as any;
-        const hasActiveInMenu = l.children?.some(
-          (child: any) => child.href === activeLink?.href,
-        );
-        if (hasActiveInMenu && !nextExpandedMenus.has(l.label)) {
-          nextExpandedMenus.add(l.label);
-          expandedNeedsUpdate = true;
-        }
+    if (activePluginNavigation) {
+      setExpandedPlugins((previous) => {
+        if (previous.has(activePluginNavigation.pluginName)) return previous;
+        const next = new Set(previous);
+        next.add(activePluginNavigation.pluginName);
+        return next;
       });
     }
 
-    if (expandedNeedsUpdate) {
-      setExpandedPlugins(nextExpandedPlugins);
-      setExpandedMenus(nextExpandedMenus);
+    if (actualType === "admin") {
+      const activeMenu = links.find((link: any) =>
+        link.children?.some((child: any) => child.href === activeLink?.href),
+      ) as { label?: string } | undefined;
+      if (activeMenu?.label) {
+        setExpandedMenus((previous) => {
+          if (previous.has(activeMenu.label!)) return previous;
+          const next = new Set(previous);
+          next.add(activeMenu.label!);
+          return next;
+        });
+      }
     }
   }, [
     pathname,
     actualType,
-    filteredPlugins,
-    activeRoutesMap,
+    pluginGroups,
+    activePluginNavigation,
     links,
     activeLink?.href,
-    expandedMenus,
-    expandedPlugins,
-    isLinkActive,
   ]);
 
   return (
@@ -863,18 +799,25 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
           })
         )}
         <>
-          {filteredPlugins.map((plugin) => {
+          {pluginGroups.map((plugin) => {
             const isExpanded = expandedPlugins.has(plugin.name);
-            const hasActiveRoute = isPluginActive(plugin.name);
-            const pluginIcon = plugin.manifest.icon
-              ? `fa fa-${plugin.manifest.icon}`
+            const hasActiveRoute =
+              activePluginNavigation?.pluginName === plugin.name;
+            const pluginIcon = plugin.icon
+              ? `fa fa-${plugin.icon}`
               : "fa fa-cube";
 
             return (
-              <div key={plugin.name} className="mb-0.5">
+              <div
+                key={plugin.name}
+                className="mb-0.5"
+                data-plugin-navigation={plugin.name}
+              >
                 {/* Plugin Dropdown Header */}
                 <button
                   onClick={() => togglePlugin(plugin.name)}
+                  aria-expanded={isExpanded}
+                  aria-label={plugin.label}
                   className={cn(
                     "flex min-h-11 w-full items-center rounded-[var(--vms-radius-control)] text-sm font-medium transition-colors duration-[var(--vms-motion)] lg:min-h-9",
                     "group relative",
@@ -887,9 +830,7 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
                         : "bg-[var(--vms-coral-soft)] font-semibold text-[var(--vms-focus)]"
                       : "text-[var(--vms-ink-muted)] hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)]",
                   )}
-                  title={
-                    collapsed && !isMobile ? plugin.manifest.title : undefined
-                  }
+                  title={collapsed && !isMobile ? plugin.label : undefined}
                 >
                   <div
                     className={cn(
@@ -911,7 +852,7 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
                           hasActiveRoute && "font-semibold",
                         )}
                       >
-                        {plugin.manifest.title}
+                        {plugin.label}
                       </span>
                     )}
                   </div>
@@ -940,25 +881,17 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
                       }}
                       className="ml-4 mt-1 space-y-0.5 overflow-hidden border-l border-[var(--vms-line)]"
                     >
-                      {getPluginRoutesMemoized(plugin)?.map((route) => {
-                        const isActive = isPluginRouteActive(
-                          plugin.name,
-                          route.path,
-                        );
-                        const routeHref = buildPluginPath(
-                          plugin.basePath,
-                          route.path,
-                        );
-                        const routeLink =
-                          actualType === "admin"
-                            ? withSite(routeHref, activeSiteId)
-                            : routeHref;
-                        const routeTitle = route.title || route.path || "Route";
+                      {plugin.routes.map((route) => {
+                        const isActive =
+                          activePluginNavigation?.pluginName ===
+                            plugin.name &&
+                          activePluginNavigation.routeKey === route.key;
                         const routeIcon = route.icon || "circle";
                         return (
-                          <li key={route.path} className="pl-3 py-0.5">
+                          <li key={route.key} className="pl-3 py-0.5">
                             <Link
                               onClick={handleLinkClick}
+                              aria-current={isActive ? "page" : undefined}
                               className={cn(
                                 "flex min-h-11 items-center rounded-[var(--vms-radius-control)] text-[13px] font-medium transition-colors duration-[var(--vms-motion)] lg:min-h-9",
                                 "group relative",
@@ -969,7 +902,7 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
                                     : "border-l-2 border-[var(--vms-active-accent)] bg-[var(--vms-coral-soft)] pl-[10px] font-semibold text-[var(--vms-focus)]"
                                   : "text-[var(--vms-ink-muted)] hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)]",
                               )}
-                              href={routeLink}
+                              href={formatAdminHref(route.href)}
                             >
                               <i
                                 className={cn(
@@ -979,7 +912,7 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
                                 )}
                               />
                               <span className="min-w-0 flex-1 line-clamp-2 break-words leading-5">
-                                {routeTitle}
+                                {route.label}
                               </span>
                             </Link>
                           </li>

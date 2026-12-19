@@ -427,6 +427,20 @@ test("mounts the installed Work Management pages and dashboard widgets with Site
       page.locator("[data-plugin-page='enfold-work-management.work-orders']"),
     ).toBeVisible();
     await expect(page.locator("iframe")).toHaveCount(0);
+    const pluginMenu = page.getByRole("button", {
+      name: "Enfold Work Management",
+    });
+    await expect(pluginMenu).toHaveAttribute("aria-expanded", "true");
+    await expect(
+      page
+        .locator('[data-plugin-navigation="enfold-work-management"]')
+        .getByRole("link", { name: "Work orders", exact: true }),
+    ).toHaveAttribute("aria-current", "page");
+    await expect(
+      page
+        .locator('[data-plugin-navigation="enfold-work-management"]')
+        .getByRole("link", { name: "Work order detail", exact: true }),
+    ).toHaveCount(0);
   });
 
   await scenario.step("Create a Site work order", async () => {
@@ -714,4 +728,138 @@ test("mounts the installed Camera settings page from its bundled React module", 
     await expect(page.getByText("Allow private camera networks")).toBeVisible();
     await expect(page.locator("iframe")).toHaveCount(0);
   });
+});
+
+test("mounts installed plugin routes as submenus under their plugin menu", async ({
+  context,
+  page,
+  scenario,
+}) => {
+  await installCanonicalApi(page, { role: "admin", useCase: "residential" });
+  const tenant = await seedSession(context);
+
+  await page.route(
+    `${vmsConfig.apiOrigin}/workspace/context**`,
+    async (route) => {
+      await fixtureResponse(route, {
+        data: {
+          contract_version: "vmscore.context/v2",
+          organization_id: "org-harbour",
+          organization_use_case: "residential",
+          effective_use_case: "residential",
+          site_id: "site-harbour",
+          site_timezone: "Africa/Lagos",
+          place_id: "place-harbour",
+          context_scope: "administration",
+          modules: ["dashboard", "plugins"],
+          module_groups: [],
+          active_plugins: [enfoldPlugin],
+          management: {
+            mode: "local",
+            management_required: true,
+            is_administrator: true,
+            effective_permissions: ["*"],
+            roles: [
+              {
+                id: "role-admin",
+                name: "Site Admin",
+                code: "site_admin",
+                permissions: ["*"],
+              },
+            ],
+            selected_site: {
+              id: "site-harbour",
+              name: "Harbour Court",
+              slug: "harbour-court",
+              use_case: "residential",
+              parent_site_id: null,
+            },
+            authoritative_site: {
+              id: "site-harbour",
+              name: "Harbour Court",
+              slug: "harbour-court",
+              use_case: "residential",
+              parent_site_id: null,
+            },
+          },
+        },
+      });
+    },
+  );
+  await page.route(`${vmsConfig.apiOrigin}/admin/plugins**`, async (route) => {
+    await fixtureResponse(route, {
+      data: [
+        {
+          id: "plugin-enfold",
+          name: enfoldPlugin,
+          version: "0.1.0",
+          enabled: true,
+          manifest: workOrderManifest(),
+        },
+      ],
+    });
+  });
+  await page.route(
+    `${vmsConfig.apiOrigin}/${enfoldPlugin}/**`,
+    async (route) => {
+      await fixtureResponse(route, []);
+    },
+  );
+
+  await scenario.step(
+    "Open the plugin route and verify the sidebar submenu state",
+    async () => {
+      await page.goto(`${tenant}/plugins/${enfoldPlugin}/work-orders`);
+      const pluginMenu = page.getByRole("button", {
+        name: "Enfold Work Management",
+      });
+      await expect(pluginMenu).toBeVisible();
+      await expect(pluginMenu).toHaveAttribute("aria-expanded", "true");
+      const pluginNavigation = page.locator(
+        `[data-plugin-navigation="${enfoldPlugin}"]`,
+      );
+      const routeLink = pluginNavigation.getByRole("link", {
+        name: "Work orders",
+        exact: true,
+      });
+      await expect(routeLink).toHaveAttribute(
+        "href",
+        new RegExp(`/plugins/${enfoldPlugin}/work-orders/?(?:\\?|$)`),
+      );
+      await expect(routeLink).toHaveAttribute("aria-current", "page");
+      await expect(
+        pluginNavigation.getByRole("link", {
+          name: "Work order detail",
+          exact: true,
+        }),
+      ).toHaveCount(0);
+      await expect(
+        page.getByRole("heading", { name: "Work orders", level: 1 }),
+      ).toBeVisible();
+    },
+  );
+
+  await scenario.step(
+    "Navigate to the plugin route from the dashboard sidebar",
+    async () => {
+      await page.goto(`${tenant}/admin`);
+      const pluginMenu = page.getByRole("button", {
+        name: "Enfold Work Management",
+      });
+      await expect(pluginMenu).toBeVisible();
+      if ((await pluginMenu.getAttribute("aria-expanded")) !== "true") {
+        await pluginMenu.click();
+      }
+      const routeLink = page
+        .locator(`[data-plugin-navigation="${enfoldPlugin}"]`)
+        .getByRole("link", { name: "Work orders", exact: true });
+      await routeLink.click();
+      await expect(page).toHaveURL(
+        new RegExp(`/plugins/${enfoldPlugin}/work-orders/?(?:\\?|$)`),
+      );
+      await expect(
+        page.getByRole("heading", { name: "Work orders", level: 1 }),
+      ).toBeVisible();
+    },
+  );
 });
