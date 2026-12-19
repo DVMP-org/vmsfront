@@ -90,6 +90,12 @@ export const assistantApi = {
       body,
     )).data,
 
+  chatForPlace: async (placeId: string, body: ChatRequest) =>
+    (await apiClient.post<ApiResponse<ChatResult>>(
+      `/workspace/places/${encodeURIComponent(placeId)}/ai-assistant/chat`,
+      body,
+    )).data,
+
   organizationUsage: async () =>
     (await apiClient.get<ApiResponse<AssistantOrganizationUsage>>(
       "/admin/organization/ai-assistant/usage",

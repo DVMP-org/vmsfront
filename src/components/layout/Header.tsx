@@ -252,7 +252,7 @@ export const Header = memo(function Header({
 
         {currentUser ? (
           <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
-            {type === "admin" && assistantEnabled && onAssistantToggle ? (
+            {assistantEnabled && onAssistantToggle ? (
               <Button
                 type="button"
                 variant="ghost"

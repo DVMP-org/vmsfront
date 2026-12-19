@@ -9,7 +9,7 @@ Routes: **137**
 | Route | Audience | Coverage | Playwright case(s) | Source |
 | --- | --- | --- | --- | --- |
 | `/` | Public / shared | Partial | `onboarding.spec.ts` — completed first Site setup returns to Workspaces | `src/app/page.tsx` |
-| `/admin/` | Site administration | Partial | `permissions-routing.spec.ts` — authorized Site administrator workspace entry; `plugin-route.spec.ts` — installed Work Management widgets at Site dashboard slots | `src/app/admin/page.tsx` |
+| `/admin/` | Site administration | Partial | `permissions-routing.spec.ts` — authorized Site administrator workspace entry; `plugin-route.spec.ts` — installed Work Management widgets at Site dashboard slots; `ai-assistant-panel.spec.ts` — Site assistant entry when setup is incomplete | `src/app/admin/page.tsx` |
 | `/admin/ai-assistant/` | Site administration | Partial | `ai-assistant-panel.spec.ts` — dedicated assistant route and shared assistant panel, desktop and mobile | `src/app/admin/ai-assistant/page.tsx` |
 | `/admin/analytics/` | Site administration | Partial | `analytics.spec.ts` — bounded query controls, insight layout, investigation and method drawer | `src/app/admin/analytics/page.tsx` |
 | `/admin/attention/` | Site administration | Pending | — | `src/app/admin/attention/page.tsx` |
@@ -140,7 +140,7 @@ Routes: **137**
 | `/terms/` | Public / shared | Pending | — | `src/app/terms/page.tsx` |
 | `/use-cases/` | Public / shared | Pending | — | `src/app/use-cases/page.tsx` |
 | `/workspace/:placeId/` | Party / Place | Pending | — | `src/app/workspace/[placeId]/page.tsx` |
-| `/workspace/:placeId/:section/` | Party / Place | Pending | — | `src/app/workspace/[placeId]/[section]/page.tsx` |
+| `/workspace/:placeId/:section/` | Party / Place | Partial | `ai-assistant-panel.spec.ts` — Party workspace assistant entry and Place-scoped chat, desktop and mobile | `src/app/workspace/[placeId]/[section]/page.tsx` |
 | `/workspace/:placeId/forums/` | Party / Place | Pending | — | `src/app/workspace/[placeId]/forums/page.tsx` |
 | `/workspace/:placeId/forums/topic/:topicId/` | Party / Place | Pending | — | `src/app/workspace/[placeId]/forums/topic/[topicId]/page.tsx` |
 | `/workspace/:placeId/movements/:visitorKey/` | Party / Place | Pending | — | `src/app/workspace/[placeId]/movements/[visitorKey]/page.tsx` |

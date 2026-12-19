@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PlaceWorkspaceShell } from "./PlaceWorkspaceShell";
 const m = vi.hoisted(() => ({
   context: vi.fn(),
@@ -14,8 +14,28 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: m.push }),
 }));
 vi.mock("@/components/layout/Header", () => ({
-  Header: ({ onMenuClick }: { onMenuClick?: () => void }) => (
-    <button onClick={onMenuClick}>Open workspace menu</button>
+  Header: ({
+    onMenuClick,
+    onAssistantToggle,
+    assistantEnabled,
+  }: {
+    onMenuClick?: () => void;
+    onAssistantToggle?: () => void;
+    assistantEnabled?: boolean;
+  }) => (
+    <div>
+      <button onClick={onMenuClick}>Open workspace menu</button>
+      {assistantEnabled ? (
+        <button type="button" onClick={onAssistantToggle}>
+          Ask
+        </button>
+      ) : null}
+    </div>
+  ),
+}));
+vi.mock("@/features/ai-assistant/AiAssistant", () => ({
+  AiAssistant: ({ placeId }: { placeId?: string }) => (
+    <section>VMS assistant conversation {placeId}</section>
   ),
 }));
 vi.mock("@/hooks/use-auth", () => ({
@@ -66,6 +86,10 @@ vi.mock("@/store/app-store", () => ({
     selector({ organization: { id: "org" }, setSelectedSite: m.select }),
 }));
 vi.mock("./api", () => ({ placeWorkspaceApi: { context: m.context } }));
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
 beforeEach(() => {
   vi.resetAllMocks();
   m.path = "/workspace/home/";
@@ -136,6 +160,74 @@ it("keeps the workspace switcher on other Place pages", async () => {
   // Switching a Place workspace keeps the Site as the operating context.
   expect(m.select).toHaveBeenCalledWith({ id: "site", name: "Sunset Estate" });
 });
+it("shows the assistant entry when Place availability is enabled", async () => {
+  vi.stubEnv("NEXT_PUBLIC_AI_ASSISTANT_ENABLED", "true");
+  m.context.mockResolvedValue({
+    place: {
+      id: "home",
+      name: "My home",
+      site_id: "site",
+      site_name: "Sunset Estate",
+    },
+    party: { id: "party" },
+    effective_use_case: "residential",
+    modules: ["access_control", "ai_assistant"],
+    is_place_admin: false,
+    site_id: "site",
+    assistant: {
+      available: true,
+      reason: null,
+      module: "ai_assistant",
+      workspace: "place",
+      principal: "party",
+      module_enabled: true,
+      entitled: true,
+      provider_configured: true,
+      usage: null,
+      entitlement: null,
+    },
+  });
+
+  mount();
+
+  fireEvent.click(await screen.findByRole("button", { name: "Ask" }));
+  expect(
+    await screen.findByText("VMS assistant conversation home"),
+  ).toBeVisible();
+});
+it("shows the assistant entry when the Site module is enabled but setup is incomplete", async () => {
+  vi.stubEnv("NEXT_PUBLIC_AI_ASSISTANT_ENABLED", "true");
+  m.context.mockResolvedValue({
+    place: {
+      id: "home",
+      name: "My home",
+      site_id: "site",
+      site_name: "Sunset Estate",
+    },
+    party: { id: "party" },
+    effective_use_case: "residential",
+    modules: ["access_control", "ai_assistant"],
+    is_place_admin: false,
+    site_id: "site",
+    assistant: {
+      available: false,
+      reason: "provider_not_configured",
+      module: "ai_assistant",
+      workspace: "place",
+      principal: "party",
+      module_enabled: true,
+      entitled: true,
+      provider_configured: false,
+      usage: null,
+      entitlement: null,
+    },
+  });
+
+  mount();
+
+  expect(await screen.findByRole("button", { name: "Ask" })).toBeVisible();
+});
+
 it("keeps the shell mounted while Place context resolves", () => {
   m.context.mockImplementation(() => new Promise(() => {}));
   mount();

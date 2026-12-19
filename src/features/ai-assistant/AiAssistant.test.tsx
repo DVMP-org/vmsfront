@@ -14,14 +14,18 @@ const mocks = vi.hoisted(() => ({
   },
   mutateAsync: vi.fn(),
   isPending: false,
+  chatPlaceId: undefined as string | undefined,
 }));
 
 vi.mock("./queries", () => ({
   useAssistantAvailability: () => mocks.availability,
-  useAssistantChat: () => ({
-    mutateAsync: mocks.mutateAsync,
-    isPending: mocks.isPending,
-  }),
+  useAssistantChat: (placeId?: string) => {
+    mocks.chatPlaceId = placeId;
+    return {
+      mutateAsync: mocks.mutateAsync,
+      isPending: mocks.isPending,
+    };
+  },
 }));
 
 const available: AssistantAvailability = {
@@ -91,6 +95,43 @@ describe("AiAssistant", () => {
     expect(
       await screen.findByText("Invitations are managed from the Site."),
     ).toBeVisible();
+  });
+
+  it("uses supplied Place availability and sends chat through the Place scope", async () => {
+    mocks.availability.data = undefined;
+    mocks.mutateAsync.mockResolvedValue({
+      conversation_id: "place-conversation",
+      answer: "Your lease is available in this workspace.",
+    });
+    render(
+      <AiAssistant
+        placeId="place-1"
+        availability={{
+          ...available,
+          workspace: "place",
+          principal: "party",
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByText(
+        "7 of 10 requests and 80 of 100 tokens left this month",
+      ),
+    ).toBeVisible();
+    expect(mocks.chatPlaceId).toBe("place-1");
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Message" }), {
+      target: { value: "What is my lease?" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    await waitFor(() =>
+      expect(mocks.mutateAsync).toHaveBeenCalledWith({
+        conversation_id: null,
+        message: "What is my lease?",
+      }),
+    );
   });
 
   it("disables chat when server availability is blocked", () => {

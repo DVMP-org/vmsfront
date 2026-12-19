@@ -6,7 +6,9 @@ import { useParams, usePathname } from "next/navigation";
 import { Header } from "@/components/layout/Header";
 import { Drawer } from "@/components/ui/Drawer";
 import { Button } from "@/components/ui/Button";
+import { SlideOver } from "@/components/ui/SlideOver";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { AiAssistant } from "@/features/ai-assistant/AiAssistant";
 import { useAppStore } from "@/store/app-store";
 import { useAuthStore } from "@/store/auth-store";
 import { qualifiedPlaceName } from "@/features/workspaces/catalog";
@@ -33,6 +35,7 @@ export function PlaceWorkspaceShell({
   const selectedSite = useAppStore((state) => state.selectedSite);
   const setSelectedSite = useAppStore((state) => state.setSelectedSite);
   const [open, setOpen] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const query = useQuery({
     queryKey: ["place-workspace", organization?.id, user?.id, placeId],
     queryFn: () => placeWorkspaceApi.context(placeId),
@@ -40,6 +43,15 @@ export function PlaceWorkspaceShell({
     staleTime: 0,
   });
   const context = query.data;
+  const assistantAvailability = context?.assistant;
+  const assistantEnabled =
+    process.env.NEXT_PUBLIC_AI_ASSISTANT_ENABLED === "true" &&
+    (assistantAvailability?.available === true ||
+      assistantAvailability?.module_enabled === true);
+
+  useEffect(() => {
+    if (!assistantEnabled) setAssistantOpen(false);
+  }, [assistantEnabled]);
 
   // The Place context names its owning Site. Adopting it keeps ``X-Site`` a
   // real Site id on every Site-scoped request made inside this workspace, and
@@ -65,6 +77,14 @@ export function PlaceWorkspaceShell({
         type="select"
         onMenuClick={() => setOpen(true)}
         sidebarOpen={open}
+        onAssistantToggle={() => {
+          setAssistantOpen((current) => {
+            if (!current) setOpen(false);
+            return !current;
+          });
+        }}
+        assistantOpen={assistantOpen}
+        assistantEnabled={assistantEnabled}
         logoHref="/?lobby=1"
       />
       <div className={cn("lg:grid", isHome ? "lg:grid-cols-[212px_minmax(0,1fr)]" : "lg:grid-cols-[248px_minmax(0,1fr)]")}>
@@ -116,6 +136,25 @@ export function PlaceWorkspaceShell({
       >
         {sidebar}
       </Drawer>
+      {assistantEnabled ? (
+        <SlideOver
+          isOpen={assistantOpen}
+          onClose={() => setAssistantOpen(false)}
+          title="VMS assistant"
+          description="Ask about VMS workflows or records available in your current Place and permissions."
+          ariaLabel="VMS assistant"
+          size="md"
+          bodyClassName="px-4 py-3 sm:px-5 sm:py-4"
+        >
+          <AiAssistant
+            key={`${user?.id ?? ""}:${organization?.id ?? ""}:${placeId}`}
+            layout="panel"
+            placeId={placeId}
+            availability={assistantAvailability}
+            hideHeader
+          />
+        </SlideOver>
+      ) : null}
     </div>
   );
 }
