@@ -16,7 +16,10 @@ export const PARTY_PLUGIN_SECTIONS: Record<
 > = {
     electricity: {
         electricity: dynamic(
-            () => import("./electricity/pages/party/ElectricityPartyPage"),
+            () =>
+                import(
+                    "@/features/place-workspace/plugin-sections/electricity/ElectricityPartyPage"
+                ),
         ),
     },
 };

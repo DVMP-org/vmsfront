@@ -1,6 +1,3 @@
-import electricity from "@/plugins/electricity";
-import camera from "@/plugins/camera";
-import enfoldWorkManagement from "@/plugins/enfold-work-management";
 import { GENERATED_PLUGINS } from "@/plugins/generated/plugin-registry.generated";
 import { getCookie } from "@/lib/cookies";
 import { isPluginPath } from "./plugin-utils";
@@ -10,37 +7,11 @@ import { adminService } from "@/services/admin-service";
 import type { PluginManifestData } from "@/types/plugin";
 
 /**
- * All frontend plugins registered here
- *
- * To add a new plugin:
- * 1. Create a plugin directory in src/plugins/
- * 2. Export manifest.json and routes.js
- * 3. Import and add to this array
- *
- * @example
- * ```typescript
- * import myPlugin from "@/plugins/my-plugin";
- * const PLUGINS = [electricity, myPlugin];
- * ```
+ * Plugin frontends are authored in Plugin Studio and ship only through the
+ * approved release projection in ``src/plugins/generated``. Local development
+ * hydrates that directory with ``make plugin-release-local plugin=<id>``.
  */
-function uniquePlugins(plugins: FrontendPlugin[]): FrontendPlugin[] {
-  const seen = new Set<string>();
-  return plugins.filter((plugin) => {
-    const name = plugin.manifest?.name;
-    if (!name || seen.has(name)) return false;
-    seen.add(name);
-    return true;
-  });
-}
-
-// Core release reconciliation projects shipped plugins first; authored plugins
-// remain available for local development and are deduplicated by manifest name.
-const FRONTEND_PLUGINS = uniquePlugins([
-  ...GENERATED_PLUGINS,
-  electricity,
-  camera,
-  enfoldWorkManagement,
-]);
+const FRONTEND_PLUGINS = GENERATED_PLUGINS;
 
 /**
  * Backend plugin from API
