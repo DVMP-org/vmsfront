@@ -17,8 +17,8 @@ import { useWallet } from "@/features/wallet/queries";
 import { formatMoney } from "@/lib/currency";
 import { parseApiError } from "@/lib/error-utils";
 import { formatDate } from "@/lib/utils";
-import { electricityService } from "@/plugins/electricity/services/electricity-service";
-import type { Meter, PurchaseToken } from "@/plugins/electricity/types";
+import { electricityService } from "./electricity-service";
+import type { Meter, PurchaseToken } from "./types";
 
 const MINOR_PER_MAJOR = 100;
 

@@ -12,7 +12,7 @@ import {
   PurchaseQuoteCreate,
     PurchaseToken,
     PurchaseTokenCreate,
-} from "../types";
+} from "./types";
 
 export const electricityService = {
     /** Distribution companies a meter can be registered against. */
