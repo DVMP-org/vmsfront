@@ -34,6 +34,9 @@ export interface FixtureOptions {
   assistant?: {
     available?: boolean;
     reason?: string | null;
+    module_enabled?: boolean;
+    entitled?: boolean;
+    provider_configured?: boolean;
   };
 }
 
@@ -441,9 +444,11 @@ export async function installCanonicalApi(
       module: "ai_assistant",
       workspace: management ? "site" : "organization",
       principal: management ? "site_admin" : null,
-      module_enabled: available,
-      entitled: available,
-      provider_configured: available,
+      module_enabled:
+        management && (options.assistant?.module_enabled ?? available),
+      entitled: management && (options.assistant?.entitled ?? available),
+      provider_configured:
+        management && (options.assistant?.provider_configured ?? available),
       usage: available ? assistantUsage : null,
       entitlement: available ? assistantEntitlement : null,
     };

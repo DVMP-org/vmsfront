@@ -33,14 +33,20 @@ export function useAssistantAvailability(enabled = true) {
   });
 }
 
-export function useAssistantChat() {
+export function useAssistantChat(placeId?: string) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (body: ChatRequest) => assistantApi.chat(body),
+    mutationFn: (body: ChatRequest) =>
+      placeId
+        ? assistantApi.chatForPlace(placeId, body)
+        : assistantApi.chat(body),
     onSettled: async () => {
       await Promise.all([
         client.invalidateQueries({ queryKey: ["assistant"] }),
         client.invalidateQueries({ queryKey: ["workspace-context"] }),
+        ...(placeId
+          ? [client.invalidateQueries({ queryKey: ["place-workspace"] })]
+          : []),
       ]);
     },
   });

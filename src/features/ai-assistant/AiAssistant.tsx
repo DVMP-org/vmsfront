@@ -6,7 +6,7 @@ import { X } from "lucide-react";
 
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { parseApiError } from "@/lib/error-utils";
-import type { ChatResult } from "./api";
+import type { AssistantAvailability, ChatResult } from "./api";
 import { assistantUnavailableCopy, assistantUsageCopy } from "./copy";
 import { useAssistantAvailability, useAssistantChat } from "./queries";
 
@@ -16,25 +16,34 @@ export function AiAssistant({
   layout = "page",
   onClose,
   hideHeader = false,
+  placeId,
+  availability: providedAvailability,
 }: {
   layout?: "page" | "panel";
   onClose?: () => void;
   hideHeader?: boolean;
+  placeId?: string;
+  availability?: AssistantAvailability | null;
 }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [conversationId, setConversationId] = useState<string>();
   const [error, setError] = useState<string>();
-  const availabilityQuery = useAssistantAvailability();
-  const chat = useAssistantChat();
-  const availability = availabilityQuery.data;
+  const availabilityQuery = useAssistantAvailability(!placeId);
+  const chat = useAssistantChat(placeId);
+  const availability = placeId
+    ? providedAvailability
+    : availabilityQuery.data;
+  const availabilityLoading = placeId
+    ? providedAvailability === undefined
+    : availabilityQuery.isLoading;
   const pending = chat.isPending;
   const available = availability?.available === true;
   const unavailable = availability
     ? availability.available
       ? null
       : assistantUnavailableCopy(availability.reason)
-    : availabilityQuery.isError
+    : !placeId && availabilityQuery.isError
       ? assistantUnavailableCopy(null)
       : null;
   const usageCopy = assistantUsageCopy(availability?.usage);
@@ -58,7 +67,7 @@ export function AiAssistant({
       ]);
     } catch (cause) {
       setError(parseApiError(cause).message);
-      void availabilityQuery.refetch();
+      if (!placeId) void availabilityQuery.refetch();
     }
   }
 
@@ -187,7 +196,7 @@ export function AiAssistant({
             Checking authorized sources…
           </p>
         )}
-        {availabilityQuery.isLoading && !availability ? (
+        {availabilityLoading && !availability ? (
           <p className="text-sm text-slate-500" role="status">
             Checking assistant availability…
           </p>

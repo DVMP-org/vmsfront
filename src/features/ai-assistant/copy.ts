@@ -10,8 +10,8 @@ const unavailableCopy: Record<
     description: "The assistant is disabled for this deployment.",
   },
   workspace_unsupported: {
-    title: "AI assistant is available in Site administration",
-    description: "Open a Site administration workspace to use the assistant.",
+    title: "AI assistant is not available in this workspace",
+    description: "Open a Site or Place workspace to use the assistant.",
   },
   module_disabled: {
     title: "AI assistant is not enabled for this Site",

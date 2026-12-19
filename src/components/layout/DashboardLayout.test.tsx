@@ -4,7 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DashboardLayout } from "./DashboardLayout";
 
 const assistantAvailability = vi.hoisted(() => ({
-  data: { available: true } as { available: boolean } | undefined,
+  data: { available: true } as
+    | { available: boolean; module_enabled?: boolean }
+    | undefined,
 }));
 
 vi.mock("next/dynamic", () => ({
@@ -193,9 +195,21 @@ describe("DashboardLayout AI assistant entry", () => {
     expect(screen.queryByRole("button", { name: "Ask" })).toBeNull();
   });
 
-  it("keeps the entry hidden when server availability is false", () => {
+  it("keeps the entry visible when the Site module is enabled but setup is incomplete", () => {
     vi.stubEnv("NEXT_PUBLIC_AI_ASSISTANT_ENABLED", "true");
-    assistantAvailability.data = { available: false };
+    assistantAvailability.data = { available: false, module_enabled: true };
+    render(
+      <DashboardLayout type="admin">
+        <p>Site page content</p>
+      </DashboardLayout>,
+    );
+
+    expect(screen.getByRole("button", { name: "Ask" })).toBeVisible();
+  });
+
+  it("keeps the entry hidden when the Site module is not enabled", () => {
+    vi.stubEnv("NEXT_PUBLIC_AI_ASSISTANT_ENABLED", "true");
+    assistantAvailability.data = { available: false, module_enabled: false };
     render(
       <DashboardLayout type="admin">
         <p>Site page content</p>

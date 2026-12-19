@@ -75,7 +75,9 @@ export function DashboardLayout({ children, type }: DashboardLayoutProps) {
     assistantFeatureEnabled,
   );
   const assistantEnabled =
-    assistantFeatureEnabled && assistantAvailability.data?.available === true;
+    assistantFeatureEnabled &&
+    (assistantAvailability.data?.available === true ||
+      assistantAvailability.data?.module_enabled === true);
   const sidebarRef = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion();
   // Keep the first render deterministic. The effect below applies the
