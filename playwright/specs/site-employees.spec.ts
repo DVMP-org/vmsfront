@@ -252,4 +252,165 @@ test.describe("@canonical Site employees", () => {
       await expect(page.getByText("Effective permissions")).toBeVisible();
     });
   });
+
+  test("staff checkpoint console checks in a Site employee badge", async ({
+    context,
+    page,
+    scenario,
+  }) => {
+    const api = await installCanonicalApi(page, {
+      role: "admin",
+      useCase: "residential",
+    });
+    const tenant = await seedSession(context, {
+      useCase: "residential",
+      selectedSite,
+    });
+
+    await page.goto(`${tenant}/staff/site-harbour?site_id=site-harbour`);
+    await expect(
+      page.getByRole("heading", { name: "Harbour Court" }),
+    ).toBeVisible();
+
+    await scenario.step("review the recognised employee badge", async () => {
+      await page.getByLabel("Credential").fill("EMP-AAAA-BBBB-CCCCCC");
+      await expect(page.getByText("Badge recognised")).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: "Gate Guard" }),
+      ).toBeVisible();
+    });
+    await scenario.step("check in the Site employee", async () => {
+      await page.getByRole("button", { name: "Check in" }).click();
+      const result = page.getByLabel("Checkpoint result");
+      await expect(result.getByText("Entry permitted")).toBeVisible();
+      await expect(result.getByText(/site_employee · badge_qr/)).toBeVisible();
+    });
+
+    expect(api.mutations).toContain("checkpoint.passages.record");
+  });
+
+  test("admin reviews Site employee presence and movement filters", async ({
+    context,
+    page,
+    scenario,
+  }) => {
+    await installCanonicalApi(page, {
+      role: "admin",
+      useCase: "residential",
+    });
+    const tenant = await seedSession(context, {
+      useCase: "residential",
+      selectedSite,
+    });
+
+    await page.route("**/admin/access-events**", async (route) => {
+      const path = new URL(route.request().url()).pathname;
+      const data = path.endsWith("/presence")
+        ? {
+            items: [
+              {
+                subject_type: "site_employee",
+                site_employee_id: "employee-e2e",
+                person_name: "Gate Guard",
+                place_id: "place-harbour",
+                place_name: "Harbour Court",
+                gate_id: "gate-e2e",
+                gate_name: "Main Gate",
+                state: "checked_in",
+                since: "2026-12-20T08:00:00Z",
+              },
+            ],
+            total: 1,
+          }
+        : {
+            items: [
+              {
+                id: "movement-employee-e2e",
+                subject_type: "site_employee",
+                subject_site_employee_id: "employee-e2e",
+                person_name: "Gate Guard",
+                place_id: "place-harbour",
+                place_name: "Harbour Court",
+                gate_id: "gate-e2e",
+                gate_name: "Main Gate",
+                direction: "entry",
+                outcome: "allowed",
+                reason_code: "authorization_valid",
+                state_before: "not_checked_in",
+                state_after: "checked_in",
+                credential_type: "badge_qr",
+                credential_reference: "badge_qr",
+                occurred_at: "2026-12-20T08:00:00Z",
+                created_at: "2026-12-20T08:00:01Z",
+              },
+            ],
+            page: 1,
+            page_size: 20,
+            total: 1,
+            total_pages: 1,
+          };
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ success: true, data }),
+      });
+    });
+
+    await page.goto(`${tenant}/admin/passages?site_id=site-harbour`);
+    await expect(
+      page.getByRole("heading", { name: "Movement logs" }),
+    ).toBeVisible();
+    await expect(page.getByRole("table")).toContainText("Gate Guard");
+
+    await scenario.step("review Site employee presence", async () => {
+      const presence = page.getByRole("region", {
+        name: "Currently on site",
+      });
+      await expect(presence).toContainText("Gate Guard");
+      await expect(presence).toContainText("Site employee");
+    });
+    await scenario.step("filter movement logs to Site employees", async () => {
+      await page
+        .getByRole("combobox", { name: "Person type" })
+        .selectOption("site_employee");
+      await expect(
+        page.getByRole("button", {
+          name: "Remove Person: Site employee filter",
+        }),
+      ).toBeVisible();
+    });
+  });
+
+  test("admin reviews the Site employee badge prefix", async ({
+    context,
+    page,
+    scenario,
+  }) => {
+    await installCanonicalApi(page, {
+      role: "admin",
+      useCase: "residential",
+    });
+    const tenant = await seedSession(context, {
+      useCase: "residential",
+      selectedSite,
+    });
+
+    await page.goto(`${tenant}/admin/site/configuration`);
+    await expect(
+      page.getByRole("heading", { name: "Harbour Court" }),
+    ).toBeVisible();
+
+    await scenario.step("review the credential prefixes", async () => {
+      await page
+        .getByRole("tablist", { name: "Site configuration sections" })
+        .getByRole("tab", { name: "Credential prefixes" })
+        .click();
+      await expect(
+        page.getByRole("textbox", { name: "Employee badge prefix" }),
+      ).toHaveValue("EMP");
+      await expect(
+        page.getByText("Example: EMP-ABCD-EFGH-JKLMNP"),
+      ).toBeVisible();
+    });
+  });
 });

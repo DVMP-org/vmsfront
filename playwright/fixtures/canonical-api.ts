@@ -2212,6 +2212,53 @@ export async function installCanonicalApi(
     if (path === "/staff/checkpoints/passages" && method === "GET") {
       return fulfill(route, paginated(state.staffPassages));
     }
+    if (path === "/staff/checkpoints/passages" && method === "POST") {
+      const credential = String(payload?.credential || "");
+      const direction = payload?.direction === "exit" ? "exit" : "entry";
+      const event: Json = {
+        id: `employee-passage-${state.staffPassages.length + 1}`,
+        organization_id: state.organization.id,
+        subject_type: credential.startsWith("EMP-")
+          ? "site_employee"
+          : "visitor",
+        subject_site_employee_id: credential.startsWith("EMP-")
+          ? defaultEmployee.id
+          : null,
+        person_name: credential.startsWith("EMP-")
+          ? defaultEmployee.user.name
+          : "Maya Okafor",
+        gate_id: state.gates[0]?.id || defaultGate.id,
+        gate_name: state.gates[0]?.name || defaultGate.name,
+        site_id: state.sites[0]?.id || defaultSite.id,
+        place_id: state.places[0]?.id || null,
+        place_name: state.places[0]?.name || defaultSite.name,
+        direction,
+        outcome: "allowed",
+        reason_code: "authorization_valid",
+        credential_type: credential.startsWith("EMP-")
+          ? "badge_qr"
+          : "invitation_code",
+        credential_reference: credential.startsWith("EMP-")
+          ? "badge_qr"
+          : "INV-2048-001",
+        state_before: direction === "entry" ? "not_checked_in" : "checked_in",
+        state_after: direction === "entry" ? "checked_in" : "checked_out",
+        policy_version: 1,
+        operator_site_employee_id: defaultEmployee.id,
+        operator_name: defaultEmployee.user.name,
+        device_id: null,
+        manual_override: false,
+        override_reason: null,
+        idempotency_key:
+          payload?.idempotency_key ||
+          `employee-passage-${state.staffPassages.length + 1}`,
+        occurred_at: "2026-12-20T12:00:00Z",
+        replayed: false,
+      };
+      state.staffPassages.unshift(event);
+      state.mutations.push("checkpoint.passages.record");
+      return fulfill(route, event);
+    }
     if (path === "/staff/checkpoints/operators/mine" && method === "GET") {
       return fulfill(route, {
         site_id: state.sites[0]?.id || defaultSite.id,
@@ -2239,7 +2286,11 @@ export async function installCanonicalApi(
         automatic_direction: true,
         manual_direction_override: false,
         offline_policy: "deny",
-        allowed_credential_types: ["invitation_qr", "permanent_code"],
+        allowed_credential_types: [
+          "invitation_qr",
+          "badge_qr",
+          "permanent_code",
+        ],
         policy_version: 1,
         operator_site_employee_id: employee.id,
         operator_name: (employee.user as Json)?.name || "Gate Guard",
@@ -2251,6 +2302,26 @@ export async function installCanonicalApi(
       path === "/staff/checkpoints/credentials/preview" &&
       method === "POST"
     ) {
+      const credential = String(payload?.credential || "");
+      if (credential.startsWith("EMP-")) {
+        return fulfill(route, {
+          credential_reference: "badge_qr",
+          subject_type: "site_employee",
+          credential_type: "badge_qr",
+          person_name: defaultEmployee.user.name,
+          invitation: null,
+          guests: [],
+          requires_guest_selection: false,
+          selected_guest_suffix: null,
+          suggested_direction: "entry",
+          can_check_in: true,
+          can_check_out: false,
+          blocking_reason: null,
+          onward_required: false,
+          next_gate_id: null,
+          next_checkpoint: null,
+        });
+      }
       return fulfill(route, {
         credential_reference: "INV-2048-001",
         subject_type: "visitor",

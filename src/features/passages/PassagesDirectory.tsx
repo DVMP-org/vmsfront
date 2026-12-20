@@ -37,6 +37,7 @@ import {
 import { formatDateTime, formatTime } from "@/lib/datetime";
 import { humanize } from "@/lib/strings";
 import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
+import { PassagesPresence } from "./PassagesPresence";
 import { useMovementQueries } from "./queries";
 import "./passages.css";
 
@@ -863,32 +864,10 @@ export function PassagesDirectory() {
           </label>
         </div>
 
-        {presence.data?.items.length ? (
-          <section className="movement-presence" aria-label="Currently on site">
-            <header>
-              <strong>Currently on site</strong>
-              <span>{presence.data.total} people</span>
-            </header>
-            <ul>
-              {presence.data.items.map((item) => (
-                <li
-                  key={`${item.subject_type}:${item.party_id ?? item.site_employee_id ?? item.person_name}:${item.gate_id ?? "site"}`}
-                >
-                  <span className="movement-avatar">
-                    {initials(item.person_name)}
-                  </span>
-                  <span>
-                    <strong>{item.person_name}</strong>
-                    <small>
-                      {readable(item.subject_type)} ·{" "}
-                      {item.gate_name || item.place_name || "Site"}
-                    </small>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
+        <PassagesPresence
+          items={presence.data?.items ?? []}
+          total={presence.data?.total}
+        />
 
         {gates.isError ? (
           <InlineAlert
