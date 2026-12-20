@@ -1711,12 +1711,21 @@ function Console({
               <RefreshCcw aria-hidden="true" />
               Refresh
             </Button>
-            <Button asChild variant="outline" size="sm">
-              <Link href="/admin/passages">
-                View movement logs
-                <ScanLine aria-hidden="true" />
-              </Link>
-            </Button>
+            {staffMode ? (
+              <Button asChild variant="outline" size="sm">
+                <a href="#movement-log">
+                  Open movement log
+                  <ScanLine aria-hidden="true" />
+                </a>
+              </Button>
+            ) : (
+              <Button asChild variant="outline" size="sm">
+                <Link href="/admin/passages">
+                  View movement logs
+                  <ScanLine aria-hidden="true" />
+                </Link>
+              </Button>
+            )}
           </div>
         </header>
         <div className="checkpoint-recent-scroll">
