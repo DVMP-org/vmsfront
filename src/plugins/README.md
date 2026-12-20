@@ -25,14 +25,15 @@ filesystems. It projects the React package into the ignored generated
 registry before building/deploying Front. Core remains the owner of backend
 release staging, Core-kit compatibility checks, and plugin migrations.
 
-The current design target is a small Front-owned Node/TypeScript projection
-tool. It would fetch only the selected catalog and release assets, verify the
-catalog signature/key ID and optional catalog SHA-256, validate release
-descriptors and bundle digests, and extract only the declared frontend
-package. It would not install or execute backend code, run migrations, or
-check out Core source. Shared schema and golden fixtures should keep Core and
-Front's independent verifiers aligned. This is follow-up work; the current PR
-still uses Core's scripts.
+The target is a shared, versioned catalog verification package consumed by
+both hosts, plus a small Front-owned Node/TypeScript projection tool. The
+shared package verifies the catalog signature/key ID, optional catalog
+SHA-256, release descriptors, and bundle digests. Front's tool then extracts
+only the declared frontend package and generates the React registry. It does
+not install backend code or run migrations. Core keeps backend release
+staging, compatibility checks, and migration execution. The shared package
+removes verifier drift; the Front-owned projector removes the Core source
+checkout. This is follow-up work; the current PR still uses Core's scripts.
 
 ## Local projection
 
