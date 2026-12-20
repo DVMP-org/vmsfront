@@ -61,9 +61,8 @@ export function EmployeesWorkspace() {
   const canUpdate = access.isAdministrator && access.allowed("employees.update");
   const canListRoles = access.isAdministrator && access.allowed("roles.list");
   const canAssignRoles = canListRoles && access.allowed("roles.update");
-    const canListBadges =
-        access.isAdministrator &&
-        (access.allowed("employees.show") || access.allowed("employees.list"));
+  const canListBadges =
+    access.isAdministrator && access.allowed("employees.show");
 
   const [search, setSearch] = useState("");
   const [addOpen, setAddOpen] = useState(false);
@@ -73,7 +72,7 @@ export function EmployeesWorkspace() {
   const [editNumber, setEditNumber] = useState("");
   const [rolesFor, setRolesFor] = useState<SiteEmployee | null>(null);
   const [roleIds, setRoleIds] = useState<string[]>([]);
-    const [badgesFor, setBadgesFor] = useState<SiteEmployee | null>(null);
+  const [badgesFor, setBadgesFor] = useState<SiteEmployee | null>(null);
 
   const employees = useSiteEmployees(siteId, canList);
   const roles = useEmployeeRoles(siteId, canListRoles);
@@ -256,10 +255,10 @@ export function EmployeesWorkspace() {
     {
       key: "actions",
       header: "Actions",
-        minWidth: 240,
+      minWidth: 240,
       mobileHide: true,
       accessor: (employee) => (
-          <span className="flex flex-wrap gap-2">
+        <span className="flex flex-wrap gap-2">
           {canUpdate ? (
             <Button
               type="button"
@@ -270,16 +269,16 @@ export function EmployeesWorkspace() {
               Edit
             </Button>
           ) : null}
-              {canListBadges ? (
-                  <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setBadgesFor(employee)}
-                  >
-                      Badges
-                  </Button>
-              ) : null}
+          {canListBadges ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setBadgesFor(employee)}
+            >
+              Badges
+            </Button>
+          ) : null}
           {canAssignRoles ? (
             <Button
               type="button"
@@ -388,7 +387,7 @@ export function EmployeesWorkspace() {
                   </Badge>
                 ))}
               </div>
-                  {canUpdate || canAssignRoles || canListBadges ? (
+              {canUpdate || canAssignRoles || canListBadges ? (
                 <div className="flex flex-wrap gap-2 border-t border-[var(--vms-line)] pt-2">
                   {canUpdate ? (
                     <Button
@@ -400,16 +399,16 @@ export function EmployeesWorkspace() {
                       Edit
                     </Button>
                   ) : null}
-                          {canListBadges ? (
-                              <Button
-                                  size="sm"
-                                  variant="ghost"
-                                  className="min-h-11"
-                                  onClick={() => setBadgesFor(employee)}
-                              >
-                                  Badges
-                              </Button>
-                          ) : null}
+                  {canListBadges ? (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="min-h-11"
+                      onClick={() => setBadgesFor(employee)}
+                    >
+                      Badges
+                    </Button>
+                  ) : null}
                   {canAssignRoles ? (
                     <Button
                       size="sm"
@@ -640,12 +639,12 @@ export function EmployeesWorkspace() {
         )}
       </FormDrawer>
 
-          <EmployeeBadgeDialog
-              siteId={siteId}
-              employee={badgesFor}
-              canManage={canUpdate}
-              onClose={() => setBadgesFor(null)}
-          />
+      <EmployeeBadgeDialog
+        siteId={siteId}
+        employee={badgesFor}
+        canManage={canUpdate}
+        onClose={() => setBadgesFor(null)}
+      />
     </main>
   );
 }

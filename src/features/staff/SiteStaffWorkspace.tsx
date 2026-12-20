@@ -37,21 +37,21 @@ export function SiteStaffWorkspace({ siteId }: { siteId: string }) {
 
   if (context.isPending) {
     return (
-      <main className="space-y-5 pb-10">
+      <div className="space-y-5 pb-10">
         <p role="status">Loading staff workspace…</p>
-      </main>
+      </div>
     );
   }
 
   if (context.isError) {
     const parsed = parseApiError(context.error);
     return (
-      <main className="space-y-5 pb-10">
+      <div className="space-y-5 pb-10">
         <PageHeader title="Staff workspace" />
         <InlineAlert tone="danger" title="Staff workspace unavailable">
           {parsed.message}
         </InlineAlert>
-      </main>
+      </div>
     );
   }
 
@@ -63,37 +63,38 @@ export function SiteStaffWorkspace({ siteId }: { siteId: string }) {
   const checkpointsReady = selectedSite?.id === siteId;
 
   return (
-    <main className="space-y-6 pb-10">
-      <PageHeader
-        eyebrow={
-          staff.employee_number
-            ? `Employee ${staff.employee_number}`
-            : "Site staff"
-        }
-        title={staff.site.name}
-        description={
-          staff.roles.length
-            ? staff.roles.map((role) => role.name).join(" · ")
-            : "No employee roles are assigned yet."
-        }
-        metadata={
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant={staffStatusTone(staff.status)}>
-              {humanize(staff.status)}
-            </Badge>
-            {domains.map((domain) => (
-              <Badge key={domain} variant="outline">
-                {humanize(domain)}
+    <div className="space-y-6 pb-10">
+      <div id="staff-overview" className="scroll-mt-24">
+        <PageHeader
+          eyebrow="Staff workspace"
+          title={staff.site.name}
+          description={
+            staff.roles.length
+              ? staff.roles.map((role) => role.name).join(" · ")
+              : "No employee roles are assigned yet."
+          }
+          metadata={
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant={staffStatusTone(staff.status)}>
+                {humanize(staff.status)}
               </Badge>
-            ))}
-            {staff.maintenance_categories.length ? (
-              <Badge variant="neutral">
-                {staff.maintenance_categories.length} work categories
-              </Badge>
-            ) : null}
-          </div>
-        }
-      />
+              {staff.employee_number ? (
+                <Badge variant="outline">{staff.employee_number}</Badge>
+              ) : null}
+              {domains.map((domain) => (
+                <Badge key={domain} variant="outline">
+                  {humanize(domain)}
+                </Badge>
+              ))}
+              {staff.maintenance_categories.length ? (
+                <Badge variant="neutral">
+                  {staff.maintenance_categories.length} work categories
+                </Badge>
+              ) : null}
+            </div>
+          }
+        />
+      </div>
 
       {kind === "generic" ? (
         <StaffAccessOverview context={staff} />
@@ -103,6 +104,7 @@ export function SiteStaffWorkspace({ siteId }: { siteId: string }) {
         <StaffMaintenanceSection
           siteId={siteId}
           categories={staff.maintenance_categories}
+          permissions={staff.effective_permissions}
         />
       ) : null}
 
@@ -116,6 +118,6 @@ export function SiteStaffWorkspace({ siteId }: { siteId: string }) {
           <p role="status">Preparing checkpoint operations…</p>
         )
       ) : null}
-    </main>
+    </div>
   );
 }

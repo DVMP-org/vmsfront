@@ -171,7 +171,28 @@ describe("SiteStaffWorkspace", () => {
     );
     expect(screen.getByText("Movement log")).toBeVisible();
     expect(screen.getByText("Assigned checkpoint only")).toBeVisible();
-    expect(screen.getByText("Ada Visitor")).toBeVisible();
+    expect(screen.getAllByText("Ada Visitor").length).toBeGreaterThan(0);
+  });
+
+  it("hides maintenance actions when the employee lacks update or resolve grants", () => {
+    const context = mocks.context();
+    mocks.context.mockReturnValue({
+      ...context,
+      data: {
+        ...context.data,
+        effective_permissions: ["maintenance_work.list"],
+        sections: ["maintenance"],
+      },
+    });
+
+    render(<SiteStaffWorkspace siteId="site-1" />);
+    expect(screen.getByText("Corridor light failure")).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Start work" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Resolve" }),
+    ).not.toBeInTheDocument();
   });
 
   it("shows a generic access page for a new employee role", () => {
@@ -212,6 +233,53 @@ describe("SiteStaffWorkspace", () => {
       expect(mocks.update).toHaveBeenCalledWith({
         requestId: "request-1",
         body: { status: "in_progress" },
+      }),
+    );
+  });
+
+  it("hides Start work while the request is awaiting approval", () => {
+    const maintenance = mocks.maintenance();
+    mocks.maintenance.mockReturnValue({
+      ...maintenance,
+      data: {
+        ...maintenance.data,
+        items: [
+          {
+            ...maintenance.data.items[0],
+            status: "pending_approval",
+            approval_status: "pending",
+          },
+        ],
+      },
+    });
+
+    render(<SiteStaffWorkspace siteId="site-1" />);
+    expect(
+      screen.queryByRole("button", { name: "Start work" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("pauses started work back to the assigned queue", async () => {
+    const maintenance = mocks.maintenance();
+    mocks.maintenance.mockReturnValue({
+      ...maintenance,
+      data: {
+        ...maintenance.data,
+        items: [
+          {
+            ...maintenance.data.items[0],
+            status: "in_progress",
+          },
+        ],
+      },
+    });
+
+    render(<SiteStaffWorkspace siteId="site-1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Pause work" }));
+    await waitFor(() =>
+      expect(mocks.update).toHaveBeenCalledWith({
+        requestId: "request-1",
+        body: { status: "assigned" },
       }),
     );
   });

@@ -11,6 +11,7 @@ import { StaffAccessOverview } from "./components/StaffAccessOverview";
 import { StaffMaintenanceSection } from "./components/StaffMaintenanceSection";
 import { StaffMovementLog } from "./components/StaffMovementLog";
 import type { StaffMovementLogScope } from "./lib";
+import { StaffSidebar } from "./StaffSidebar";
 
 const genericContext = {
   site: {
@@ -52,6 +53,37 @@ const noRolesContext = {
   roles: [],
   effective_permissions: [],
 } as StaffContext;
+
+const workspaceContext = {
+  ...genericContext,
+  employee_number: "SEC-001",
+  roles: [
+    {
+      id: "role-employee-security",
+      name: "Security officer",
+      code: "security_officer",
+      description: "Checks visitors and records checkpoint passages",
+      audience: "employee",
+      domain: "security",
+      maintenance_categories: [],
+      permissions: [
+        "checkpoint_events.list",
+        "checkpoint_events.show",
+        "checkpoint_events.record",
+      ],
+    },
+  ],
+  effective_permissions: [
+    "checkpoint_events.list",
+    "checkpoint_events.show",
+    "checkpoint_events.record",
+    "maintenance_work.list",
+    "maintenance_work.update",
+    "maintenance_work.resolve",
+  ],
+  maintenance_categories: ["electrical"],
+  sections: ["checkpoints", "maintenance"],
+} as unknown as StaffContext;
 
 const maintenanceRequests = [
   {
@@ -188,8 +220,20 @@ export const AssignedMaintenance: Story = {
       <StaffMaintenanceSection
         siteId="site-harbour"
         categories={["electrical"]}
+        permissions={workspaceContext.effective_permissions}
       />
     </QueryStory>
+  ),
+};
+
+export const Sidebar: Story = {
+  name: "Staff workspace sidebar",
+  args: { context: workspaceContext },
+  parameters: { layout: "fullscreen" },
+  render: () => (
+    <div className="h-[560px] w-[248px] border-r border-[var(--vms-line)] bg-[var(--vms-surface)]">
+      <StaffSidebar context={workspaceContext} />
+    </div>
   ),
 };
 

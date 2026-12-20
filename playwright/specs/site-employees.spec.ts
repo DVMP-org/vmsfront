@@ -117,6 +117,12 @@ test.describe("@canonical Site employees", () => {
       page.getByRole("heading", { name: "Harbour Court" }),
     ).toBeVisible();
     await expect(
+      page.getByRole("navigation", { name: "Staff workspace navigation" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Assigned work" }),
+    ).toBeVisible();
+    await expect(
       page.getByText(/Security officer/).filter({ visible: true }).first(),
     ).toBeVisible();
     await expect(
@@ -237,6 +243,9 @@ test.describe("@canonical Site employees", () => {
     await page.goto(`${tenant}/staff/site-harbour?site_id=site-harbour`);
     await expect(
       page.getByRole("heading", { name: "Harbour Court" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Access overview" }),
     ).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Access overview" }),

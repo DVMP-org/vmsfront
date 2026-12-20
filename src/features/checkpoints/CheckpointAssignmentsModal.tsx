@@ -8,7 +8,6 @@ import { Modal } from "@/components/ui/Modal";
 import { useSiteEmployees } from "@/features/employees/queries";
 import { parseApiError } from "@/lib/error-utils";
 import { checkpointsApi } from "./api";
-import PageLoader from "@/components/ui/PageLoader";
 
 export function CheckpointAssignmentsModal({
   gate,
@@ -75,10 +74,11 @@ export function CheckpointAssignmentsModal({
           if (!loading && !failed) save.mutate();
         }}
       >
-        {loading && <main className="mx-auto w-full max-w-[1440px] pb-10 pt-3 text-[var(--vms-ink)]">
-          <PageLoader message="Loading Site employees…" />
-        </main>
-        }
+        {loading ? (
+          <p role="status" className="text-sm text-[var(--vms-ink-muted)]">
+            Loading Site employees…
+          </p>
+        ) : null}
         {failed && (
           <div role="alert">
             <p>{parseApiError(employees.error || assignments.error).message}</p>

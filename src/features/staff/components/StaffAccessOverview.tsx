@@ -12,7 +12,11 @@ export function StaffAccessOverview({ context }: { context: StaffContext }) {
   const hasRoles = context.roles.length > 0;
 
   return (
-    <section className="space-y-5" aria-labelledby="staff-access-heading">
+    <section
+      id="staff-access"
+      className="scroll-mt-24 space-y-5"
+      aria-labelledby="staff-access-heading"
+    >
       <div>
         <h2
           id="staff-access-heading"

@@ -13,7 +13,11 @@ export function StaffCheckpointSection({
   movementLogScope: StaffMovementLogScope;
 }) {
   return (
-    <section className="space-y-6" aria-labelledby="staff-checkpoint-heading">
+    <section
+      id="staff-checkpoint"
+      className="scroll-mt-24 space-y-6"
+      aria-labelledby="staff-checkpoint-heading"
+    >
       <div>
         <h2
           id="staff-checkpoint-heading"
