@@ -4,7 +4,7 @@ Generated from `src/app/**/page.tsx` by `node playwright/scripts/generate-route-
 
 Every route stays `Pending` until a named Playwright case asserts the loaded page and its supported actions, states, facets and contextual panels. Link the test case in the Coverage column when its assertions pass. Dynamic parameters use `:name`; catch-all parameters use `*name`. This inventory does not claim workflow completion.
 
-Routes: **137**
+Routes: **138**
 
 | Route | Audience | Coverage | Playwright case(s) | Source |
 | --- | --- | --- | --- | --- |
@@ -22,7 +22,6 @@ Routes: **137**
 | `/admin/charges/new/` | Site administration | Pending | — | `src/app/admin/charges/new/page.tsx` |
 | `/admin/charges/schedules/` | Site administration | Pending | — | `src/app/admin/charges/schedules/page.tsx` |
 | `/admin/checkpoints/:gateId/events/:eventId/` | Site administration | Pending | — | `src/app/admin/checkpoints/[gateId]/events/[eventId]/page.tsx` |
-| `/admin/checkpoints/console/` | Site administration | Pending | — | `src/app/admin/checkpoints/console/page.tsx` |
 | `/admin/commercial/` | Site administration | Pending | — | `src/app/admin/commercial/page.tsx` |
 | `/admin/commercial/access/` | Site administration | Pending | — | `src/app/admin/commercial/access/page.tsx` |
 | `/admin/commercial/charges/` | Site administration | Pending | — | `src/app/admin/commercial/charges/page.tsx` |
@@ -33,10 +32,11 @@ Routes: **137**
 | `/admin/commercial/visitors/` | Site administration | Pending | — | `src/app/admin/commercial/visitors/page.tsx` |
 | `/admin/contractors/` | Site administration | Pending | — | `src/app/admin/contractors/page.tsx` |
 | `/admin/documents/` | Site administration | Pending | — | `src/app/admin/documents/page.tsx` |
+| `/admin/employees/` | Site administration | Partial | `site-employees.spec.ts` — employee register, employee-audience role picker and security employee creation | `src/app/admin/employees/page.tsx` |
 | `/admin/forums/` | Site administration | Pending | — | `src/app/admin/forums/page.tsx` |
 | `/admin/forums/category/:categoryId/` | Site administration | Pending | — | `src/app/admin/forums/category/[categoryId]/page.tsx` |
 | `/admin/forums/topic/:topicId/` | Site administration | Pending | — | `src/app/admin/forums/topic/[topicId]/page.tsx` |
-| `/admin/gates/` | Site administration | Pending | — | `src/app/admin/gates/page.tsx` |
+| `/admin/gates/` | Site administration | Partial | `site-employees.spec.ts` — assign an active security employee to a checkpoint; `core-workflows.spec.ts` — gate creation | `src/app/admin/gates/page.tsx` |
 | `/admin/gates/simulator/` | Site administration | Pending | — | `src/app/admin/gates/simulator/page.tsx` |
 | `/admin/hospitality/` | Site administration | Pending | — | `src/app/admin/hospitality/page.tsx` |
 | `/admin/hospitality/billing/` | Site administration | Pending | — | `src/app/admin/hospitality/billing/page.tsx` |
@@ -137,6 +137,7 @@ Routes: **137**
 | `/resources/guides/:slug/` | Public / shared | Pending | — | `src/app/resources/guides/[slug]/page.tsx` |
 | `/setup/first-site/` | Public / shared | Partial | `onboarding.spec.ts` — first Site setup, reload and completed-setup recovery | `src/app/setup/first-site/page.tsx` |
 | `/solutions/:slug/` | Public / shared | Pending | — | `src/app/solutions/[slug]/page.tsx` |
+| `/staff/:siteId/` | Site workforce | Partial | `site-employees.spec.ts` — assigned maintenance work, status transition and employee checkpoint console | `src/app/staff/[siteId]/page.tsx` |
 | `/terms/` | Public / shared | Pending | — | `src/app/terms/page.tsx` |
 | `/use-cases/` | Public / shared | Pending | — | `src/app/use-cases/page.tsx` |
 | `/workspace/:placeId/` | Party / Place | Pending | — | `src/app/workspace/[placeId]/page.tsx` |

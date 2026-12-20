@@ -66,7 +66,7 @@ export function CheckpointAssignmentsModal({
       isOpen
       onClose={save.isPending ? () => {} : onClose}
       title={`Assign checkpoint employees — ${gate.name}`}
-      description="Choose the active Site employees who can operate this checkpoint. They need an employee role with the checkpoint recording permission."
+      description="Choose the active Site employee who can operate this checkpoint, including security staff. The employee needs an employee role with the checkpoint recording permission."
     >
       <form
         className="space-y-4 p-5"
@@ -112,6 +112,10 @@ export function CheckpointAssignmentsModal({
                   .filter(Boolean)
                   .join(" ") ||
                 employee.user.email;
+              const roleNames = employee.roles
+                .map((role) => role.name)
+                .filter(Boolean)
+                .join(" · ");
               return (
                 <div
                   key={employee.id}
@@ -120,7 +124,11 @@ export function CheckpointAssignmentsModal({
                   <Checkbox
                     id={`checkpoint-employee-${gate.id}-${employee.id}`}
                     label={name}
-                    description={employee.user.email}
+                    description={
+                      [employee.user.email, roleNames]
+                        .filter(Boolean)
+                        .join(" · ") || "Site employee"
+                    }
                     checked={selected?.includes(employee.id) ?? false}
                     onChange={(event) =>
                       setSelected((current) =>

@@ -277,7 +277,7 @@ export default function AdminGatesPage() {
                 .join(", ")}
             </span>
             <span className="text-xs text-[var(--vms-ink-muted)]">
-              {assigned.length} manager{assigned.length === 1 ? "" : "s"}
+              {assigned.length} employee{assigned.length === 1 ? "" : "s"}
             </span>
           </div>
         );

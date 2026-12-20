@@ -26,6 +26,7 @@ beforeEach(() => {
           id: "emp1",
           status: "active",
           effective_permissions: ["checkpoint_events.record"],
+          roles: [{ id: "role-ops", name: "Operations officer" }],
           user: {
             name: "First employee",
             email: "one@example.test",
@@ -36,9 +37,21 @@ beforeEach(() => {
           id: "emp2",
           status: "active",
           effective_permissions: ["checkpoint_events.record"],
+          roles: [{ id: "role-security", name: "Security officer" }],
           user: {
             name: "Second employee",
             email: "two@example.test",
+            is_active: true,
+          },
+        },
+        {
+          id: "emp3",
+          status: "active",
+          effective_permissions: ["maintenance_work.list"],
+          roles: [{ id: "role-cleaner", name: "Cleaner" }],
+          user: {
+            name: "Third employee",
+            email: "three@example.test",
             is_active: true,
           },
         },
@@ -70,6 +83,10 @@ it("loads current assignments and saves several Site employees", async () => {
   const { close } = mount();
   const first = await screen.findByRole("checkbox", { name: /First employee/ });
   await waitFor(() => expect(first).toBeChecked());
+  expect(screen.getByText(/Security officer/)).toBeVisible();
+  expect(
+    screen.queryByRole("checkbox", { name: /Third employee/ }),
+  ).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("checkbox", { name: /Second employee/ }));
   fireEvent.click(screen.getByRole("button", { name: "Save assignments" }));
   await waitFor(() =>
