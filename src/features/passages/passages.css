@@ -197,6 +197,63 @@
   padding-right: 10px;
 }
 
+.movement-presence {
+  border-bottom: 1px solid var(--vms-line);
+  padding: 14px 18px 16px;
+}
+
+.movement-presence > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.movement-presence > header strong {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.movement-presence > header span {
+  color: var(--vms-ink-muted);
+  font-size: 12px;
+}
+
+.movement-presence ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.movement-presence li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid var(--vms-line);
+  border-radius: 10px;
+  background: var(--vms-surface-subtle);
+  padding: 8px 11px;
+}
+
+.movement-presence li > span:last-child {
+  display: grid;
+  gap: 1px;
+}
+
+.movement-presence li strong {
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.movement-presence li small {
+  color: var(--vms-ink-muted);
+  font-size: 11px;
+}
+
 .movement-table-scroll {
   overflow-x: auto;
   outline: none;

@@ -22,7 +22,14 @@ export interface MaintenanceRequest {
     | "in_progress"
     | "resolved"
     | "closed";
-  assigned_to?: { id: string; display_name: string } | null;
+  assigned_to_employee?: {
+    id: string;
+    user_id: string;
+    display_name: string;
+    email: string;
+    avatar_url?: string | null;
+    employee_number?: string | null;
+  } | null;
   reported_by?: { id: string; display_name: string } | null;
   created_by_site_admin?: {
     id: string;
@@ -60,6 +67,13 @@ export interface MaintenanceRequest {
       display_name: string;
       email: string;
     } | null;
+    actor_site_employee?: {
+      id: string;
+      user_id: string;
+      display_name: string;
+      email: string;
+      employee_number?: string | null;
+    } | null;
     occurred_at: string;
   }>;
 }
@@ -73,7 +87,7 @@ export interface MaintenanceCreateInput {
   title: string;
   description: string;
   priority: MaintenanceRequest["priority"];
-  assigned_to_party_id?: string;
+  assigned_to_employee_id?: string;
   due_at?: string;
   scheduled_for?: string;
   cost_estimate?: string;
@@ -122,7 +136,7 @@ export type MaintenanceUpdateInput = Partial<
     | "actual_cost"
   >
 > & {
-  assigned_to_party_id?: string | null;
+  assigned_to_employee_id?: string | null;
   contractor_party_id?: string | null;
   approval_status?: "not_required" | "pending" | "approved" | "rejected";
   comment?: string;

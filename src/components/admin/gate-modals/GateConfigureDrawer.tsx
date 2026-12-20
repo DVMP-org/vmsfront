@@ -142,7 +142,7 @@ export function GateConfigureDrawer({
 
           <section aria-label="Checkpoint operators">
             <div className="flex items-center justify-between gap-3">
-              <h3 className="text-sm font-semibold">Operators</h3>
+              <h3 className="text-sm font-semibold">Assigned employees</h3>
               <Button
                 type="button"
                 variant="outline"
@@ -150,7 +150,7 @@ export function GateConfigureDrawer({
                 onClick={() => setOperatorsOpen(true)}
               >
                 <UserPlus className="h-4 w-4" aria-hidden="true" />
-                Manage managers
+                Manage employees
               </Button>
             </div>
             {operators.isPending ? (
@@ -166,10 +166,18 @@ export function GateConfigureDrawer({
                   >
                     <span className="min-w-0">
                       <strong className="block truncate text-sm">
-                        {assignment.site_admin.user.name}
+                        {assignment.site_employee.user.name ||
+                      [
+                        assignment.site_employee.user.first_name,
+                        assignment.site_employee.user.last_name,
+                      ]
+                        .filter(Boolean)
+                        .join(" ") ||
+                      assignment.site_employee.user.email}
                       </strong>
                       <span className="block truncate text-xs text-[var(--vms-ink-muted)]">
-                        {assignment.site_admin.user.email || "Site manager"}
+                        {assignment.site_employee.user.email ||
+                      "Site employee"}
                       </span>
                     </span>
                     <Users
@@ -181,8 +189,8 @@ export function GateConfigureDrawer({
               </ul>
             ) : (
               <p className="mt-2 text-xs text-[var(--vms-warning)]">
-                No manager is assigned. Passages cannot be recorded here until
-                one is.
+                No employee is assigned. Assign an active employee, such as a
+                security officer, before passages can be recorded here.
               </p>
             )}
           </section>

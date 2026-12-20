@@ -37,6 +37,7 @@ import {
 import { formatDateTime, formatTime } from "@/lib/datetime";
 import { humanize } from "@/lib/strings";
 import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
+import { PassagesPresence } from "./PassagesPresence";
 import { useMovementQueries } from "./queries";
 import "./passages.css";
 
@@ -61,6 +62,7 @@ function journeyKey(event: Passage) {
   return (
     event.visit_authorization_id ||
     event.party_id ||
+    event.subject_site_employee_id ||
     `${event.person_name || "unknown"}:${event.occurred_at}`
   );
 }
@@ -324,6 +326,7 @@ export function PassagesDirectory() {
               "place_id",
               "gate_id",
               "party_id",
+              "subject_site_employee_id",
               "subject_type",
               "credential_type",
               "direction",
@@ -791,6 +794,7 @@ export function PassagesDirectory() {
               { value: "", label: "All people" },
               { value: "visitor", label: "Visitors" },
               { value: "party", label: "Registered Parties" },
+              { value: "site_employee", label: "Site employees" },
               { value: "unknown", label: "Unknown" },
             ]}
           />
@@ -859,6 +863,11 @@ export function PassagesDirectory() {
             />
           </label>
         </div>
+
+        <PassagesPresence
+          items={presence.data?.items ?? []}
+          total={presence.data?.total}
+        />
 
         {gates.isError ? (
           <InlineAlert

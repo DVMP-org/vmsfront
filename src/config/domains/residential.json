@@ -112,13 +112,6 @@
           "permission": "gates.list"
         },
         {
-          "label": "Check-in console",
-          "href": "/admin/checkpoints/console",
-          "icon": "scan",
-          "permission": "checkpoint_events.record",
-          "module": "access_control"
-        },
-        {
           "label": "Invitations",
           "href": "/admin/invitations",
           "icon": "ticket",

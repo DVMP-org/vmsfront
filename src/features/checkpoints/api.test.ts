@@ -28,19 +28,19 @@ describe("checkpoint API", () => {
     await checkpointsApi.record("checkpoint-1", passage);
 
     expect(apiClient.post).toHaveBeenCalledWith(
-      "/admin/checkpoints/passages",
+      "/staff/checkpoints/passages",
       passage,
       { headers: { "X-Checkpoint": "checkpoint-1" } },
     );
   });
 
-  it("saves several managers through the checkpoint assignment endpoint", async () => {
+  it("saves several employees through the checkpoint assignment endpoint", async () => {
     vi.mocked(apiClient.put).mockResolvedValue({ data: { assignments: [] } });
-    await checkpointsApi.setOperators("checkpoint-1", ["admin-1", "admin-2"]);
+    await checkpointsApi.setOperators("checkpoint-1", ["emp-1", "emp-2"]);
     expect(apiClient.put).toHaveBeenCalledWith(
       "/admin/checkpoints/checkpoint-1/operators",
       {
-        site_admin_ids: ["admin-1", "admin-2"],
+        site_employee_ids: ["emp-1", "emp-2"],
       },
     );
   });
@@ -48,10 +48,10 @@ describe("checkpoint API", () => {
   it("loads the assigned console without a gate ID", async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ data: { id: "checkpoint" } });
     await checkpointsApi.console();
-    expect(apiClient.get).toHaveBeenCalledWith("/admin/checkpoints/console");
+    expect(apiClient.get).toHaveBeenCalledWith("/staff/checkpoints/console");
   });
 
-  it("lists and adds a Site manager to a checkpoint", async () => {
+  it("lists and adds a Site employee to a checkpoint", async () => {
     vi.mocked(apiClient.get).mockResolvedValue({
       data: { assignments: [] },
     });
@@ -60,14 +60,14 @@ describe("checkpoint API", () => {
     });
 
     await checkpointsApi.operators("place-1");
-    await checkpointsApi.assignOperator("checkpoint-1", "admin-2");
+    await checkpointsApi.assignOperator("checkpoint-1", "emp-2");
 
     expect(apiClient.get).toHaveBeenCalledWith("/admin/checkpoints/operators", {
       params: { site_id: "place-1" },
     });
     expect(apiClient.put).toHaveBeenCalledWith(
       "/admin/checkpoints/checkpoint-1/operator",
-      { site_admin_id: "admin-2" },
+      { site_employee_id: "emp-2" },
     );
   });
 
@@ -88,11 +88,11 @@ describe("checkpoint API", () => {
 
     expect(apiClient.get).toHaveBeenNthCalledWith(
       1,
-      "/admin/checkpoints/active",
+      "/staff/checkpoints/active",
     );
     expect(apiClient.get).toHaveBeenNthCalledWith(
       2,
-      "/admin/checkpoints/operators/mine",
+      "/staff/checkpoints/operators/mine",
     );
     expect(apiClient.get).toHaveBeenNthCalledWith(3, "/admin/access-events", {
       params: {

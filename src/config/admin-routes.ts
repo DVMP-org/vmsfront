@@ -62,6 +62,14 @@ export const adminLinks: AdminRoute[] = [
     managementOnly: true,
   },
   {
+    href: "/admin/employees",
+    label: "Employees",
+    icon: BriefcaseBusiness,
+    permission: "employees.list",
+    module: "people",
+    group: "Workspace",
+  },
+  {
     href: "/admin/passages",
     label: "Passage history",
     icon: History,

@@ -37,8 +37,8 @@ describe("residential module navigation", () => {
       "/admin/invitations",
     );
     expect(
-      screen.getByRole("link", { name: "Check-in console" }),
-    ).toHaveAttribute("href", "/admin/checkpoints/console");
+      screen.queryByRole("link", { name: "Check-in console" }),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Movement log" })).toHaveAttribute(
       "href",
       "/admin/passages",

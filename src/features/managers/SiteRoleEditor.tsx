@@ -25,11 +25,21 @@ type RoleDraft = {
   code: string;
   description: string;
   permissions: string[];
+  domain: string;
+  maintenance_categories: string;
 };
 
 type RoleValidation = Partial<
-  Record<"name" | "code" | "permissions", string>
+  Record<"name" | "code" | "permissions" | "domain", string>
 >;
+
+const EMPLOYEE_DOMAINS = [
+  "security",
+  "cleaning",
+  "maintenance",
+  "hospitality",
+  "general",
+] as const;
 
 function roleDraft(role: SiteRole | null): RoleDraft {
   return {
@@ -37,23 +47,28 @@ function roleDraft(role: SiteRole | null): RoleDraft {
     code: role?.code ?? "",
     description: role?.description ?? "",
     permissions: role?.permissions_parsed ?? [],
+    domain: role?.domain ?? "general",
+    maintenance_categories: (role?.maintenance_categories ?? []).join(", "),
   };
 }
 
 export function SiteRoleEditor({
   siteId,
   role,
+  audience = "admin",
   canEditPermissions,
   onClose,
   onSaved,
 }: {
   siteId: string;
   role: SiteRole | null | "new";
+  audience?: "admin" | "employee";
   canEditPermissions: boolean;
   onClose: () => void;
   onSaved: (name: string, isNew: boolean) => void;
 }) {
   const isOpen = role !== null;
+  const isEmployee = audience === "employee";
   const [draft, setDraft] = useState<RoleDraft>(() =>
     roleDraft(role === "new" ? null : role),
   );
@@ -101,6 +116,9 @@ export function SiteRoleEditor({
     if (canEditPermissions && !draft.permissions.length) {
       next.permissions = "Select at least one permission.";
     }
+    if (isEmployee && draft.permissions.includes("*")) {
+      next.permissions = "Employee roles use explicit permissions only.";
+    }
     setValidation(next);
     if (Object.keys(next).length) {
       if (next.name) nameRef.current?.focus();
@@ -115,7 +133,19 @@ export function SiteRoleEditor({
       code,
       description: draft.description.trim(),
     };
-    if (canEditPermissions) input.permissions = draft.permissions;
+    if (isEmployee) {
+      input.audience = "employee";
+      input.domain = draft.domain as SiteRoleInput["domain"];
+      input.maintenance_categories = draft.maintenance_categories
+        .split(",")
+        .map((value) => value.trim())
+        .filter(Boolean);
+    }
+    if (canEditPermissions) {
+      input.permissions = isEmployee
+        ? draft.permissions.filter((permission) => permission !== "*")
+        : draft.permissions;
+    }
     if (role === "new") {
       create.mutate(input, { onSuccess: () => onSaved(name, true) });
     } else if (role) {
@@ -130,8 +160,20 @@ export function SiteRoleEditor({
     <FormDrawer
       isOpen={isOpen}
       onClose={onClose}
-      title={role === "new" ? "Create Site role" : "Edit Site role"}
-      description="Role grants apply to Site administration only."
+      title={
+        role === "new"
+          ? isEmployee
+            ? "Create employee role"
+            : "Create Site role"
+          : isEmployee
+            ? "Edit employee role"
+            : "Edit Site role"
+      }
+      description={
+        isEmployee
+          ? "Employee roles grant explicit permissions to Site staff and stay separate from Site administrator roles."
+          : "Role grants apply to Site administration only."
+      }
       size="lg"
       onSubmit={submit}
       submitLabel={role === "new" ? "Create role" : "Save role"}
@@ -150,11 +192,19 @@ export function SiteRoleEditor({
           ? request.message
           : null
       }
-      footerNote="Site role permissions apply only to Site administration."
+      footerNote={
+        isEmployee
+          ? "Employee permissions are explicit, never wildcard and never Site administrator authority."
+          : "Site role permissions apply only to Site administration."
+      }
     >
       <FormSection
         title="Role details"
-        description="Give this role a clear name and stable code for Site access assignments."
+        description={
+          isEmployee
+            ? "Give this employee role a clear name, stable code and the staff domain it covers."
+            : "Give this role a clear name and stable code for Site access assignments."
+        }
       >
         <FormErrorSummary
           errors={mappedRequestErrors.errors}
@@ -224,6 +274,55 @@ export function SiteRoleEditor({
             />
           )}
         </Field>
+        {isEmployee ? (
+          <>
+            <Field
+              id="site-role-domain"
+              label="Employee domain"
+              required
+              error={validation.domain}
+            >
+              {(control) => (
+                <select
+                  {...control}
+                  className={fieldControlClassName}
+                  value={draft.domain}
+                  onChange={(event) =>
+                    setDraft((current) => ({
+                      ...current,
+                      domain: event.target.value,
+                    }))
+                  }
+                >
+                  {EMPLOYEE_DOMAINS.map((domain) => (
+                    <option key={domain} value={domain}>
+                      {domain}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+            <Field
+              id="site-role-categories"
+              label="Maintenance work categories"
+              description="Optional comma-separated work categories this role can handle, such as plumbing, electrical, cleaning."
+            >
+              {(control) => (
+                <input
+                  {...control}
+                  className={fieldControlClassName}
+                  value={draft.maintenance_categories}
+                  onChange={(event) =>
+                    setDraft((current) => ({
+                      ...current,
+                      maintenance_categories: event.target.value,
+                    }))
+                  }
+                />
+              )}
+            </Field>
+          </>
+        ) : null}
       </FormSection>
 
       {canEditPermissions ? (
@@ -246,19 +345,24 @@ export function SiteRoleEditor({
           className="space-y-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
         >
           <legend className="text-sm font-medium">Permissions</legend>
-          <Checkbox
-            label="Grant all Site permissions"
-            checked={draft.permissions.includes("*")}
-            onChange={(event) => {
-              clearRequestError();
-              setDraft((current) => ({
-                ...current,
-                permissions: event.target.checked ? ["*"] : [],
-              }));
-              setValidation((current) => ({ ...current, permissions: undefined }));
-            }}
-          />
-          {!draft.permissions.includes("*") ? (
+          {!isEmployee ? (
+            <Checkbox
+              label="Grant all Site permissions"
+              checked={draft.permissions.includes("*")}
+              onChange={(event) => {
+                clearRequestError();
+                setDraft((current) => ({
+                  ...current,
+                  permissions: event.target.checked ? ["*"] : [],
+                }));
+                setValidation((current) => ({
+                  ...current,
+                  permissions: undefined,
+                }));
+              }}
+            />
+          ) : null}
+          {isEmployee || !draft.permissions.includes("*") ? (
             permissions.isPending ? (
               <p role="status" className="text-sm text-[var(--vms-ink-muted)]">
                 Loading Site permissions…

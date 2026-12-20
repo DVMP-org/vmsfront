@@ -83,10 +83,12 @@ describe("residential administration routing", () => {
     expect(enabled.map((link) => link.href)).toEqual(
       expect.arrayContaining([
         "/admin/gates",
-        "/admin/checkpoints/console",
         "/admin/invitations",
         "/admin/passages",
       ]),
+    );
+    expect(enabled.map((link) => link.href)).not.toContain(
+      "/admin/checkpoints/console",
     );
     expect(
       contextualAdminLinks(["residential"], [], "residential").map(
@@ -159,7 +161,6 @@ describe("residential administration routing", () => {
         "/admin/places",
         "/admin/charges",
         "/admin/gates",
-        "/admin/checkpoints/console",
         "/admin/invitations",
         "/admin/passages",
       ]),

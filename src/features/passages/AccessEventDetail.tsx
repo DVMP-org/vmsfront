@@ -164,7 +164,7 @@ function EventRecord({ event, timeZone }: { event: Passage; timeZone?: string | 
         <Field label="State after" value={readable(event.state_after)} />
         <Field label="Policy version" value={event.policy_version == null ? "Not recorded" : String(event.policy_version)} />
         <Field label="Operator" value={event.operator_name || "Device or system"} />
-        <Field label="Operator ID" value={event.operator_site_admin_id || "Not recorded"} mono />
+        <Field label="Operator ID" value={event.operator_site_employee_id || "Not recorded"} mono />
         <Field label="Device ID" value={event.device_id || "Not recorded"} mono />
         <Field label="Manual override" value={event.manual_override ? "Yes" : "No"} />
         <Field label="Override reason" value={event.override_reason || "Not supplied"} />

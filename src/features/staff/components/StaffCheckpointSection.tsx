@@ -1,0 +1,34 @@
+import { BriefcaseBusiness } from "lucide-react";
+
+import { CheckpointConsole } from "@/features/checkpoints/CheckpointPages";
+
+import type { StaffMovementLogScope } from "../lib";
+import { StaffMovementLog } from "./StaffMovementLog";
+
+export function StaffCheckpointSection({
+  siteId,
+  movementLogScope,
+}: {
+  siteId: string;
+  movementLogScope: StaffMovementLogScope;
+}) {
+  return (
+    <section className="space-y-6" aria-labelledby="staff-checkpoint-heading">
+      <div>
+        <h2
+          id="staff-checkpoint-heading"
+          className="flex items-center gap-2 text-lg font-semibold"
+        >
+          <BriefcaseBusiness className="h-5 w-5" aria-hidden="true" />
+          Checkpoint operations
+        </h2>
+        <p className="mt-1 max-w-2xl text-sm text-[var(--vms-ink-muted)]">
+          Record entries and exits at the checkpoint assigned to you and review
+          the movement your role may see.
+        </p>
+      </div>
+      <CheckpointConsole staffMode />
+      <StaffMovementLog siteId={siteId} scope={movementLogScope} />
+    </section>
+  );
+}
