@@ -8,6 +8,7 @@ import type { Passage } from "@/features/checkpoints/api";
 export interface StaffContext {
   site: Site;
   employee_id: string;
+  employee_name: string;
   employee_number: string | null;
   status: string;
   roles: SiteEmployeeRole[];

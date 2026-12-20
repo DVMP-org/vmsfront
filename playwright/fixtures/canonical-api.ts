@@ -130,6 +130,7 @@ const defaultSite = {
   use_case: "mixed_use",
   description: "Waterfront operations",
   address: "19 Marina Road, Lagos",
+  timezone: "Africa/Lagos",
   is_active: true,
   created_at: "2026-01-01T00:00:00Z",
   updated_at: "2026-01-01T00:00:00Z",
@@ -2175,16 +2176,24 @@ export async function installCanonicalApi(
       ) || state.employees[0] || defaultEmployee;
       const permissions = (employee.effective_permissions as string[]) || [];
       const sections = [
-        ...(permissions.some((permission) =>
-          permission.startsWith("maintenance_work."),
-        ) ? ["maintenance"] : []),
+        ...(permissions.includes("maintenance_work.list")
+          ? ["maintenance"]
+          : []),
         ...(permissions.includes("checkpoint_events.record")
           ? ["checkpoints"]
           : []),
       ];
+      const employeeUser = (employee.user || {}) as Json;
+      const employeeName =
+        String(employeeUser.name || "").trim() ||
+        [employeeUser.first_name, employeeUser.last_name]
+          .filter(Boolean)
+          .join(" ") ||
+        String(employeeUser.email || "");
       return fulfill(route, {
         site,
         employee_id: employee.id,
+        employee_name: employeeName,
         employee_number: employee.employee_number || null,
         status: employee.status || "active",
         roles: employee.roles || [],

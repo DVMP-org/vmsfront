@@ -37,10 +37,12 @@ export function StaffMaintenanceSection({
   siteId,
   categories,
   permissions,
+  timeZone = null,
 }: {
   siteId: string;
   categories: string[];
   permissions: readonly string[];
+  timeZone?: string | null;
 }) {
   const maintenance = useStaffMaintenance(siteId);
   const updateMaintenance = useUpdateStaffMaintenance(siteId);
@@ -49,6 +51,14 @@ export function StaffMaintenanceSection({
   const work = maintenance.data?.items ?? [];
   const canUpdate = hasPermissionGrant(permissions, "maintenance_work.update");
   const canResolve = hasPermissionGrant(permissions, "maintenance_work.resolve");
+  const categoryPreview = categories.slice(0, 4).map(humanize).join(", ");
+  const remainingCategories = categories.length - 4;
+  const waitingCount = work.filter(
+    (request) => request.status === "assigned",
+  ).length;
+  const inProgressCount = work.filter(
+    (request) => request.status === "in_progress",
+  ).length;
 
   return (
     <section
@@ -67,10 +77,39 @@ export function StaffMaintenanceSection({
         <p className="mt-1 max-w-2xl text-sm text-[var(--vms-ink-muted)]">
           Maintenance requests assigned to you.
           {categories.length
-            ? ` Work categories: ${categories.join(", ")}.`
+            ? ` Work categories: ${categoryPreview}${
+                remainingCategories > 0
+                  ? ` +${remainingCategories} more`
+                  : ""
+              }.`
             : ""}
         </p>
       </div>
+
+      {!maintenance.isPending && !maintenance.isError && work.length ? (
+        <dl
+          aria-label="Assigned work summary"
+          className="grid gap-px overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-line)] sm:grid-cols-3"
+        >
+          {[
+            { label: "Waiting to start", value: waitingCount },
+            { label: "In progress", value: inProgressCount },
+            { label: "Total assigned", value: work.length },
+          ].map((metric) => (
+            <div
+              key={metric.label}
+              className="min-w-0 bg-[var(--vms-surface)] p-3 sm:p-4"
+            >
+              <dt className="text-xs font-medium text-[var(--vms-ink-muted)]">
+                {metric.label}
+              </dt>
+              <dd className="mt-1 text-2xl font-semibold tabular-nums text-[var(--vms-ink)]">
+                {metric.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
 
       {maintenance.isPending ? (
         <p role="status">Loading assigned work…</p>
@@ -91,7 +130,7 @@ export function StaffMaintenanceSection({
                   <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
                     {request.place.name} · {humanize(request.category)}
                     {request.due_at
-                      ? ` · Due ${formatDateTime(request.due_at, null)}`
+                      ? ` · Due ${formatDateTime(request.due_at, timeZone)}`
                       : ""}
                   </p>
                 </div>

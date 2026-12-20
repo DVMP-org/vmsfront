@@ -17,9 +17,11 @@ import { useStaffMovementLog } from "../queries";
 export function StaffMovementLog({
   siteId,
   scope,
+  timeZone = null,
 }: {
   siteId: string;
   scope: StaffMovementLogScope;
+  timeZone?: string | null;
 }) {
   const [page, setPage] = useState(1);
   const history = useStaffMovementLog(siteId, page);
@@ -92,7 +94,7 @@ export function StaffMovementLog({
                     </p>
                     <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
                       <time dateTime={event.occurred_at}>
-                        {formatDateTime(event.occurred_at, null)}
+                        {formatDateTime(event.occurred_at, timeZone)}
                       </time>
                     </p>
                   </div>
@@ -153,7 +155,7 @@ export function StaffMovementLog({
                   >
                     <td className="px-4 py-3 text-[var(--vms-ink-muted)]">
                       <time dateTime={event.occurred_at}>
-                        {formatDateTime(event.occurred_at, null)}
+                        {formatDateTime(event.occurred_at, timeZone)}
                       </time>
                     </td>
                     <td className="px-4 py-3 font-medium">

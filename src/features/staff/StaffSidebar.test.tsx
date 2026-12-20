@@ -14,11 +14,13 @@ const baseContext = {
     use_case: "residential",
     description: null,
     address: "1 Harbour Way",
+    timezone: "Africa/Lagos",
     is_active: true,
     created_at: "2026-01-01T00:00:00Z",
     updated_at: "2026-01-01T00:00:00Z",
   },
   employee_id: "employee-1",
+  employee_name: "Gate Guard",
   employee_number: "SEC-001",
   status: "active",
   roles: [
@@ -46,6 +48,7 @@ describe("StaffSidebar", () => {
   it("shows the staff identity and links to every available work section", () => {
     render(<StaffSidebar context={baseContext} />);
 
+    expect(screen.getByText("Gate Guard")).toBeVisible();
     expect(screen.getByText("Harbour Heights")).toBeVisible();
     expect(screen.getByText("SEC-001")).toBeVisible();
     expect(screen.getByText("Security officer")).toBeVisible();

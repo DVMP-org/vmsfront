@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { formatDateTime } from "@/lib/datetime";
+
 import { SiteStaffWorkspace } from "./SiteStaffWorkspace";
 
 const mocks = vi.hoisted(() => ({
@@ -57,11 +59,13 @@ describe("SiteStaffWorkspace", () => {
           use_case: "residential",
           description: null,
           address: "1 Harbour Way",
+          timezone: "Africa/Lagos",
           is_active: true,
           created_at: "2026-01-01T00:00:00Z",
           updated_at: "2026-01-01T00:00:00Z",
         },
         employee_id: "employee-1",
+        employee_name: "Gate Guard",
         employee_number: "SEC-001",
         status: "active",
         roles: [
@@ -135,7 +139,7 @@ describe("SiteStaffWorkspace", () => {
             contractor: null,
             approval_status: "not_required",
             scheduled_for: null,
-            due_at: null,
+            due_at: "2026-01-02T09:00:00Z",
             resolved_at: null,
             closed_at: null,
             resolution_notes: null,
@@ -163,8 +167,17 @@ describe("SiteStaffWorkspace", () => {
   it("renders assigned work, the staff checkpoint console and movement log", () => {
     render(<SiteStaffWorkspace siteId="site-1" />);
     expect(screen.getByText("Harbour Heights")).toBeVisible();
+    expect(screen.getAllByText("Gate Guard").length).toBeGreaterThan(0);
     expect(screen.getByText("Corridor light failure")).toBeVisible();
-    expect(screen.getByText(/Work categories: electrical/)).toBeVisible();
+    expect(screen.getByText(/Work categories: Electrical/)).toBeVisible();
+    const expectedDue = formatDateTime(
+      "2026-01-02T09:00:00Z",
+      "Africa/Lagos",
+    );
+    expect(
+      screen.getAllByText((content) => content.includes(`Due ${expectedDue}`))
+        .length,
+    ).toBeGreaterThan(0);
     expect(screen.getByTestId("checkpoint-console")).toHaveAttribute(
       "data-staff",
       "true",
@@ -172,6 +185,11 @@ describe("SiteStaffWorkspace", () => {
     expect(screen.getByText("Movement log")).toBeVisible();
     expect(screen.getByText("Assigned checkpoint only")).toBeVisible();
     expect(screen.getAllByText("Ada Visitor").length).toBeGreaterThan(0);
+    const expectedMovement = formatDateTime(
+      "2026-01-01T10:00:00Z",
+      "Africa/Lagos",
+    );
+    expect(screen.getAllByText(expectedMovement).length).toBeGreaterThan(0);
   });
 
   it("hides maintenance actions when the employee lacks update or resolve grants", () => {

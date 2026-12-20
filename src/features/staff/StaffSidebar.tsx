@@ -93,8 +93,13 @@ export function StaffSidebar({
                     Staff workspace
                 </p>
                 <p className="mt-1 truncate text-sm font-semibold text-[var(--vms-ink)]">
-                    {context.site.name}
+                    {context.employee_name || context.site.name}
                 </p>
+                {context.employee_name ? (
+                    <p className="mt-0.5 truncate text-xs text-[var(--vms-ink-muted)]">
+                        {context.site.name}
+                    </p>
+                ) : null}
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
                     <Badge variant={staffStatusTone(context.status)}>
                         {humanize(context.status)}

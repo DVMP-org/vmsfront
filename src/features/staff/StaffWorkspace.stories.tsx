@@ -23,11 +23,13 @@ const genericContext = {
     use_case: "residential",
     description: null,
     address: "1 Harbour Way",
+    timezone: "Africa/Lagos",
     is_active: true,
     created_at: "2026-01-01T00:00:00Z",
     updated_at: "2026-01-01T00:00:00Z",
   },
   employee_id: "employee-e2e",
+  employee_name: "Casey Concierge",
   employee_number: "CON-001",
   status: "active",
   roles: [
@@ -56,6 +58,7 @@ const noRolesContext = {
 
 const workspaceContext = {
   ...genericContext,
+  employee_name: "Gate Guard",
   employee_number: "SEC-001",
   roles: [
     {
@@ -72,12 +75,28 @@ const workspaceContext = {
         "checkpoint_events.record",
       ],
     },
+    {
+      id: "role-employee-electrician",
+      name: "Electrician",
+      code: "electrician",
+      description: "Handles electrical maintenance work orders",
+      audience: "employee",
+      domain: "maintenance",
+      maintenance_categories: ["electrical"],
+      permissions: [
+        "maintenance_work.list",
+        "maintenance_work.show",
+        "maintenance_work.update",
+        "maintenance_work.resolve",
+      ],
+    },
   ],
   effective_permissions: [
     "checkpoint_events.list",
     "checkpoint_events.show",
     "checkpoint_events.record",
     "maintenance_work.list",
+    "maintenance_work.show",
     "maintenance_work.update",
     "maintenance_work.resolve",
   ],
@@ -184,7 +203,11 @@ function QueryStory({ children }: { children: React.ReactNode }) {
 function MovementStory({ scope }: { scope: StaffMovementLogScope }) {
   return (
     <QueryStory>
-      <StaffMovementLog siteId="site-harbour" scope={scope} />
+      <StaffMovementLog
+        siteId="site-harbour"
+        scope={scope}
+        timeZone="Africa/Lagos"
+      />
     </QueryStory>
   );
 }
@@ -221,6 +244,7 @@ export const AssignedMaintenance: Story = {
         siteId="site-harbour"
         categories={["electrical"]}
         permissions={workspaceContext.effective_permissions}
+        timeZone="Africa/Lagos"
       />
     </QueryStory>
   ),
