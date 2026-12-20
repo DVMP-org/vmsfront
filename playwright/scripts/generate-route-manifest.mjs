@@ -43,6 +43,7 @@ function routeFor(file) {
 
 function audienceFor(route) {
   if (route.startsWith("/admin/")) return "Site administration";
+  if (route.startsWith("/staff/")) return "Site workforce";
   if (route.startsWith("/organization/")) return "Organization management";
   if (route.startsWith("/workspace/")) return "Party / Place";
   if (route.startsWith("/contractor/")) return "Contractor";

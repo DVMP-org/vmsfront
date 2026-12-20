@@ -14,7 +14,12 @@ const roleKeys = {
 
 export function useSiteRoles(
   siteId: string | undefined,
-  params: { page: number; pageSize: number; search?: string },
+  params: {
+    page: number;
+    pageSize: number;
+    search?: string;
+    audience?: "admin" | "employee";
+  },
   enabled: boolean,
 ) {
   return useQuery({
@@ -58,6 +63,9 @@ function useInvalidateSiteRoles(siteId: string | undefined) {
         ? [
             queryClient.invalidateQueries({
               queryKey: ["site-managers", siteId],
+            }),
+            queryClient.invalidateQueries({
+              queryKey: ["site-employees", siteId],
             }),
           ]
         : []),

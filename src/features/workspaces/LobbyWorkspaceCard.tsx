@@ -19,6 +19,7 @@ const iconByType: Record<
 > = {
   organization: Building2,
   site_admin: Building,
+  site_employee: Briefcase,
   party: Home,
 };
 

@@ -19,6 +19,7 @@ export interface SiteCredentialPrefixes {
   invitation: string;
   party_badge: string;
   contractor_permit: string;
+  employee_badge: string;
 }
 
 export interface Site {

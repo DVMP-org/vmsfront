@@ -16,7 +16,7 @@ const request = {
   description: "The kitchen tap is leaking continuously.",
   priority: "high" as const,
   status: "open" as const,
-  assigned_to: null,
+  assigned_to_employee: null,
   reported_by: { id: "party-1", display_name: "Ada Resident" },
   contractor: null,
   approval_status: "not_required" as const,
@@ -102,6 +102,29 @@ vi.mock("@/components/facets/FacetPicker", () => ({
       {label}
     </button>
   ),
+}));
+
+vi.mock("@/features/employees/queries", () => ({
+  useSiteEmployees: () => ({
+    data: {
+      employees: [
+        {
+          id: "employee-operator",
+          status: "active",
+          user: {
+            id: "user-2",
+            name: "Facilities Engineer",
+            first_name: "Facilities",
+            last_name: "Engineer",
+            email: "engineer@example.test",
+            is_active: true,
+          },
+        },
+      ],
+    },
+    isPending: false,
+    isError: false,
+  }),
 }));
 
 vi.mock("sonner", () => ({
@@ -267,7 +290,9 @@ describe("shared maintenance workspace", () => {
     );
 
     expect(await screen.findByText("Site Manager")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Assigned operator" }));
+    fireEvent.change(screen.getByLabelText("Assigned employee"), {
+      target: { value: "employee-operator" },
+    });
     fireEvent.change(screen.getByLabelText("Workflow status"), {
       target: { value: "in_progress" },
     });
@@ -281,7 +306,7 @@ describe("shared maintenance workspace", () => {
         "request-1",
         expect.objectContaining({
           status: "in_progress",
-          assigned_to_party_id: "party-operator",
+          assigned_to_employee_id: "employee-operator",
           scheduled_for: expect.any(String),
         }),
       ),

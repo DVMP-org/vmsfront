@@ -38,11 +38,22 @@ export interface SiteManagers {
 
 export type SiteRole = AdminRole;
 
+export type SiteRoleAudience = "admin" | "employee";
+export type EmployeeRoleDomain =
+  | "security"
+  | "cleaning"
+  | "maintenance"
+  | "hospitality"
+  | "general";
+
 export type SiteRoleInput = {
   name: string;
   code: string;
   description?: string;
   permissions?: string[];
+  audience?: SiteRoleAudience;
+  domain?: EmployeeRoleDomain | null;
+  maintenance_categories?: string[];
 };
 
 export interface AddManagerInput {
@@ -101,6 +112,7 @@ export const managersApi = {
     page?: number;
     pageSize?: number;
     search?: string;
+    audience?: SiteRoleAudience;
   } = {}) =>
     (
       await apiClient.get<ApiResponse<PaginatedResponse<SiteRole>>>(
@@ -110,6 +122,7 @@ export const managersApi = {
             page: params.page ?? 1,
             page_size: params.pageSize ?? 100,
             search: params.search || undefined,
+            ...(params.audience ? { audience: params.audience } : {}),
           },
         },
       )

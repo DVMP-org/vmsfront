@@ -27,6 +27,14 @@ export interface FixtureOptions {
   chargeActivity?: Json;
   transactions?: Json[];
   gates?: Json[];
+  employees?: Json[];
+  employeeCredentials?: Json[];
+  siteRoles?: Json[];
+  maintenanceRequests?: Json[];
+  checkpointOperators?: Json[];
+  staffMovementLogScope?: "assigned_gate" | "all_site";
+  staffPassages?: Json[];
+  selectedSite?: { id: string; name: string };
   plugins?: Json[];
   integrations?: Json[];
   knowledgeDocuments?: Json[];
@@ -231,6 +239,7 @@ const defaultGate = {
   id: "gate-e2e",
   name: "Main Gate",
   slug: "main-gate",
+  site_id: defaultSite.id,
   is_default: true,
   admin_ids: [admin.id],
   dependency_id: null,
@@ -238,6 +247,134 @@ const defaultGate = {
   updated_at: "2026-11-08T07:00:00Z",
   gate_admins: [],
   dependencies: [],
+};
+
+const defaultEmployeeSecurityRole = {
+  id: "role-employee-security",
+  name: "Security officer",
+  code: "security_officer",
+  description: "Checks visitors and records checkpoint passages",
+  audience: "employee",
+  domain: "security",
+  maintenance_categories: [],
+  permissions: [
+    "visitors.list",
+    "visitors.show",
+    "visit_authorizations.list",
+    "visit_authorizations.show",
+    "checkpoint_events.list",
+    "checkpoint_events.show",
+    "checkpoint_events.record",
+  ],
+  permissions_parsed: [
+    "visitors.list",
+    "visitors.show",
+    "visit_authorizations.list",
+    "visit_authorizations.show",
+    "checkpoint_events.list",
+    "checkpoint_events.show",
+    "checkpoint_events.record",
+  ],
+  created_at: "2026-01-01T00:00:00Z",
+  updated_at: "2026-01-01T00:00:00Z",
+};
+
+const defaultEmployeeMaintenanceRole = {
+  id: "role-employee-maintenance",
+  name: "Maintenance technician",
+  code: "maintenance_technician",
+  description: "Handles maintenance work orders",
+  audience: "employee",
+  domain: "maintenance",
+  maintenance_categories: ["electrical", "plumbing", "hvac"],
+  permissions: [
+    "maintenance_work.list",
+    "maintenance_work.show",
+    "maintenance_work.update",
+    "maintenance_work.resolve",
+  ],
+  permissions_parsed: [
+    "maintenance_work.list",
+    "maintenance_work.show",
+    "maintenance_work.update",
+    "maintenance_work.resolve",
+  ],
+  created_at: "2026-01-01T00:00:00Z",
+  updated_at: "2026-01-01T00:00:00Z",
+};
+
+const defaultEmployee = {
+  id: "employee-e2e",
+  organization_id: "org-harbour",
+  site_id: defaultSite.id,
+  employee_number: "SEC-001",
+  status: "active",
+  started_at: "2026-01-01T00:00:00Z",
+  ended_at: null,
+  roles: [defaultEmployeeSecurityRole, defaultEmployeeMaintenanceRole],
+  effective_permissions: [
+    ...defaultEmployeeSecurityRole.permissions,
+    ...defaultEmployeeMaintenanceRole.permissions,
+  ],
+  maintenance_categories: defaultEmployeeMaintenanceRole.maintenance_categories,
+  created_at: "2026-01-01T00:00:00Z",
+  updated_at: "2026-01-01T00:00:00Z",
+  user: {
+    id: "user-employee-e2e",
+    first_name: "Gate",
+    last_name: "Guard",
+    name: "Gate Guard",
+    email: "guard@example.test",
+    phone: null,
+    address: null,
+    location: null,
+    is_active: true,
+    email_verified_at: "2026-01-01T00:00:00Z",
+    avatar_url: null,
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+  },
+};
+
+const defaultMaintenanceRequest = {
+  id: "maintenance-e2e",
+  site_id: defaultSite.id,
+  place: { id: defaultPlace.id, name: defaultPlace.name },
+  domain: "mixed_use",
+  request_type: "request",
+  category: "electrical",
+  title: "Corridor light failure",
+  description: "The second-floor corridor light is not working.",
+  priority: "high",
+  status: "assigned",
+  assigned_to_employee: {
+    id: defaultEmployee.id,
+    user_id: defaultEmployee.user.id,
+    display_name: defaultEmployee.user.name,
+    email: defaultEmployee.user.email,
+    avatar_url: null,
+    employee_number: defaultEmployee.employee_number,
+  },
+  reported_by: null,
+  created_by_site_admin: null,
+  contractor: null,
+  approval_status: "not_required",
+  scheduled_for: null,
+  due_at: null,
+  resolved_at: null,
+  closed_at: null,
+  resolution_notes: null,
+  cost_estimate: null,
+  actual_cost: null,
+  currency: "NGN",
+  requires_access_authorization: false,
+  affects_room_availability: false,
+  expense_allocation_required: false,
+  created_at: "2026-12-20T09:00:00Z",
+  updated_at: "2026-12-20T09:00:00Z",
+  attachment_count: 0,
+  attachment_thumbnail: null,
+  activities: [],
 };
 
 function body(data: unknown) {
@@ -343,7 +480,10 @@ export async function seedSession(
     {
       organization,
       user,
-      selectedSite: { ...defaultPlace, use_case: useCase },
+      selectedSite: options.selectedSite || {
+        ...defaultPlace,
+        use_case: useCase,
+      },
     },
   );
   return vmsConfig.tenantURL(slug);
@@ -407,6 +547,21 @@ export async function installCanonicalApi(
     chargeActivity: options.chargeActivity || defaultChargeActivity,
     transactions: [...(options.transactions || [])],
     gates: [...(options.gates || [defaultGate])],
+    employees: [...(options.employees || [defaultEmployee])],
+    employeeCredentials: [...(options.employeeCredentials || [])],
+    siteRoles: [
+      ...(options.siteRoles || [
+        defaultEmployeeSecurityRole,
+        defaultEmployeeMaintenanceRole,
+      ]),
+    ],
+    maintenanceRequests: [
+      ...(options.maintenanceRequests || [defaultMaintenanceRequest]),
+    ],
+    checkpointOperators: [...(options.checkpointOperators || [])],
+    staffMovementLogScope:
+      options.staffMovementLogScope || ("assigned_gate" as const),
+    staffPassages: [...(options.staffPassages || [])],
     plugins: [...(options.plugins || [])],
     integrations: [...(options.integrations || [])],
     knowledgeDocuments: [...(options.knowledgeDocuments || [])],
@@ -1326,6 +1481,7 @@ export async function installCanonicalApi(
           invitation: "INV",
           party_badge: "BDG",
           contractor_permit: "PER",
+          employee_badge: "EMP",
         },
         ancestors: [],
         child_sites: [],
@@ -1593,6 +1749,311 @@ export async function installCanonicalApi(
       state.mutations.push("charge.schedules.generate");
       return fulfill(route, []);
     }
+    const employeesMatch = path.match(/^\/admin\/sites\/([^/]+)\/employees$/);
+    if (employeesMatch) {
+      const siteId = employeesMatch[1];
+      if (method === "GET") {
+        const site = state.sites.find((item) => item.id === siteId) ||
+          state.sites[0] || defaultSite;
+        return fulfill(route, { site, employees: state.employees });
+      }
+      if (method === "POST") {
+        const roleIds = Array.isArray(payload?.role_ids)
+          ? (payload.role_ids as string[])
+          : [];
+        const roles = state.siteRoles.filter((role) =>
+          roleIds.includes(String(role.id)),
+        );
+        const permissions = Array.from(
+          new Set(
+            roles.flatMap((role) =>
+              ((role.permissions_parsed as string[]) ||
+                (role.permissions as string[]) ||
+                []),
+            ),
+          ),
+        );
+        const categories = Array.from(
+          new Set(
+            roles.flatMap((role) =>
+              (role.maintenance_categories as string[]) || [],
+            ),
+          ),
+        );
+        const displayName = String(payload?.display_name || "Site Employee");
+        const email = String(payload?.email || "employee@example.test");
+        const employee: Json = {
+          id: `employee-${state.employees.length + 1}`,
+          organization_id: state.organization.id,
+          site_id: siteId,
+          employee_number: payload?.employee_number || null,
+          status: payload?.status || "active",
+          started_at: "2026-12-20T00:00:00Z",
+          ended_at: null,
+          roles,
+          effective_permissions: permissions,
+          maintenance_categories: categories,
+          created_at: "2026-12-20T00:00:00Z",
+          updated_at: "2026-12-20T00:00:00Z",
+          user: {
+            id: `user-employee-${state.employees.length + 1}`,
+            first_name: displayName,
+            last_name: "",
+            name: displayName,
+            email,
+            phone: payload?.phone || null,
+            address: null,
+            location: null,
+            is_active: true,
+            email_verified_at: "2026-12-20T00:00:00Z",
+            avatar_url: null,
+            created_at: "2026-12-20T00:00:00Z",
+            updated_at: "2026-12-20T00:00:00Z",
+          },
+        };
+        state.employees.push(employee);
+        state.mutations.push("employee.create");
+        return fulfill(route, {
+          ...employee,
+          onboarding_email: "not_required",
+          user_created: true,
+        });
+      }
+    }
+    const employeeRolesMatch = path.match(
+      /^\/admin\/sites\/([^/]+)\/employees\/([^/]+)\/roles$/,
+    );
+    if (employeeRolesMatch && method === "PATCH") {
+      const roleIds = Array.isArray(payload?.role_ids)
+        ? (payload.role_ids as string[])
+        : [];
+      const employee = state.employees.find(
+        (item) => String(item.id) === employeeRolesMatch[2],
+      );
+      if (!employee) return fulfill(route, null, 404);
+      const roles = state.siteRoles.filter((role) =>
+        roleIds.includes(String(role.id)),
+      );
+      const permissions = Array.from(
+        new Set(
+          roles.flatMap((role) =>
+            ((role.permissions_parsed as string[]) ||
+              (role.permissions as string[]) ||
+              []),
+          ),
+        ),
+      );
+      const categories = Array.from(
+        new Set(
+          roles.flatMap((role) =>
+            (role.maintenance_categories as string[]) || [],
+          ),
+        ),
+      );
+      employee.roles = roles;
+      employee.effective_permissions = permissions;
+      employee.maintenance_categories = categories;
+      employee.updated_at = "2026-12-20T12:00:00Z";
+      state.mutations.push("employee.roles.replace");
+      return fulfill(route, {
+        employee_id: employee.id,
+        roles,
+        effective_permissions: permissions,
+        maintenance_categories: categories,
+      });
+    }
+    const employeeCredentialsMatch = path.match(
+      /^\/admin\/sites\/([^/]+)\/employees\/([^/]+)\/credentials$/,
+    );
+    if (employeeCredentialsMatch) {
+      const employeeId = employeeCredentialsMatch[2];
+      const employee = state.employees.find(
+        (item) => String(item.id) === employeeId,
+      );
+      if (!employee) return fulfill(route, null, 404);
+      if (method === "GET") {
+        return fulfill(route, {
+          credentials: state.employeeCredentials.filter(
+            (item) => String(item.site_employee_id) === employeeId,
+          ),
+        });
+      }
+      if (method === "POST") {
+        const credential: Json = {
+          id: `employee-badge-${state.employeeCredentials.length + 1}`,
+          site_employee_id: employeeId,
+          credential_type: payload?.credential_type || "badge_qr",
+          label: payload?.label || null,
+          status: "active",
+          issued_at: "2026-12-20T12:00:00Z",
+          expires_at: null,
+          suspended_at: null,
+          revoked_at: null,
+          last_used_at: null,
+          credential: `EMP-AAAA-BBBB-${String(
+            state.employeeCredentials.length + 1,
+          ).padStart(6, "0")}`,
+        };
+        state.employeeCredentials.push(credential);
+        state.mutations.push("employee.badge.issue");
+        return fulfill(route, credential);
+      }
+    }
+    const employeeCredentialLifecycleMatch = path.match(
+      /^\/admin\/sites\/([^/]+)\/employees\/([^/]+)\/credentials\/([^/]+)\/lifecycle$/,
+    );
+    if (employeeCredentialLifecycleMatch && method === "POST") {
+      const employeeId = employeeCredentialLifecycleMatch[2];
+      const credentialId = employeeCredentialLifecycleMatch[3];
+      const credential = state.employeeCredentials.find(
+        (item) =>
+          String(item.id) === credentialId &&
+          String(item.site_employee_id) === employeeId,
+      );
+      if (!credential) return fulfill(route, null, 404);
+      const action = String(payload?.action || "");
+      if (action === "replace") {
+        const replacement: Json = {
+          ...credential,
+          id: `employee-badge-${state.employeeCredentials.length + 1}`,
+          status: "active",
+          issued_at: "2026-12-20T12:00:00Z",
+          revoked_at: null,
+          suspended_at: null,
+          credential: `EMP-AAAA-BBBB-${String(
+            state.employeeCredentials.length + 1,
+          ).padStart(6, "000000")}`,
+        };
+        credential.status = "replaced";
+        credential.revoked_at = "2026-12-20T12:00:00Z";
+        state.employeeCredentials.push(replacement);
+        state.mutations.push("employee.badge.replace");
+        return fulfill(route, replacement);
+      }
+      credential.status = action === "suspend" ? "suspended" : "revoked";
+      if (action === "suspend") {
+        credential.suspended_at = "2026-12-20T12:00:00Z";
+      } else {
+        credential.revoked_at = "2026-12-20T12:00:00Z";
+      }
+      state.mutations.push(`employee.badge.${action}`);
+      return fulfill(route, credential);
+    }
+    const employeeMatch = path.match(
+      /^\/admin\/sites\/([^/]+)\/employees\/([^/]+)$/,
+    );
+    if (employeeMatch && method === "PATCH") {
+      const employee = state.employees.find(
+        (item) => String(item.id) === employeeMatch[2],
+      );
+      if (!employee) return fulfill(route, null, 404);
+      Object.assign(employee, payload || {}, {
+        updated_at: "2026-12-20T12:00:00Z",
+      });
+      state.mutations.push("employee.update");
+      return fulfill(route, employee);
+    }
+    if (method === "GET" && path === "/admin/site-roles") {
+      const audience = url.searchParams.get("audience") || "admin";
+      const roles = state.siteRoles.filter(
+        (role) => String(role.audience || "admin") === audience,
+      );
+      return fulfill(route, paginated(roles, 1, 100));
+    }
+    if (method === "GET" && path === "/admin/checkpoints/operators") {
+      const siteId = url.searchParams.get("site_id");
+      return fulfill(route, {
+        site_id: siteId,
+        place_id: null,
+        assignments: state.checkpointOperators.filter(
+          (assignment) =>
+            !siteId || String(assignment.site_id) === siteId,
+        ),
+      });
+    }
+    const setOperatorsMatch = path.match(
+      /^\/admin\/checkpoints\/([^/]+)\/operators$/,
+    );
+    if (setOperatorsMatch && method === "PUT") {
+      const gateId = setOperatorsMatch[1];
+      const gate = state.gates.find((item) => String(item.id) === gateId) || {
+        ...defaultGate,
+        id: gateId,
+      };
+      const ids = Array.isArray(payload?.site_employee_ids)
+        ? (payload.site_employee_ids as string[])
+        : [];
+      state.checkpointOperators = state.checkpointOperators.filter(
+        (assignment) => String(assignment.gate_id) !== gateId,
+      );
+      for (const id of ids) {
+        const employee = state.employees.find(
+          (item) => String(item.id) === id,
+        );
+        if (!employee) continue;
+        state.checkpointOperators.push({
+          id: `operator-${gateId}-${id}`,
+          gate_id: gateId,
+          gate_name: gate.name,
+          site_id: gate.site_id,
+          place: null,
+          site_employee: {
+            id: employee.id,
+            user: employee.user,
+            employee_number: employee.employee_number,
+            status: employee.status,
+          },
+          assigned_by_site_admin_id: admin.id,
+          assigned_at: "2026-12-20T12:00:00Z",
+          is_active: true,
+        });
+      }
+      state.mutations.push("checkpoint.operators.set");
+      return fulfill(route, {
+        site_id: gate.site_id,
+        place_id: null,
+        assignments: state.checkpointOperators.filter(
+          (assignment) => String(assignment.gate_id) === gateId,
+        ),
+      });
+    }
+    const assignOperatorMatch = path.match(
+      /^\/admin\/checkpoints\/([^/]+)\/operator$/,
+    );
+    if (assignOperatorMatch && method === "PUT") {
+      const gateId = assignOperatorMatch[1];
+      const gate = state.gates.find((item) => String(item.id) === gateId) || {
+        ...defaultGate,
+        id: gateId,
+      };
+      const employeeId = String(payload?.site_employee_id || "");
+      const employee = state.employees.find(
+        (item) => String(item.id) === employeeId,
+      );
+      if (!employee) return fulfill(route, null, 400);
+      const assignment: Json = {
+        id: `operator-${gateId}-${employeeId}`,
+        gate_id: gateId,
+        gate_name: gate.name,
+        site_id: gate.site_id,
+        place: null,
+        site_employee: {
+          id: employee.id,
+          user: employee.user,
+          employee_number: employee.employee_number,
+          status: employee.status,
+        },
+        assigned_by_site_admin_id: admin.id,
+        assigned_at: "2026-12-20T12:00:00Z",
+        is_active: true,
+      };
+      state.checkpointOperators = state.checkpointOperators.filter(
+        (item) => String(item.gate_id) !== gateId,
+      );
+      state.checkpointOperators.push(assignment);
+      state.mutations.push("checkpoint.operator.assign");
+      return fulfill(route, assignment);
+    }
     if (method === "GET" && path === "/admin/gates") {
       return fulfill(route, paginated(state.gates));
     }
@@ -1703,6 +2164,188 @@ export async function installCanonicalApi(
     }
     if (method === "GET" && path === "/admin/config/payment/list") {
       return fulfill(route, []);
+    }
+
+    if (path === "/staff/context" && method === "GET") {
+      const headerSite = request.headers()["x-site"];
+      const site = state.sites.find((item) => String(item.id) === headerSite) ||
+        state.sites[0] || defaultSite;
+      const employee = state.employees.find(
+        (item) => String(item.site_id) === String(site.id),
+      ) || state.employees[0] || defaultEmployee;
+      const permissions = (employee.effective_permissions as string[]) || [];
+      const sections = [
+        ...(permissions.some((permission) =>
+          permission.startsWith("maintenance_work."),
+        ) ? ["maintenance"] : []),
+        ...(permissions.includes("checkpoint_events.record")
+          ? ["checkpoints"]
+          : []),
+      ];
+      return fulfill(route, {
+        site,
+        employee_id: employee.id,
+        employee_number: employee.employee_number || null,
+        status: employee.status || "active",
+        roles: employee.roles || [],
+        effective_permissions: permissions,
+        maintenance_categories: employee.maintenance_categories || [],
+        sections,
+        movement_log_scope: state.staffMovementLogScope,
+      });
+    }
+    if (path === "/staff/maintenance" && method === "GET") {
+      return fulfill(route, paginated(state.maintenanceRequests));
+    }
+    const staffMaintenanceMatch = path.match(/^\/staff\/maintenance\/([^/]+)$/);
+    if (staffMaintenanceMatch && method === "PATCH") {
+      const requestItem = state.maintenanceRequests.find(
+        (item) => String(item.id) === staffMaintenanceMatch[1],
+      );
+      if (!requestItem) return fulfill(route, null, 404);
+      Object.assign(requestItem, payload || {}, {
+        updated_at: "2026-12-20T12:00:00Z",
+      });
+      state.mutations.push("staff.maintenance.update");
+      return fulfill(route, requestItem);
+    }
+    if (path === "/staff/checkpoints/passages" && method === "GET") {
+      return fulfill(route, paginated(state.staffPassages));
+    }
+    if (path === "/staff/checkpoints/passages" && method === "POST") {
+      const credential = String(payload?.credential || "");
+      const direction = payload?.direction === "exit" ? "exit" : "entry";
+      const event: Json = {
+        id: `employee-passage-${state.staffPassages.length + 1}`,
+        organization_id: state.organization.id,
+        subject_type: credential.startsWith("EMP-")
+          ? "site_employee"
+          : "visitor",
+        subject_site_employee_id: credential.startsWith("EMP-")
+          ? defaultEmployee.id
+          : null,
+        person_name: credential.startsWith("EMP-")
+          ? defaultEmployee.user.name
+          : "Maya Okafor",
+        gate_id: state.gates[0]?.id || defaultGate.id,
+        gate_name: state.gates[0]?.name || defaultGate.name,
+        site_id: state.sites[0]?.id || defaultSite.id,
+        place_id: state.places[0]?.id || null,
+        place_name: state.places[0]?.name || defaultSite.name,
+        direction,
+        outcome: "allowed",
+        reason_code: "authorization_valid",
+        credential_type: credential.startsWith("EMP-")
+          ? "badge_qr"
+          : "invitation_code",
+        credential_reference: credential.startsWith("EMP-")
+          ? "badge_qr"
+          : "INV-2048-001",
+        state_before: direction === "entry" ? "not_checked_in" : "checked_in",
+        state_after: direction === "entry" ? "checked_in" : "checked_out",
+        policy_version: 1,
+        operator_site_employee_id: defaultEmployee.id,
+        operator_name: defaultEmployee.user.name,
+        device_id: null,
+        manual_override: false,
+        override_reason: null,
+        idempotency_key:
+          payload?.idempotency_key ||
+          `employee-passage-${state.staffPassages.length + 1}`,
+        occurred_at: "2026-12-20T12:00:00Z",
+        replayed: false,
+      };
+      state.staffPassages.unshift(event);
+      state.mutations.push("checkpoint.passages.record");
+      return fulfill(route, event);
+    }
+    if (path === "/staff/checkpoints/operators/mine" && method === "GET") {
+      return fulfill(route, {
+        site_id: state.sites[0]?.id || defaultSite.id,
+        place_id: null,
+        assignments: state.checkpointOperators,
+      });
+    }
+    if (
+      (path === "/staff/checkpoints/console" ||
+        path === "/staff/checkpoints/active") &&
+      method === "GET"
+    ) {
+      const site = state.sites[0] || defaultSite;
+      const employee = state.employees[0] || defaultEmployee;
+      const gate = state.gates[0] || defaultGate;
+      return fulfill(route, {
+        id: gate.id,
+        name: gate.name,
+        site_id: site.id,
+        site_name: site.name,
+        place_id: state.places[0]?.id || null,
+        place_name: state.places[0]?.name || null,
+        allowed_entry: true,
+        allowed_exit: true,
+        automatic_direction: true,
+        manual_direction_override: false,
+        offline_policy: "deny",
+        allowed_credential_types: [
+          "invitation_qr",
+          "badge_qr",
+          "permanent_code",
+        ],
+        policy_version: 1,
+        operator_site_employee_id: employee.id,
+        operator_name: (employee.user as Json)?.name || "Gate Guard",
+        can_record: true,
+        lanes: [],
+      });
+    }
+    if (
+      path === "/staff/checkpoints/credentials/preview" &&
+      method === "POST"
+    ) {
+      const credential = String(payload?.credential || "");
+      if (credential.startsWith("EMP-")) {
+        return fulfill(route, {
+          credential_reference: "badge_qr",
+          subject_type: "site_employee",
+          credential_type: "badge_qr",
+          person_name: defaultEmployee.user.name,
+          invitation: null,
+          guests: [],
+          requires_guest_selection: false,
+          selected_guest_suffix: null,
+          suggested_direction: "entry",
+          can_check_in: true,
+          can_check_out: false,
+          blocking_reason: null,
+          onward_required: false,
+          next_gate_id: null,
+          next_checkpoint: null,
+        });
+      }
+      return fulfill(route, {
+        credential_reference: "INV-2048-001",
+        subject_type: "visitor",
+        credential_type: "invitation_code",
+        person_name: "Maya Okafor",
+        invitation: {
+          code: "VIS-2048",
+          status: "ready",
+          purpose: "Family visit",
+          valid_from: "2026-12-20T08:00:00Z",
+          valid_to: "2026-12-20T18:00:00Z",
+          max_uses: 1,
+          uses_count: 0,
+          host_name: "Ada Okafor",
+          place_name: "Harbour Court",
+        },
+        guests: [],
+        requires_guest_selection: false,
+        selected_guest_suffix: null,
+        suggested_direction: "entry",
+        can_check_in: true,
+        can_check_out: false,
+        blocking_reason: null,
+      });
     }
     return fulfill(route, []);
   });

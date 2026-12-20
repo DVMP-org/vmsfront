@@ -103,12 +103,6 @@
           "module": "access_control"
         },
         {
-          "label": "Check-in console",
-          "href": "/admin/checkpoints/console",
-          "icon": "scan",
-          "module": "access_control"
-        },
-        {
           "label": "Invitations",
           "href": "/admin/invitations",
           "icon": "ticket",

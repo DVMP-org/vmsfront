@@ -379,6 +379,9 @@ export interface AdminRole {
   name: string;
   description: string | null;
   code: string;
+  audience?: "admin" | "employee";
+  domain?: string | null;
+  maintenance_categories?: string[];
   permissions: string[] | Record<string, string[]> | string;
   permissions_parsed: string[];
   created_at: string;
@@ -463,6 +466,30 @@ export interface WorkspaceParty {
   is_active: boolean;
 }
 
+export interface WorkspaceSite {
+  id: string;
+  organization_id: string;
+  parent_site_id: string | null;
+  name: string;
+  slug: string;
+  use_case: import("@/features/context/api").UseCase;
+  description: string | null;
+  address: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SiteEmployeeWorkspace {
+  employee_id: string;
+  employee_number?: string | null;
+  status: string;
+  site: WorkspaceSite;
+  roles: AdminRole[];
+  effective_permissions: string[];
+  maintenance_categories: string[];
+}
+
 export interface CurrentUserContext {
   user: User;
   party: WorkspaceParty | null;
@@ -471,21 +498,10 @@ export interface CurrentUserContext {
   site_workspaces?: Array<{
     assignment_id: string;
     role: "site_admin";
-    site: {
-      id: string;
-      organization_id: string;
-      parent_site_id: string | null;
-      name: string;
-      slug: string;
-      use_case: import("@/features/context/api").UseCase;
-      description: string | null;
-      address: string;
-      is_active: boolean;
-      created_at: string;
-      updated_at: string;
-    };
+    site: WorkspaceSite;
     effective_permissions: string[];
   }>;
+  employee_workspaces?: SiteEmployeeWorkspace[];
 }
 
 export interface DashboardSelect {
