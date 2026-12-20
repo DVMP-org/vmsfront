@@ -35,6 +35,13 @@ staging, compatibility checks, and migration execution. The shared package
 removes verifier drift; the Front-owned projector removes the Core source
 checkout. This is follow-up work; the current PR still uses Core's scripts.
 
+The planned shared package belongs to the Platform Admin monorepo and ships as
+an immutable wheel plus SHA-256 on a private GitHub Release at
+`plugin-catalog-tool/v<version>`. Both host pipelines pin the same tool version
+and digest. Front still needs read access to Platform Admin plugin/tool
+release assets, but it no longer needs a Core repository checkout or Core
+repository access.
+
 ## Local projection
 
 For development with the Platform Admin checkout available, run:
