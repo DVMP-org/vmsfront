@@ -75,8 +75,9 @@ export interface Passage {
   visit_session_id?: string | null;
   visit_guest_id?: string | null;
   party_id?: string | null;
+  subject_site_employee_id?: string | null;
   person_name?: string | null;
-  subject_type?: "visitor" | "party" | "unknown";
+  subject_type?: "visitor" | "party" | "site_employee" | "unknown";
   gate_id: string;
   gate_name?: string | null;
   next_gate_id?: string | null;
@@ -136,7 +137,7 @@ export interface CredentialPreviewInvitation {
 }
 export interface CredentialPreview {
   credential_reference: string;
-  subject_type: "visitor" | "party" | "unknown";
+  subject_type: "visitor" | "party" | "site_employee" | "unknown";
   credential_type: string;
   person_name?: string | null;
   invitation?: CredentialPreviewInvitation | null;
@@ -159,6 +160,7 @@ export interface AccessEventFilters {
   place_id?: string;
   gate_id?: string;
   party_id?: string;
+  subject_site_employee_id?: string;
   subject_type?: string;
   credential_type?: string;
   direction?: string;
@@ -170,6 +172,7 @@ export interface AccessEventFilters {
 export interface AccessPresence {
   subject_type: string;
   party_id?: string | null;
+  site_employee_id?: string | null;
   person_name: string;
   /** Absent when the person is on site but not in a specific place. */
   place_id?: string | null;

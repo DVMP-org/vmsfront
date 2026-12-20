@@ -144,6 +144,45 @@ test.describe("@canonical Site employees", () => {
     expect(api.mutations).toContain("staff.maintenance.update");
   });
 
+  test("admin issues and suspends a Site employee badge", async ({
+    context,
+    page,
+    scenario,
+  }) => {
+    const api = await installCanonicalApi(page, {
+      role: "admin",
+      useCase: "residential",
+    });
+    const tenant = await seedSession(context, {
+      useCase: "residential",
+      selectedSite,
+    });
+
+    await page.goto(`${tenant}/admin/employees?site_id=site-harbour`);
+    await page
+      .getByRole("button", { name: "Badges" })
+      .filter({ visible: true })
+      .first()
+      .click();
+    const dialog = page.getByRole("dialog", {
+      name: /Checkpoint badge for/i,
+    });
+    await expect(dialog).toBeVisible();
+
+    await scenario.step("issue a checkpoint badge", async () => {
+      await dialog.getByLabel("Label").fill("Main gate badge");
+      await dialog.getByRole("button", { name: "Issue badge" }).click();
+      await expect(dialog.getByText("New badge shown once")).toBeVisible();
+    });
+    await scenario.step("suspend the issued badge", async () => {
+      await dialog.getByRole("button", { name: "Suspend" }).click();
+      await expect(dialog.getByText("Suspended").first()).toBeVisible();
+    });
+
+    expect(api.mutations).toContain("employee.badge.issue");
+    expect(api.mutations).toContain("employee.badge.suspend");
+  });
+
   test("a new employee role gets a generic access workspace", async ({
     context,
     page,

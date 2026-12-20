@@ -451,7 +451,12 @@ function CredentialPrefixSettingsPanel({
     property.credential_prefixes,
   );
   const [error, setError] = useState<string | null>(null);
-  const keys = ["invitation", "party_badge", "contractor_permit"] as const;
+  const keys = [
+    "invitation",
+    "party_badge",
+    "contractor_permit",
+    "employee_badge",
+  ] as const;
   const labels: Record<
     keyof SiteCredentialPrefixes,
     { title: string; description: string }
@@ -468,11 +473,16 @@ function CredentialPrefixSettingsPanel({
       title: "Contractor permit",
       description: "Used for new contractor permit references.",
     },
+    employee_badge: {
+      title: "Employee badge",
+      description: "Used when issuing a checkpoint badge to a Site employee.",
+    },
   };
   const examples: Record<keyof SiteCredentialPrefixes, string> = {
     invitation: "123456",
     party_badge: "ABCD-EFGH-JKLMNP",
     contractor_permit: "A1B2C3D4E5F6",
+    employee_badge: "ABCD-EFGH-JKLMNP",
   };
   const dirty = keys.some(
     (key) => values[key] !== property.credential_prefixes[key],
@@ -502,8 +512,8 @@ function CredentialPrefixSettingsPanel({
   return (
     <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-5">
       <p className="max-w-2xl text-sm leading-6 text-[var(--vms-ink-muted)]">
-        Set the prefixes for newly issued invitations, Party badges and
-        contractor permits. Existing codes remain valid.
+        Set the prefixes for newly issued invitations, Party badges, contractor
+        permits and employee badges. Existing codes remain valid.
       </p>
       {!canEdit ? (
         <p className="mt-3 text-sm text-[var(--vms-ink-muted)]">

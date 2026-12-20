@@ -63,4 +63,40 @@ describe("employees API", () => {
       params: { page: 1, page_size: 100, audience: "employee" },
     });
   });
+
+    it("lists, issues and updates Site employee badges", async () => {
+        vi.mocked(apiClient.get).mockResolvedValue({
+            data: { credentials: [{ id: "badge-1", status: "active" }] },
+        });
+        vi.mocked(apiClient.post)
+            .mockResolvedValueOnce({
+                data: { id: "badge-1", credential: "EMP-AAAA-BBBB-CCCCCC" },
+            })
+            .mockResolvedValueOnce({ data: { id: "badge-1", status: "suspended" } });
+
+        await employeesApi.badges("site-1", "employee-1");
+        expect(apiClient.get).toHaveBeenCalledWith(
+            "/admin/sites/site-1/employees/employee-1/credentials",
+        );
+
+        await employeesApi.issueBadge("site-1", "employee-1", {
+            credential_type: "badge_qr",
+            label: "Main badge",
+        });
+        expect(apiClient.post).toHaveBeenCalledWith(
+            "/admin/sites/site-1/employees/employee-1/credentials",
+            { credential_type: "badge_qr", label: "Main badge" },
+        );
+
+        await employeesApi.updateBadge(
+            "site-1",
+            "employee-1",
+            "badge-1",
+            "suspend",
+        );
+        expect(apiClient.post).toHaveBeenCalledWith(
+            "/admin/sites/site-1/employees/employee-1/credentials/badge-1/lifecycle",
+            { action: "suspend" },
+        );
+    });
 });

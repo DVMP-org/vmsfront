@@ -647,7 +647,12 @@ function credentialFieldValue(
   preview?: CredentialPreview,
 ) {
   if (preview?.invitation) return preview.invitation.code;
-  if (preview?.subject_type === "party") return presented;
+  if (
+    preview?.subject_type === "party" ||
+    preview?.subject_type === "site_employee"
+  ) {
+    return presented;
+  }
   if (preview?.subject_type === "visitor" && isSignedCredential(presented)) {
     return "Invitation not recognized";
   }
@@ -1328,7 +1333,8 @@ function Console({
                       : "Access denied"
                     : candidate?.invitation
                       ? "Invitation recognised"
-                      : candidate?.subject_type === "party"
+                      : candidate?.subject_type === "party" ||
+                        candidate?.subject_type === "site_employee"
                         ? "Badge recognised"
                         : candidate?.blocking_reason
                           ? "Credential not usable"

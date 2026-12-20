@@ -51,6 +51,33 @@ export interface SiteEmployeeUpdateInput {
   ended_at?: string | null;
 }
 
+export type EmployeeBadgeType = "badge_qr" | "permanent_code";
+
+/**
+ * An employee badge belongs only to the Site employee who owns it. The secret
+ * is returned once when it is issued or replaced.
+ */
+export interface EmployeeBadge {
+    id: string;
+    site_employee_id: string;
+    credential_type: EmployeeBadgeType;
+    label?: string | null;
+    status: string;
+    issued_at: string;
+    expires_at?: string | null;
+    suspended_at?: string | null;
+    revoked_at?: string | null;
+    last_used_at?: string | null;
+    credential?: string;
+    warning?: string;
+}
+
+export interface EmployeeBadgeIssueInput {
+    credential_type: EmployeeBadgeType;
+    label?: string;
+    expires_at?: string;
+}
+
 export const employeesApi = {
   list: async (siteId: string) =>
     (
@@ -100,4 +127,33 @@ export const employeesApi = {
         { params: { page: 1, page_size: 100, audience: "employee" } },
       )
     ).data,
+    badges: async (siteId: string, employeeId: string) =>
+        (
+            await apiClient.get<ApiResponse<{ credentials: EmployeeBadge[] }>>(
+                `/admin/sites/${siteId}/employees/${employeeId}/credentials`,
+            )
+        ).data.credentials,
+    issueBadge: async (
+        siteId: string,
+        employeeId: string,
+        body: EmployeeBadgeIssueInput,
+    ) =>
+        (
+            await apiClient.post<ApiResponse<EmployeeBadge>>(
+                `/admin/sites/${siteId}/employees/${employeeId}/credentials`,
+                body,
+            )
+        ).data,
+    updateBadge: async (
+        siteId: string,
+        employeeId: string,
+        credentialId: string,
+        action: "suspend" | "revoke" | "replace",
+    ) =>
+        (
+            await apiClient.post<ApiResponse<EmployeeBadge>>(
+                `/admin/sites/${siteId}/employees/${employeeId}/credentials/${credentialId}/lifecycle`,
+                { action },
+            )
+        ).data,
 };

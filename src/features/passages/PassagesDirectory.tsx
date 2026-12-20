@@ -61,6 +61,7 @@ function journeyKey(event: Passage) {
   return (
     event.visit_authorization_id ||
     event.party_id ||
+    event.subject_site_employee_id ||
     `${event.person_name || "unknown"}:${event.occurred_at}`
   );
 }
@@ -324,6 +325,7 @@ export function PassagesDirectory() {
               "place_id",
               "gate_id",
               "party_id",
+              "subject_site_employee_id",
               "subject_type",
               "credential_type",
               "direction",
@@ -791,6 +793,7 @@ export function PassagesDirectory() {
               { value: "", label: "All people" },
               { value: "visitor", label: "Visitors" },
               { value: "party", label: "Registered Parties" },
+              { value: "site_employee", label: "Site employees" },
               { value: "unknown", label: "Unknown" },
             ]}
           />
@@ -859,6 +862,33 @@ export function PassagesDirectory() {
             />
           </label>
         </div>
+
+        {presence.data?.items.length ? (
+          <section className="movement-presence" aria-label="Currently on site">
+            <header>
+              <strong>Currently on site</strong>
+              <span>{presence.data.total} people</span>
+            </header>
+            <ul>
+              {presence.data.items.map((item) => (
+                <li
+                  key={`${item.subject_type}:${item.party_id ?? item.site_employee_id ?? item.person_name}:${item.gate_id ?? "site"}`}
+                >
+                  <span className="movement-avatar">
+                    {initials(item.person_name)}
+                  </span>
+                  <span>
+                    <strong>{item.person_name}</strong>
+                    <small>
+                      {readable(item.subject_type)} ·{" "}
+                      {item.gate_name || item.place_name || "Site"}
+                    </small>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
         {gates.isError ? (
           <InlineAlert

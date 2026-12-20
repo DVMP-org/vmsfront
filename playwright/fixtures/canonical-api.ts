@@ -28,6 +28,7 @@ export interface FixtureOptions {
   transactions?: Json[];
   gates?: Json[];
   employees?: Json[];
+  employeeCredentials?: Json[];
   siteRoles?: Json[];
   maintenanceRequests?: Json[];
   checkpointOperators?: Json[];
@@ -547,6 +548,7 @@ export async function installCanonicalApi(
     transactions: [...(options.transactions || [])],
     gates: [...(options.gates || [defaultGate])],
     employees: [...(options.employees || [defaultEmployee])],
+    employeeCredentials: [...(options.employeeCredentials || [])],
     siteRoles: [
       ...(options.siteRoles || [
         defaultEmployeeSecurityRole,
@@ -1479,6 +1481,7 @@ export async function installCanonicalApi(
           invitation: "INV",
           party_badge: "BDG",
           contractor_permit: "PER",
+          employee_badge: "EMP",
         },
         ancestors: [],
         child_sites: [],
@@ -1858,6 +1861,83 @@ export async function installCanonicalApi(
         effective_permissions: permissions,
         maintenance_categories: categories,
       });
+    }
+    const employeeCredentialsMatch = path.match(
+      /^\/admin\/sites\/([^/]+)\/employees\/([^/]+)\/credentials$/,
+    );
+    if (employeeCredentialsMatch) {
+      const employeeId = employeeCredentialsMatch[2];
+      const employee = state.employees.find(
+        (item) => String(item.id) === employeeId,
+      );
+      if (!employee) return fulfill(route, null, 404);
+      if (method === "GET") {
+        return fulfill(route, {
+          credentials: state.employeeCredentials.filter(
+            (item) => String(item.site_employee_id) === employeeId,
+          ),
+        });
+      }
+      if (method === "POST") {
+        const credential: Json = {
+          id: `employee-badge-${state.employeeCredentials.length + 1}`,
+          site_employee_id: employeeId,
+          credential_type: payload?.credential_type || "badge_qr",
+          label: payload?.label || null,
+          status: "active",
+          issued_at: "2026-12-20T12:00:00Z",
+          expires_at: null,
+          suspended_at: null,
+          revoked_at: null,
+          last_used_at: null,
+          credential: `EMP-AAAA-BBBB-${String(
+            state.employeeCredentials.length + 1,
+          ).padStart(6, "0")}`,
+        };
+        state.employeeCredentials.push(credential);
+        state.mutations.push("employee.badge.issue");
+        return fulfill(route, credential);
+      }
+    }
+    const employeeCredentialLifecycleMatch = path.match(
+      /^\/admin\/sites\/([^/]+)\/employees\/([^/]+)\/credentials\/([^/]+)\/lifecycle$/,
+    );
+    if (employeeCredentialLifecycleMatch && method === "POST") {
+      const employeeId = employeeCredentialLifecycleMatch[2];
+      const credentialId = employeeCredentialLifecycleMatch[3];
+      const credential = state.employeeCredentials.find(
+        (item) =>
+          String(item.id) === credentialId &&
+          String(item.site_employee_id) === employeeId,
+      );
+      if (!credential) return fulfill(route, null, 404);
+      const action = String(payload?.action || "");
+      if (action === "replace") {
+        const replacement: Json = {
+          ...credential,
+          id: `employee-badge-${state.employeeCredentials.length + 1}`,
+          status: "active",
+          issued_at: "2026-12-20T12:00:00Z",
+          revoked_at: null,
+          suspended_at: null,
+          credential: `EMP-AAAA-BBBB-${String(
+            state.employeeCredentials.length + 1,
+          ).padStart(6, "000000")}`,
+        };
+        credential.status = "replaced";
+        credential.revoked_at = "2026-12-20T12:00:00Z";
+        state.employeeCredentials.push(replacement);
+        state.mutations.push("employee.badge.replace");
+        return fulfill(route, replacement);
+      }
+      credential.status = action === "suspend" ? "suspended" : "revoked";
+      if (action === "suspend") {
+        credential.suspended_at = "2026-12-20T12:00:00Z";
+      } else {
+        credential.revoked_at = "2026-12-20T12:00:00Z";
+      }
+      state.mutations.push(`employee.badge.${action}`);
+      return fulfill(route, credential);
     }
     const employeeMatch = path.match(
       /^\/admin\/sites\/([^/]+)\/employees\/([^/]+)$/,

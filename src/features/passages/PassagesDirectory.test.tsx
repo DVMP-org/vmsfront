@@ -117,6 +117,31 @@ describe("PassagesDirectory", () => {
     ).toBeVisible();
   });
 
+  it("shows Site employees in presence and filter options", async () => {
+    vi.mocked(checkpointsApi.presence).mockResolvedValue({
+      items: [
+        {
+          subject_type: "site_employee",
+          site_employee_id: "employee-1",
+          person_name: "Gate Guard",
+          place_id: "site-1",
+          place_name: "Harbour Campus",
+          gate_id: "gate-1",
+          gate_name: "Main entrance",
+          state: "checked_in",
+          since: "2026-11-09T08:00:00Z",
+        },
+      ],
+      total: 1,
+    });
+    mount();
+    expect(await screen.findByText("Gate Guard")).toBeVisible();
+    expect(screen.getAllByText(/Site employee/).length).toBeGreaterThan(0);
+    expect(
+      screen.getByRole("option", { name: "Site employees" }),
+    ).toBeInTheDocument();
+  });
+
   it("expands only the clicked movement row, not every scan in the group", async () => {
     vi.mocked(checkpointsApi.accessEvents).mockResolvedValue({
       items: [

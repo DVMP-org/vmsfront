@@ -33,6 +33,22 @@ vi.mock("./queries", () => ({
   useAddSiteEmployee: () => mocks.addMutation,
   useUpdateSiteEmployee: () => mocks.updateMutation,
   useReplaceSiteEmployeeRoles: () => mocks.rolesMutation,
+    useEmployeeBadges: () => ({
+        data: [],
+        isPending: false,
+        isFetching: false,
+        isError: false,
+        error: null,
+        refetch: vi.fn(),
+    }),
+    useIssueEmployeeBadge: () => ({
+        mutateAsync: vi.fn(),
+        isPending: false,
+    }),
+    useUpdateEmployeeBadge: () => ({
+        mutateAsync: vi.fn(),
+        isPending: false,
+    }),
 }));
 
 function mount() {
@@ -140,6 +156,12 @@ describe("EmployeesWorkspace", () => {
     expect(screen.getAllByText(/SEC-001/).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Security officer").length).toBeGreaterThan(0);
   });
+
+    it("opens the Site employee badge manager from the register", () => {
+        mount();
+        fireEvent.click(screen.getAllByRole("button", { name: "Badges" })[0]);
+        expect(screen.getByRole("dialog", { name: /Checkpoint badge/i })).toBeVisible();
+    });
 
   it("adds an employee with the chosen role", async () => {
     mount();

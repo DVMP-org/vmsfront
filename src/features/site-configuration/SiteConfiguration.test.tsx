@@ -104,6 +104,7 @@ describe("SiteConfiguration", () => {
         invitation: "INV",
         party_badge: "BDG",
         contractor_permit: "PER",
+        employee_badge: "EMP",
       },
       updated_at: "2026-11-09T00:00:00Z",
       created_at: "2026-11-09T00:00:00Z",
@@ -155,7 +156,12 @@ describe("SiteConfiguration", () => {
     expect(screen.getAllByTestId("site-roles").length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole("tab", { name: "Credential prefixes" }));
-    expect(screen.getByRole("textbox", { name: "Visitor invitation prefix" })).toBeVisible();
+    expect(
+      screen.getByRole("textbox", { name: "Visitor invitation prefix" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("textbox", { name: "Employee badge prefix" }),
+    ).toBeVisible();
 
     fireEvent.click(screen.getByRole("tab", { name: "Policies" }));
     expect(await screen.findByTestId("site-policies")).toBeVisible();
