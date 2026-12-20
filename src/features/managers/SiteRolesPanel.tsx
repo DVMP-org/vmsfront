@@ -26,6 +26,7 @@ export function SiteRolesPanel({
   canDelete,
   canEditPermissions,
   canManageAdmins,
+  audience = "admin",
 }: {
   siteId: string;
   canList: boolean;
@@ -34,7 +35,9 @@ export function SiteRolesPanel({
   canDelete: boolean;
   canEditPermissions: boolean;
   canManageAdmins: boolean;
+  audience?: "admin" | "employee";
 }) {
+  const isEmployee = audience === "employee";
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<SiteRole | null | "new">(null);
@@ -42,7 +45,7 @@ export function SiteRolesPanel({
   const [notice, setNotice] = useState("");
   const roles = useSiteRoles(
     siteId,
-    { page, pageSize: PAGE_SIZE, search: search || undefined },
+    { page, pageSize: PAGE_SIZE, search: search || undefined, audience },
     canList,
   );
   const remove = useDeleteSiteRole(siteId);
@@ -69,6 +72,20 @@ export function SiteRolesPanel({
       minWidth: 150,
       accessor: (role) => <Badge variant="neutral">{role.code}</Badge>,
     },
+    ...(isEmployee
+      ? [
+          {
+            key: "domain",
+            header: "Domain",
+            minWidth: 110,
+            accessor: (role: SiteRole) => (
+              <span className="text-sm text-[var(--vms-ink-muted)]">
+                {role.domain || "—"}
+              </span>
+            ),
+          },
+        ]
+      : []),
     {
       key: "permissions",
       header: "Permissions",
@@ -120,7 +137,11 @@ export function SiteRolesPanel({
   }
 
   function savedRole(name: string, isNew: boolean) {
-    setNotice(`${name} Site role ${isNew ? "created" : "updated"}.`);
+    setNotice(
+      `${name} ${isEmployee ? "employee role" : "Site role"} ${
+        isNew ? "created" : "updated"
+      }.`,
+    );
     setEditing(null);
   }
 
@@ -129,23 +150,28 @@ export function SiteRolesPanel({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold text-[var(--vms-ink)]">
-            Site roles
+            {isEmployee ? "Employee roles" : "Site roles"}
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-[var(--vms-ink-muted)]">
-            Define the access granted to Site administrators. These roles do not
-            change Organization administrator or Place party permissions.
+            {isEmployee
+              ? "Define what Site employees such as security, cleaners and maintenance technicians can do. Employee roles use explicit permissions only and stay separate from Site administrator roles."
+              : "Define the access granted to Site administrators. These roles do not change Organization administrator or Place party permissions."}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           {canManageAdmins ? (
             <Button asChild variant="outline">
-              <Link href="/admin/managers">Manage Site administrators</Link>
+              <Link href={isEmployee ? "/admin/employees" : "/admin/managers"}>
+                {isEmployee
+                  ? "Manage Site employees"
+                  : "Manage Site administrators"}
+              </Link>
             </Button>
           ) : null}
           {canCreate ? (
             <Button onClick={() => openEditor(null)}>
               <Plus className="h-4 w-4" aria-hidden="true" />
-              Create role
+              {isEmployee ? "Create employee role" : "Create role"}
             </Button>
           ) : null}
         </div>
@@ -164,8 +190,10 @@ export function SiteRolesPanel({
         <DataTable
           data={roles.data?.items ?? []}
           columns={columns}
-          tableLabel="Site roles"
-          searchPlaceholder="Search Site roles"
+          tableLabel={isEmployee ? "Employee roles" : "Site roles"}
+          searchPlaceholder={
+            isEmployee ? "Search employee roles" : "Search Site roles"
+          }
           initialSearch={search}
           onSearchChange={(value) => {
             setSearch(value.trim());
@@ -188,8 +216,12 @@ export function SiteRolesPanel({
           onRetry={() => void roles.refetch()}
           emptyMessage={
             search
-              ? "No Site roles match this search"
-              : "No custom Site roles have been created. New Site administrators use the default Site administrator role until a custom role is assigned."
+              ? isEmployee
+                ? "No employee roles match this search"
+                : "No Site roles match this search"
+              : isEmployee
+                ? "No employee roles have been created. Default employee roles are created for each Site and can be adjusted here."
+                : "No custom Site roles have been created. New Site administrators use the default Site administrator role until a custom role is assigned."
           }
           getRowId={(role) => role.id}
           mobileSummary={(role) => (
@@ -243,9 +275,10 @@ export function SiteRolesPanel({
       )}
 
       <SiteRoleEditor
-        key={editing === "new" ? "new" : editing?.id ?? "closed"}
+        key={editing === "new" ? `new-${audience}` : editing?.id ?? "closed"}
         siteId={siteId}
         role={editing}
+        audience={audience}
         canEditPermissions={canEditPermissions}
         onClose={() => setEditing(null)}
         onSaved={savedRole}

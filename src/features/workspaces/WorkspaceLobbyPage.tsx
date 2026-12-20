@@ -3,7 +3,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Building2, Home, Layers3, RefreshCw } from "lucide-react";
+import {
+  BriefcaseBusiness,
+  Building2,
+  Home,
+  Layers3,
+  RefreshCw,
+} from "lucide-react";
 import { useAuth, useVerifyToken } from "@/hooks/use-auth";
 import { useRequireEmailVerification } from "@/hooks/use-email-verification-guard";
 import {
@@ -155,6 +161,14 @@ export function WorkspaceLobbyPage() {
       title: "Properties you manage",
       icon: Building2,
       items: workspaces.filter((workspace) => workspace.type === "site_admin"),
+    },
+    {
+      id: "site-employee-workspaces",
+      title: "Site staff",
+      icon: BriefcaseBusiness,
+      items: workspaces.filter(
+        (workspace) => workspace.type === "site_employee",
+      ),
     },
     {
       id: "place-workspaces",

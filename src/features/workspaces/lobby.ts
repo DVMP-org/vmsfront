@@ -6,7 +6,11 @@ import {
   type PropertyWorkspace,
 } from "./catalog";
 
-export type LobbyWorkspaceType = "organization" | "site_admin" | "party";
+export type LobbyWorkspaceType =
+  | "organization"
+  | "site_admin"
+  | "site_employee"
+  | "party";
 
 export interface LobbyWorkspaceSelection {
   id: string;
@@ -83,6 +87,27 @@ function siteCard(
   };
 }
 
+function employeeCard(
+  workspace: NonNullable<CurrentUserContext["employee_workspaces"]>[number],
+): LobbyWorkspace {
+  const useCase = workspace.site.use_case;
+  const experience = domainExperience(useCase);
+  const roleLabel =
+    workspace.roles.map((role) => role.name).join(" · ") || "Site employee";
+  return {
+    id: `site_employee:${workspace.employee_id}:${workspace.site.id}`,
+    type: "site_employee",
+    category: experience
+      ? `${experience.label.toUpperCase()} STAFF`
+      : "SITE STAFF",
+    title: workspace.site.name,
+    roleLabel,
+    destination: `/staff/${workspace.site.id}?site_id=${workspace.site.id}`,
+    useCase,
+    selection: { id: workspace.site.id, name: workspace.site.name },
+  };
+}
+
 function partyCard(workspace: PropertyWorkspace): LobbyWorkspace | null {
   const accesses = workspace.accesses.filter(
     (access) => access.area !== "management",
@@ -156,6 +181,10 @@ export function buildLobbyWorkspaces({
 
   for (const siteWorkspace of context.site_workspaces ?? []) {
     workspaces.push(siteCard(siteWorkspace));
+  }
+
+  for (const employeeWorkspace of context.employee_workspaces ?? []) {
+    workspaces.push(employeeCard(employeeWorkspace));
   }
 
   const partyWorkspaces = buildPropertyWorkspaces({

@@ -103,6 +103,45 @@ describe("buildLobbyWorkspaces", () => {
     });
   });
 
+  it("keeps Site staff employment separate from Site administration", () => {
+    const workspaces = buildLobbyWorkspaces({
+      context: context({
+        employee_workspaces: [
+          {
+            employee_id: "employee-1",
+            employee_number: "SEC-001",
+            status: "active",
+            site: siteWorkspace.site,
+            roles: [
+              {
+                id: "role-employee",
+                name: "Security officer",
+                code: "security_officer",
+                audience: "employee",
+                domain: "security",
+                maintenance_categories: [],
+                permissions: ["checkpoint_events.record"],
+              } as never,
+            ],
+            effective_permissions: ["checkpoint_events.record"],
+            maintenance_categories: [],
+          },
+        ],
+      }),
+      organization,
+    });
+
+    expect(workspaces).toHaveLength(1);
+    expect(workspaces[0]).toMatchObject({
+      type: "site_employee",
+      title: "Pebble Court",
+      category: "RESIDENTIAL STAFF",
+      roleLabel: "Security officer",
+      destination: "/staff/site-1?site_id=site-1",
+      selection: { id: "site-1", name: "Pebble Court" },
+    });
+  });
+
   it("keeps site administration and party membership as separate destinations", () => {
     const workspaces = buildLobbyWorkspaces({
       context: context({

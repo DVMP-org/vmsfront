@@ -262,7 +262,19 @@ export default function AdminGatesPage() {
         return (
           <div>
             <span className="block text-sm font-semibold text-[var(--vms-ink)]">
-              {assigned.map((item) => item.site_admin.user.name).join(", ")}
+              {assigned
+                .map(
+                  (item) =>
+                    item.site_employee.user.name ||
+                    [
+                      item.site_employee.user.first_name,
+                      item.site_employee.user.last_name,
+                    ]
+                      .filter(Boolean)
+                      .join(" ") ||
+                    item.site_employee.user.email,
+                )
+                .join(", ")}
             </span>
             <span className="text-xs text-[var(--vms-ink-muted)]">
               {assigned.length} manager{assigned.length === 1 ? "" : "s"}

@@ -27,7 +27,7 @@ export interface ActiveCheckpoint {
   offline_policy?: "deny" | "queue" | "allow_verified";
   allowed_credential_types?: string[];
   policy_version: number;
-  operator_site_admin_id: string;
+  operator_site_employee_id: string;
   operator_name: string;
 }
 export interface CheckpointConsoleContext extends ActiveCheckpoint {
@@ -47,11 +47,15 @@ export interface CheckpointOperatorAssignment {
     kind: string;
     is_active: boolean;
   } | null;
-  site_admin: {
+  site_employee: {
     id: string;
+    employee_number?: string | null;
+    status?: string;
     user: {
       id: string;
-      name: string;
+      name?: string;
+      first_name?: string | null;
+      last_name?: string | null;
       email: string;
       is_active: boolean;
     };
@@ -88,7 +92,7 @@ export interface Passage {
   state_before?: string | null;
   state_after?: string | null;
   policy_version?: number;
-  operator_site_admin_id?: string | null;
+  operator_site_employee_id?: string | null;
   operator_name?: string | null;
   device_id?: string | null;
   manual_override?: boolean;
@@ -202,25 +206,25 @@ export const checkpointsApi = {
   active: async () =>
     (
       await apiClient.get<ApiResponse<ActiveCheckpoint>>(
-        "/admin/checkpoints/active",
+        "/staff/checkpoints/active",
       )
     ).data,
   console: async () =>
     (
       await apiClient.get<ApiResponse<CheckpointConsoleContext>>(
-        "/admin/checkpoints/console",
+        "/staff/checkpoints/console",
       )
     ).data,
   myAssignments: async () =>
     (
       await apiClient.get<ApiResponse<CheckpointOperatorAssignments>>(
-        "/admin/checkpoints/operators/mine",
+        "/staff/checkpoints/operators/mine",
       )
     ).data,
   history: async (checkpointId: string, page: number) =>
     (
       await apiClient.get<ApiResponse<PaginatedResponse<Passage>>>(
-        "/admin/checkpoints/passages",
+        "/staff/checkpoints/passages",
         {
           params: { page, page_size: 20 },
           headers: { "X-Checkpoint": checkpointId },
@@ -233,7 +237,7 @@ export const checkpointsApi = {
   ) =>
     (
       await apiClient.post<ApiResponse<CredentialPreview>>(
-        "/admin/checkpoints/credentials/preview",
+        "/staff/checkpoints/credentials/preview",
         body,
         gateId ? { headers: { "X-Checkpoint": gateId } } : undefined,
       )
@@ -241,7 +245,7 @@ export const checkpointsApi = {
   record: async (checkpointId: string, body: PassageInput) =>
     (
       await apiClient.post<ApiResponse<Passage>>(
-        "/admin/checkpoints/passages",
+        "/staff/checkpoints/passages",
         body,
         { headers: { "X-Checkpoint": checkpointId } },
       )
@@ -253,18 +257,18 @@ export const checkpointsApi = {
         { params: siteId ? { site_id: siteId } : {} },
       )
     ).data,
-  assignOperator: async (gateId: string, siteAdminId: string) =>
+  assignOperator: async (gateId: string, siteEmployeeId: string) =>
     (
       await apiClient.put<ApiResponse<CheckpointOperatorAssignment>>(
         `/admin/checkpoints/${gateId}/operator`,
-        { site_admin_id: siteAdminId },
+        { site_employee_id: siteEmployeeId },
       )
     ).data,
-  setOperators: async (gateId: string, siteAdminIds: string[]) =>
+  setOperators: async (gateId: string, siteEmployeeIds: string[]) =>
     (
       await apiClient.put<ApiResponse<CheckpointOperatorAssignments>>(
         `/admin/checkpoints/${gateId}/operators`,
-        { site_admin_ids: siteAdminIds },
+        { site_employee_ids: siteEmployeeIds },
       )
     ).data,
   event: async (id: string) =>

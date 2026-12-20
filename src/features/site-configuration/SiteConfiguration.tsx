@@ -371,15 +371,28 @@ export function SiteConfiguration() {
           ) : null}
 
           {selectedTab === "roles" ? (
-            <SiteRolesPanel
-              siteId={property.data.id}
-              canList={allowed("roles.list")}
-              canCreate={allowed("roles.create")}
-              canUpdate={allowed("roles.update")}
-              canDelete={allowed("roles.delete")}
-              canEditPermissions={allowed("roles.permissions")}
-              canManageAdmins={allowed("admins.list")}
-            />
+            <div className="space-y-10">
+              <SiteRolesPanel
+                siteId={property.data.id}
+                audience="admin"
+                canList={allowed("roles.list")}
+                canCreate={allowed("roles.create")}
+                canUpdate={allowed("roles.update")}
+                canDelete={allowed("roles.delete")}
+                canEditPermissions={allowed("roles.permissions")}
+                canManageAdmins={allowed("admins.list")}
+              />
+              <SiteRolesPanel
+                siteId={property.data.id}
+                audience="employee"
+                canList={allowed("roles.list")}
+                canCreate={allowed("roles.create")}
+                canUpdate={allowed("roles.update")}
+                canDelete={allowed("roles.delete")}
+                canEditPermissions={allowed("roles.permissions")}
+                canManageAdmins={allowed("employees.list")}
+              />
+            </div>
           ) : null}
 
           {selectedTab === "operations" ? (

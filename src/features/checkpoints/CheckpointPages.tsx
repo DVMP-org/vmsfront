@@ -445,7 +445,9 @@ function DefaultCheckpointDirectory() {
         accessor: (gate) => (
           <div className="flex items-center gap-1">
             <Button asChild size="sm" variant="outline">
-              <Link href="/admin/checkpoints/console">Assigned console</Link>
+              <Link href={`/admin/passages?gate_id=${gate.id}`}>
+                Movement log
+              </Link>
             </Button>
             {canAssign ? (
               <Button
@@ -487,12 +489,7 @@ function DefaultCheckpointDirectory() {
       <PageHeader
         eyebrow="Access operations"
         title="Checkpoints"
-        description="Every gate in this Site. Open the console to check visitors in or out, review dependencies, or inspect the movement log."
-        primaryAction={hasCheckpoints ? (
-          <Button asChild>
-            <Link href="/admin/checkpoints/console">Open check-in console</Link>
-          </Button>
-        ) : undefined}
+        description="Every gate in this Site. Assign Site employees to operate each checkpoint and inspect the movement log. Employees record passages from their staff workspace."
         secondaryActions={
           <Button variant="outline" asChild>
             <Link href="/admin/passages">Movement log</Link>
@@ -557,10 +554,9 @@ function DefaultCheckpointDirectory() {
             </div>
             <div className="flex flex-wrap gap-2 [&_a]:min-h-11 [&_button]:min-h-11">
               <Button asChild size="sm" variant="outline">
-                <Link href="/admin/checkpoints/console">Assigned console</Link>
-              </Button>
-              <Button asChild size="sm" variant="ghost">
-                <Link href={`/admin/passages?gate_id=${gate.id}`}>Movement log</Link>
+                <Link href={`/admin/passages?gate_id=${gate.id}`}>
+                  Movement log
+                </Link>
               </Button>
               {canAssign ? (
                 <Button
@@ -568,7 +564,7 @@ function DefaultCheckpointDirectory() {
                   variant="ghost"
                   onClick={() => setAssigning(gate)}
                 >
-                  Assign managers
+                  Assign employees
                 </Button>
               ) : null}
             </div>
@@ -585,7 +581,11 @@ function DefaultCheckpointDirectory() {
     </main>
   );
 }
-export function CheckpointConsole() {
+export function CheckpointConsole({
+  staffMode = false,
+}: {
+  staffMode?: boolean;
+} = {}) {
   const context = useCheckpointContext();
   const checkpoint = useQuery({
     queryKey: ["checkpoint-console", context],
@@ -597,13 +597,14 @@ export function CheckpointConsole() {
       key={`${context}:${checkpoint.data?.id ?? "unassigned"}`}
       gate={checkpoint}
       context={context}
-      showBack
+      showBack={!staffMode}
+      staffMode={staffMode}
     />
   );
 }
 
 export function CheckpointConsoleHub() {
-  return <CheckpointConsole />;
+  return <CheckpointConsole staffMode />;
 }
 
 export function createIdempotencyKey(): string {
@@ -764,10 +765,12 @@ function Console({
   gate,
   context,
   showBack,
+  staffMode = false,
 }: {
   gate: UseQueryResult<CheckpointConsoleContext, Error>;
   context: string;
   showBack: boolean;
+  staffMode?: boolean;
 }) {
   const gateId = gate.data?.id ?? "unassigned";
   const access = useAccess();
@@ -796,7 +799,8 @@ function Console({
     gate.data.can_record !== false &&
     (online || gate.data.offline_policy !== "deny");
   const canAssignCheckpoint =
-    access.allowed("gates.update") || access.allowed("places.update");
+    !staffMode &&
+    (access.allowed("gates.update") || access.allowed("places.update"));
   const storageKey = queueStorageKey(context, gateId);
   const [queued, setQueued] = useState<QueuedPassage[]>(() =>
     loadQueuedPassages(storageKey),
@@ -1890,10 +1894,10 @@ export function CheckpointRecord({
   return (
     <main className="checkpoint-page">
       <Link
-        href="/admin/checkpoints/console"
+        href="/admin/passages"
         className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--vms-action)] underline-offset-4 hover:underline"
       >
-        Back to checkpoint
+        Back to passage history
       </Link>
       <PageHeader eyebrow="Access record" title="Passage record" />
       {record.isPending ? (

@@ -32,6 +32,7 @@ import { MetricStrip } from "@/features/dashboard/MetricStrip";
 import { domainExperience, type DomainUseCase } from "@/config/domains";
 import { useSiteAccess } from "@/features/context/use-site-access";
 import type { PlaceTreeNode } from "@/features/places/api";
+import { useSiteEmployees } from "@/features/employees/queries";
 import { useAppStore } from "@/store/app-store";
 import { formatDateTime as formatTimestamp, toDateTimeInputValue as toDateTimeInput } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
@@ -193,12 +194,12 @@ export function MaintenanceWorkspace({ domain }: { domain: DomainUseCase }) {
       ),
     },
     {
-      key: "assigned_to",
+      key: "assigned_to_employee",
       header: "Assigned to",
       minWidth: 150,
       accessor: (item) => (
         <span className="whitespace-nowrap text-sm">
-          {item.assigned_to?.display_name || "Unassigned"}
+          {item.assigned_to_employee?.display_name || "Unassigned"}
         </span>
       ),
       responsiveHide: "md",
@@ -415,7 +416,8 @@ export function MaintenanceWorkspace({ domain }: { domain: DomainUseCase }) {
                 Requested by <Requester request={item} />
               </div>
               <p className="text-xs text-[var(--vms-ink-muted)]">
-                Assigned to {item.assigned_to?.display_name || "Unassigned"}
+                Assigned to{" "}
+                {item.assigned_to_employee?.display_name || "Unassigned"}
               </p>
               <div className="flex items-center gap-2 text-xs text-[var(--vms-ink-muted)]">
                 Evidence <MaintenanceEvidence request={item} />
@@ -752,6 +754,7 @@ function MaintenanceDetailDialog({
   onUpdate: (body: MaintenanceUpdateInput) => void;
 }) {
   const detail = useMaintenanceDetail(request?.site_id ?? "", request?.id);
+  const employees = useSiteEmployees(request?.site_id);
   const current = detail.data ?? request;
   const [status, setStatus] = useState<MaintenanceRequest["status"]>("open");
   const [priority, setPriority] =
@@ -774,12 +777,12 @@ function MaintenanceDetailDialog({
     setPriority(current.priority);
     setApprovalStatus(current.approval_status);
     setAssignee(
-      current.assigned_to
+      current.assigned_to_employee
         ? {
-            value: current.assigned_to.id,
-            label: current.assigned_to.display_name,
+            value: current.assigned_to_employee.id,
+            label: current.assigned_to_employee.display_name,
             disabled: false,
-            meta: { kind: "person", user_linked: false },
+            meta: { kind: "person", user_linked: true },
           }
         : null,
     );
@@ -807,7 +810,7 @@ function MaintenanceDetailDialog({
     const parsed = parseApiError(serverError);
     const mapped = mapApiFieldErrors(parsed.fieldErrors, {
       status: "maintenance-status",
-      assigned_to_party_id: "maintenance-assignee",
+      assigned_to_employee_id: "maintenance-assignee",
       contractor_party_id: "maintenance-contractor",
       category: "maintenance-category",
       scheduled_for: "maintenance-scheduled",
@@ -843,7 +846,8 @@ function MaintenanceDetailDialog({
     if (!current) return;
     if (status === "assigned" && !assignee) {
       setErrors({
-        "maintenance-assignee": "Choose the Party responsible for this work.",
+        "maintenance-assignee":
+          "Choose the Site employee responsible for this work.",
       });
       return;
     }
@@ -864,8 +868,11 @@ function MaintenanceDetailDialog({
     if (approvalStatus !== current.approval_status) {
       body.approval_status = approvalStatus;
     }
-    if ((assignee?.value || null) !== (current.assigned_to?.id || null)) {
-      body.assigned_to_party_id = assignee?.value || null;
+    if (
+      (assignee?.value || null) !==
+      (current.assigned_to_employee?.id || null)
+    ) {
+      body.assigned_to_employee_id = assignee?.value || null;
     }
     if ((contractor?.value || null) !== (current.contractor?.id || null)) {
       body.contractor_party_id = contractor?.value || null;
@@ -955,7 +962,7 @@ function MaintenanceDetailDialog({
           />
           <DetailFact
             label="Assigned to"
-            value={current.assigned_to?.display_name || "Unassigned"}
+            value={current.assigned_to_employee?.display_name || "Unassigned"}
           />
           <DetailFact
             label="Priority"
@@ -1001,19 +1008,54 @@ function MaintenanceDetailDialog({
             </p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <FacetPicker
-              facet="parties"
-              label="Assigned operator"
+            <Field
               id="maintenance-assignee"
+              label="Assigned employee"
               error={errors["maintenance-assignee"]}
-              value={assignee}
-              onChange={(value) => {
-                setAssignee(value);
-                clearError("maintenance-assignee");
-              }}
-              contextKey={contextKey}
-              description="The staff member accountable for progressing the work."
-            />
+              hint="The Site employee accountable for progressing the work."
+            >
+              {(control) => (
+                <select
+                  {...control}
+                  value={assignee?.value || ""}
+                  onChange={(event) => {
+                    const employee = employees.data?.employees.find(
+                      (item) => item.id === event.target.value,
+                    );
+                    setAssignee(
+                      employee
+                        ? {
+                            value: employee.id,
+                            label:
+                              employee.user.name ||
+                              [
+                                employee.user.first_name,
+                                employee.user.last_name,
+                              ]
+                                .filter(Boolean)
+                                .join(" ") ||
+                              employee.user.email,
+                            disabled: false,
+                            meta: { kind: "person", user_linked: true },
+                          }
+                        : null,
+                    );
+                    clearError("maintenance-assignee");
+                  }}
+                >
+                  <option value="">Unassigned</option>
+                  {(employees.data?.employees ?? []).map((employee) => (
+                    <option key={employee.id} value={employee.id}>
+                      {employee.user.name ||
+                        [employee.user.first_name, employee.user.last_name]
+                          .filter(Boolean)
+                          .join(" ") ||
+                        employee.user.email}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
             <FacetPicker
               facet="parties"
               label="Contractor or vendor"
@@ -1227,7 +1269,8 @@ function MaintenanceDetailDialog({
                 <li key={activity.id} className="flex gap-3">
                   <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--vms-surface-subtle)] text-[10px] font-semibold uppercase">
                     {initials(
-                      activity.actor_site_admin?.display_name ||
+                      activity.actor_site_employee?.display_name ||
+                        activity.actor_site_admin?.display_name ||
                         activity.actor?.display_name ||
                         "System",
                     )}
@@ -1235,7 +1278,9 @@ function MaintenanceDetailDialog({
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <strong className="text-xs">
-                        {activity.actor_site_admin?.display_name ||
+                        {activity.actor_site_employee?.display_name ||
+                          activity.actor_site_employee?.email ||
+                          activity.actor_site_admin?.display_name ||
                           activity.actor_site_admin?.email ||
                           activity.actor?.display_name ||
                           "System"}
@@ -1308,7 +1353,7 @@ function StatusProgress({
     },
     {
       label: "Assigned",
-      detail: request.assigned_to?.display_name || "Not assigned",
+      detail: request.assigned_to_employee?.display_name || "Not assigned",
       state:
         statusRank(request.status) >= 1
           ? ("complete" as const)

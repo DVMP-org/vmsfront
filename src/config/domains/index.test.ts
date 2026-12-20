@@ -48,10 +48,12 @@ describe("domain experience configuration", () => {
       expect(access?.items.map((item) => item.href)).toEqual(
         expect.arrayContaining([
           "/admin/gates",
-          "/admin/checkpoints/console",
           "/admin/invitations",
           "/admin/passages",
         ]),
+      );
+      expect(access?.items.map((item) => item.href)).not.toContain(
+        "/admin/checkpoints/console",
       );
     }
   });

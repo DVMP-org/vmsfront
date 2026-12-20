@@ -97,7 +97,7 @@ const consoleContext = {
   automatic_direction: true,
   manual_direction_override: false,
   policy_version: 1,
-  operator_site_admin_id: "site-admin",
+  operator_site_employee_id: "site-employee",
   operator_name: "Operator",
   can_record: true,
   lanes: [
@@ -238,17 +238,15 @@ it("creates idempotency keys without crypto.randomUUID on local HTTP", () => {
     vi.unstubAllGlobals();
   }
 });
-it("lists every Site checkpoint with a direct console action", async () => {
+it("lists every Site checkpoint for employee assignment and history", async () => {
   mount(<CheckpointDirectory />);
   const gateNames = await screen.findAllByText("Main entrance");
   expect(gateNames.length).toBeGreaterThan(0);
   expect(gateNames[0]).toBeVisible();
-  expect(screen.getByRole("button", { name: "Assign managers" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Assign employees" })).toBeVisible();
   expect(
-    screen
-      .getAllByRole("link", { name: "Assigned console" })
-      .find((link) => link.getAttribute("href") === "/admin/checkpoints/console"),
-  ).toHaveAttribute("href", "/admin/checkpoints/console");
+    screen.queryByRole("link", { name: "Assigned console" }),
+  ).not.toBeInTheDocument();
   expect(
     screen
       .getAllByRole("link", { name: "Movement log" })

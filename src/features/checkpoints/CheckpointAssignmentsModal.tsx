@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Modal } from "@/components/ui/Modal";
-import { managersApi } from "@/features/managers/api";
+import { useSiteEmployees } from "@/features/employees/queries";
 import { parseApiError } from "@/lib/error-utils";
 import { checkpointsApi } from "./api";
 import PageLoader from "@/components/ui/PageLoader";
@@ -21,36 +21,31 @@ export function CheckpointAssignmentsModal({
 }) {
   const client = useQueryClient();
   const [selected, setSelected] = useState<string[] | null>(null);
-  const managers = useQuery({
-    queryKey: ["site-managers", siteId],
-    queryFn: () => managersApi.list(siteId),
-    retry: false,
-  });
+  const employees = useSiteEmployees(siteId);
   const assignments = useQuery({
     queryKey: ["checkpoint-operators", siteId],
     queryFn: () => checkpointsApi.operators(siteId),
     retry: false,
   });
-  const active = (managers.data?.managers ?? []).filter(
-    (item) => item.status === "active" && item.user.is_active,
+  const active = (employees.data?.employees ?? []).filter(
+    (item) =>
+      item.status === "active" &&
+      item.user.is_active &&
+      item.effective_permissions.includes("checkpoint_events.record"),
   );
   useEffect(() => {
-    if (selected === null && assignments.data && managers.data) {
-      const eligible = new Set(
-        managers.data.managers
-          .filter((item) => item.status === "active" && item.user.is_active)
-          .map((item) => item.assignment_id),
-      );
+    if (selected === null && assignments.data && employees.data) {
+      const eligible = new Set(active.map((item) => item.id));
       setSelected(
         assignments.data.assignments
           .filter(
             (item) =>
-              item.gate_id === gate.id && eligible.has(item.site_admin.id),
+              item.gate_id === gate.id && eligible.has(item.site_employee.id),
           )
-          .map((item) => item.site_admin.id),
+          .map((item) => item.site_employee.id),
       );
     }
-  }, [selected, assignments.data, managers.data, gate.id]);
+  }, [selected, assignments.data, employees.data, gate.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const save = useMutation({
     mutationFn: () => checkpointsApi.setOperators(gate.id, selected ?? []),
     onSuccess: async () => {
@@ -64,14 +59,14 @@ export function CheckpointAssignmentsModal({
       onClose();
     },
   });
-  const failed = managers.isError || assignments.isError;
-  const loading = managers.isPending || assignments.isPending;
+  const failed = employees.isError || assignments.isError;
+  const loading = employees.isPending || assignments.isPending;
   return (
     <Modal
       isOpen
       onClose={save.isPending ? () => {} : onClose}
-      title={`Assign managers — ${gate.name}`}
-      description="Choose the Site managers who can operate this checkpoint. Select at least one manager."
+      title={`Assign checkpoint employees — ${gate.name}`}
+      description="Choose the active Site employees who can operate this checkpoint. They need an employee role with the checkpoint recording permission."
     >
       <form
         className="space-y-4 p-5"
@@ -81,17 +76,17 @@ export function CheckpointAssignmentsModal({
         }}
       >
         {loading && <main className="mx-auto w-full max-w-[1440px] pb-10 pt-3 text-[var(--vms-ink)]">
-          <PageLoader message="Loading Site managers…" />
+          <PageLoader message="Loading Site employees…" />
         </main>
         }
         {failed && (
           <div role="alert">
-            <p>{parseApiError(managers.error || assignments.error).message}</p>
+            <p>{parseApiError(employees.error || assignments.error).message}</p>
             <Button
               type="button"
               variant="outline"
               onClick={() => {
-                void managers.refetch();
+                void employees.refetch();
                 void assignments.refetch();
               }}
             >
@@ -102,38 +97,47 @@ export function CheckpointAssignmentsModal({
         {!loading && !failed && (
           <fieldset disabled={save.isPending} className="space-y-2">
             <legend className="mb-2 text-sm font-semibold">
-              Site managers (required)
+              Site employees (required)
             </legend>
             {!active.length && (
-              <p>No active managers are available for this Site.</p>
+              <p>
+                No active employee has a role with checkpoint recording
+                permission for this Site.
+              </p>
             )}
-            {active.map((manager) => (
-              <div
-                key={manager.assignment_id}
-                className="rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] px-3"
-              >
-                <Checkbox
-                  id={`checkpoint-manager-${gate.id}-${manager.assignment_id}`}
-                  label={manager.user.name}
-                  description={manager.user.email}
-                  checked={selected?.includes(manager.assignment_id) ?? false}
-                  onChange={(event) =>
-                    setSelected((current) =>
-                      event.target.checked
-                        ? [...(current ?? []), manager.assignment_id]
-                        : (current ?? []).filter(
-                            (id) => id !== manager.assignment_id,
-                          ),
-                    )
-                  }
-                  className="mt-0.5"
-                />
-              </div>
-            ))}
+            {active.map((employee) => {
+              const name =
+                employee.user.name ||
+                [employee.user.first_name, employee.user.last_name]
+                  .filter(Boolean)
+                  .join(" ") ||
+                employee.user.email;
+              return (
+                <div
+                  key={employee.id}
+                  className="rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] px-3"
+                >
+                  <Checkbox
+                    id={`checkpoint-employee-${gate.id}-${employee.id}`}
+                    label={name}
+                    description={employee.user.email}
+                    checked={selected?.includes(employee.id) ?? false}
+                    onChange={(event) =>
+                      setSelected((current) =>
+                        event.target.checked
+                          ? [...(current ?? []), employee.id]
+                          : (current ?? []).filter((id) => id !== employee.id),
+                      )
+                    }
+                    className="mt-0.5"
+                  />
+                </div>
+              );
+            })}
             {selected?.length === 0 && (
               <p role="status" className="text-sm text-[var(--vms-ink-muted)]">
-                No manager selected. Saving leaves this checkpoint unassigned;
-                passages cannot be recorded until a manager is assigned.
+                No employee selected. Saving leaves this checkpoint unassigned;
+                passages cannot be recorded until an employee is assigned.
               </p>
             )}
           </fieldset>
