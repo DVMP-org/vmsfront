@@ -11,11 +11,11 @@ fi
 
 CORE_ROOT="${CORE_ROOT:-}"
 if [ -z "$CORE_ROOT" ]; then
-  if [ -d "$ROOT/.plugin-core" ]; then
-    CORE_ROOT="$ROOT/.plugin-core"
-  elif [ -d "$ROOT/../vmscore" ]; then
-    CORE_ROOT="$ROOT/../vmscore"
-  fi
+  CORE_ROOT="$ROOT/.plugin-core"
+fi
+if [ ! -d "$CORE_ROOT" ]; then
+  echo "error: checkout the Core plugin release tooling before releasing Front." >&2
+  exit 1
 fi
 
 if [ -n "${PYTHON:-}" ]; then
@@ -34,19 +34,28 @@ if [ -n "$CORE_ROOT" ] && [ -d "$CORE_ROOT" ]; then
   artifact_dir="${PLUGIN_RELEASE_ARTIFACT_DIR:-${RUNNER_TEMP:-${TMPDIR:-/tmp}}/plugin-releases}"
   installed_root="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/plugin-installed"
   plugin_repository="${PLUGIN_RELEASE_REPOSITORY:-DVMP-org/vms-platform-admin}"
-  registry_path="$CORE_ROOT/vmscore/plugins/migration_streams.json"
-  "${PYTHON_CMD[@]}" "$CORE_ROOT/scripts/fetch_plugin_releases.py" \
-    --registry "$registry_path" \
-    --artifact-dir "$artifact_dir" \
+  catalog_tag="${PLUGIN_CATALOG_TAG:-}"
+  if [ -z "$catalog_tag" ]; then
+    echo "error: set PLUGIN_CATALOG_TAG to the immutable catalog selected for this Front release." >&2
+    exit 1
+  fi
+  catalog_path="$artifact_dir/catalog.json"
+  fetch_args=(
+    --artifact-dir "$artifact_dir"
     --repository "$plugin_repository"
+    --catalog-tag "$catalog_tag"
+    --catalog-path "$catalog_path"
+  )
+  if [ -n "${PLUGIN_CATALOG_SHA256:-}" ]; then
+    fetch_args+=(--catalog-sha256 "$PLUGIN_CATALOG_SHA256")
+  fi
+  "${PYTHON_CMD[@]}" "$CORE_ROOT/scripts/fetch_plugin_releases.py" \
+    "${fetch_args[@]}"
   "${PYTHON_CMD[@]}" "$CORE_ROOT/scripts/reconcile_plugin_releases.py" \
-    --registry "$registry_path" \
-    --from-registry \
+    --catalog "$catalog_path" \
     --artifact-dir "$artifact_dir" \
     --installed-root "$installed_root" \
     --frontend-root "$ROOT/src/plugins"
-else
-  echo "No Core plugin release tooling checkout found; releasing without plugin projection."
 fi
 
 INDEX_FILE="$(mktemp "${TMPDIR:-/tmp}/heroku-release-index.XXXXXX")"
