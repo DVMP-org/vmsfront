@@ -31,6 +31,8 @@ export interface FixtureOptions {
   siteRoles?: Json[];
   maintenanceRequests?: Json[];
   checkpointOperators?: Json[];
+  staffMovementLogScope?: "assigned_gate" | "all_site";
+  staffPassages?: Json[];
   selectedSite?: { id: string; name: string };
   plugins?: Json[];
   integrations?: Json[];
@@ -555,6 +557,9 @@ export async function installCanonicalApi(
       ...(options.maintenanceRequests || [defaultMaintenanceRequest]),
     ],
     checkpointOperators: [...(options.checkpointOperators || [])],
+    staffMovementLogScope:
+      options.staffMovementLogScope || ("assigned_gate" as const),
+    staffPassages: [...(options.staffPassages || [])],
     plugins: [...(options.plugins || [])],
     integrations: [...(options.integrations || [])],
     knowledgeDocuments: [...(options.knowledgeDocuments || [])],
@@ -2106,6 +2111,7 @@ export async function installCanonicalApi(
         effective_permissions: permissions,
         maintenance_categories: employee.maintenance_categories || [],
         sections,
+        movement_log_scope: state.staffMovementLogScope,
       });
     }
     if (path === "/staff/maintenance" && method === "GET") {
@@ -2124,7 +2130,7 @@ export async function installCanonicalApi(
       return fulfill(route, requestItem);
     }
     if (path === "/staff/checkpoints/passages" && method === "GET") {
-      return fulfill(route, paginated([]));
+      return fulfill(route, paginated(state.staffPassages));
     }
     if (path === "/staff/checkpoints/operators/mine" && method === "GET") {
       return fulfill(route, {

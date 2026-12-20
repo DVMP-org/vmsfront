@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   update: vi.fn(),
   context: vi.fn(),
   maintenance: vi.fn(),
+  movementLog: vi.fn(),
   updateMutation: {} as Record<string, unknown>,
 }));
 
@@ -31,6 +32,7 @@ vi.mock("sonner", () => ({
 vi.mock("./queries", () => ({
   useStaffContext: () => mocks.context(),
   useStaffMaintenance: () => mocks.maintenance(),
+  useStaffMovementLog: () => mocks.movementLog(),
   useUpdateStaffMaintenance: () => mocks.updateMutation,
 }));
 
@@ -62,7 +64,17 @@ describe("SiteStaffWorkspace", () => {
         employee_id: "employee-1",
         employee_number: "SEC-001",
         status: "active",
-        roles: [{ id: "role-1", name: "Security officer" }],
+        roles: [
+          {
+            id: "role-1",
+            name: "Security officer",
+            code: "security_officer",
+            audience: "employee",
+            domain: "security",
+            maintenance_categories: [],
+            permissions: ["checkpoint_events.record"],
+          },
+        ],
         effective_permissions: [
           "checkpoint_events.record",
           "maintenance_work.list",
@@ -70,6 +82,30 @@ describe("SiteStaffWorkspace", () => {
         ],
         maintenance_categories: ["electrical"],
         sections: ["maintenance", "checkpoints"],
+        movement_log_scope: "assigned_gate",
+      },
+      isPending: false,
+      isError: false,
+      error: null,
+    });
+    mocks.movementLog.mockReturnValue({
+      data: {
+        items: [
+          {
+            id: "passage-1",
+            gate_id: "gate-1",
+            gate_name: "North gate",
+            direction: "entry",
+            outcome: "allowed",
+            reason_code: "allowed",
+            person_name: "Ada Visitor",
+            occurred_at: "2026-01-01T10:00:00Z",
+          },
+        ],
+        total: 1,
+        page: 1,
+        page_size: 20,
+        total_pages: 1,
       },
       isPending: false,
       isError: false,
@@ -124,7 +160,7 @@ describe("SiteStaffWorkspace", () => {
     });
   });
 
-  it("renders assigned work and the staff checkpoint console", () => {
+  it("renders assigned work, the staff checkpoint console and movement log", () => {
     render(<SiteStaffWorkspace siteId="site-1" />);
     expect(screen.getByText("Harbour Heights")).toBeVisible();
     expect(screen.getByText("Corridor light failure")).toBeVisible();
@@ -133,6 +169,40 @@ describe("SiteStaffWorkspace", () => {
       "data-staff",
       "true",
     );
+    expect(screen.getByText("Movement log")).toBeVisible();
+    expect(screen.getByText("Assigned checkpoint only")).toBeVisible();
+    expect(screen.getByText("Ada Visitor")).toBeVisible();
+  });
+
+  it("shows a generic access page for a new employee role", () => {
+    const context = mocks.context();
+    mocks.context.mockReturnValue({
+      ...context,
+      data: {
+        ...context.data,
+        roles: [
+          {
+            id: "role-new",
+            name: "Concierge",
+            code: "concierge",
+            audience: "employee",
+            domain: "hospitality",
+            maintenance_categories: [],
+            permissions: ["visitors.list", "visit_authorizations.show"],
+          },
+        ],
+        effective_permissions: ["visitors.list", "visit_authorizations.show"],
+        maintenance_categories: [],
+        sections: [],
+      },
+    });
+
+    render(<SiteStaffWorkspace siteId="site-1" />);
+    expect(screen.getByText("Access overview")).toBeVisible();
+    expect(screen.getAllByText("Concierge").length).toBeGreaterThan(0);
+    expect(screen.getByText("Visitors")).toBeVisible();
+    expect(screen.getByText("Visit authorizations")).toBeVisible();
+    expect(screen.queryByTestId("checkpoint-console")).not.toBeInTheDocument();
   });
 
   it("starts assigned work through the staff maintenance endpoint", async () => {

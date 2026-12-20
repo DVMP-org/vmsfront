@@ -11,6 +11,8 @@ const staffKeys = {
   context: (siteId?: string) => ["staff", "context", siteId] as const,
   maintenance: (siteId?: string) =>
     ["staff", "maintenance", siteId] as const,
+  movementLog: (siteId?: string, page?: number) =>
+    ["staff", "movement-log", siteId, page] as const,
 };
 
 export function useStaffContext(siteId: string | undefined) {
@@ -27,6 +29,19 @@ export function useStaffMaintenance(siteId: string | undefined) {
     queryKey: staffKeys.maintenance(siteId),
     queryFn: () => staffApi.maintenance(siteId!),
     enabled: Boolean(siteId),
+    retry: false,
+  });
+}
+
+export function useStaffMovementLog(
+  siteId: string | undefined,
+  page: number,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: staffKeys.movementLog(siteId, page),
+    queryFn: () => staffApi.movementLog(siteId!, { page }),
+    enabled: Boolean(siteId && enabled),
     retry: false,
   });
 }

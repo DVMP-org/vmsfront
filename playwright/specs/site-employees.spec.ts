@@ -124,9 +124,13 @@ test.describe("@canonical Site employees", () => {
     ).toBeVisible();
     await expect(page.getByText("Corridor light failure")).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Checkpoint console" }),
+      page.getByRole("heading", { name: "Checkpoint operations" }),
     ).toBeVisible();
     await expect(page.getByText("Main Gate").first()).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Movement log" }),
+    ).toBeVisible();
+    await expect(page.getByText("Assigned checkpoint only")).toBeVisible();
 
     await scenario.step("review assigned staff workspace", async () => {
       await expect(
@@ -138,5 +142,75 @@ test.describe("@canonical Site employees", () => {
       await expect(page.getByText("In progress").first()).toBeVisible();
     });
     expect(api.mutations).toContain("staff.maintenance.update");
+  });
+
+  test("a new employee role gets a generic access workspace", async ({
+    context,
+    page,
+    scenario,
+  }) => {
+    const conciergeRole = {
+      id: "role-employee-concierge",
+      name: "Concierge",
+      code: "concierge",
+      description: "Coordinates visitor reception without a dedicated work area",
+      audience: "employee",
+      domain: "hospitality",
+      maintenance_categories: [],
+      permissions: ["visitors.list", "visit_authorizations.show"],
+      permissions_parsed: ["visitors.list", "visit_authorizations.show"],
+      created_at: "2026-01-01T00:00:00Z",
+      updated_at: "2026-01-01T00:00:00Z",
+    };
+    const conciergeEmployee = {
+      id: "employee-concierge",
+      organization_id: "org-harbour",
+      site_id: selectedSite.id,
+      employee_number: "CON-001",
+      status: "active",
+      started_at: "2026-01-01T00:00:00Z",
+      ended_at: null,
+      roles: [conciergeRole],
+      effective_permissions: conciergeRole.permissions,
+      maintenance_categories: [],
+      created_at: "2026-01-01T00:00:00Z",
+      updated_at: "2026-01-01T00:00:00Z",
+      user: {
+        id: "user-concierge",
+        first_name: "Casey",
+        last_name: "Concierge",
+        name: "Casey Concierge",
+        email: "concierge@example.test",
+        is_active: true,
+      },
+    };
+    await installCanonicalApi(page, {
+      role: "admin",
+      useCase: "residential",
+      employees: [conciergeEmployee],
+      siteRoles: [conciergeRole],
+    });
+    const tenant = await seedSession(context, {
+      useCase: "residential",
+      selectedSite,
+    });
+
+    await page.goto(`${tenant}/staff/site-harbour?site_id=site-harbour`);
+    await expect(
+      page.getByRole("heading", { name: "Harbour Court" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Access overview" }),
+    ).toBeVisible();
+    await expect(page.getByText("Concierge").first()).toBeVisible();
+    await expect(page.getByText("Visitors").first()).toBeVisible();
+    await expect(page.getByText("Visit authorizations").first()).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Checkpoint console" }),
+    ).toHaveCount(0);
+
+    await scenario.step("review the generic employee access page", async () => {
+      await expect(page.getByText("Effective permissions")).toBeVisible();
+    });
   });
 });
