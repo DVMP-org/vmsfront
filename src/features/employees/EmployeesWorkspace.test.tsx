@@ -10,9 +10,12 @@ const mocks = vi.hoisted(() => ({
   replaceRoles: vi.fn(),
   employees: vi.fn(),
   roles: vi.fn(),
+  startImport: vi.fn(),
+  importRun: vi.fn(),
   addMutation: {} as Record<string, unknown>,
   updateMutation: {} as Record<string, unknown>,
   rolesMutation: {} as Record<string, unknown>,
+  importMutation: {} as Record<string, unknown>,
 }));
 
 vi.mock("@/store/app-store", () => ({
@@ -33,6 +36,11 @@ vi.mock("./queries", () => ({
   useAddSiteEmployee: () => mocks.addMutation,
   useUpdateSiteEmployee: () => mocks.updateMutation,
   useReplaceSiteEmployeeRoles: () => mocks.rolesMutation,
+  useStartSiteEmployeeImport: () => mocks.importMutation,
+  useSiteEmployeeImport: (
+    _siteId: string | undefined,
+    importId: string | null,
+  ) => mocks.importRun(importId),
     useEmployeeBadges: () => ({
         data: [],
         isPending: false,
@@ -83,6 +91,50 @@ describe("EmployeesWorkspace", () => {
       isError: false,
       error: null,
     };
+    mocks.importMutation = {
+      mutate: mocks.startImport,
+      reset: vi.fn(),
+      isPending: false,
+      isError: false,
+      error: null,
+    };
+    mocks.importRun.mockImplementation((importId: string | null) =>
+      importId
+        ? {
+            data: {
+              id: importId,
+              site_id: "site-1",
+              job_id: "job-1",
+              status: "completed",
+              total_rows: 2,
+              successful_rows: 1,
+              failed_rows: 1,
+              results: [
+                {
+                  row: 1,
+                  name: "Ada Spark",
+                  email: "ada@example.test",
+                  success: true,
+                  employee_id: "employee-2",
+                },
+                {
+                  row: 2,
+                  name: "Bad Role",
+                  email: "bad@example.test",
+                  success: false,
+                  error: "Unknown employee role: nope",
+                },
+              ],
+              error_code: null,
+              created_at: "2026-01-01T00:00:00Z",
+              updated_at: "2026-01-01T00:00:00Z",
+              completed_at: "2026-01-01T00:00:05Z",
+            },
+            isError: false,
+            error: null,
+          }
+        : { data: undefined, isError: false, error: null },
+    );
     mocks.employees.mockReturnValue({
       data: {
         site: { id: "site-1", name: "Harbour Heights" },
@@ -186,5 +238,35 @@ describe("EmployeesWorkspace", () => {
         expect.anything(),
       ),
     );
+  });
+
+  it("queues an employee CSV import and shows the import result", async () => {
+    mocks.startImport.mockImplementation(
+      (
+        _file: File,
+        options?: { onSuccess?: (queued: { id: string }) => void },
+      ) => {
+        options?.onSuccess?.({ id: "import-1" });
+      },
+    );
+    mount();
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Import employees" })[0],
+    );
+    expect(
+      screen.getByRole("dialog", { name: /Import Site employees/i }),
+    ).toBeVisible();
+    const input = screen.getByLabelText(/Employee CSV file/i);
+    const file = new File(
+      ["name,email\nAda Spark,ada@example.test\n"],
+      "employees.csv",
+      { type: "text/csv" },
+    );
+    fireEvent.change(input, { target: { files: [file] } });
+    fireEvent.click(screen.getByRole("button", { name: "Queue import" }));
+    await waitFor(() => expect(mocks.startImport).toHaveBeenCalled());
+    expect(mocks.startImport.mock.calls[0][0]).toBe(file);
+    expect(await screen.findByText(/1 imported, 1 failed/i)).toBeVisible();
+    expect(screen.getByText(/Unknown employee role: nope/i)).toBeVisible();
   });
 });

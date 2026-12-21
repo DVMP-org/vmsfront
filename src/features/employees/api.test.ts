@@ -64,6 +64,32 @@ describe("employees API", () => {
     });
   });
 
+  it("uploads an employee import as multipart CSV and reads its status", async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({
+      data: { id: "import-1", status: "queued" },
+    });
+    vi.mocked(apiClient.get).mockResolvedValue({
+      data: { id: "import-1", status: "completed" },
+    });
+    const file = new File(["name,email\nAda,ada@example.test\n"], "employees.csv", {
+      type: "text/csv",
+    });
+
+    await employeesApi.startImport("site-1", file);
+    expect(apiClient.post).toHaveBeenCalledWith(
+      "/admin/sites/site-1/employees/imports",
+      expect.any(FormData),
+      { headers: { "Content-Type": "multipart/form-data" } },
+    );
+    const form = vi.mocked(apiClient.post).mock.calls[0][1] as FormData;
+    expect(form.get("file")).toBe(file);
+
+    await employeesApi.getImport("site-1", "import-1");
+    expect(apiClient.get).toHaveBeenCalledWith(
+      "/admin/sites/site-1/employees/imports/import-1",
+    );
+  });
+
     it("lists, issues and updates Site employee badges", async () => {
         vi.mocked(apiClient.get).mockResolvedValue({
             data: { credentials: [{ id: "badge-1", status: "active" }] },

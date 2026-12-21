@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useMemo, useState } from "react";
-import { BriefcaseBusiness, Plus } from "lucide-react";
+import { BriefcaseBusiness, Plus, Upload } from "lucide-react";
 
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -22,6 +22,7 @@ import { useAppStore } from "@/store/app-store";
 
 import type { SiteEmployee, SiteEmployeeStatus } from "./api";
 import { EmployeeBadgeDialog } from "./EmployeeBadgeDialog";
+import { EmployeeImportDrawer } from "./EmployeeImportDrawer";
 import {
   useAddSiteEmployee,
   useEmployeeRoles,
@@ -66,6 +67,7 @@ export function EmployeesWorkspace() {
 
   const [search, setSearch] = useState("");
   const [addOpen, setAddOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [addDraft, setAddDraft] = useState<AddDraft>(EMPTY_ADD);
   const [editing, setEditing] = useState<SiteEmployee | null>(null);
   const [editStatus, setEditStatus] = useState<SiteEmployeeStatus>("active");
@@ -318,6 +320,14 @@ export function EmployeesWorkspace() {
       <PageHeader
         title="Site employees"
         description="Keep the Site workforce register: security, cleaning, maintenance and other staff, with explicit employee roles that decide what they can work on."
+        secondaryActions={
+          canCreate ? (
+            <Button variant="outline" onClick={() => setImportOpen(true)}>
+              <Upload className="h-4 w-4" aria-hidden="true" />
+              Import employees
+            </Button>
+          ) : undefined
+        }
         primaryAction={
           canCreate ? (
             <Button onClick={openAdd}>
@@ -638,6 +648,12 @@ export function EmployeesWorkspace() {
           </p>
         )}
       </FormDrawer>
+
+      <EmployeeImportDrawer
+        isOpen={importOpen}
+        onClose={() => setImportOpen(false)}
+        siteId={siteId}
+      />
 
       <EmployeeBadgeDialog
         siteId={siteId}

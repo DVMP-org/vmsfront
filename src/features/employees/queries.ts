@@ -1,12 +1,14 @@
 "use client";
 
+import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { parseApiError } from "@/lib/error-utils";
 import {
   employeesApi,
-    type EmployeeBadgeIssueInput,
+  type EmployeeBadgeIssueInput,
+  type SiteEmployeeImport,
   type SiteEmployeeInput,
   type SiteEmployeeUpdateInput,
 } from "./api";
@@ -15,12 +17,18 @@ const employeeKeys = {
   all: ["site-employees"] as const,
   list: (siteId: string | undefined) =>
     ["site-employees", siteId ?? "no-site"] as const,
-    badges: (siteId: string | undefined, employeeId: string | undefined) =>
-        [
-            "site-employee-badges",
-            siteId ?? "no-site",
-            employeeId ?? "no-employee",
-        ] as const,
+  importRun: (siteId: string | undefined, importId: string | undefined) =>
+    [
+      "site-employee-import",
+      siteId ?? "no-site",
+      importId ?? "no-import",
+    ] as const,
+  badges: (siteId: string | undefined, employeeId: string | undefined) =>
+    [
+      "site-employee-badges",
+      siteId ?? "no-site",
+      employeeId ?? "no-employee",
+    ] as const,
   roles: ["site-roles", "employee"] as const,
 };
 
@@ -31,6 +39,45 @@ export function useSiteEmployees(siteId: string | undefined, enabled = true) {
     enabled: Boolean(siteId && enabled),
     retry: false,
   });
+}
+
+export function useStartSiteEmployeeImport(siteId: string | undefined) {
+  return useMutation({
+    mutationFn: (file: File) => {
+      if (!siteId) throw new Error("Select a Site before importing employees.");
+      return employeesApi.startImport(siteId, file);
+    },
+    onSuccess: () => toast.success("Employee import queued"),
+    onError: (error) => toast.error(parseApiError(error).message),
+  });
+}
+
+export function useSiteEmployeeImport(
+  siteId: string | undefined,
+  importId: string | null | undefined,
+) {
+  const client = useQueryClient();
+  const query = useQuery({
+    queryKey: employeeKeys.importRun(siteId, importId ?? undefined),
+    queryFn: () => employeesApi.getImport(siteId!, importId!),
+    enabled: Boolean(siteId && importId),
+    retry: false,
+    refetchInterval: (current) => {
+      const status = (current.state.data as SiteEmployeeImport | undefined)
+        ?.status;
+      return status === "queued" || status === "running" ? 1_500 : false;
+    },
+  });
+  const status = query.data?.status;
+  useEffect(() => {
+    if (status !== "completed") return;
+    void Promise.all([
+      client.invalidateQueries({ queryKey: employeeKeys.list(siteId) }),
+      client.invalidateQueries({ queryKey: ["checkpoint-operators", siteId] }),
+      client.invalidateQueries({ queryKey: ["maintenance"] }),
+    ]);
+  }, [client, siteId, status]);
+  return query;
 }
 
 export function useEmployeeRoles(siteId: string | undefined, enabled = true) {
