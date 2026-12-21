@@ -908,11 +908,15 @@ test.describe("@canonical Site employees", () => {
       await expect(drawer.getByText(/1 imported, 1 failed/i)).toBeVisible();
       await expect(drawer.getByText(/Unknown employee role/i)).toBeVisible();
     });
-    await scenario.step("review the import from recent history", async () => {
+    await scenario.step("list recent employee imports", async () => {
       await drawer.getByRole("button", { name: "Import another file" }).click();
       await expect(drawer.getByText("Recent imports")).toBeVisible();
+      await expect(
+        drawer.getByRole("button", { name: /employees.csv/ }),
+      ).toBeVisible();
+    });
+    await scenario.step("review the import from recent history", async () => {
       const recent = drawer.getByRole("button", { name: /employees.csv/ });
-      await expect(recent).toBeVisible();
       await recent.click();
       await expect(drawer.getByText(/1 imported, 1 failed/i)).toBeVisible();
     });
