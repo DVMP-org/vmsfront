@@ -11,6 +11,7 @@ import { Modal } from "@/components/ui/Modal";
 import type { MaintenanceRequest } from "@/features/maintenance/api";
 import { parseApiError } from "@/lib/error-utils";
 import { formatDateTime } from "@/lib/datetime";
+import { hasPermissionGrant } from "@/lib/permissions";
 import { humanize } from "@/lib/strings";
 
 import { useStaffMaintenance, useUpdateStaffMaintenance } from "../queries";
@@ -25,21 +26,46 @@ const statusTone = {
   closed: "neutral",
 } as const;
 
+const priorityTone = {
+  low: "neutral",
+  normal: "info",
+  high: "warning",
+  urgent: "danger",
+} as const;
+
 export function StaffMaintenanceSection({
   siteId,
   categories,
+  permissions,
+  timeZone = null,
 }: {
   siteId: string;
   categories: string[];
+  permissions: readonly string[];
+  timeZone?: string | null;
 }) {
   const maintenance = useStaffMaintenance(siteId);
   const updateMaintenance = useUpdateStaffMaintenance(siteId);
   const [resolving, setResolving] = useState<MaintenanceRequest | null>(null);
   const [resolutionNotes, setResolutionNotes] = useState("");
   const work = maintenance.data?.items ?? [];
+  const canUpdate = hasPermissionGrant(permissions, "maintenance_work.update");
+  const canResolve = hasPermissionGrant(permissions, "maintenance_work.resolve");
+  const categoryPreview = categories.slice(0, 4).map(humanize).join(", ");
+  const remainingCategories = categories.length - 4;
+  const waitingCount = work.filter(
+    (request) => request.status === "assigned",
+  ).length;
+  const inProgressCount = work.filter(
+    (request) => request.status === "in_progress",
+  ).length;
 
   return (
-    <section className="space-y-4" aria-labelledby="staff-work-heading">
+    <section
+      id="staff-work"
+      className="scroll-mt-24 space-y-4"
+      aria-labelledby="staff-work-heading"
+    >
       <div>
         <h2
           id="staff-work-heading"
@@ -49,13 +75,41 @@ export function StaffMaintenanceSection({
           Assigned work
         </h2>
         <p className="mt-1 max-w-2xl text-sm text-[var(--vms-ink-muted)]">
-          Maintenance requests assigned to you and within your employee role
-          categories.
+          Maintenance requests assigned to you.
           {categories.length
-            ? ` Work categories: ${categories.join(", ")}.`
+            ? ` Work categories: ${categoryPreview}${
+                remainingCategories > 0
+                  ? ` +${remainingCategories} more`
+                  : ""
+              }.`
             : ""}
         </p>
       </div>
+
+      {!maintenance.isPending && !maintenance.isError && work.length ? (
+        <dl
+          aria-label="Assigned work summary"
+          className="grid gap-px overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-line)] sm:grid-cols-3"
+        >
+          {[
+            { label: "Waiting to start", value: waitingCount },
+            { label: "In progress", value: inProgressCount },
+            { label: "Total assigned", value: work.length },
+          ].map((metric) => (
+            <div
+              key={metric.label}
+              className="min-w-0 bg-[var(--vms-surface)] p-3 sm:p-4"
+            >
+              <dt className="text-xs font-medium text-[var(--vms-ink-muted)]">
+                {metric.label}
+              </dt>
+              <dd className="mt-1 text-2xl font-semibold tabular-nums text-[var(--vms-ink)]">
+                {metric.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
 
       {maintenance.isPending ? (
         <p role="status">Loading assigned work…</p>
@@ -76,19 +130,29 @@ export function StaffMaintenanceSection({
                   <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
                     {request.place.name} · {humanize(request.category)}
                     {request.due_at
-                      ? ` · Due ${formatDateTime(request.due_at, null)}`
+                      ? ` · Due ${formatDateTime(request.due_at, timeZone)}`
                       : ""}
                   </p>
                 </div>
-                <Badge variant={statusTone[request.status]}>
-                  {humanize(request.status)}
-                </Badge>
+                <div className="flex flex-wrap items-center justify-end gap-1.5">
+                  {request.priority ? (
+                    <Badge variant={priorityTone[request.priority]}>
+                      {humanize(request.priority)}
+                    </Badge>
+                  ) : null}
+                  <Badge variant={statusTone[request.status]}>
+                    {humanize(request.status)}
+                  </Badge>
+                </div>
               </div>
               <p className="mt-2 whitespace-pre-wrap text-sm text-[var(--vms-ink-muted)]">
                 {request.description}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
-                {["open", "triaged", "assigned", "pending_approval"].includes(
+                {canUpdate &&
+                request.approval_status !== "pending" &&
+                request.approval_status !== "rejected" &&
+                ["open", "triaged", "assigned", "pending_approval"].includes(
                   request.status,
                 ) ? (
                   <Button
@@ -106,7 +170,22 @@ export function StaffMaintenanceSection({
                     Start work
                   </Button>
                 ) : null}
-                {request.status === "in_progress" ? (
+                {canUpdate && request.status === "in_progress" ? (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={updateMaintenance.isPending}
+                    onClick={() =>
+                      updateMaintenance.mutate({
+                        requestId: request.id,
+                        body: { status: "assigned" },
+                      })
+                    }
+                  >
+                    Pause work
+                  </Button>
+                ) : null}
+                {canResolve && request.status === "in_progress" ? (
                   <Button
                     size="sm"
                     variant="outline"
@@ -119,21 +198,6 @@ export function StaffMaintenanceSection({
                   >
                     <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                     Resolve
-                  </Button>
-                ) : null}
-                {request.status === "in_progress" ? (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    disabled={updateMaintenance.isPending}
-                    onClick={() =>
-                      updateMaintenance.mutate({
-                        requestId: request.id,
-                        body: { status: "open" },
-                      })
-                    }
-                  >
-                    Return to queue
                   </Button>
                 ) : null}
               </div>

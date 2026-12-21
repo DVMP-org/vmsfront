@@ -32,6 +32,7 @@ export interface Site {
   description: string | null;
   address: string;
   location?: LocationResponse | null;
+  timezone: string;
   is_active: boolean;
   notification_settings: SiteNotificationSettings;
   credential_prefixes: SiteCredentialPrefixes;

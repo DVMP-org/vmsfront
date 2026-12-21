@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { BriefcaseBusiness } from "lucide-react";
 
 import { CheckpointConsole } from "@/features/checkpoints/CheckpointPages";
@@ -8,12 +9,20 @@ import { StaffMovementLog } from "./StaffMovementLog";
 export function StaffCheckpointSection({
   siteId,
   movementLogScope,
+  timeZone = null,
+  checkpointConsole,
 }: {
   siteId: string;
   movementLogScope: StaffMovementLogScope;
+  timeZone?: string | null;
+  checkpointConsole?: ReactNode;
 }) {
   return (
-    <section className="space-y-6" aria-labelledby="staff-checkpoint-heading">
+    <section
+      id="staff-checkpoint"
+      className="scroll-mt-24 space-y-6"
+      aria-labelledby="staff-checkpoint-heading"
+    >
       <div>
         <h2
           id="staff-checkpoint-heading"
@@ -27,8 +36,12 @@ export function StaffCheckpointSection({
           the movement your role may see.
         </p>
       </div>
-      <CheckpointConsole staffMode />
-      <StaffMovementLog siteId={siteId} scope={movementLogScope} />
+      {checkpointConsole ?? <CheckpointConsole staffMode />}
+      <StaffMovementLog
+        siteId={siteId}
+        scope={movementLogScope}
+        timeZone={timeZone}
+      />
     </section>
   );
 }

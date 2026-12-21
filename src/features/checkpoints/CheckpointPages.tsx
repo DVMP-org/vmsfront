@@ -850,6 +850,8 @@ function Console({
       setQueueNotice("");
       setIntent(null);
       client.invalidateQueries({ queryKey: ["access-events"] });
+      client.invalidateQueries({ queryKey: ["access-presence"] });
+      client.invalidateQueries({ queryKey: ["staff", "movement-log"] });
       client.invalidateQueries({
         queryKey: ["checkpoint-recent-scans", context, gateId],
       });
@@ -1183,7 +1185,7 @@ function Console({
               <div>
                 <h2>Scan or enter credential</h2>
                 <p>
-                  Invitation ID, group invitation ID or badge ID. The suffix
+                  Invitation ID, group invitation ID or badge code. The suffix
                   is derived automatically.
                 </p>
               </div>
@@ -1192,7 +1194,7 @@ function Console({
               <Field
                 id="checkpoint-credential"
                 label="Credential ID"
-                description="Scanned invitation passes show their invitation ID here. Party badges show their badge ID."
+                description="Invitation passes show their invitation ID here. Party and employee badges show their badge code."
                 required
               >
                 {(control) => (
@@ -1213,7 +1215,7 @@ function Console({
                       }}
                       autoComplete="off"
                       autoCapitalize="none"
-                      placeholder="INV-123456"
+                      placeholder="INV-123456 or EMP-…"
                       className={fieldControlClassName}
                     />
                     <button

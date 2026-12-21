@@ -89,7 +89,9 @@ function EmployeeBadgeDialogContent({
             credential.label || humanize(credential.credential_type);
         confirmAction({
             title:
-                action === "revoke" ? "Revoke this employee badge?" : "Replace this employee badge?",
+                action === "revoke"
+                    ? "Revoke this employee badge?"
+                    : "Replace this employee badge?",
             description:
                 action === "revoke"
                     ? `“${credentialName}” will stop working at every checkpoint immediately.`
@@ -127,7 +129,12 @@ function EmployeeBadgeDialogContent({
             if (action === "replace" && result.credential) {
                 setIssuedSecret(result.credential);
             }
-            toast.success(`Badge ${action === "replace" ? "replaced" : action === "suspend" ? "suspended" : "revoked"}`);
+            const actionLabel = {
+                replace: "replaced",
+                suspend: "suspended",
+                revoke: "revoked",
+            }[action];
+            toast.success(`Badge ${actionLabel}`);
         } catch {
             // The mutation hook reports the API error.
         }
@@ -290,30 +297,36 @@ function EmployeeBadgeDialogContent({
                                                     : ""}
                                             </p>
                                         </div>
-                                        {canManage && credential.status === "active" ? (
+                                        {canManage &&
+                                        (credential.status === "active" ||
+                                            credential.status === "suspended") ? (
                                             <div className="flex flex-wrap gap-2">
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    className="min-h-11 sm:min-h-9"
-                                                    disabled={lifecycle.isPending}
-                                                    onClick={() =>
-                                                        requestLifecycleAction(credential, "replace")
-                                                    }
-                                                >
-                                                    Replace
-                                                </Button>
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    className="min-h-11 sm:min-h-9"
-                                                    disabled={lifecycle.isPending}
-                                                    onClick={() =>
-                                                        void submitLifecycle(credential, "suspend")
-                                                    }
-                                                >
-                                                    Suspend
-                                                </Button>
+                                                {employee.status === "active" ? (
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        className="min-h-11 sm:min-h-9"
+                                                        disabled={lifecycle.isPending}
+                                                        onClick={() =>
+                                                            requestLifecycleAction(credential, "replace")
+                                                        }
+                                                    >
+                                                        Replace
+                                                    </Button>
+                                                ) : null}
+                                                {credential.status === "active" ? (
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        className="min-h-11 sm:min-h-9"
+                                                        disabled={lifecycle.isPending}
+                                                        onClick={() =>
+                                                            void submitLifecycle(credential, "suspend")
+                                                        }
+                                                    >
+                                                        Suspend
+                                                    </Button>
+                                                ) : null}
                                                 <Button
                                                     variant="destructive-outlined"
                                                     size="sm"

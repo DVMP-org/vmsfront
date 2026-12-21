@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronLeft, ChevronRight, ScanLine } from "lucide-react";
+import { ChevronLeft, ChevronRight, RefreshCcw, ScanLine } from "lucide-react";
 
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -17,9 +17,11 @@ import { useStaffMovementLog } from "../queries";
 export function StaffMovementLog({
   siteId,
   scope,
+  timeZone = null,
 }: {
   siteId: string;
   scope: StaffMovementLogScope;
+  timeZone?: string | null;
 }) {
   const [page, setPage] = useState(1);
   const history = useStaffMovementLog(siteId, page);
@@ -32,7 +34,7 @@ export function StaffMovementLog({
   return (
     <section
       id="movement-log"
-      className="space-y-4"
+      className="scroll-mt-24 space-y-4"
       aria-labelledby="staff-movement-log-heading"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -50,7 +52,20 @@ export function StaffMovementLog({
               : "Movement recorded at the checkpoint assigned to you."}
           </p>
         </div>
-        <Badge variant="info">{movementLogScopeLabel(scope)}</Badge>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="info">{movementLogScopeLabel(scope)}</Badge>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            isLoading={history.isFetching}
+            disabled={history.isFetching}
+            onClick={() => void history.refetch()}
+          >
+            <RefreshCcw className="h-4 w-4" aria-hidden="true" />
+            Refresh
+          </Button>
+        </div>
       </div>
 
       {history.isPending ? (
@@ -66,7 +81,49 @@ export function StaffMovementLog({
         </InlineAlert>
       ) : items.length ? (
         <>
-          <div className="overflow-x-auto rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]">
+          <div className="space-y-3 md:hidden">
+            {items.map((event) => (
+              <article
+                key={event.id}
+                className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold">
+                      {event.person_name || "Unknown credential"}
+                    </p>
+                    <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
+                      <time dateTime={event.occurred_at}>
+                        {formatDateTime(event.occurred_at, timeZone)}
+                      </time>
+                    </p>
+                  </div>
+                  <Badge
+                    variant={
+                      event.outcome === "allowed" ? "success" : "danger"
+                    }
+                  >
+                    {humanize(event.outcome)}
+                  </Badge>
+                </div>
+                <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+                  <div>
+                    <dt className="text-[var(--vms-ink-muted)]">Checkpoint</dt>
+                    <dd className="mt-0.5 font-medium">
+                      {event.gate_name || "—"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[var(--vms-ink-muted)]">Movement</dt>
+                    <dd className="mt-0.5 font-medium">
+                      {humanize(event.direction)}
+                    </dd>
+                  </div>
+                </dl>
+              </article>
+            ))}
+          </div>
+          <div className="hidden overflow-x-auto rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] md:block">
             <table className="w-full min-w-[620px] text-left text-sm">
               <caption className="sr-only">
                 Checkpoint movement log for {movementLogScopeLabel(scope)}
@@ -98,7 +155,7 @@ export function StaffMovementLog({
                   >
                     <td className="px-4 py-3 text-[var(--vms-ink-muted)]">
                       <time dateTime={event.occurred_at}>
-                        {formatDateTime(event.occurred_at, null)}
+                        {formatDateTime(event.occurred_at, timeZone)}
                       </time>
                     </td>
                     <td className="px-4 py-3 font-medium">

@@ -1495,7 +1495,7 @@ const allowedTransitions: Record<
   ],
   assigned: ["pending_approval", "in_progress", "resolved", "closed"],
   pending_approval: ["assigned", "in_progress", "resolved", "closed"],
-  in_progress: ["resolved", "closed"],
+  in_progress: ["assigned", "resolved", "closed"],
   resolved: ["closed"],
   closed: [],
 };

@@ -312,7 +312,11 @@ it("distinguishes denied result and checkout direction", async () => {
   });
   fireEvent.click(screen.getByRole("button", { name: "Check out" }));
   await screen.findByText("Access denied");
-  expect(screen.getByText("Not present")).toBeInTheDocument();
+  expect(
+    screen.getByText(
+      "This credential is not recorded inside this checkpoint. Record the entry first.",
+    ),
+  ).toBeInTheDocument();
   expect(screen.getByText("2. Device command")).toBeInTheDocument();
   expect(screen.getByText("No command")).toBeInTheDocument();
 });

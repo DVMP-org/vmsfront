@@ -11,6 +11,7 @@ import { StaffAccessOverview } from "./components/StaffAccessOverview";
 import { StaffMaintenanceSection } from "./components/StaffMaintenanceSection";
 import { StaffMovementLog } from "./components/StaffMovementLog";
 import type { StaffMovementLogScope } from "./lib";
+import { StaffSidebar } from "./StaffSidebar";
 
 const genericContext = {
   site: {
@@ -22,11 +23,13 @@ const genericContext = {
     use_case: "residential",
     description: null,
     address: "1 Harbour Way",
+    timezone: "Africa/Lagos",
     is_active: true,
     created_at: "2026-01-01T00:00:00Z",
     updated_at: "2026-01-01T00:00:00Z",
   },
   employee_id: "employee-e2e",
+  employee_name: "Casey Concierge",
   employee_number: "CON-001",
   status: "active",
   roles: [
@@ -52,6 +55,54 @@ const noRolesContext = {
   roles: [],
   effective_permissions: [],
 } as StaffContext;
+
+const workspaceContext = {
+  ...genericContext,
+  employee_name: "Gate Guard",
+  employee_number: "SEC-001",
+  roles: [
+    {
+      id: "role-employee-security",
+      name: "Security officer",
+      code: "security_officer",
+      description: "Checks visitors and records checkpoint passages",
+      audience: "employee",
+      domain: "security",
+      maintenance_categories: [],
+      permissions: [
+        "checkpoint_events.list",
+        "checkpoint_events.show",
+        "checkpoint_events.record",
+      ],
+    },
+    {
+      id: "role-employee-electrician",
+      name: "Electrician",
+      code: "electrician",
+      description: "Handles electrical maintenance work orders",
+      audience: "employee",
+      domain: "maintenance",
+      maintenance_categories: ["electrical"],
+      permissions: [
+        "maintenance_work.list",
+        "maintenance_work.show",
+        "maintenance_work.update",
+        "maintenance_work.resolve",
+      ],
+    },
+  ],
+  effective_permissions: [
+    "checkpoint_events.list",
+    "checkpoint_events.show",
+    "checkpoint_events.record",
+    "maintenance_work.list",
+    "maintenance_work.show",
+    "maintenance_work.update",
+    "maintenance_work.resolve",
+  ],
+  maintenance_categories: ["electrical"],
+  sections: ["checkpoints", "maintenance"],
+} as unknown as StaffContext;
 
 const maintenanceRequests = [
   {
@@ -152,7 +203,11 @@ function QueryStory({ children }: { children: React.ReactNode }) {
 function MovementStory({ scope }: { scope: StaffMovementLogScope }) {
   return (
     <QueryStory>
-      <StaffMovementLog siteId="site-harbour" scope={scope} />
+      <StaffMovementLog
+        siteId="site-harbour"
+        scope={scope}
+        timeZone="Africa/Lagos"
+      />
     </QueryStory>
   );
 }
@@ -188,8 +243,21 @@ export const AssignedMaintenance: Story = {
       <StaffMaintenanceSection
         siteId="site-harbour"
         categories={["electrical"]}
+        permissions={workspaceContext.effective_permissions}
+        timeZone="Africa/Lagos"
       />
     </QueryStory>
+  ),
+};
+
+export const Sidebar: Story = {
+  name: "Staff workspace sidebar",
+  args: { context: workspaceContext },
+  parameters: { layout: "fullscreen" },
+  render: () => (
+    <div className="h-[560px] w-[248px] border-r border-[var(--vms-line)] bg-[var(--vms-surface)]">
+      <StaffSidebar context={workspaceContext} />
+    </div>
   ),
 };
 
