@@ -51,6 +51,36 @@ export interface SiteEmployeeUpdateInput {
   ended_at?: string | null;
 }
 
+export type SiteEmployeeImportStatus =
+  | "queued"
+  | "running"
+  | "completed"
+  | "failed";
+
+export interface SiteEmployeeImportRowResult {
+  row: number;
+  name: string;
+  email?: string | null;
+  success: boolean;
+  employee_id?: string | null;
+  error?: string | null;
+}
+
+export interface SiteEmployeeImport {
+  id: string;
+  site_id: string;
+  job_id?: string | null;
+  status: SiteEmployeeImportStatus;
+  total_rows: number;
+  successful_rows: number;
+  failed_rows: number;
+  results: SiteEmployeeImportRowResult[];
+  error_code?: string | null;
+  created_at: string;
+  updated_at: string;
+  completed_at?: string | null;
+}
+
 export type EmployeeBadgeType = "badge_qr" | "permanent_code";
 
 /**
@@ -90,6 +120,23 @@ export const employeesApi = {
       await apiClient.post<ApiResponse<SiteEmployee>>(
         `/admin/sites/${siteId}/employees`,
         body,
+      )
+    ).data,
+  startImport: async (siteId: string, file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return (
+      await apiClient.post<ApiResponse<SiteEmployeeImport>>(
+        `/admin/sites/${siteId}/employees/imports`,
+        form,
+        { headers: { "Content-Type": "multipart/form-data" } },
+      )
+    ).data;
+  },
+  getImport: async (siteId: string, importId: string) =>
+    (
+      await apiClient.get<ApiResponse<SiteEmployeeImport>>(
+        `/admin/sites/${siteId}/employees/imports/${importId}`,
       )
     ).data,
   update: async (

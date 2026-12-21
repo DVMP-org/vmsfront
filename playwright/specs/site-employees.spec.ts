@@ -860,6 +860,55 @@ test.describe("@canonical Site employees", () => {
     },
   ];
 
+  test("admin imports Site employees from a CSV in the background", async ({
+    context,
+    page,
+    scenario,
+  }) => {
+    const api = await installCanonicalApi(page, {
+      role: "admin",
+      useCase: "residential",
+    });
+    const tenant = await seedSession(context, {
+      useCase: "residential",
+      selectedSite,
+    });
+
+    await page.goto(`${tenant}/admin/employees?site_id=site-harbour`);
+    await expect(
+      page.getByRole("heading", { name: "Site employees" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Import employees" }).click();
+    const drawer = page.getByRole("dialog", {
+      name: /Import Site employees/i,
+    });
+    await expect(drawer).toBeVisible();
+
+    const csv =
+      "name,email,phone,employee_number,roles,status\n" +
+      "Ada Spark,ada.import@example.test,,E-201,Maintenance technician,active\n" +
+      "Bad Role,bad.import@example.test,,E-202,Unknown role,active\n";
+
+    await scenario.step("review the employee import form", async () => {
+      await expect(drawer.getByText("Employee CSV template")).toBeVisible();
+      await drawer.getByLabel("Employee CSV file").setInputFiles({
+        name: "employees.csv",
+        mimeType: "text/csv",
+        buffer: Buffer.from(csv),
+      });
+      await expect(
+        drawer.getByText(/Ready to import employees from employees.csv/),
+      ).toBeVisible();
+    });
+    await scenario.step("queue and review the import result", async () => {
+      await drawer.getByRole("button", { name: "Queue import" }).click();
+      await expect(drawer.getByText(/1 imported, 1 failed/i)).toBeVisible();
+      await expect(drawer.getByText(/Unknown employee role/i)).toBeVisible();
+    });
+
+    expect(api.mutations).toContain("employee.import");
+  });
+
   for (const persona of staffPersonas) {
     test(`${persona.label} staff dashboard shows its role-specific interface`, async ({
       context,
