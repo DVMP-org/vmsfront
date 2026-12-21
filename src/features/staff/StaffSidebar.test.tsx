@@ -1,8 +1,14 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { StaffContext } from "./api";
 import { StaffSidebar } from "./StaffSidebar";
+
+const m = vi.hoisted(() => ({ pathname: "/staff/site-1" }));
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => m.pathname,
+}));
 
 const baseContext = {
   site: {
@@ -45,6 +51,10 @@ const baseContext = {
 } as unknown as StaffContext;
 
 describe("StaffSidebar", () => {
+  beforeEach(() => {
+    m.pathname = "/staff/site-1";
+  });
+
   it("shows the staff identity and links to every available work section", () => {
     render(<StaffSidebar context={baseContext} />);
 
@@ -58,16 +68,19 @@ describe("StaffSidebar", () => {
     expect(navigation).toBeVisible();
     expect(
       screen.getByRole("link", { name: "Overview" }),
-    ).toHaveAttribute("href", "#staff-overview");
+    ).toHaveAttribute("href", "/staff/site-1#staff-overview");
     expect(
       screen.getByRole("link", { name: "Assigned work" }),
-    ).toHaveAttribute("href", "#staff-work");
+    ).toHaveAttribute("href", "/staff/site-1#staff-work");
     expect(
-      screen.getByRole("link", { name: "Checkpoint operations" }),
-    ).toHaveAttribute("href", "#staff-checkpoint");
+      screen.getByRole("link", { name: "Checkpoint console" }),
+    ).toHaveAttribute("href", "/staff/site-1#staff-checkpoint");
     expect(
       screen.getByRole("link", { name: "Movement log" }),
-    ).toHaveAttribute("href", "#movement-log");
+    ).toHaveAttribute("href", "/staff/site-1#movement-log");
+    expect(
+      screen.getByRole("link", { name: "Settings" }),
+    ).toHaveAttribute("href", "/staff/site-1/settings");
     expect(
       screen.getByRole("link", { name: "All workspaces" }),
     ).toHaveAttribute("href", "/?lobby=1");
@@ -89,9 +102,20 @@ describe("StaffSidebar", () => {
 
     expect(
       screen.getByRole("link", { name: "Access overview" }),
-    ).toHaveAttribute("href", "#staff-access");
+    ).toHaveAttribute("href", "/staff/site-1#staff-access");
     expect(
-      screen.queryByRole("link", { name: "Checkpoint operations" }),
+      screen.queryByRole("link", { name: "Checkpoint console" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("marks Settings as the current page on the settings route", () => {
+    m.pathname = "/staff/site-1/settings";
+    render(<StaffSidebar context={baseContext} />);
+    expect(
+      screen.getByRole("link", { name: "Settings" }),
+    ).toHaveAttribute("aria-current", "page");
+    expect(
+      screen.getByRole("link", { name: "Overview" }),
+    ).not.toHaveAttribute("aria-current");
   });
 });

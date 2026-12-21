@@ -996,23 +996,33 @@ function Console({
     mutation.mutate(body);
   }
 
+  const ConsoleRoot = staffMode ? "section" : "main";
+
   return (
-    <main className="checkpoint-page checkpoint-console-page">
-      <PageHeader
-        eyebrow="Access operations"
-        title="Check-in console"
-        description="Validate access at the selected checkpoint."
-        breadcrumbs={
-          showBack ? (
-            <Link
-              href="/admin/gates"
-              className="mb-3 inline-flex min-h-11 items-center text-sm font-medium text-[var(--vms-ink-muted)] transition-colors hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
-            >
-              Back to gates
-            </Link>
-          ) : null
-        }
-      />
+    <ConsoleRoot
+      className={cn(
+        "checkpoint-page checkpoint-console-page",
+        staffMode && "checkpoint-console-embedded",
+      )}
+      aria-label={staffMode ? "Checkpoint console" : undefined}
+    >
+      {!staffMode ? (
+        <PageHeader
+          eyebrow="Access operations"
+          title="Check-in console"
+          description="Validate access at the selected checkpoint."
+          breadcrumbs={
+            showBack ? (
+              <Link
+                href="/admin/gates"
+                className="mb-3 inline-flex min-h-11 items-center text-sm font-medium text-[var(--vms-ink-muted)] transition-colors hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+              >
+                Back to gates
+              </Link>
+            ) : null
+          }
+        />
+      ) : null}
 
       {gate.isError && !noAssignment ? (
         <Failure error={gate.error} retry={() => gate.refetch()} />
@@ -1025,7 +1035,7 @@ function Console({
         <div>
           <ScanLine aria-hidden="true" />
           <span>
-            <small>Active checkpoint</small>
+            <small>Checkpoint</small>
             <strong>
               {gate.data?.name ||
                 (gate.isPending
@@ -1037,12 +1047,12 @@ function Console({
         <div>
           <UserRound aria-hidden="true" />
           <span>
-            <small>Assigned operator</small>
+            <small>Operator</small>
             <strong>
               {gate.isPending
                 ? "Checking assignment"
                 : gate.isError && !noAssignment
-                  ? "Unable to verify"
+                  ? "Unavailable"
                   : gate.data?.operator_name || "Not assigned"}
             </strong>
           </span>
@@ -1054,35 +1064,35 @@ function Console({
             <WifiOff aria-hidden="true" />
           )}
           <span>
-            <small>Server connection</small>
+            <small>Connection</small>
             <strong className={online ? "online" : "offline"}>
               {!online
-                ? "Browser offline"
+                ? "Offline"
                 : gate.isPending
-                  ? "Checking server"
+                  ? "Checking"
                   : gate.isError && !noAssignment
-                    ? "Unable to verify"
-                    : "Server connected"}
+                    ? "Unavailable"
+                    : "Online"}
             </strong>
           </span>
         </div>
         <div>
           <CheckCircle2 aria-hidden="true" />
           <span>
-            <small>Readiness</small>
+            <small>Status</small>
             <strong>
               {gate.isPending
-                ? "Checking assignment"
+                ? "Checking"
                 : noAssignment
-                  ? "Checkpoint unavailable"
+                  ? "Unavailable"
                   : !checkpointReady
-                    ? "Not ready"
+                    ? "Loading"
                     : readOnly
                       ? "View only"
                       : !online
                         ? gate.data.offline_policy === "deny"
                           ? "Connection required"
-                          : "Provisional queue only"
+                          : "Queued offline"
                         : "Ready to scan"}
             </strong>
           </span>
@@ -1091,7 +1101,7 @@ function Console({
       {noAssignment ? (
         <InlineAlert
           tone="warning"
-          title="No checkpoint to open"
+          title={staffMode ? "No checkpoint assigned" : "No checkpoint to open"}
           action={
             canAssignCheckpoint ? (
               <Link
@@ -1103,10 +1113,9 @@ function Console({
             ) : undefined
           }
         >
-          This Site has no checkpoint available to this console, or it has
-          several and none is selected. Open the checkpoint you are operating
-          from the checkpoints page, or ask a Site manager to assign an
-          operator.
+          {staffMode
+            ? "No checkpoint is assigned to you. Ask a Site administrator to assign you to a checkpoint."
+            : "This Site has no checkpoint available to this console, or it has several and none is selected. Open the checkpoint you are operating from the checkpoints page, or ask a Site manager to assign an operator."}
         </InlineAlert>
       ) : null}
       {readOnly ? (
@@ -1184,17 +1193,14 @@ function Console({
               </span>
               <div>
                 <h2>Scan or enter credential</h2>
-                <p>
-                  Invitation ID, group invitation ID or badge code. The suffix
-                  is derived automatically.
-                </p>
+                <p>Use an invitation ID, badge code or QR code.</p>
               </div>
             </header>
             <div className="checkpoint-credential-entry">
               <Field
                 id="checkpoint-credential"
-                label="Credential ID"
-                description="Invitation passes show their invitation ID here. Party and employee badges show their badge code."
+                label="Credential"
+                description="Invitation ID, Party badge code or employee badge code."
                 required
               >
                 {(control) => (
@@ -1231,41 +1237,38 @@ function Console({
                 )}
               </Field>
             </div>
-            <div className="checkpoint-scan-options">
-              <Field id="checkpoint-lane" label="Door or barrier">
-                {(control) => (
-                  <select
-                    {...control}
-                    aria-label="Door or barrier"
-                    value={selectedLane?.id || ""}
-                    onChange={(e) => setSelectedLaneId(e.target.value)}
-                    disabled={!checkpointReady || lanes.length === 0}
-                    className={fieldControlClassName}
-                  >
-                    {lanes.length ? (
-                      lanes.map((lane) => (
+            {lanes.length ? (
+              <div className="checkpoint-scan-options checkpoint-scan-options-single">
+                <Field id="checkpoint-lane" label="Door or barrier">
+                  {(control) => (
+                    <select
+                      {...control}
+                      aria-label="Door or barrier"
+                      value={selectedLane?.id || ""}
+                      onChange={(e) => setSelectedLaneId(e.target.value)}
+                      disabled={!checkpointReady}
+                      className={fieldControlClassName}
+                    >
+                      {lanes.map((lane) => (
                         <option key={lane.id} value={lane.id}>
                           {lane.name} · {lane.availability} ·{" "}
                           {lane.observed_state}
                         </option>
-                      ))
-                    ) : (
-                      <option value="">No hardware lane configured</option>
-                    )}
-                  </select>
-                )}
-              </Field>
-              {checkpointReady && lanes.length === 0 ? (
-                <p className="text-xs text-[var(--vms-ink-muted)]">
-                  No hardware lane is configured. You can record a checkpoint
-                  decision, but no barrier command will be sent.
-                </p>
-              ) : null}
-            </div>
+                      ))}
+                    </select>
+                  )}
+                </Field>
+              </div>
+            ) : checkpointReady ? (
+              <p className="checkpoint-validation-note">
+                No barrier lane is configured. Checkpoint decisions are still
+                recorded.
+              </p>
+            ) : null}
             <details className="checkpoint-override">
               <summary>
-                Authorized exception
-                <span>Requires override permission and an audit reason.</span>
+                Override decision
+                <span>Requires override permission and a reason.</span>
               </summary>
               <label>
                 <input
@@ -1273,7 +1276,7 @@ function Console({
                   checked={manualOverride}
                   onChange={(event) => setManualOverride(event.target.checked)}
                 />
-                Apply a manual checkpoint override
+                Apply a manual override
               </label>
               {manualOverride ? (
                 <Field
@@ -1297,8 +1300,7 @@ function Console({
               ) : null}
             </details>
             <p className="checkpoint-validation-note">
-              The credential is validated by the server when you choose check in
-              or check out.
+              The server validates the credential when you record the passage.
             </p>
           </section>
 
@@ -1384,7 +1386,7 @@ function Console({
                       ? `${candidate.invitation.host_name || "Host"} invited this visitor to ${candidate.invitation.place_name || "this site"}`
                       : candidate
                         ? `${candidate.subject_type} · ${candidate.credential_reference}`
-                        : "Identity and invitation details appear once the credential is recognised."}
+                        : "Details appear after a credential is scanned."}
                 </p>
               </div>
             </div>
@@ -1624,8 +1626,8 @@ function Console({
               )
             ) : (
               <p className="checkpoint-direction-note">
-                Direction is inferred from the latest checkpoint event, but the
-                selected action remains explicit.
+                Direction comes from checkpoint state. The action you choose is
+                recorded.
               </p>
             )}
           </section>
@@ -1704,8 +1706,8 @@ function Console({
       <section className="checkpoint-recent">
         <header>
           <div>
-            <h2>Last 5 scans</h2>
-            <p>Most recent checkpoint decisions at this gate.</p>
+            <h2>Recent scans</h2>
+            <p>Latest decisions at this checkpoint.</p>
           </div>
           <div>
             <Button
@@ -1719,21 +1721,14 @@ function Console({
               <RefreshCcw aria-hidden="true" />
               Refresh
             </Button>
-            {staffMode ? (
-              <Button asChild variant="outline" size="sm">
-                <a href="#movement-log">
-                  Open movement log
-                  <ScanLine aria-hidden="true" />
-                </a>
-              </Button>
-            ) : (
+            {!staffMode ? (
               <Button asChild variant="outline" size="sm">
                 <Link href="/admin/passages">
                   View movement logs
                   <ScanLine aria-hidden="true" />
                 </Link>
               </Button>
-            )}
+            ) : null}
           </div>
         </header>
         <div className="checkpoint-recent-scroll">
@@ -1824,7 +1819,7 @@ function Console({
           }}
         />
       ) : null}
-    </main>
+    </ConsoleRoot>
   );
 }
 

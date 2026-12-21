@@ -24,6 +24,24 @@ export interface StaffMaintenanceUpdate {
   resolution_notes?: string;
 }
 
+export type StaffBadgeType = "badge_qr" | "permanent_code";
+
+export interface StaffBadge {
+  id: string;
+  credential_type: StaffBadgeType;
+  label?: string | null;
+  status: string;
+  issued_at: string;
+  expires_at?: string | null;
+  suspended_at?: string | null;
+  revoked_at?: string | null;
+  last_used_at?: string | null;
+}
+
+export interface StaffBadgeList {
+  credentials: StaffBadge[];
+}
+
 export const staffApi = {
   context: async (siteId: string) =>
     (
@@ -63,6 +81,12 @@ export const staffApi = {
           headers: { "X-Site": siteId },
         },
       )
+    ).data,
+  badges: async (siteId: string) =>
+    (
+      await apiClient.get<ApiResponse<StaffBadgeList>>("/staff/badges", {
+        headers: { "X-Site": siteId },
+      })
     ).data,
   updateMaintenance: async (
     siteId: string,

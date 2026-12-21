@@ -9,6 +9,7 @@ import { staffApi, type StaffMaintenanceUpdate } from "./api";
 const staffKeys = {
   all: ["staff"] as const,
   context: (siteId?: string) => ["staff", "context", siteId] as const,
+  badges: (siteId?: string) => ["staff", "badges", siteId] as const,
   maintenance: (siteId?: string, page?: number) =>
     ["staff", "maintenance", siteId, page ?? 1] as const,
   movementLog: (siteId?: string, page?: number) =>
@@ -20,6 +21,15 @@ export function useStaffContext(siteId: string | undefined) {
     queryKey: staffKeys.context(siteId),
     queryFn: () => staffApi.context(siteId!),
     enabled: Boolean(siteId),
+    retry: false,
+  });
+}
+
+export function useStaffBadges(siteId: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: staffKeys.badges(siteId),
+    queryFn: () => staffApi.badges(siteId!),
+    enabled: Boolean(siteId && enabled),
     retry: false,
   });
 }

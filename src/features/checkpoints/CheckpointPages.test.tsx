@@ -366,8 +366,8 @@ it("keeps a console visible but blocks scans when no checkpoint can be opened", 
   expect(
     screen.getByRole("heading", { name: "Check-in console" }),
   ).toBeVisible();
-  expect(screen.getByText("Checkpoint unavailable")).toBeVisible();
-  expect(screen.getByText("Server connected")).toBeVisible();
+  expect(screen.getByText("Unavailable")).toBeVisible();
+  expect(screen.getByText("Online")).toBeVisible();
   expect(screen.getByLabelText("Credential")).toBeDisabled();
   expect(screen.getByRole("button", { name: "Check in" })).toBeDisabled();
   expect(
@@ -413,6 +413,21 @@ it("resolves the assigned console without fetching gates or sending a gate ID", 
   expect(m.console).toHaveBeenCalledWith();
   expect(m.gates).not.toHaveBeenCalled();
   expect(m.history).toHaveBeenCalledWith("gate", 1);
+});
+
+it("renders the staff console without a nested page header", async () => {
+  m.console.mockResolvedValue(consoleContext);
+  mount(<CheckpointConsole staffMode />);
+  await screen.findAllByText("Main entrance");
+  expect(
+    screen.queryByRole("heading", { name: "Check-in console" }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.getByRole("region", { name: "Checkpoint console" }),
+  ).toBeVisible();
+  expect(
+    screen.queryByRole("link", { name: "Open movement log" }),
+  ).not.toBeInTheDocument();
 });
 
 it("lists every visitor on a group invitation and records the chosen suffix", async () => {

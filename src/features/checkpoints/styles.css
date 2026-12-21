@@ -207,6 +207,11 @@
   max-width: 1380px;
 }
 
+.checkpoint-console-embedded {
+  max-width: none;
+  padding: 0;
+}
+
 .checkpoint-console-switcher {
   display: flex;
   min-height: 44px;
@@ -499,6 +504,10 @@
   border-top: 1px solid var(--vms-line);
   padding: 12px 16px;
   grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
+}
+
+.checkpoint-scan-options-single {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .checkpoint-override {

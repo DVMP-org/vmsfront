@@ -57,12 +57,25 @@ export function movementLogScopeLabel(scope?: StaffMovementLogScope) {
     : "Assigned checkpoint only";
 }
 
-export function uniqueRoleDomains(
-  roles: ReadonlyArray<{ domain?: string | null }>,
-): string[] {
-  const domains = new Set<string>();
-  for (const role of roles) {
-    if (role.domain) domains.add(role.domain);
-  }
-  return Array.from(domains);
+export function staffStatusTone(
+  status: string,
+): "success" | "warning" | "neutral" {
+  if (status === "active") return "success";
+  if (status === "suspended") return "warning";
+  return "neutral";
+}
+
+export function staffBadgeTypeLabel(type: string): string {
+  if (type === "badge_qr") return "Badge QR";
+  if (type === "permanent_code") return "Permanent code";
+  return humanize(type);
+}
+
+export function staffBadgeStatusTone(
+  status: string,
+): "success" | "warning" | "danger" | "neutral" {
+  if (status === "active") return "success";
+  if (status === "suspended") return "warning";
+  if (status === "revoked" || status === "expired") return "danger";
+  return "neutral";
 }
