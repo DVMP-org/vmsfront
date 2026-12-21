@@ -161,7 +161,7 @@ export function middleware(request: NextRequest) {
   if (isOnSubdomain && isLandingAlias) {
     return NextResponse.redirect(getBaseDomainUrl("/", "", request));
   }
-  if (isOnSubdomain && isAuthPath && !isTenantLoginPath) {
+  if (isOnSubdomain && isAuthPath && !isTenantLoginPath && !isOnboardingPath) {
     return NextResponse.redirect(
       getBaseDomainUrl(pathname, request.nextUrl.search, request),
     );
