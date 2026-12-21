@@ -550,6 +550,7 @@ export async function installCanonicalApi(
     gates: [...(options.gates || [defaultGate])],
     employees: [...(options.employees || [defaultEmployee])],
     employeeCredentials: [...(options.employeeCredentials || [])],
+    employeeImports: [] as Json[],
     siteRoles: [
       ...(options.siteRoles || [
         defaultEmployeeSecurityRole,
@@ -1749,6 +1750,156 @@ export async function installCanonicalApi(
     if (path.endsWith("/schedules") && method === "POST") {
       state.mutations.push("charge.schedules.generate");
       return fulfill(route, []);
+    }
+    const employeeImportMatch = path.match(
+      /^\/admin\/sites\/([^/]+)\/employees\/imports$/,
+    );
+    if (employeeImportMatch && method === "POST") {
+      const siteId = employeeImportMatch[1];
+      const multipart = request.postData() || "";
+      const fileContent =
+        multipart.match(
+          /name="file"; filename="[^"]+"\r\nContent-Type: [^\r\n]+\r\n\r\n([\s\S]*?)\r\n--/,
+        )?.[1] || "";
+      const lines = fileContent
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean);
+      const headers = (lines[0] || "name,email")
+        .split(",")
+        .map((header) => header.trim().toLowerCase());
+      const rows = lines.slice(1).map((line) => {
+        const values = line.split(",").map((value) => value.trim());
+        return Object.fromEntries(
+          headers.map((header, index) => [header, values[index] || ""]),
+        );
+      });
+      const rolesByToken = new Map<string, Json>();
+      for (const role of state.siteRoles) {
+        rolesByToken.set(String(role.name || "").toLowerCase(), role);
+        rolesByToken.set(String(role.code || "").toLowerCase(), role);
+      }
+      const results: Json[] = [];
+      let successful = 0;
+      rows.forEach((row, index) => {
+        const name = String(row.name || "").trim();
+        const email = String(row.email || "").trim().toLowerCase();
+        const roleTokens = String(row.roles || "")
+          .split(/[,;|]/)
+          .map((token) => token.trim().toLowerCase())
+          .filter(Boolean);
+        const roles = roleTokens
+          .map((token) => rolesByToken.get(token))
+          .filter((role): role is Json => Boolean(role));
+        const duplicate = state.employees.some((employee) => {
+          const employeeUser = (employee.user || {}) as Json;
+          return (
+            String(employeeUser.email || "").toLowerCase() === email &&
+            String(employee.site_id) === siteId
+          );
+        });
+        const status = String(row.status || "active").toLowerCase();
+        let error: string | null = null;
+        if (!name || !email) error = "Every CSV row must include name and email";
+        else if (roleTokens.length !== roles.length)
+          error = "Unknown employee role";
+        else if (!["active", "suspended", "ended"].includes(status))
+          error = "status must be active, suspended or ended";
+        else if (duplicate) error = "This user is already employed at this Site";
+        if (error) {
+          results.push({
+            row: index + 1,
+            name,
+            email: email || null,
+            success: false,
+            error,
+          });
+          return;
+        }
+        const [firstName, ...lastNameParts] = name.split(" ");
+        const employeeUser = {
+          id: `user-employee-import-${state.employees.length + 1}`,
+          first_name: firstName,
+          last_name: lastNameParts.join(" "),
+          name,
+          email,
+          phone: row.phone || null,
+          address: null,
+          location: null,
+          is_active: true,
+          email_verified_at: "2026-12-20T00:00:00Z",
+          avatar_url: null,
+          created_at: "2026-12-20T00:00:00Z",
+          updated_at: "2026-12-20T00:00:00Z",
+        };
+        const employee: Json = {
+          id: `employee-${state.employees.length + 1}`,
+          organization_id: state.organization.id,
+          site_id: siteId,
+          employee_number: row.employee_number || null,
+          status,
+          started_at: "2026-12-20T00:00:00Z",
+          ended_at: null,
+          roles,
+          effective_permissions: Array.from(
+            new Set(
+              roles.flatMap((role) =>
+                ((role.permissions_parsed as string[]) ||
+                  (role.permissions as string[]) ||
+                  []),
+              ),
+            ),
+          ),
+          maintenance_categories: Array.from(
+            new Set(
+              roles.flatMap(
+                (role) => (role.maintenance_categories as string[]) || [],
+              ),
+            ),
+          ),
+          created_at: "2026-12-20T00:00:00Z",
+          updated_at: "2026-12-20T00:00:00Z",
+          user: employeeUser,
+        };
+        state.employees.push(employee);
+        successful += 1;
+        results.push({
+          row: index + 1,
+          name,
+          email,
+          success: true,
+          employee_id: employee.id,
+        });
+      });
+      const now = "2026-12-20T12:00:00Z";
+      const importRecord: Json = {
+        id: `employee-import-${state.employeeImports.length + 1}`,
+        site_id: siteId,
+        job_id: `job-import-${state.employeeImports.length + 1}`,
+        status: "completed",
+        total_rows: rows.length,
+        successful_rows: successful,
+        failed_rows: rows.length - successful,
+        results,
+        error_code: null,
+        created_at: now,
+        updated_at: now,
+        completed_at: now,
+      };
+      state.employeeImports.push(importRecord);
+      state.mutations.push("employee.import");
+      return fulfill(route, importRecord, 202);
+    }
+    const employeeImportStatusMatch = path.match(
+      /^\/admin\/sites\/([^/]+)\/employees\/imports\/([^/]+)$/,
+    );
+    if (employeeImportStatusMatch && method === "GET") {
+      const [, siteId, importId] = employeeImportStatusMatch;
+      const record = state.employeeImports.find(
+        (item) =>
+          String(item.id) === importId && String(item.site_id) === siteId,
+      );
+      return record ? fulfill(route, record) : fulfill(route, null, 404);
     }
     const employeesMatch = path.match(/^\/admin\/sites\/([^/]+)\/employees$/);
     if (employeesMatch) {
