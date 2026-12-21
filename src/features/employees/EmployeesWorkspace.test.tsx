@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -9,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   update: vi.fn(),
   replaceRoles: vi.fn(),
   employees: vi.fn(),
+  workforce: vi.fn(),
   roles: vi.fn(),
   startImport: vi.fn(),
   importRun: vi.fn(),
@@ -16,6 +23,10 @@ const mocks = vi.hoisted(() => ({
   updateMutation: {} as Record<string, unknown>,
   rolesMutation: {} as Record<string, unknown>,
   importMutation: {} as Record<string, unknown>,
+}));
+
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 
 vi.mock("@/store/app-store", () => ({
@@ -31,7 +42,8 @@ vi.mock("@/features/context/use-site-access", () => ({
 }));
 
 vi.mock("./queries", () => ({
-  useSiteEmployees: () => mocks.employees(),
+  useSiteEmployees: (...args: unknown[]) => mocks.employees(...args),
+  useWorkforceOverview: () => mocks.workforce(),
   useEmployeeRoles: () => mocks.roles(),
   useAddSiteEmployee: () => mocks.addMutation,
   useUpdateSiteEmployee: () => mocks.updateMutation,
@@ -41,22 +53,30 @@ vi.mock("./queries", () => ({
     _siteId: string | undefined,
     importId: string | null,
   ) => mocks.importRun(importId),
-    useEmployeeBadges: () => ({
-        data: [],
-        isPending: false,
-        isFetching: false,
-        isError: false,
-        error: null,
-        refetch: vi.fn(),
-    }),
-    useIssueEmployeeBadge: () => ({
-        mutateAsync: vi.fn(),
-        isPending: false,
-    }),
-    useUpdateEmployeeBadge: () => ({
-        mutateAsync: vi.fn(),
-        isPending: false,
-    }),
+  useSiteEmployeeImports: () => ({
+    data: { items: [], total: 0, page: 1, page_size: 5, total_pages: 0 },
+    isPending: false,
+    isFetching: false,
+    isError: false,
+    error: null,
+    refetch: vi.fn(),
+  }),
+  useEmployeeBadges: () => ({
+    data: [],
+    isPending: false,
+    isFetching: false,
+    isError: false,
+    error: null,
+    refetch: vi.fn(),
+  }),
+  useIssueEmployeeBadge: () => ({
+    mutateAsync: vi.fn(),
+    isPending: false,
+  }),
+  useUpdateEmployeeBadge: () => ({
+    mutateAsync: vi.fn(),
+    isPending: false,
+  }),
 }));
 
 function mount() {
@@ -70,6 +90,7 @@ function mount() {
 describe("EmployeesWorkspace", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    window.history.replaceState(null, "", "/admin/employees");
     mocks.addMutation = {
       mutate: mocks.add,
       reset: vi.fn(),
@@ -105,6 +126,8 @@ describe("EmployeesWorkspace", () => {
               id: importId,
               site_id: "site-1",
               job_id: "job-1",
+              file_name: "employees.csv",
+              requested_by_user_id: "admin-1",
               status: "completed",
               total_rows: 2,
               successful_rows: 1,
@@ -135,9 +158,40 @@ describe("EmployeesWorkspace", () => {
           }
         : { data: undefined, isError: false, error: null },
     );
+    mocks.workforce.mockReturnValue({
+      data: {
+        total_employees: 3,
+        active_employees: 1,
+        suspended_employees: 1,
+        ended_employees: 1,
+        employees_without_roles: 1,
+        active_badges: 2,
+        expiring_badges: 1,
+        assigned_open_work: 4,
+        inactive_with_assignments: 1,
+        alerts: [
+          {
+            kind: "expiring_badges",
+            label: "Badges expiring soon",
+            detail: "One badge expires within 30 days.",
+            count: 1,
+            severity: "warning",
+          },
+        ],
+      },
+      isPending: false,
+      isFetching: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    });
     mocks.employees.mockReturnValue({
       data: {
         site: { id: "site-1", name: "Harbour Heights" },
+        total: 1,
+        page: 1,
+        page_size: 10,
+        total_pages: 1,
         employees: [
           {
             id: "employee-1",
@@ -201,19 +255,95 @@ describe("EmployeesWorkspace", () => {
     });
   });
 
-  it("renders the Site employee register with roles", () => {
+  it("renders the Site employee register with roles and workforce overview", () => {
     mount();
     expect(screen.getByText("Site employees")).toBeVisible();
+    expect(screen.getByText("Workforce overview")).toBeVisible();
     expect(screen.getAllByText("Gate Guard").length).toBeGreaterThan(0);
     expect(screen.getAllByText(/SEC-001/).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Security officer").length).toBeGreaterThan(0);
+    expect(screen.getByText("Badges expiring soon · 1")).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: /Employee roles/ }),
+    ).toHaveAttribute("href", "/admin/site/configuration?tab=roles&site_id=site-1");
   });
 
-    it("opens the Site employee badge manager from the register", () => {
-        mount();
-        fireEvent.click(screen.getAllByRole("button", { name: "Badges" })[0]);
-        expect(screen.getByRole("dialog", { name: /Checkpoint badge/i })).toBeVisible();
+  it("filters the register by status from the workforce overview", async () => {
+    mount();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Filter register by suspended employees/i,
+      }),
+    );
+    await waitFor(() =>
+      expect(mocks.employees).toHaveBeenLastCalledWith(
+        "site-1",
+        expect.objectContaining({ page: 1, status: "suspended" }),
+        true,
+      ),
+    );
+  });
+
+  it("links to the employee detail hub while keeping register state", () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/admin/employees?site_id=site-1&list.site-employees.v=1&list.site-employees.q=guard",
+    );
+    mount();
+    const viewLink = screen
+      .getAllByRole("link", { name: "View" })
+      .find((link) => link.getAttribute("href")?.includes("employee-1"));
+    expect(viewLink).toBeTruthy();
+    const href = viewLink?.getAttribute("href") ?? "";
+    expect(href).toContain("/admin/employees/employee-1");
+    expect(href).toContain("list.site-employees.q=guard");
+    expect(href).toContain("site_id=site-1");
+  });
+
+  it("requires a reason when suspending an employee", async () => {
+    mount();
+    fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[0]);
+    const drawer = screen.getByRole("dialog", { name: "Edit Site employee" });
+    fireEvent.change(within(drawer).getByLabelText("Status"), {
+      target: { value: "suspended" },
     });
+    expect(screen.getByLabelText(/^Reason/)).toBeVisible();
+    fireEvent.click(
+      within(drawer).getByRole("button", { name: "Save changes" }),
+    );
+    expect(
+      await screen.findByText("Add a reason for suspending this employee."),
+    ).toBeVisible();
+    expect(mocks.update).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText(/^Reason/), {
+      target: { value: "Missed two shifts" },
+    });
+    fireEvent.click(
+      within(drawer).getByRole("button", { name: "Save changes" }),
+    );
+    await waitFor(() =>
+      expect(mocks.update).toHaveBeenCalledWith(
+        {
+          employeeId: "employee-1",
+          body: {
+            employee_number: "SEC-001",
+            status: "suspended",
+            reason: "Missed two shifts",
+          },
+        },
+        expect.anything(),
+      ),
+    );
+  });
+
+  it("opens the Site employee badge manager from the register", () => {
+    mount();
+    fireEvent.click(screen.getAllByRole("button", { name: "Badges" })[0]);
+    expect(
+      screen.getByRole("dialog", { name: /Checkpoint badge/i }),
+    ).toBeVisible();
+  });
 
   it("adds an employee with the chosen role", async () => {
     mount();

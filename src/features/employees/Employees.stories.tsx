@@ -76,6 +76,14 @@ const replacedBadge: EmployeeBadge = {
   last_used_at: null,
 };
 
+const expiringBadge: EmployeeBadge = {
+  ...activeBadge,
+  id: "employee-badge-4",
+  label: "Temporary event badge",
+  expires_at: "2027-01-15T09:00:00Z",
+  warning: "This badge expires in 25 days.",
+};
+
 function BadgeDialogStory({
   employee,
   credentials,
@@ -145,6 +153,19 @@ export const BadgeLifecycle: Story = {
       employee={activeEmployee}
       credentials={[activeBadge, suspendedBadge, replacedBadge]}
     />
+  ),
+};
+
+export const ExpiringBadge: Story = {
+  name: "Employee badge with an expiry",
+  args: {
+    siteId: "site-harbour",
+    employee: activeEmployee,
+    canManage: true,
+    onClose: () => undefined,
+  },
+  render: () => (
+    <BadgeDialogStory employee={activeEmployee} credentials={[expiringBadge]} />
   ),
 };
 

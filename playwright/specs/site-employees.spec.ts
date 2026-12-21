@@ -207,7 +207,10 @@ test.describe("@canonical Site employees", () => {
     await scenario.step("issue a checkpoint badge", async () => {
       await dialog.getByLabel("Label").fill("Main gate badge");
       await dialog.getByRole("button", { name: "Issue badge" }).click();
-      await expect(dialog.getByText("New badge shown once")).toBeVisible();
+      await expect(
+        dialog.getByText("Copy this badge secret now"),
+      ).toBeVisible();
+      await expect(dialog.getByRole("button", { name: "Print badge" })).toBeVisible();
     });
     await scenario.step("suspend the issued badge", async () => {
       await dialog.getByRole("button", { name: "Suspend" }).click();
@@ -905,8 +908,61 @@ test.describe("@canonical Site employees", () => {
       await expect(drawer.getByText(/1 imported, 1 failed/i)).toBeVisible();
       await expect(drawer.getByText(/Unknown employee role/i)).toBeVisible();
     });
+    await scenario.step("list recent employee imports", async () => {
+      await drawer.getByRole("button", { name: "Import another file" }).click();
+      await expect(drawer.getByText("Recent imports")).toBeVisible();
+      await expect(
+        drawer.getByRole("button", { name: /employees.csv/ }),
+      ).toBeVisible();
+    });
+    await scenario.step("review the import from recent history", async () => {
+      const recent = drawer.getByRole("button", { name: /employees.csv/ });
+      await recent.click();
+      await expect(drawer.getByText(/1 imported, 1 failed/i)).toBeVisible();
+    });
 
     expect(api.mutations).toContain("employee.import");
+  });
+
+  test("admin reviews the Site employee action hub and activity", async ({
+    context,
+    page,
+    scenario,
+  }) => {
+    const api = await installCanonicalApi(page, {
+      role: "admin",
+      useCase: "residential",
+    });
+    const tenant = await seedSession(context, {
+      useCase: "residential",
+      selectedSite,
+    });
+
+    await page.goto(`${tenant}/admin/employees?site_id=site-harbour`);
+    await expect(
+      page.getByRole("heading", { name: "Workforce overview" }),
+    ).toBeVisible();
+    await scenario.step("open the employee detail hub", async () => {
+      await page
+        .getByRole("link", { name: "Gate Guard" })
+        .filter({ visible: true })
+        .first()
+        .click();
+      await expect(
+        page.getByRole("heading", { name: "Gate Guard" }),
+      ).toBeVisible();
+    });
+    await scenario.step("review the employee profile and activity", async () => {
+      await expect(page.getByText("Profile and lifecycle")).toBeVisible();
+      await expect(page.getByText("Activity timeline")).toBeVisible();
+      await expect(page.getByText("Created")).toBeVisible();
+      await expect(page.getByText("Badge summary")).toBeVisible();
+    });
+    await scenario.step("resend employee onboarding", async () => {
+      await page.getByRole("button", { name: "Resend onboarding" }).click();
+      await expect(page.getByText("Onboarding resent")).toBeVisible();
+    });
+    expect(api.mutations).toContain("employee.onboarding.resend");
   });
 
   for (const persona of staffPersonas) {
