@@ -229,6 +229,20 @@ describe("organization routing", () => {
     expect(response.headers.get("x-middleware-next")).toBe("1");
   });
 
+  it("keeps the onboarding magic link on a tenant host", () => {
+    const request = new NextRequest(
+      "https://cctx.enfold.to/auth/onboarding?token=invitation",
+      {
+        headers: { host: "cctx.enfold.to" },
+      },
+    );
+
+    const response = middleware(request);
+
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+  });
+
   it("allows login on a tenant domain", () => {
     const request = new NextRequest("https://harbour.enfold.to/auth/login", {
       headers: { host: "harbour.enfold.to" },

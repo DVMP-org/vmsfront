@@ -38,6 +38,7 @@ export interface FixtureOptions {
   plugins?: Json[];
   integrations?: Json[];
   knowledgeDocuments?: Json[];
+  invitedEmployee?: boolean;
   loginErrorMessage?: string;
   assistant?: {
     available?: boolean;
@@ -611,6 +612,19 @@ export async function installCanonicalApi(
       entitlement: available ? assistantEntitlement : null,
     };
   };
+  const invitedEmployeeProfile = options.invitedEmployee
+    ? {
+        ...defaultEmployee.user,
+        id: "user-invited-employee-e2e",
+        first_name: "Adaeze",
+        last_name: "Okafor",
+        name: "Adaeze Okafor",
+        email: "adaeze.okafor@example.test",
+        phone: "+2348010000101",
+        address: null,
+        onboarded: false,
+      }
+    : null;
 
   await page.route(`${vmsConfig.apiOrigin}/**`, async (route) => {
     const request = route.request();
@@ -647,6 +661,39 @@ export async function installCanonicalApi(
       }
     }
 
+    if (method === "GET" && path === "/auth/onboarding") {
+      const token = url.searchParams.get("token") ?? "";
+      const target = `${vmsConfig.tenantURL(state.organization.slug)}/auth/onboarding?token=${encodeURIComponent(token)}`;
+      await route.fulfill({
+        status: 302,
+        headers: { location: target },
+      });
+      return;
+    }
+    if (method === "POST" && path === "/auth/onboard") {
+      if (invitedEmployeeProfile) {
+        Object.assign(invitedEmployeeProfile, payload || {}, {
+          onboarded: true,
+          phone: payload?.phone || invitedEmployeeProfile.phone,
+          address: payload?.address || invitedEmployeeProfile.address,
+        });
+      }
+      state.authenticated = true;
+      state.mutations.push("auth.onboard");
+      await page.context().addCookies([
+        {
+          name: "auth-token",
+          value: "e2e-token",
+          domain: `.${vmsConfig.baseDomain}`,
+          path: "/",
+          sameSite: "Lax",
+        },
+      ]);
+      return fulfill(route, {
+        user: invitedEmployeeProfile || user,
+        token: "e2e-token",
+      });
+    }
     if (method === "POST" && path === "/auth/login") {
       if (options.loginErrorMessage) {
         const origin = request.headers().origin;
@@ -735,6 +782,29 @@ export async function installCanonicalApi(
       return fulfill(route, { ...user, ...payload });
     }
     if (method === "GET" && path === "/auth/verify") {
+      if (invitedEmployeeProfile) {
+        return fulfill(route, {
+          authenticated: true,
+          user: invitedEmployeeProfile,
+          party: null,
+          admin: null,
+          organizations: [state.organization],
+          workspaces: [],
+          site_workspaces: [],
+          employee_workspaces: [
+            {
+              employee_id: defaultEmployee.id,
+              employee_number: defaultEmployee.employee_number,
+              status: defaultEmployee.status,
+              site: state.sites[0] || defaultSite,
+              roles: defaultEmployee.roles,
+              effective_permissions: defaultEmployee.effective_permissions,
+              maintenance_categories:
+                defaultEmployee.maintenance_categories,
+            },
+          ],
+        });
+      }
       const roleForContext =
         state.role === "member"
           ? "member"
@@ -2682,7 +2752,11 @@ export async function installCanonicalApi(
           ? ["checkpoints"]
           : []),
       ];
-      const employeeUser = (employee.user || {}) as Json;
+      const employeeUser = (
+        options.invitedEmployee && invitedEmployeeProfile
+          ? invitedEmployeeProfile
+          : employee.user || {}
+      ) as Json;
       const employeeName =
         String(employeeUser.name || "").trim() ||
         [employeeUser.first_name, employeeUser.last_name]
