@@ -194,64 +194,65 @@ function EmployeeBadgeDialogContent({
                     ) : null}
 
                     {canManage ? (
-                        <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
-                            <Field id="employee-badge-type" label="Badge type">
-                                {(control) => (
-                                    <select
-                                        {...control}
-                                        value={credentialType}
-                                        onChange={(event) =>
-                                            setCredentialType(
-                                                event.target.value as EmployeeBadgeType,
-                                            )
-                                        }
-                                        className={fieldControlClassName}
-                                    >
-                                        <option value="badge_qr">Badge QR</option>
-                                        <option value="permanent_code">Permanent code</option>
-                                    </select>
-                                )}
-                            </Field>
-                            <Field id="employee-badge-label" label="Label">
-                                {(control) => (
-                                    <input
-                                        {...control}
-                                        value={label}
-                                        maxLength={255}
-                                        onChange={(event) => setLabel(event.target.value)}
-                                        placeholder="Main staff badge"
-                                        className={fieldControlClassName}
-                                    />
-                                )}
-                            </Field>
-                            <Field
-                                id="employee-badge-expiry"
-                                label="Expires"
-                                description="Optional. Leave blank for no expiry."
-                            >
-                                {(control) => (
-                                    <input
-                                        {...control}
-                                        type="datetime-local"
-                                        value={expiresAt}
-                                        onChange={(event) => setExpiresAt(event.target.value)}
-                                        className={fieldControlClassName}
-                                    />
-                                )}
-                            </Field>
-                            <Button
-                                className="min-h-11"
-                                disabled={employee.status !== "active" || issue.isPending}
-                                isLoading={issue.isPending}
-                                onClick={() => void submitIssue()}
-                            >
-                                {credentialType === "badge_qr" ? (
-                                    <QrCode className="h-4 w-4" />
-                                ) : (
-                                    <KeyRound className="h-4 w-4" />
-                                )}
-                                Issue badge
-                            </Button>
+                        <section className="space-y-2">
+                            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+                                <Field id="employee-badge-type" label="Badge type">
+                                    {(control) => (
+                                        <select
+                                            {...control}
+                                            value={credentialType}
+                                            onChange={(event) =>
+                                                setCredentialType(
+                                                    event.target.value as EmployeeBadgeType,
+                                                )
+                                            }
+                                            className={fieldControlClassName}
+                                        >
+                                            <option value="badge_qr">Badge QR</option>
+                                            <option value="permanent_code">Permanent code</option>
+                                        </select>
+                                    )}
+                                </Field>
+                                <Field id="employee-badge-label" label="Label">
+                                    {(control) => (
+                                        <input
+                                            {...control}
+                                            value={label}
+                                            maxLength={255}
+                                            onChange={(event) => setLabel(event.target.value)}
+                                            placeholder="Main staff badge"
+                                            className={fieldControlClassName}
+                                        />
+                                    )}
+                                </Field>
+                                <Field id="employee-badge-expiry" label="Expires">
+                                    {(control) => (
+                                        <input
+                                            {...control}
+                                            type="datetime-local"
+                                            value={expiresAt}
+                                            onChange={(event) => setExpiresAt(event.target.value)}
+                                            className={fieldControlClassName}
+                                        />
+                                    )}
+                                </Field>
+                                <Button
+                                    className="min-h-11"
+                                    disabled={employee.status !== "active" || issue.isPending}
+                                    isLoading={issue.isPending}
+                                    onClick={() => void submitIssue()}
+                                >
+                                    {credentialType === "badge_qr" ? (
+                                        <QrCode className="h-4 w-4" />
+                                    ) : (
+                                        <KeyRound className="h-4 w-4" />
+                                    )}
+                                    Issue badge
+                                </Button>
+                            </div>
+                            <p className="text-xs leading-[18px] text-[var(--vms-ink-muted)]">
+                                Expiry is optional. Leave it blank for a badge with no expiry.
+                            </p>
                         </section>
                     ) : (
                         <p className="text-sm text-[var(--vms-ink-muted)]">
