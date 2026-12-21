@@ -9,7 +9,8 @@ import {
 
 const roleKeys = {
   all: ["site-roles"] as const,
-  permissions: (siteId: string) => ["site-role-permissions", siteId] as const,
+  permissions: (siteId: string, audience?: "admin" | "employee") =>
+    ["site-role-permissions", siteId, audience ?? "admin"] as const,
 };
 
 export function useSiteRoles(
@@ -44,10 +45,12 @@ export function useSiteRoles(
 export function useSiteRolePermissions(
   siteId: string | undefined,
   enabled: boolean,
+  audience: "admin" | "employee" = "admin",
 ) {
   return useQuery<PermissionDictionary>({
-    queryKey: siteId ? roleKeys.permissions(siteId) : [...roleKeys.permissions("no-site")],
-    queryFn: async () => (await managersApi.rolePermissions()).permissions,
+    queryKey: roleKeys.permissions(siteId ?? "no-site", audience),
+    queryFn: async () =>
+      (await managersApi.rolePermissions(audience)).permissions,
     enabled: Boolean(siteId && enabled),
     retry: false,
     staleTime: 60_000,

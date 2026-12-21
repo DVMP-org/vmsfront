@@ -61,6 +61,7 @@ function EmployeeBadgeDialogContent({
     const [credentialType, setCredentialType] =
         useState<EmployeeBadgeType>("badge_qr");
     const [label, setLabel] = useState("");
+    const [expiresAt, setExpiresAt] = useState("");
     const [issuedSecret, setIssuedSecret] = useState("");
     const employeeId = employee.id;
     const resolvedSiteId = siteId ?? undefined;
@@ -71,6 +72,7 @@ function EmployeeBadgeDialogContent({
     useEffect(() => {
         setIssuedSecret("");
         setLabel("");
+        setExpiresAt("");
         setCredentialType("badge_qr");
     }, [employee.id]);
 
@@ -98,19 +100,23 @@ function EmployeeBadgeDialogContent({
                     : `“${credentialName}” will be replaced with a new secret. The current secret stops working.`,
             confirmLabel:
                 action === "revoke" ? "Revoke badge" : "Replace badge",
-            onConfirm: () =>
-                lifecycle.mutateAsync({ credentialId: credential.id, action }),
+            onConfirm: () => submitLifecycle(credential, action),
         });
     }
 
     async function submitIssue() {
         try {
+            const expires_at = expiresAt
+                ? new Date(expiresAt).toISOString()
+                : undefined;
             const result = await issue.mutateAsync({
                 credential_type: credentialType,
                 ...(label.trim() ? { label: label.trim() } : {}),
+                ...(expires_at ? { expires_at } : {}),
             });
             setIssuedSecret(result.credential || "");
             setLabel("");
+            setExpiresAt("");
             toast.success("Employee badge issued");
         } catch {
             // The mutation hook reports the API error.
@@ -151,28 +157,43 @@ function EmployeeBadgeDialogContent({
             >
                 <div className="space-y-5">
                     {issuedSecret ? (
-                        <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-success)] bg-[var(--vms-success-subtle)] p-4 text-sm text-[var(--vms-success)]">
-                            <strong>New badge shown once</strong>
-                            <code className="mt-2 block break-all rounded-[var(--vms-radius-control)] bg-[var(--vms-surface)] p-3 text-xs text-[var(--vms-ink)]">
+                        <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-success)]/40 bg-[var(--vms-success-subtle)] p-4">
+                            <p className="text-sm font-semibold text-[var(--vms-ink)]">
+                                Copy this badge secret now
+                            </p>
+                            <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
+                                It is shown once and cannot be recovered later.
+                            </p>
+                            <code className="mt-3 block break-all rounded-[var(--vms-radius-control)] bg-[var(--vms-surface)] px-3 py-2 font-mono text-sm text-[var(--vms-ink)]">
                                 {issuedSecret}
                             </code>
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                className="mt-3 min-h-11"
-                                onClick={async () => {
-                                    await navigator.clipboard.writeText(issuedSecret);
-                                    toast.success("Badge copied");
-                                }}
-                            >
-                                <Copy className="h-4 w-4" />
-                                Copy badge
-                            </Button>
+                            <div className="mt-3 flex flex-wrap gap-2">
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="min-h-11"
+                                    onClick={async () => {
+                                        await navigator.clipboard.writeText(issuedSecret);
+                                        toast.success("Badge copied");
+                                    }}
+                                >
+                                    <Copy className="h-4 w-4" />
+                                    Copy badge
+                                </Button>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="min-h-11"
+                                    onClick={() => window.print()}
+                                >
+                                    Print badge
+                                </Button>
+                            </div>
                         </section>
                     ) : null}
 
                     {canManage ? (
-                        <section className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+                        <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
                             <Field id="employee-badge-type" label="Badge type">
                                 {(control) => (
                                     <select
@@ -198,6 +219,21 @@ function EmployeeBadgeDialogContent({
                                         maxLength={255}
                                         onChange={(event) => setLabel(event.target.value)}
                                         placeholder="Main staff badge"
+                                        className={fieldControlClassName}
+                                    />
+                                )}
+                            </Field>
+                            <Field
+                                id="employee-badge-expiry"
+                                label="Expires"
+                                description="Optional. Leave empty for a badge with no expiry."
+                            >
+                                {(control) => (
+                                    <input
+                                        {...control}
+                                        type="datetime-local"
+                                        value={expiresAt}
+                                        onChange={(event) => setExpiresAt(event.target.value)}
                                         className={fieldControlClassName}
                                     />
                                 )}
@@ -292,6 +328,9 @@ function EmployeeBadgeDialogContent({
                                             <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
                                                 Issued{" "}
                                                 {formatDateTime(credential.issued_at, siteTimezone)}
+                                                {credential.expires_at
+                                                    ? ` · Expires ${formatDateTime(credential.expires_at, siteTimezone)}`
+                                                    : ""}
                                                 {credential.last_used_at
                                                     ? ` · Last used ${formatDateTime(credential.last_used_at, siteTimezone)}`
                                                     : ""}

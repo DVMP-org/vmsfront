@@ -32,7 +32,8 @@ Routes: **138**
 | `/admin/commercial/visitors/` | Site administration | Pending | — | `src/app/admin/commercial/visitors/page.tsx` |
 | `/admin/contractors/` | Site administration | Pending | — | `src/app/admin/contractors/page.tsx` |
 | `/admin/documents/` | Site administration | Pending | — | `src/app/admin/documents/page.tsx` |
-| `/admin/employees/` | Site administration | Partial | `site-employees.spec.ts` — employee register, employee-audience role picker, security employee creation and CSV import queue/result flow | `src/app/admin/employees/page.tsx` |
+| `/admin/employees/` | Site administration | Partial | `site-employees.spec.ts` — workforce overview, paginated employee register, employee-audience role picker, security employee creation and CSV import queue/result/history flow | `src/app/admin/employees/page.tsx` |
+| `/admin/employees/:employeeId/` | Site administration | Partial | `site-employees.spec.ts` — employee action hub, profile and permissions, activity timeline and onboarding resend | `src/app/admin/employees/[employeeId]/page.tsx` |
 | `/admin/forums/` | Site administration | Pending | — | `src/app/admin/forums/page.tsx` |
 | `/admin/forums/category/:categoryId/` | Site administration | Pending | — | `src/app/admin/forums/category/[categoryId]/page.tsx` |
 | `/admin/forums/topic/:topicId/` | Site administration | Pending | — | `src/app/admin/forums/topic/[topicId]/page.tsx` |

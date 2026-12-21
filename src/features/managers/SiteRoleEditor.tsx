@@ -79,6 +79,7 @@ export function SiteRoleEditor({
   const permissions = useSiteRolePermissions(
     siteId,
     isOpen && canEditPermissions,
+    audience,
   );
   const create = useCreateSiteRole(siteId);
   const update = useUpdateSiteRole(siteId);

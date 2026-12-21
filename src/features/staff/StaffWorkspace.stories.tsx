@@ -180,9 +180,12 @@ function QueryStory({ children }: { children: React.ReactNode }) {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { staleTime: Infinity, retry: false } },
     });
-    queryClient.setQueryData(["staff", "maintenance", "site-harbour"], {
+    queryClient.setQueryData(["staff", "maintenance", "site-harbour", 1], {
       items: maintenanceRequests,
       total: maintenanceRequests.length,
+      page: 1,
+      page_size: 50,
+      total_pages: 1,
     });
     queryClient.setQueryData(
       ["staff", "movement-log", "site-harbour", 1],

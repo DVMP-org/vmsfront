@@ -33,7 +33,7 @@ vi.mock("sonner", () => ({
 
 vi.mock("./queries", () => ({
   useStaffContext: () => mocks.context(),
-  useStaffMaintenance: () => mocks.maintenance(),
+  useStaffMaintenance: (...args: unknown[]) => mocks.maintenance(...args),
   useStaffMovementLog: () => mocks.movementLog(),
   useUpdateStaffMaintenance: () => mocks.updateMutation,
 }));
@@ -157,6 +157,9 @@ describe("SiteStaffWorkspace", () => {
           },
         ],
         total: 1,
+        page: 1,
+        page_size: 50,
+        total_pages: 1,
       },
       isPending: false,
       isError: false,
@@ -299,6 +302,27 @@ describe("SiteStaffWorkspace", () => {
         requestId: "request-1",
         body: { status: "assigned" },
       }),
+    );
+  });
+
+  it("paginates through assigned work", async () => {
+    const maintenance = mocks.maintenance();
+    mocks.maintenance.mockReturnValue({
+      ...maintenance,
+      data: {
+        ...maintenance.data,
+        total: 60,
+        total_pages: 2,
+      },
+    });
+
+    render(<SiteStaffWorkspace siteId="site-1" />);
+    expect(mocks.maintenance).toHaveBeenCalledWith("site-1", 1);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Next assigned work page" }),
+    );
+    await waitFor(() =>
+      expect(mocks.maintenance).toHaveBeenLastCalledWith("site-1", 2),
     );
   });
 });

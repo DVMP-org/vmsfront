@@ -5,22 +5,27 @@ import {
   CheckCircle2,
   Download,
   FileSpreadsheet,
+  History,
   Loader2,
   RotateCcw,
   Upload,
   XCircle,
 } from "lucide-react";
 
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Field } from "@/components/ui/form/Field";
 import { FormDrawer } from "@/components/ui/form/FormDrawer";
 import { FormSection } from "@/components/ui/form/FormSection";
+import { formatDateTime } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
+import { humanize } from "@/lib/strings";
 
 import type { SiteEmployeeImport } from "./api";
 import {
   useSiteEmployeeImport,
+  useSiteEmployeeImports,
   useStartSiteEmployeeImport,
 } from "./queries";
 
@@ -126,6 +131,11 @@ export function EmployeeImportDrawer({
   const inputRef = useRef<HTMLInputElement | null>(null);
   const startImport = useStartSiteEmployeeImport(siteId);
   const runQuery = useSiteEmployeeImport(siteId, importId);
+  const history = useSiteEmployeeImports(
+    siteId,
+    { page: 1, page_size: 5 },
+    isOpen,
+  );
 
   const result = runQuery.data;
   const waiting =
@@ -201,12 +211,13 @@ export function EmployeeImportDrawer({
             <div className="rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] p-4">
               <p className="flex items-center gap-2 text-sm font-semibold text-[var(--vms-ink)]">
                 <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
-                Employee CSV template
+                Site employee CSV template
               </p>
               <p className="mt-1 text-xs leading-5 text-[var(--vms-ink-muted)]">
                 Required columns are name and email. Optional columns are phone,
                 employee_number, roles and status. Separate multiple roles with
-                commas, semicolons or pipes.
+                semicolons or pipes. If you use commas, wrap the roles value in
+                double quotes so CSV keeps the value in one column.
               </p>
               <Button
                 type="button"
@@ -279,6 +290,67 @@ export function EmployeeImportDrawer({
                 Ready to import employees from {file.name}.
               </p>
             ) : null}
+          </FormSection>
+
+          <FormSection
+            title="Recent imports"
+            description="Open a previous import to review its row results."
+          >
+            {history.isPending ? (
+              <p role="status" className="text-sm text-[var(--vms-ink-muted)]">
+                Loading import history…
+              </p>
+            ) : history.isError ? (
+              <InlineAlert tone="warning" title="Import history unavailable">
+                {parseApiError(history.error).message}
+              </InlineAlert>
+            ) : history.data?.items.length ? (
+              <ul className="divide-y divide-[var(--vms-line)] rounded-[var(--vms-radius-control)] border border-[var(--vms-line)]">
+                {history.data.items.map((item) => (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      className="flex w-full items-center justify-between gap-3 px-3 py-3 text-left transition-colors hover:bg-[var(--vms-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+                      onClick={() => {
+                        setFile(null);
+                        setFileError(null);
+                        setImportId(item.id);
+                      }}
+                    >
+                      <span className="min-w-0">
+                        <span className="flex items-center gap-2 text-sm font-medium text-[var(--vms-ink)]">
+                          <History className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span className="truncate">
+                            {item.file_name || "Employee import"}
+                          </span>
+                        </span>
+                        <span className="mt-0.5 block text-xs text-[var(--vms-ink-muted)]">
+                          {formatDateTime(item.created_at)} ·{" "}
+                          {item.successful_rows} imported, {item.failed_rows} failed
+                        </span>
+                      </span>
+                      <Badge
+                        variant={
+                          item.status === "completed"
+                            ? item.failed_rows
+                              ? "warning"
+                              : "success"
+                            : item.status === "failed"
+                              ? "danger"
+                              : "info"
+                        }
+                      >
+                        {humanize(item.status)}
+                      </Badge>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-[var(--vms-ink-muted)]">
+                No employee imports have been queued for this Site yet.
+              </p>
+            )}
           </FormSection>
         </>
       ) : null}

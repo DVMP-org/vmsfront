@@ -1,7 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, ListChecks, PlayCircle } from "lucide-react";
+import {
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  ListChecks,
+  PlayCircle,
+} from "lucide-react";
 
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -44,11 +50,13 @@ export function StaffMaintenanceSection({
   permissions: readonly string[];
   timeZone?: string | null;
 }) {
-  const maintenance = useStaffMaintenance(siteId);
+  const [page, setPage] = useState(1);
+  const maintenance = useStaffMaintenance(siteId, page);
   const updateMaintenance = useUpdateStaffMaintenance(siteId);
   const [resolving, setResolving] = useState<MaintenanceRequest | null>(null);
   const [resolutionNotes, setResolutionNotes] = useState("");
   const work = maintenance.data?.items ?? [];
+  const totalPages = maintenance.data?.total_pages ?? 0;
   const canUpdate = hasPermissionGrant(permissions, "maintenance_work.update");
   const canResolve = hasPermissionGrant(permissions, "maintenance_work.resolve");
   const categoryPreview = categories.slice(0, 4).map(humanize).join(", ");
@@ -210,6 +218,40 @@ export function StaffMaintenanceSection({
           description="Work orders assigned to your employee record by a Site administrator will appear here."
         />
       )}
+
+      {totalPages > 1 ? (
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm text-[var(--vms-ink-muted)]">
+            Page {page} of {totalPages}
+          </p>
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              aria-label="Previous assigned work page"
+              disabled={page <= 1 || maintenance.isFetching}
+              onClick={() => setPage((current) => Math.max(1, current - 1))}
+            >
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              Previous
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              aria-label="Next assigned work page"
+              disabled={page >= totalPages || maintenance.isFetching}
+              onClick={() =>
+                setPage((current) => Math.min(totalPages, current + 1))
+              }
+            >
+              Next
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          </div>
+        </div>
+      ) : null}
 
       <Modal
         isOpen={Boolean(resolving)}

@@ -1,15 +1,21 @@
 "use client";
 
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { FormEvent, useMemo, useState } from "react";
-import { BriefcaseBusiness, Plus, Upload } from "lucide-react";
+import { Plus, Upload } from "lucide-react";
 
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
-import { DataTable, type Column } from "@/components/ui/DataTable";
+import {
+  DataTable,
+  type Column,
+  type FilterConfig,
+  type FilterDefinition,
+} from "@/components/ui/DataTable";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { InlineAlert } from "@/components/ui/InlineAlert";
-import { Modal } from "@/components/ui/Modal";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormDrawer } from "@/components/ui/form/FormDrawer";
@@ -17,25 +23,30 @@ import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { useSiteAccess } from "@/features/context/use-site-access";
 import { parseApiError } from "@/lib/error-utils";
-import { getFullName } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 
 import type { SiteEmployee, SiteEmployeeStatus } from "./api";
 import { EmployeeBadgeDialog } from "./EmployeeBadgeDialog";
 import { EmployeeImportDrawer } from "./EmployeeImportDrawer";
+import { EmployeeEditDrawer } from "./components/EmployeeEditDrawer";
+import { EmployeeRolesDrawer } from "./components/EmployeeRolesDrawer";
+import { EmployeeStatusBadge } from "./components/EmployeeStatusBadge";
+import { WorkforceOverviewPanel } from "./components/WorkforceOverviewPanel";
+import {
+  EMPLOYEE_REGISTER_URL_KEY,
+  EMPLOYEE_STATUS_OPTIONS,
+  employeeDetailHref,
+  employeeDisplayName,
+  readEmployeeRegisterUrlState,
+} from "./lib";
 import {
   useAddSiteEmployee,
   useEmployeeRoles,
-  useReplaceSiteEmployeeRoles,
   useSiteEmployees,
-  useUpdateSiteEmployee,
+  useWorkforceOverview,
 } from "./queries";
 
-const STATUS_LABELS: Record<SiteEmployeeStatus, string> = {
-  active: "Active",
-  suspended: "Suspended",
-  ended: "Ended",
-};
+const PAGE_SIZE = 10;
 
 type AddDraft = {
   display_name: string;
@@ -53,9 +64,27 @@ const EMPTY_ADD: AddDraft = {
   role_ids: [],
 };
 
+function filterValue(filters: FilterConfig[], field: string): string {
+  const match = filters.find((filter) => filter.field === field);
+  return match ? String(match.value ?? "") : "";
+}
+
+function initialRegisterState() {
+  if (typeof window === "undefined") {
+    return {
+      search: "",
+      status: "" as SiteEmployeeStatus | "",
+      roleId: "",
+      page: 1,
+    };
+  }
+  return readEmployeeRegisterUrlState(window.location.search);
+}
+
 export function EmployeesWorkspace() {
   const selectedSite = useAppStore((state) => state.selectedSite);
   const access = useSiteAccess();
+  const searchParams = useSearchParams();
   const siteId = selectedSite?.id;
   const canList = access.isAdministrator && access.allowed("employees.list");
   const canCreate = access.isAdministrator && access.allowed("employees.create");
@@ -65,41 +94,76 @@ export function EmployeesWorkspace() {
   const canListBadges =
     access.isAdministrator && access.allowed("employees.show");
 
-  const [search, setSearch] = useState("");
+  const [initialState] = useState(initialRegisterState);
+  const [search, setSearch] = useState(initialState.search);
+  const [page, setPage] = useState(initialState.page);
+  const [statusFilter, setStatusFilter] = useState<SiteEmployeeStatus | "">(
+    initialState.status,
+  );
+  const [roleFilter, setRoleFilter] = useState(initialState.roleId);
   const [addOpen, setAddOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [addDraft, setAddDraft] = useState<AddDraft>(EMPTY_ADD);
   const [editing, setEditing] = useState<SiteEmployee | null>(null);
-  const [editStatus, setEditStatus] = useState<SiteEmployeeStatus>("active");
-  const [editNumber, setEditNumber] = useState("");
   const [rolesFor, setRolesFor] = useState<SiteEmployee | null>(null);
-  const [roleIds, setRoleIds] = useState<string[]>([]);
   const [badgesFor, setBadgesFor] = useState<SiteEmployee | null>(null);
 
-  const employees = useSiteEmployees(siteId, canList);
+  const employees = useSiteEmployees(
+    siteId,
+    {
+      page,
+      page_size: PAGE_SIZE,
+      search: search.trim() || undefined,
+      status: statusFilter || undefined,
+      role_id: roleFilter || undefined,
+    },
+    canList,
+  );
+  const workforce = useWorkforceOverview(siteId, canList);
   const roles = useEmployeeRoles(siteId, canListRoles);
   const addEmployee = useAddSiteEmployee(siteId);
-  const updateEmployee = useUpdateSiteEmployee(siteId);
-  const replaceRoles = useReplaceSiteEmployeeRoles(siteId);
 
-  const filtered = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    return (employees.data?.employees ?? []).filter((employee) =>
-      [
-        getFullName(
-          employee.user.first_name,
-          employee.user.last_name,
-          employee.user.name || "",
-        ),
-        employee.user.email,
-        employee.employee_number || "",
-        employee.roles.map((role) => role.name).join(" "),
-      ]
-        .join(" ")
-        .toLowerCase()
-        .includes(term),
-    );
-  }, [employees.data?.employees, search]);
+  const activeFilters = useMemo<FilterConfig[]>(
+    () => [
+      ...(statusFilter
+        ? [{ field: "status", operator: "eq" as const, value: statusFilter }]
+        : []),
+      ...(roleFilter
+        ? [{ field: "role_id", operator: "eq" as const, value: roleFilter }]
+        : []),
+    ],
+    [statusFilter, roleFilter],
+  );
+
+  const availableFilters = useMemo<FilterDefinition[]>(
+    () => [
+      {
+        field: "status",
+        label: "Status",
+        type: "select",
+        options: EMPLOYEE_STATUS_OPTIONS,
+      },
+      ...(canListRoles
+        ? [
+            {
+              field: "role_id",
+              label: "Employee role",
+              type: "select" as const,
+              isSearchable: true,
+              options: roles.data?.map((role) => ({
+                value: role.id,
+                label: role.name,
+              })),
+            },
+          ]
+        : []),
+    ],
+    [canListRoles, roles.data],
+  );
+
+  const registerSearch = searchParams.toString();
+  const employeeHref = (employeeId: string) =>
+    employeeDetailHref(employeeId, registerSearch, siteId);
 
   function openAdd() {
     addEmployee.reset();
@@ -128,43 +192,6 @@ export function EmployeesWorkspace() {
     );
   }
 
-  function openEdit(employee: SiteEmployee) {
-    updateEmployee.reset();
-    setEditing(employee);
-    setEditStatus(employee.status);
-    setEditNumber(employee.employee_number || "");
-  }
-
-  function submitEdit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!editing) return;
-    updateEmployee.mutate(
-      {
-        employeeId: editing.id,
-        body: {
-          status: editStatus,
-          employee_number: editNumber.trim() || null,
-        },
-      },
-      { onSuccess: () => setEditing(null) },
-    );
-  }
-
-  function openRoles(employee: SiteEmployee) {
-    replaceRoles.reset();
-    setRolesFor(employee);
-    setRoleIds(employee.roles.map((role) => role.id));
-  }
-
-  function submitRoles(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!rolesFor) return;
-    replaceRoles.mutate(
-      { employeeId: rolesFor.id, roleIds },
-      { onSuccess: () => setRolesFor(null) },
-    );
-  }
-
   function toggleAddRole(roleId: string, checked: boolean) {
     setAddDraft((current) => ({
       ...current,
@@ -174,12 +201,24 @@ export function EmployeesWorkspace() {
     }));
   }
 
-  function toggleRole(roleId: string, checked: boolean) {
-    setRoleIds((current) =>
-      checked
-        ? [...new Set([...current, roleId])]
-        : current.filter((id) => id !== roleId),
-    );
+  function applyStatusFilter(status: SiteEmployeeStatus) {
+    setStatusFilter((current) => (current === status ? "" : status));
+    setPage(1);
+  }
+
+  function handleSearchChange(value: string) {
+    if (value === search) return;
+    setSearch(value);
+    setPage(1);
+  }
+
+  function handleFiltersChange(next: FilterConfig[]) {
+    const nextStatus = filterValue(next, "status") as SiteEmployeeStatus | "";
+    const nextRole = filterValue(next, "role_id");
+    if (nextStatus === statusFilter && nextRole === roleFilter) return;
+    setStatusFilter(nextStatus);
+    setRoleFilter(nextRole);
+    setPage(1);
   }
 
   const columns: Column<SiteEmployee>[] = [
@@ -189,13 +228,12 @@ export function EmployeesWorkspace() {
       minWidth: 240,
       accessor: (employee) => (
         <span>
-          <strong className="block">
-            {getFullName(
-              employee.user.first_name,
-              employee.user.last_name,
-              employee.user.name || employee.user.email,
-            )}
-          </strong>
+          <Link
+            href={employeeHref(employee.id)}
+            className="block font-semibold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+          >
+            {employeeDisplayName(employee)}
+          </Link>
           <span className="block text-xs text-[var(--vms-ink-muted)]">
             {employee.user.email}
             {employee.employee_number
@@ -209,19 +247,7 @@ export function EmployeesWorkspace() {
       key: "status",
       header: "Status",
       minWidth: 120,
-      accessor: (employee) => (
-        <Badge
-          variant={
-            employee.status === "active"
-              ? "success"
-              : employee.status === "suspended"
-                ? "warning"
-                : "neutral"
-          }
-        >
-          {STATUS_LABELS[employee.status]}
-        </Badge>
-      ),
+      accessor: (employee) => <EmployeeStatusBadge status={employee.status} />,
     },
     {
       key: "roles",
@@ -257,16 +283,19 @@ export function EmployeesWorkspace() {
     {
       key: "actions",
       header: "Actions",
-      minWidth: 240,
+      minWidth: 300,
       mobileHide: true,
       accessor: (employee) => (
         <span className="flex flex-wrap gap-2">
+          <Button asChild variant="outline" size="sm">
+            <Link href={employeeHref(employee.id)}>View</Link>
+          </Button>
           {canUpdate ? (
             <Button
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => openEdit(employee)}
+              onClick={() => setEditing(employee)}
             >
               Edit
             </Button>
@@ -286,7 +315,7 @@ export function EmployeesWorkspace() {
               type="button"
               variant="ghost"
               size="sm"
-              onClick={() => openRoles(employee)}
+              onClick={() => setRolesFor(employee)}
             >
               Roles
             </Button>
@@ -308,12 +337,6 @@ export function EmployeesWorkspace() {
   }
 
   const addError = addEmployee.isError ? parseApiError(addEmployee.error) : null;
-  const editError = updateEmployee.isError
-    ? parseApiError(updateEmployee.error)
-    : null;
-  const roleError = replaceRoles.isError
-    ? parseApiError(replaceRoles.error)
-    : null;
 
   return (
     <main className="space-y-5 pb-10">
@@ -343,68 +366,95 @@ export function EmployeesWorkspace() {
           Listing employees requires the employees.list Site permission.
         </InlineAlert>
       ) : (
-        <DataTable
-          data={filtered}
-          columns={columns}
-          tableLabel="Site employees"
-          searchPlaceholder="Search employees, numbers or roles"
-          initialSearch={search}
-          onSearchChange={setSearch}
-          isLoading={employees.isPending}
-          isFetching={employees.isFetching}
-          errorMessage={
-            employees.isError && !employees.data
-              ? parseApiError(employees.error).message
-              : undefined
-          }
-          isStale={employees.isError && !!employees.data}
-          onRetry={() => void employees.refetch()}
-          emptyMessage={
-            search
-              ? "No employees match this search"
-              : "No Site employees have been registered yet. Add the first staff member to start the register."
-          }
-          getRowId={(employee) => employee.id}
-          mobileSummary={(employee) => (
-            <div className="space-y-2">
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold">
-                  {getFullName(
-                    employee.user.first_name,
-                    employee.user.last_name,
-                    employee.user.name || employee.user.email,
-                  )}
-                </p>
-                <p className="mt-0.5 truncate text-xs text-[var(--vms-ink-muted)]">
-                  {employee.user.email}
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge
-                  variant={
-                    employee.status === "active"
-                      ? "success"
-                      : employee.status === "suspended"
-                        ? "warning"
-                        : "neutral"
-                  }
-                >
-                  {STATUS_LABELS[employee.status]}
-                </Badge>
-                {employee.roles.map((role) => (
-                  <Badge key={role.id} variant="neutral">
-                    {role.name}
-                  </Badge>
-                ))}
-              </div>
-              {canUpdate || canAssignRoles || canListBadges ? (
+        <>
+          <WorkforceOverviewPanel
+            siteId={siteId}
+            overview={workforce.data}
+            isPending={workforce.isPending}
+            isError={workforce.isError}
+            isFetching={workforce.isFetching}
+            errorMessage={
+              workforce.isError
+                ? parseApiError(workforce.error).message
+                : null
+            }
+            onRetry={() => void workforce.refetch()}
+            canViewRoles={canListRoles}
+            activeStatus={statusFilter}
+            onFilterStatus={applyStatusFilter}
+          />
+          <DataTable
+            data={employees.data?.employees ?? []}
+            columns={columns}
+            tableLabel="Site employees"
+            urlStateKey={EMPLOYEE_REGISTER_URL_KEY}
+            serverSide
+            total={
+              employees.data?.total ??
+              employees.data?.employees.length ??
+              0
+            }
+            currentPage={employees.data?.page ?? page}
+            onPageChange={setPage}
+            pageSize={PAGE_SIZE}
+            pageSizeOptions={[PAGE_SIZE]}
+            searchPlaceholder="Search employees, numbers or roles"
+            initialSearch={search}
+            onSearchChange={handleSearchChange}
+            availableFilters={availableFilters}
+            initialFilters={activeFilters}
+            onFiltersChange={handleFiltersChange}
+            isLoading={employees.isPending}
+            isFetching={employees.isFetching}
+            errorMessage={
+              employees.isError && !employees.data
+                ? parseApiError(employees.error).message
+                : undefined
+            }
+            isStale={employees.isError && !!employees.data}
+            onRetry={() => void employees.refetch()}
+            emptyMessage={
+              search || statusFilter || roleFilter
+                ? "No employees match these filters"
+                : "No Site employees have been registered yet. Add the first staff member to start the register."
+            }
+            getRowId={(employee) => employee.id}
+            mobileSummary={(employee) => (
+              <div className="space-y-2">
+                <div className="min-w-0">
+                  <Link
+                    href={employeeHref(employee.id)}
+                    className="truncate text-sm font-semibold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+                  >
+                    {employeeDisplayName(employee)}
+                  </Link>
+                  <p className="mt-0.5 truncate text-xs text-[var(--vms-ink-muted)]">
+                    {employee.user.email}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <EmployeeStatusBadge status={employee.status} />
+                  {employee.roles.map((role) => (
+                    <Badge key={role.id} variant="neutral">
+                      {role.name}
+                    </Badge>
+                  ))}
+                </div>
                 <div className="flex flex-wrap gap-2 border-t border-[var(--vms-line)] pt-2">
+                  <Button
+                    asChild
+                    size="sm"
+                    variant="outline"
+                    className="min-h-11"
+                  >
+                    <Link href={employeeHref(employee.id)}>View</Link>
+                  </Button>
                   {canUpdate ? (
                     <Button
                       size="sm"
                       variant="outline"
                       className="min-h-11"
-                      onClick={() => openEdit(employee)}
+                      onClick={() => setEditing(employee)}
                     >
                       Edit
                     </Button>
@@ -424,16 +474,16 @@ export function EmployeesWorkspace() {
                       size="sm"
                       variant="ghost"
                       className="min-h-11"
-                      onClick={() => openRoles(employee)}
+                      onClick={() => setRolesFor(employee)}
                     >
                       Roles
                     </Button>
                   ) : null}
                 </div>
-              ) : null}
-            </div>
-          )}
-        />
+              </div>
+            )}
+          />
+        </>
       )}
 
       <FormDrawer
@@ -550,104 +600,18 @@ export function EmployeesWorkspace() {
         </FormSection>
       </FormDrawer>
 
-      <FormDrawer
-        isOpen={Boolean(editing)}
-        onClose={() => (updateEmployee.isPending ? undefined : setEditing(null))}
-        title="Edit Site employee"
-        description="Update the employee record without changing their sign-in identity."
-        onSubmit={submitEdit}
-        submitLabel="Save changes"
-        isSubmitting={updateEmployee.isPending}
-        error={editError?.message ?? null}
-      >
-        <FormErrorSummary errors={editError?.fieldErrors ?? {}} />
-        <FormSection title="Employment">
-          <Field id="edit-employee-number" label="Employee number">
-            {(control) => (
-              <input
-                {...control}
-                className={fieldControlClassName}
-                value={editNumber}
-                onChange={(event) => setEditNumber(event.target.value)}
-              />
-            )}
-          </Field>
-          <Field id="edit-employee-status" label="Status">
-            {(control) => (
-              <select
-                {...control}
-                className={fieldControlClassName}
-                value={editStatus}
-                onChange={(event) =>
-                  setEditStatus(event.target.value as SiteEmployeeStatus)
-                }
-              >
-                {Object.entries(STATUS_LABELS).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
-        </FormSection>
-      </FormDrawer>
+      <EmployeeEditDrawer
+        siteId={siteId}
+        employee={editing}
+        onClose={() => setEditing(null)}
+      />
 
-      <FormDrawer
-        isOpen={Boolean(rolesFor)}
-        onClose={() => (replaceRoles.isPending ? undefined : setRolesFor(null))}
-        title="Assign employee roles"
-        description={
-          rolesFor
-            ? `Choose what ${getFullName(
-                rolesFor.user.first_name,
-                rolesFor.user.last_name,
-                rolesFor.user.name || rolesFor.user.email,
-              )} can work on.`
-            : ""
-        }
-        onSubmit={submitRoles}
-        submitLabel="Save roles"
-        isSubmitting={replaceRoles.isPending}
-        error={roleError?.message ?? null}
-      >
-        <FormErrorSummary errors={roleError?.fieldErrors ?? {}} />
-        {roles.data?.length ? (
-          <div className="space-y-2">
-            {roles.data.map((role) => (
-              <label
-                key={role.id}
-                className="flex items-start gap-3 rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] px-3 py-2"
-              >
-                <Checkbox
-                  checked={roleIds.includes(role.id)}
-                  onChange={(event) =>
-                    toggleRole(role.id, event.target.checked)
-                  }
-                  aria-label={role.name}
-                />
-                <span className="min-w-0">
-                  <span className="block text-sm font-medium">{role.name}</span>
-                  <span className="block text-xs text-[var(--vms-ink-muted)]">
-                    {role.description ||
-                      `${role.permissions_parsed.length} explicit permissions`}
-                  </span>
-                  {role.maintenance_categories?.length ? (
-                    <span className="mt-1 block text-xs text-[var(--vms-ink-muted)]">
-                      Work: {role.maintenance_categories.join(", ")}
-                    </span>
-                  ) : null}
-                </span>
-              </label>
-            ))}
-          </div>
-        ) : (
-          <p className="text-sm text-[var(--vms-ink-muted)]">
-            No employee roles are available. Create employee roles in Site
-            configuration first.
-          </p>
-        )}
-      </FormDrawer>
+      <EmployeeRolesDrawer
+        siteId={siteId}
+        employee={rolesFor}
+        canListRoles={canListRoles}
+        onClose={() => setRolesFor(null)}
+      />
 
       <EmployeeImportDrawer
         isOpen={importOpen}
