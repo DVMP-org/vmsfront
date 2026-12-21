@@ -6,9 +6,10 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { FormDrawer } from "@/components/ui/form/FormDrawer";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { parseApiError } from "@/lib/error-utils";
+import { humanize } from "@/lib/strings";
 
 import type { SiteEmployee } from "../api";
-import { employeeDisplayName } from "../lib";
+import { employeeDisplayName, permissionCountLabel } from "../lib";
 import { useEmployeeRoles, useReplaceSiteEmployeeRoles } from "../queries";
 
 /** Assign employee-audience roles. Shared by the register and detail hub. */
@@ -54,6 +55,11 @@ function EmployeeRolesDrawerContent({
   const roleError = replaceRoles.isError
     ? parseApiError(replaceRoles.error)
     : null;
+  const initialRoleIds = [...employee.roles.map((role) => role.id)].sort();
+  const nextRoleIds = [...roleIds].sort();
+  const rolesDirty =
+    initialRoleIds.length !== nextRoleIds.length ||
+    initialRoleIds.some((roleId, index) => roleId !== nextRoleIds[index]);
 
   function toggleRole(roleId: string, checked: boolean) {
     setRoleIds((current) =>
@@ -75,17 +81,23 @@ function EmployeeRolesDrawerContent({
     <FormDrawer
       isOpen
       onClose={onClose}
-      title="Assign employee roles"
-      description={`Choose what ${employeeDisplayName(employee)} can work on.`}
+      title="Employee roles"
+      description={`Select the roles that control access and assigned work for ${employeeDisplayName(employee)}.`}
       onSubmit={submit}
       submitLabel="Save roles"
       isSubmitting={replaceRoles.isPending}
+      canSubmit={rolesDirty && canListRoles && !replaceRoles.isPending}
+      footerNote={
+        canListRoles
+          ? `${roleIds.length} role${roleIds.length === 1 ? "" : "s"} selected`
+          : undefined
+      }
       error={roleError?.message ?? null}
     >
       <FormErrorSummary errors={roleError?.fieldErrors ?? {}} />
       {!canListRoles ? (
         <p className="text-sm text-[var(--vms-ink-muted)]">
-          Role assignment requires roles.list and roles.update.
+          You do not have permission to assign employee roles.
         </p>
       ) : roles.isPending ? (
         <p role="status" className="text-sm text-[var(--vms-ink-muted)]">
@@ -113,11 +125,12 @@ function EmployeeRolesDrawerContent({
                 <span className="block text-sm font-medium">{role.name}</span>
                 <span className="block text-xs text-[var(--vms-ink-muted)]">
                   {role.description ||
-                    `${role.permissions_parsed.length} explicit permissions`}
+                    permissionCountLabel(role.permissions_parsed.length)}
                 </span>
                 {role.maintenance_categories?.length ? (
                   <span className="mt-1 block text-xs text-[var(--vms-ink-muted)]">
-                    Work: {role.maintenance_categories.join(", ")}
+                    Work categories:{" "}
+                    {role.maintenance_categories.map(humanize).join(", ")}
                   </span>
                 ) : null}
               </span>
@@ -126,8 +139,8 @@ function EmployeeRolesDrawerContent({
         </div>
       ) : (
         <p className="text-sm text-[var(--vms-ink-muted)]">
-          No employee roles are available. Create employee roles in Site
-          configuration first.
+          No employee roles exist. Create them in Site configuration, then
+          return here.
         </p>
       )}
     </FormDrawer>

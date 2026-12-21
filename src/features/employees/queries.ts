@@ -155,7 +155,7 @@ export function useStartSiteEmployeeImport(siteId: string | undefined) {
     },
     onSuccess: async () => {
       await client.invalidateQueries({ queryKey: employeeKeys.imports(siteId) });
-      toast.success("Employee import queued");
+      toast.success("Employee import started");
     },
     onError: (error) => toast.error(parseApiError(error).message),
   });
@@ -223,7 +223,7 @@ export function useAddSiteEmployee(siteId: string | undefined) {
     mutationFn: (body: SiteEmployeeInput) => employeesApi.add(siteId!, body),
     onSuccess: async () => {
       await invalidate();
-      toast.success("Site employee added");
+      toast.success("Employee added");
     },
     onError: (error) => toast.error(parseApiError(error).message),
   });
@@ -241,7 +241,7 @@ export function useUpdateSiteEmployee(siteId: string | undefined) {
     }) => employeesApi.update(siteId!, employeeId, body),
     onSuccess: async () => {
       await invalidate();
-      toast.success("Site employee updated");
+      toast.success("Employee updated");
     },
     onError: (error) => toast.error(parseApiError(error).message),
   });

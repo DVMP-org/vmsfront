@@ -48,8 +48,8 @@ export function StaffMovementLog({
           </h3>
           <p className="mt-1 max-w-2xl text-sm text-[var(--vms-ink-muted)]">
             {scope === "all_site"
-              ? "Movement recorded at every checkpoint in this Site."
-              : "Movement recorded at the checkpoint assigned to you."}
+              ? "Movement at every checkpoint in this Site."
+              : "Movement at your assigned checkpoint."}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -72,11 +72,11 @@ export function StaffMovementLog({
         <p role="status">Loading movement log…</p>
       ) : noAssignment ? (
         <InlineAlert tone="warning" title="No checkpoint assigned">
-          A Site administrator must assign you to a checkpoint before you can
-          view movement here.
+          Ask a Site administrator to assign you to a checkpoint to view
+          movement.
         </InlineAlert>
       ) : history.isError ? (
-        <InlineAlert tone="danger" title="Could not load movement log">
+        <InlineAlert tone="danger" title="Could not load movement">
           {parseApiError(history.error).message}
         </InlineAlert>
       ) : items.length ? (
@@ -210,7 +210,7 @@ export function StaffMovementLog({
       ) : (
         <EmptyState
           title="No movement recorded"
-          description="Entries and exits recorded at the permitted checkpoints will appear here."
+          description="Entries and exits at checkpoints you can view will appear here."
         />
       )}
     </section>

@@ -5,6 +5,7 @@ import { formatDateTime, isPast } from "@/lib/datetime";
 import { humanize } from "@/lib/strings";
 
 import type { EmployeeBadge } from "../api";
+import { employeeBadgeTypeLabel } from "../lib";
 
 function badgeStatusVariant(status: string): "success" | "warning" | "neutral" {
   if (status === "active") return "success";
@@ -34,10 +35,10 @@ export function EmployeeBadgeSummary({
           className="flex items-center gap-2 text-base font-semibold text-[var(--vms-ink)]"
         >
           <BadgeCheck className="h-4 w-4" aria-hidden="true" />
-          Badge summary
+          Employee badges
         </h2>
         <Badge variant={activeCount ? "success" : "neutral"}>
-          {activeCount} active
+          {activeCount ? `${activeCount} active` : "None active"}
         </Badge>
       </div>
 
@@ -56,11 +57,12 @@ export function EmployeeBadgeSummary({
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold">
-                      {credential.label || humanize(credential.credential_type)}
+                      {credential.label ||
+                        employeeBadgeTypeLabel(credential.credential_type)}
                     </p>
                     <p className="mt-0.5 text-xs text-[var(--vms-ink-muted)]">
-                      {humanize(credential.credential_type)} · Issued{" "}
-                      {formatDateTime(credential.issued_at, timeZone)}
+                      {employeeBadgeTypeLabel(credential.credential_type)} ·
+                      Issued {formatDateTime(credential.issued_at, timeZone)}
                     </p>
                   </div>
                   <Badge variant={badgeStatusVariant(credential.status)}>
@@ -86,7 +88,7 @@ export function EmployeeBadgeSummary({
         </ul>
       ) : (
         <p className="text-sm text-[var(--vms-ink-muted)]">
-          No employee badges have been issued.
+          No badges issued.
         </p>
       )}
     </section>

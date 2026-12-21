@@ -67,7 +67,7 @@ function ImportResultPanel({ result }: { result: SiteEmployeeImport }) {
         }
       >
         {result.total_rows} row{result.total_rows === 1 ? "" : "s"} processed.
-        Successful rows are already saved to the employee register.
+        Valid rows were saved to the employee register.
       </InlineAlert>
 
       {failures.length > 0 ? (
@@ -91,7 +91,7 @@ function ImportResultPanel({ result }: { result: SiteEmployeeImport }) {
                     {failure.name ? ` · ${failure.name}` : ""}
                   </span>
                   <span className="block text-[var(--vms-ink-muted)]">
-                    {failure.error || "Employee row could not be imported"}
+                    {failure.error || "Row could not be imported."}
                   </span>
                 </span>
               </li>
@@ -180,32 +180,30 @@ export function EmployeeImportDrawer({
 
   const submitLabel = importId
     ? waiting
-      ? "Import processing"
+      ? "Importing"
       : result?.status === "failed"
         ? "Import failed"
-        : "Import finished"
-    : file
-      ? "Queue import"
-      : "Choose a file first";
+        : "Import complete"
+    : "Start import";
 
   return (
     <FormDrawer
       isOpen={isOpen}
       onClose={onClose}
-      title="Import Site employees"
-      description="Upload a CSV to add employees in the background. Successful rows are saved even when other rows fail."
+      title="Import employees"
+      description="Upload a CSV to add employees in the background. Valid rows are saved even if other rows fail."
       onSubmit={submit}
       submitLabel={submitLabel}
       isSubmitting={startImport.isPending}
       canSubmit={canSubmit}
       error={errorMessage}
-      footerNote="Employee import jobs validate each row independently. Role names or codes are accepted in the roles column."
+      footerNote="Each row is validated separately. The roles column accepts role names or codes."
       size="lg"
     >
       {!importId ? (
         <>
           <FormSection
-            title="1. Download the template"
+            title="Download the template"
             description="Keep the header row and delete the sample employees before uploading."
           >
             <div className="rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] p-4">
@@ -214,10 +212,10 @@ export function EmployeeImportDrawer({
                 Site employee CSV template
               </p>
               <p className="mt-1 text-xs leading-5 text-[var(--vms-ink-muted)]">
-                Required columns are name and email. Optional columns are phone,
-                employee_number, roles and status. Separate multiple roles with
-                semicolons or pipes. If you use commas, wrap the roles value in
-                double quotes so CSV keeps the value in one column.
+                Required columns: name and email. Optional: phone,
+                employee_number, roles, status. Separate multiple roles with
+                semicolons or pipes. If roles contain commas, wrap the value in
+                double quotes.
               </p>
               <Button
                 type="button"
@@ -233,8 +231,8 @@ export function EmployeeImportDrawer({
           </FormSection>
 
           <FormSection
-            title="2. Upload the completed file"
-            description="Only UTF-8 CSV files up to the configured import limit are accepted."
+            title="Upload the CSV"
+            description="Use a UTF-8 CSV file up to the configured import limit."
           >
             <Field
               id="employee-import-file"
@@ -244,7 +242,7 @@ export function EmployeeImportDrawer({
               description={
                 file
                   ? `${file.name} · ${selectedFileSize}`
-                  : "Choose the completed template or your own CSV with the required columns."
+                  : "Choose the completed template or a CSV with the required columns."
               }
             >
               {(control) => (
@@ -287,14 +285,14 @@ export function EmployeeImportDrawer({
                   className="h-3.5 w-3.5 text-[var(--vms-success)]"
                   aria-hidden="true"
                 />
-                Ready to import employees from {file.name}.
+                Ready to import {file.name}.
               </p>
             ) : null}
           </FormSection>
 
           <FormSection
             title="Recent imports"
-            description="Open a previous import to review its row results."
+            description="Select an import to review its row results."
           >
             {history.isPending ? (
               <p role="status" className="text-sm text-[var(--vms-ink-muted)]">
@@ -348,7 +346,7 @@ export function EmployeeImportDrawer({
               </ul>
             ) : (
               <p className="text-sm text-[var(--vms-ink-muted)]">
-                No employee imports have been queued for this Site yet.
+                No employee imports yet.
               </p>
             )}
           </FormSection>
@@ -356,18 +354,18 @@ export function EmployeeImportDrawer({
       ) : null}
 
       {importId && waiting ? (
-        <InlineAlert tone="info" title="Import queued">
+        <InlineAlert tone="info" title="Import in progress">
           <span className="flex items-center gap-2">
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            Processing the employee file in the background. Results appear here
+            Processing the file in the background. Results appear here
             automatically.
           </span>
         </InlineAlert>
       ) : null}
 
       {result?.status === "failed" ? (
-        <InlineAlert tone="danger" title="Employee import failed">
-          The import could not be processed
+        <InlineAlert tone="danger" title="Import failed">
+          The file could not be processed
           {result.error_code ? ` (${result.error_code})` : ""}. Check the file
           and try again.
         </InlineAlert>

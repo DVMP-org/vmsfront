@@ -27,11 +27,10 @@ export function EmployeeProfileSection({
           id="employee-profile-heading"
           className="text-lg font-semibold text-[var(--vms-ink)]"
         >
-          Profile and lifecycle
+          Employment details
         </h2>
         <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
-          Employment record facts and the grants that decide this
-          employee&apos;s work.
+          Contact details, employment dates, roles and permissions.
         </p>
       </div>
 
@@ -76,7 +75,7 @@ export function EmployeeProfileSection({
         </div>
         <div>
           <dt className="text-xs font-medium text-[var(--vms-ink-muted)]">
-            Started
+            Start date
           </dt>
           <dd className="mt-0.5 text-sm font-medium">
             {formatDate(employee.started_at, timeZone)}
@@ -84,7 +83,7 @@ export function EmployeeProfileSection({
         </div>
         <div>
           <dt className="text-xs font-medium text-[var(--vms-ink-muted)]">
-            Ended
+            End date
           </dt>
           <dd className="mt-0.5 text-sm font-medium">
             {employee.ended_at
@@ -94,7 +93,7 @@ export function EmployeeProfileSection({
         </div>
         <div>
           <dt className="text-xs font-medium text-[var(--vms-ink-muted)]">
-            Last updated
+            Updated
           </dt>
           <dd className="mt-0.5 text-sm font-medium">
             {formatDateTime(employee.updated_at, timeZone)}
@@ -135,15 +134,15 @@ export function EmployeeProfileSection({
           </div>
         ) : (
           <p className="mt-2 text-sm text-[var(--vms-ink-muted)]">
-            No employee roles are assigned. This employee has no Site staff
-            permissions until a role is added.
+            No employee roles assigned. Add a role to grant Site access and
+            work.
           </p>
         )}
       </div>
 
       <div className="border-t border-[var(--vms-line)] pt-4">
         <h3 className="text-sm font-semibold text-[var(--vms-ink)]">
-          Maintenance work categories
+          Work categories
         </h3>
         {employee.maintenance_categories.length ? (
           <div className="mt-2 flex flex-wrap gap-1.5">
@@ -155,7 +154,7 @@ export function EmployeeProfileSection({
           </div>
         ) : (
           <p className="mt-2 text-sm text-[var(--vms-ink-muted)]">
-            No maintenance work categories are assigned.
+            No work categories assigned.
           </p>
         )}
       </div>
@@ -183,7 +182,7 @@ export function EmployeeProfileSection({
           </dl>
         ) : (
           <p className="mt-2 text-sm text-[var(--vms-ink-muted)]">
-            No explicit permissions are granted yet.
+            No permissions granted.
           </p>
         )}
       </div>

@@ -17,6 +17,7 @@ import { humanize } from "@/lib/strings";
 import { getFullName } from "@/lib/utils";
 
 import type { EmployeeBadge, EmployeeBadgeType, SiteEmployee } from "./api";
+import { employeeBadgeTypeLabel } from "./lib";
 import {
     useEmployeeBadges,
     useIssueEmployeeBadge,
@@ -88,7 +89,7 @@ function EmployeeBadgeDialogContent({
         action: "revoke" | "replace",
     ) {
         const credentialName =
-            credential.label || humanize(credential.credential_type);
+            credential.label || employeeBadgeTypeLabel(credential.credential_type);
         confirmAction({
             title:
                 action === "revoke"
@@ -96,8 +97,8 @@ function EmployeeBadgeDialogContent({
                     : "Replace this employee badge?",
             description:
                 action === "revoke"
-                    ? `“${credentialName}” will stop working at every checkpoint immediately.`
-                    : `“${credentialName}” will be replaced with a new secret. The current secret stops working.`,
+                    ? `“${credentialName}” stops working at every checkpoint immediately.`
+                    : `“${credentialName}” gets a new secret. The current secret stops working immediately.`,
             confirmLabel:
                 action === "revoke" ? "Revoke badge" : "Replace badge",
             onConfirm: () => submitLifecycle(credential, action),
@@ -117,7 +118,7 @@ function EmployeeBadgeDialogContent({
             setIssuedSecret(result.credential || "");
             setLabel("");
             setExpiresAt("");
-            toast.success("Employee badge issued");
+            toast.success("Badge issued");
         } catch {
             // The mutation hook reports the API error.
         }
@@ -151,18 +152,18 @@ function EmployeeBadgeDialogContent({
             <Modal
                 isOpen
                 onClose={onClose}
-                title={`Checkpoint badge for ${employeeName}`}
-                description="Employee badges are checked at this Site's checkpoints using the same access policy as other credentials. They are separate from any Party badge the same person may hold."
+                title={`Employee badge for ${employeeName}`}
+                description="Use this badge at Site checkpoints. It follows the same access policy as other credentials and is separate from any Party badge the employee holds."
                 size="lg"
             >
                 <div className="space-y-5">
                     {issuedSecret ? (
                         <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-success)]/40 bg-[var(--vms-success-subtle)] p-4">
                             <p className="text-sm font-semibold text-[var(--vms-ink)]">
-                                Copy this badge secret now
+                                Copy this secret now
                             </p>
                             <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
-                                It is shown once and cannot be recovered later.
+                                It cannot be shown again.
                             </p>
                             <code className="mt-3 block break-all rounded-[var(--vms-radius-control)] bg-[var(--vms-surface)] px-3 py-2 font-mono text-sm text-[var(--vms-ink)]">
                                 {issuedSecret}
@@ -174,11 +175,11 @@ function EmployeeBadgeDialogContent({
                                     className="min-h-11"
                                     onClick={async () => {
                                         await navigator.clipboard.writeText(issuedSecret);
-                                        toast.success("Badge copied");
+                                        toast.success("Badge secret copied");
                                     }}
                                 >
                                     <Copy className="h-4 w-4" />
-                                    Copy badge
+                                    Copy secret
                                 </Button>
                                 <Button
                                     variant="outline"
@@ -226,7 +227,7 @@ function EmployeeBadgeDialogContent({
                             <Field
                                 id="employee-badge-expiry"
                                 label="Expires"
-                                description="Optional. Leave empty for a badge with no expiry."
+                                description="Optional. Leave blank for no expiry."
                             >
                                 {(control) => (
                                     <input
@@ -254,8 +255,7 @@ function EmployeeBadgeDialogContent({
                         </section>
                     ) : (
                         <p className="text-sm text-[var(--vms-ink-muted)]">
-                            Issuing or replacing employee badges requires the employees.update
-                            Site permission.
+                            You do not have permission to manage employee badges.
                         </p>
                     )}
                     {employee.status !== "active" && canManage ? (
@@ -267,7 +267,7 @@ function EmployeeBadgeDialogContent({
 
                     <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)]">
                         <header className="border-b border-[var(--vms-line)] px-4 py-3">
-                            <h3 className="font-semibold">Badge lifecycle</h3>
+                            <h3 className="font-semibold">Badge history</h3>
                         </header>
                         {query.isPending ? (
                             <div
@@ -282,7 +282,7 @@ function EmployeeBadgeDialogContent({
                         ) : query.isError ? (
                             <div className="flex flex-col items-start gap-2 p-4" role="alert">
                                 <p className="text-sm font-medium text-[var(--vms-danger)]">
-                                    Employee badges could not be loaded.
+                                    Could not load employee badges.
                                 </p>
                                 <p className="text-sm text-[var(--vms-ink-muted)]">
                                     {parseApiError(query.error).message}
@@ -295,7 +295,7 @@ function EmployeeBadgeDialogContent({
                                     isLoading={query.isFetching}
                                     onClick={() => void query.refetch()}
                                 >
-                                    Retry loading badges
+                                    Retry
                                 </Button>
                             </div>
                         ) : credentials.length ? (
@@ -309,7 +309,7 @@ function EmployeeBadgeDialogContent({
                                             <div className="flex flex-wrap items-center gap-2">
                                                 <strong className="text-sm">
                                                     {credential.label ||
-                                                        humanize(credential.credential_type)}
+                                                        employeeBadgeTypeLabel(credential.credential_type)}
                                                 </strong>
                                                 <Badge
                                                     variant={
@@ -389,11 +389,11 @@ function EmployeeBadgeDialogContent({
                                 </span>
                                 <div>
                                     <p className="text-sm font-semibold text-[var(--vms-ink)]">
-                                        No employee badge issued
+                                        No badges issued
                                     </p>
                                     <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
-                                        Issue a badge so this employee can check in and out at the
-                                        Site&apos;s checkpoints.
+                                        Issue a badge so this employee can check in and out at
+                                        checkpoints.
                                     </p>
                                 </div>
                             </div>

@@ -32,8 +32,8 @@ export function StaffCheckpointSection({
           Checkpoint operations
         </h2>
         <p className="mt-1 max-w-2xl text-sm text-[var(--vms-ink-muted)]">
-          Record entries and exits at the checkpoint assigned to you and review
-          the movement your role may see.
+          Record entries and exits at your assigned checkpoint and review the
+          movement visible to your role.
         </p>
       </div>
       {checkpointConsole ?? <CheckpointConsole staffMode />}

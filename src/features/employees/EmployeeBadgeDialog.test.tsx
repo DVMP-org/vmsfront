@@ -115,7 +115,7 @@ describe("EmployeeBadgeDialog", () => {
       }),
     );
     expect(await screen.findByText("secret-badge-123")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Copy badge" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Copy secret" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Print badge" })).toBeVisible();
   });
 

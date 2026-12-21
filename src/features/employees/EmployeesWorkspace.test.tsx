@@ -304,7 +304,10 @@ describe("EmployeesWorkspace", () => {
   it("requires a reason when suspending an employee", async () => {
     mount();
     fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[0]);
-    const drawer = screen.getByRole("dialog", { name: "Edit Site employee" });
+    const drawer = screen.getByRole("dialog", { name: "Edit employee" });
+    expect(
+      within(drawer).getByRole("button", { name: "Save changes" }),
+    ).toBeDisabled();
     fireEvent.change(within(drawer).getByLabelText("Status"), {
       target: { value: "suspended" },
     });
@@ -341,13 +344,39 @@ describe("EmployeesWorkspace", () => {
     mount();
     fireEvent.click(screen.getAllByRole("button", { name: "Badges" })[0]);
     expect(
-      screen.getByRole("dialog", { name: /Checkpoint badge/i }),
+      screen.getByRole("dialog", { name: /Employee badge/i }),
     ).toBeVisible();
+  });
+
+  it("saves employee role changes only after a role is edited", async () => {
+    mount();
+    fireEvent.click(screen.getAllByRole("button", { name: "Roles" })[0]);
+    const drawer = screen.getByRole("dialog", { name: "Employee roles" });
+    expect(
+      within(drawer).getByRole("button", { name: "Save roles" }),
+    ).toBeDisabled();
+    fireEvent.click(within(drawer).getByRole("checkbox", { name: "Cleaner" }));
+    fireEvent.click(
+      within(drawer).getByRole("button", { name: "Save roles" }),
+    );
+    await waitFor(() =>
+      expect(mocks.replaceRoles).toHaveBeenCalledWith(
+        {
+          employeeId: "employee-1",
+          roleIds: ["role-security", "role-cleaner"],
+        },
+        expect.anything(),
+      ),
+    );
   });
 
   it("adds an employee with the chosen role", async () => {
     mount();
     fireEvent.click(screen.getAllByRole("button", { name: "Add employee" })[0]);
+    const drawer = screen.getByRole("dialog", { name: "Add employee" });
+    expect(
+      within(drawer).getByRole("button", { name: "Add employee" }),
+    ).toBeDisabled();
     fireEvent.change(screen.getByLabelText(/^Full name/), {
       target: { value: "Night Cleaner" },
     });
@@ -370,7 +399,7 @@ describe("EmployeesWorkspace", () => {
     );
   });
 
-  it("queues an employee CSV import and shows the import result", async () => {
+  it("starts an employee CSV import and shows the import result", async () => {
     mocks.startImport.mockImplementation(
       (
         _file: File,
@@ -384,7 +413,7 @@ describe("EmployeesWorkspace", () => {
       screen.getAllByRole("button", { name: "Import employees" })[0],
     );
     expect(
-      screen.getByRole("dialog", { name: /Import Site employees/i }),
+      screen.getByRole("dialog", { name: /Import employees/i }),
     ).toBeVisible();
     const input = screen.getByLabelText(/Employee CSV file/i);
     const file = new File(
@@ -393,7 +422,7 @@ describe("EmployeesWorkspace", () => {
       { type: "text/csv" },
     );
     fireEvent.change(input, { target: { files: [file] } });
-    fireEvent.click(screen.getByRole("button", { name: "Queue import" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start import" }));
     await waitFor(() => expect(mocks.startImport).toHaveBeenCalled());
     expect(mocks.startImport.mock.calls[0][0]).toBe(file);
     expect(await screen.findByText(/1 imported, 1 failed/i)).toBeVisible();

@@ -110,7 +110,7 @@ describe("EmployeeImportDrawer", () => {
     expect(screen.getByRole("button", { name: /Import another file/ })).toBeVisible();
   });
 
-  it("validates the selected file extension before queueing", () => {
+  it("validates the selected file extension before importing", () => {
     render(
       <EmployeeImportDrawer
         isOpen
@@ -128,7 +128,7 @@ describe("EmployeeImportDrawer", () => {
     });
     expect(screen.getByText(/Choose a file with the .csv extension/)).toBeVisible();
     expect(
-      screen.getByRole("button", { name: "Choose a file first" }),
+      screen.getByRole("button", { name: "Start import" }),
     ).toBeDisabled();
   });
 });
