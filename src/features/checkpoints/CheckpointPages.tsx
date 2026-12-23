@@ -822,7 +822,7 @@ function Console({
   const recentScans = useQuery({
     queryKey: ["checkpoint-recent-scans", context, gateId],
     queryFn: () => checkpointsApi.history(gateId, 1),
-    enabled: checkpointReady,
+    enabled: checkpointReady && !staffMode,
   });
   const mutation = useMutation({
     mutationFn: async (body: PassageInput) => {
@@ -917,6 +917,12 @@ function Console({
   const activeGuest =
     guests.find((guest) => guest.suffix === selectedGuest) ??
     (guests.length === 1 ? guests[0] : undefined);
+  const candidateSubject =
+    activeGuest?.display_name ||
+    candidate?.person_name ||
+    (candidate?.subject_type === "site_employee"
+      ? "This employee"
+      : "This visitor");
   useEffect(() => {
     setPickedGuest(null);
   }, [lookupCode]);
@@ -1590,6 +1596,10 @@ function Console({
               <p className="checkpoint-direction-note">
                 Choose a visitor from the list to continue.
               </p>
+            ) : result ? (
+              <p className="checkpoint-direction-note" role="status">
+                Access decision recorded. Select Next person to scan again.
+              </p>
             ) : candidate && !manualOverride ? (
               canCheckIn && canCheckOut ? (
                 <p className="checkpoint-direction-note">
@@ -1601,8 +1611,8 @@ function Console({
                   <div>
                     <strong>
                       {canCheckIn
-                        ? "This visitor is not checked in at this checkpoint yet — check in is available."
-                        : `This visitor is checked in${activeGuest?.checked_in_at
+                        ? `${candidateSubject} is not checked in at this checkpoint yet — check in is available.`
+                        : `${candidateSubject} is checked in${activeGuest?.checked_in_at
                           ? ` at ${activeGuest.checked_in_at}`
                           : ""
                         } — check out is available.`}
@@ -1613,7 +1623,7 @@ function Console({
                         ? `Next required checkpoint: ${activeGuest.next_checkpoint}.`
                         : canCheckIn && activeGuest?.checked_in_at
                           ? `They have already passed ${activeGuest.checked_in_at}.`
-                          : "This is the only checkpoint for their visit."}
+                          : "No further checkpoint is required for this credential."}
                     </span>
                   </div>
                 </div>
@@ -1701,7 +1711,7 @@ function Console({
           />
         </>
       )}
-      <section className="checkpoint-recent">
+      {!staffMode && <section className="checkpoint-recent">
         <header>
           <div>
             <h2>Last 5 scans</h2>
@@ -1719,21 +1729,12 @@ function Console({
               <RefreshCcw aria-hidden="true" />
               Refresh
             </Button>
-            {staffMode ? (
-              <Button asChild variant="outline" size="sm">
-                <a href="#movement-log">
-                  Open movement log
-                  <ScanLine aria-hidden="true" />
-                </a>
-              </Button>
-            ) : (
-              <Button asChild variant="outline" size="sm">
-                <Link href="/admin/passages">
-                  View movement logs
-                  <ScanLine aria-hidden="true" />
-                </Link>
-              </Button>
-            )}
+            <Button asChild variant="outline" size="sm">
+              <Link href="/admin/passages">
+                View movement logs
+                <ScanLine aria-hidden="true" />
+              </Link>
+            </Button>
           </div>
         </header>
         <div className="checkpoint-recent-scroll">
@@ -1811,7 +1812,7 @@ function Console({
             </tbody>
           </table>
         </div>
-      </section>
+      </section>}
       {scannerOpen ? (
         <ScannerOverlay
           onClose={() => setScannerOpen(false)}

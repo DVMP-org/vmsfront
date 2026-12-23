@@ -289,6 +289,17 @@ it("retries the same immutable passage after unknown failure then offers next pe
   );
   expect(screen.getByLabelText("Credential")).toBeEnabled();
 });
+it("uses the staff movement log instead of duplicating recent scans", async () => {
+  mount(<CheckpointConsole staffMode />);
+  await screen.findByRole("heading", { name: "Check-in console" });
+  expect(screen.queryByRole("heading", { name: "Last 5 scans" })).toBeNull();
+  expect(m.history).not.toHaveBeenCalled();
+});
+it("keeps recent scans in the administrator checkpoint console", async () => {
+  mount(<CheckpointConsole />);
+  await screen.findByRole("heading", { name: "Last 5 scans" });
+  await waitFor(() => expect(m.history).toHaveBeenCalledWith("gate", 1));
+});
 it("distinguishes denied result and checkout direction", async () => {
   m.record.mockResolvedValue({
     ...event,
@@ -503,6 +514,9 @@ it("checks in a single visitor without asking for a guest suffix", async () => {
   );
   fireEvent.click(screen.getByRole("button", { name: "Check in" }));
   await waitFor(() => expect(m.record).toHaveBeenCalledTimes(1));
+  await screen.findByText("Entry permitted");
+  expect(screen.queryByText(/check in is available/i)).toBeNull();
+  expect(screen.getByText(/Access decision recorded/)).toBeVisible();
 });
 
 it("explains an unapproved invitation instead of a bare reason code", async () => {

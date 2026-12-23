@@ -55,6 +55,9 @@ test.describe("@canonical Site employees", () => {
     await expect(
       page.getByText(/Security officer/).filter({ visible: true }).first(),
     ).toBeVisible();
+    await expect(
+      page.getByRole("group", { name: "Workforce metrics" }),
+    ).toBeVisible();
 
     await scenario.step("review the employee form", async () => {
       await page.getByRole("button", { name: "Add employee" }).click();
@@ -158,6 +161,9 @@ test.describe("@canonical Site employees", () => {
       page.getByRole("heading", { name: "Assigned work" }),
     ).toBeVisible();
     await expect(page.getByText("Corridor light failure")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Last 5 scans" }),
+    ).toHaveCount(0);
     await expect(
       page.getByRole("heading", { name: "Checkpoint operations" }),
     ).toBeVisible();
@@ -326,12 +332,15 @@ test.describe("@canonical Site employees", () => {
       await expect(
         page.getByRole("heading", { name: "Gate Guard" }),
       ).toBeVisible();
+      await expect(page.getByText(/This visitor/)).toHaveCount(0);
     });
     await scenario.step("check in the Site employee", async () => {
       await page.getByRole("button", { name: "Check in" }).click();
       const result = page.getByLabel("Checkpoint result");
       await expect(result.getByText("Entry permitted")).toBeVisible();
       await expect(result.getByText(/site_employee · badge_qr/)).toBeVisible();
+      await expect(result.getByText(/check in is available/i)).toHaveCount(0);
+      await expect(result.getByText(/Access decision recorded/)).toBeVisible();
     });
 
     expect(api.mutations).toContain("checkpoint.passages.record");
