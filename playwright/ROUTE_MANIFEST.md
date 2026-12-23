@@ -139,6 +139,7 @@ Routes: **138**
 | `/setup/first-site/` | Public / shared | Partial | `onboarding.spec.ts` — first Site setup, reload and completed-setup recovery | `src/app/setup/first-site/page.tsx` |
 | `/solutions/:slug/` | Public / shared | Pending | — | `src/app/solutions/[slug]/page.tsx` |
 | `/staff/:siteId/` | Site workforce | Partial | `site-employees.spec.ts` — assigned maintenance work, status transition, employee checkpoint console and role-specific staff dashboards for security, maintenance, cleaning and generic access | `src/app/staff/[siteId]/page.tsx` |
+| `/staff/:siteId/settings/` | Site workforce | Partial | `site-employees.spec.ts` — staff settings and self-service checkpoint badge view | `src/app/staff/[siteId]/settings/page.tsx` |
 | `/terms/` | Public / shared | Pending | — | `src/app/terms/page.tsx` |
 | `/use-cases/` | Public / shared | Pending | — | `src/app/use-cases/page.tsx` |
 | `/workspace/:placeId/` | Party / Place | Pending | — | `src/app/workspace/[placeId]/page.tsx` |

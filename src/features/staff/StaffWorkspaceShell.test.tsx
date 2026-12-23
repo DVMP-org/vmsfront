@@ -8,6 +8,10 @@ const mocks = vi.hoisted(() => ({
   context: vi.fn(),
 }));
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/staff/site-1",
+}));
+
 vi.mock("@/components/layout/Header", () => ({
   Header: ({ onMenuClick }: { onMenuClick?: () => void }) => (
     <header>

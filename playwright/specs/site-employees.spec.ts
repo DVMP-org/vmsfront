@@ -147,8 +147,9 @@ test.describe("@canonical Site employees", () => {
       links: [
         "Overview",
         "Assigned work",
-        "Checkpoint operations",
+        "Checkpoint console",
         "Movement log",
+        "Settings",
       ],
     });
     await expect(
@@ -159,7 +160,7 @@ test.describe("@canonical Site employees", () => {
     ).toBeVisible();
     await expect(page.getByText("Corridor light failure")).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Checkpoint operations" }),
+      page.getByRole("heading", { name: "Checkpoint console" }),
     ).toBeVisible();
     await expect(page.getByText("Main Gate").first()).toBeVisible();
     await expect(
@@ -177,6 +178,63 @@ test.describe("@canonical Site employees", () => {
       await expect(page.getByText("In progress").first()).toBeVisible();
     });
     expect(api.mutations).toContain("staff.maintenance.update");
+  });
+
+  test("staff employee opens settings and sees their checkpoint badge", async ({
+    context,
+    page,
+    scenario,
+  }) => {
+    await installCanonicalApi(page, {
+      role: "admin",
+      useCase: "residential",
+      employeeCredentials: [
+        {
+          id: "employee-badge-settings",
+          site_employee_id: "employee-e2e",
+          credential_type: "badge_qr",
+          label: "Main gate badge",
+          status: "active",
+          issued_at: "2026-12-01T08:00:00Z",
+          expires_at: "2027-03-01T00:00:00Z",
+          suspended_at: null,
+          revoked_at: null,
+          last_used_at: "2026-12-20T08:15:00Z",
+        },
+      ],
+    });
+    const tenant = await seedSession(context, {
+      useCase: "residential",
+      selectedSite,
+    });
+
+    await page.goto(`${tenant}/staff/site-harbour?site_id=site-harbour`);
+    await expect(
+      page.getByRole("heading", { name: "Harbour Court" }),
+    ).toBeVisible();
+    const toggle = page.getByRole("button", { name: "Toggle navigation" });
+    if (await toggle.isVisible()) await toggle.click();
+    await page.getByRole("link", { name: "Settings", exact: true }).click();
+
+    await expect(
+      page.getByRole("heading", { name: "Settings" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Checkpoint badge" }),
+    ).toBeVisible();
+    await expect(page.getByText("Main gate badge")).toBeVisible();
+    await expect(page.getByText("Badge QR")).toBeVisible();
+    await expect(
+      page.getByText("Security officer", { exact: true }),
+    ).toBeVisible();
+
+    await scenario.step("review staff badge settings", async () => {
+      await expect(
+        page.getByLabel("Employee profile").getByText("SEC-001", {
+          exact: true,
+        }),
+      ).toBeVisible();
+    });
   });
 
   test("admin issues and suspends a Site employee badge", async ({
@@ -278,7 +336,7 @@ test.describe("@canonical Site employees", () => {
     ).toBeVisible();
     await expectStaffNavigation(page, {
       links: ["Overview", "Access overview"],
-      absent: ["Assigned work", "Checkpoint operations", "Movement log"],
+      absent: ["Assigned work", "Checkpoint console", "Movement log"],
     });
     await expect(
       page.getByRole("heading", { name: "Access overview" }),
@@ -992,14 +1050,15 @@ test.describe("@canonical Site employees", () => {
       const expectedLinks = [
         "Overview",
         ...(persona.expected.checkpoint
-          ? ["Checkpoint operations", "Movement log"]
+          ? ["Checkpoint console", "Movement log"]
           : []),
         ...(persona.expected.maintenance ? ["Assigned work"] : []),
         ...(persona.expected.access ? ["Access overview"] : []),
+        "Settings",
       ];
       const absentLinks = [
         ...(!persona.expected.checkpoint
-          ? ["Checkpoint operations", "Movement log"]
+          ? ["Checkpoint console", "Movement log"]
           : []),
         ...(!persona.expected.maintenance ? ["Assigned work"] : []),
         ...(!persona.expected.access ? ["Access overview"] : []),
@@ -1011,7 +1070,7 @@ test.describe("@canonical Site employees", () => {
 
       if (persona.expected.checkpoint) {
         await expect(
-          page.getByRole("heading", { name: "Checkpoint operations" }),
+          page.getByRole("heading", { name: "Checkpoint console" }),
         ).toBeVisible();
         await expect(page.getByText("Main Gate").first()).toBeVisible();
         await expect(
@@ -1022,7 +1081,7 @@ test.describe("@canonical Site employees", () => {
         ).toBeVisible();
       } else {
         await expect(
-          page.getByRole("heading", { name: "Checkpoint operations" }),
+          page.getByRole("heading", { name: "Checkpoint console" }),
         ).toHaveCount(0);
       }
 

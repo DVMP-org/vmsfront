@@ -14,14 +14,8 @@ import type { StaffContext } from "./api";
 import { StaffAccessOverview } from "./components/StaffAccessOverview";
 import { StaffCheckpointSection } from "./components/StaffCheckpointSection";
 import { StaffMaintenanceSection } from "./components/StaffMaintenanceSection";
-import { staffWorkspaceKind, uniqueRoleDomains } from "./lib";
+import { staffStatusTone, staffWorkspaceKind } from "./lib";
 import { useStaffContext } from "./queries";
-
-function staffStatusTone(status: string) {
-  if (status === "active") return "success" as const;
-  if (status === "suspended") return "warning" as const;
-  return "neutral" as const;
-}
 
 export function StaffWorkspaceDashboard({
   context,
@@ -37,7 +31,6 @@ export function StaffWorkspaceDashboard({
 }) {
   const staff = context;
   const kind = staffWorkspaceKind(staff.sections);
-  const domains = uniqueRoleDomains(staff.roles);
   const needsCheckpoints = kind === "checkpoints" || kind === "mixed";
   const roleSummary = staff.roles.length
     ? staff.roles.map((role) => role.name).join(" · ")
@@ -47,7 +40,6 @@ export function StaffWorkspaceDashboard({
     <div className="space-y-6 pb-10">
       <div id="staff-overview" className="scroll-mt-24">
         <PageHeader
-          eyebrow="Staff workspace"
           title={staff.site.name}
           description={
             <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -70,11 +62,6 @@ export function StaffWorkspaceDashboard({
               {staff.employee_number ? (
                 <Badge variant="outline">{staff.employee_number}</Badge>
               ) : null}
-              {domains.map((domain) => (
-                <Badge key={domain} variant="outline">
-                  {humanize(domain)}
-                </Badge>
-              ))}
               {staff.maintenance_categories.length ? (
                 <Badge variant="neutral">
                   {staff.maintenance_categories.length} work categories

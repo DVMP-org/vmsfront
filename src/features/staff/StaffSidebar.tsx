@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
     Activity,
     Home,
     LayoutGrid,
     ListChecks,
     ScanLine,
+    Settings,
     ShieldCheck,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -18,34 +20,44 @@ import { humanize } from "@/lib/strings";
 import { cn } from "@/lib/utils";
 
 import type { StaffContext } from "./api";
-import { staffWorkspaceKind, type StaffWorkspaceKind } from "./lib";
+import {
+    staffStatusTone,
+    staffWorkspaceKind,
+    type StaffWorkspaceKind,
+} from "./lib";
 
 interface StaffNavigationItem {
+    hash: string;
     href: string;
     label: string;
     icon: LucideIcon;
 }
 
-function staffStatusTone(status: string) {
-    if (status === "active") return "success" as const;
-    if (status === "suspended") return "warning" as const;
-    return "neutral" as const;
-}
-
-function staffNavigation(kind: StaffWorkspaceKind): StaffNavigationItem[] {
+function staffNavigation(
+    kind: StaffWorkspaceKind,
+    siteId: string,
+): StaffNavigationItem[] {
+    const base = `/staff/${siteId}`;
     const items: StaffNavigationItem[] = [
-        { href: "#staff-overview", label: "Overview", icon: Home },
+        {
+            hash: "#staff-overview",
+            href: `${base}#staff-overview`,
+            label: "Overview",
+            icon: Home,
+        },
     ];
     if (kind === "generic") {
         items.push({
-            href: "#staff-access",
+            hash: "#staff-access",
+            href: `${base}#staff-access`,
             label: "Access overview",
             icon: ShieldCheck,
         });
     }
     if (kind === "maintenance" || kind === "mixed") {
         items.push({
-            href: "#staff-work",
+            hash: "#staff-work",
+            href: `${base}#staff-work`,
             label: "Assigned work",
             icon: ListChecks,
         });
@@ -53,18 +65,29 @@ function staffNavigation(kind: StaffWorkspaceKind): StaffNavigationItem[] {
     if (kind === "checkpoints" || kind === "mixed") {
         items.push(
             {
-                href: "#staff-checkpoint",
-                label: "Checkpoint operations",
+                hash: "#staff-checkpoint",
+                href: `${base}#staff-checkpoint`,
+                label: "Checkpoint console",
                 icon: ScanLine,
             },
             {
-                href: "#movement-log",
+                hash: "#movement-log",
+                href: `${base}#movement-log`,
                 label: "Movement log",
                 icon: Activity,
             },
         );
     }
     return items;
+}
+
+function navLinkClass(active: boolean) {
+    return cn(
+        "relative flex min-h-11 items-center gap-2.5 rounded-[var(--vms-radius-control)] px-3 text-sm transition-colors duration-[var(--vms-motion)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]",
+        active
+            ? "font-semibold text-[var(--vms-ink)] before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-[var(--vms-active-accent)]"
+            : "text-[var(--vms-ink-muted)] hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)]",
+    );
 }
 
 export function StaffSidebar({
@@ -74,14 +97,19 @@ export function StaffSidebar({
     context: StaffContext;
     onNavigate?: () => void;
 }) {
+    const pathname = usePathname();
     const kind = staffWorkspaceKind(context.sections);
-    const items = staffNavigation(kind);
-    const [active, setActive] = useState("#staff-overview");
+    const items = staffNavigation(kind, context.site.id);
+    const settingsHref = `/staff/${context.site.id}/settings`;
+    const onSettings =
+        pathname?.replace(/\/+$/, "") === settingsHref;
+    const [activeHash, setActiveHash] = useState("#staff-overview");
 
     useEffect(() => {
+        if (onSettings) return;
         const hash = window.location.hash;
-        if (hash) setActive(hash);
-    }, []);
+        if (hash) setActiveHash(hash);
+    }, [onSettings]);
 
     return (
         <div className="flex h-full flex-col gap-4 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
@@ -129,30 +157,40 @@ export function StaffSidebar({
                 <ul className="space-y-0.5">
                     {items.map((item) => {
                         const Icon = item.icon;
-                        const activeItem = active === item.href;
+                        const activeItem = !onSettings && activeHash === item.hash;
                         return (
                             <li key={item.href}>
-                                <a
+                                <Link
                                     href={item.href}
                                     onClick={() => {
-                                        setActive(item.href);
+                                        setActiveHash(item.hash);
                                         onNavigate?.();
                                     }}
                                     aria-current={activeItem ? "location" : undefined}
-                                    className={cn(
-                                        "relative flex min-h-11 items-center gap-2.5 rounded-[var(--vms-radius-control)] px-3 text-sm transition-colors duration-[var(--vms-motion)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]",
-                                        activeItem
-                                            ? "font-semibold text-[var(--vms-ink)] before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-[var(--vms-active-accent)]"
-                                            : "text-[var(--vms-ink-muted)] hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)]",
-                                    )}
+                                    className={navLinkClass(activeItem)}
                                 >
                                     <Icon aria-hidden className="h-4 w-4 shrink-0" />
                                     <span className="min-w-0 truncate">{item.label}</span>
-                                </a>
+                                </Link>
                             </li>
                         );
                     })}
                 </ul>
+
+                <div className="mt-4 border-t border-[var(--vms-line)] pt-3">
+                    <p className="mb-1 px-3 text-xs font-medium text-[var(--vms-ink-muted)]">
+                        Account
+                    </p>
+                    <Link
+                        href={settingsHref}
+                        onClick={onNavigate}
+                        aria-current={onSettings ? "page" : undefined}
+                        className={navLinkClass(onSettings)}
+                    >
+                        <Settings aria-hidden className="h-4 w-4 shrink-0" />
+                        <span className="min-w-0 truncate">Settings</span>
+                    </Link>
+                </div>
             </nav>
 
             <div className="mt-auto border-t border-[var(--vms-line)] pt-2">

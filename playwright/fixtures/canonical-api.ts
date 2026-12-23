@@ -2776,6 +2776,31 @@ export async function installCanonicalApi(
         movement_log_scope: state.staffMovementLogScope,
       });
     }
+    if (path === "/staff/badges" && method === "GET") {
+      const headerSite = request.headers()["x-site"];
+      const site = state.sites.find((item) => String(item.id) === headerSite) ||
+        state.sites[0] || defaultSite;
+      const employee = state.employees.find(
+        (item) => String(item.site_id) === String(site.id),
+      ) || state.employees[0] || defaultEmployee;
+      return fulfill(route, {
+        credentials: state.employeeCredentials
+          .filter(
+            (item) => String(item.site_employee_id) === String(employee.id),
+          )
+          .map((item) => ({
+            id: item.id,
+            credential_type: item.credential_type,
+            label: item.label ?? null,
+            status: item.status,
+            issued_at: item.issued_at,
+            expires_at: item.expires_at ?? null,
+            suspended_at: item.suspended_at ?? null,
+            revoked_at: item.revoked_at ?? null,
+            last_used_at: item.last_used_at ?? null,
+          })),
+      });
+    }
     if (path === "/staff/maintenance" && method === "GET") {
       return fulfill(route, paginated(state.maintenanceRequests));
     }

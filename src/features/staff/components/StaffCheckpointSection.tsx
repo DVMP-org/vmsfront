@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { BriefcaseBusiness } from "lucide-react";
+import { ScanLine } from "lucide-react";
 
 import { CheckpointConsole } from "@/features/checkpoints/CheckpointPages";
 
@@ -28,12 +28,11 @@ export function StaffCheckpointSection({
           id="staff-checkpoint-heading"
           className="flex items-center gap-2 text-lg font-semibold"
         >
-          <BriefcaseBusiness className="h-5 w-5" aria-hidden="true" />
-          Checkpoint operations
+          <ScanLine className="h-5 w-5" aria-hidden="true" />
+          Checkpoint console
         </h2>
         <p className="mt-1 max-w-2xl text-sm text-[var(--vms-ink-muted)]">
-          Record entries and exits at your assigned checkpoint and review the
-          movement visible to your role.
+          Record entries and exits at your assigned checkpoint.
         </p>
       </div>
       {checkpointConsole ?? <CheckpointConsole staffMode />}
