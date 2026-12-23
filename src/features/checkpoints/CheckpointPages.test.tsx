@@ -295,6 +295,11 @@ it("uses the staff movement log instead of duplicating recent scans", async () =
   expect(screen.queryByRole("heading", { name: "Last 5 scans" })).toBeNull();
   expect(m.history).not.toHaveBeenCalled();
 });
+it("keeps recent scans in the administrator checkpoint console", async () => {
+  mount(<CheckpointConsole />);
+  await screen.findByRole("heading", { name: "Last 5 scans" });
+  await waitFor(() => expect(m.history).toHaveBeenCalledWith("gate", 1));
+});
 it("distinguishes denied result and checkout direction", async () => {
   m.record.mockResolvedValue({
     ...event,
