@@ -127,10 +127,11 @@ export const managersApi = {
         },
       )
     ).data,
-  rolePermissions: async () =>
+  rolePermissions: async (audience?: SiteRoleAudience) =>
     (
       await apiClient.get<ApiResponse<AllPermissionsResponse>>(
         "/admin/site-roles/permissions",
+        audience ? { params: { audience } } : undefined,
       )
     ).data,
   createRole: async (body: SiteRoleInput) =>

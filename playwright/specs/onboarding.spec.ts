@@ -213,4 +213,60 @@ test.describe("@canonical @onboarding authoritative first-run flow", () => {
       page.getByRole("heading", { name: "Workspaces", exact: true }),
     ).toBeVisible();
   });
+
+  test("employee onboarding link opens the tenant invitation page", async ({
+    page,
+    scenario,
+  }) => {
+    const api = await installCanonicalApi(page, {
+      invitedEmployee: true,
+      useCase: "residential",
+    });
+    const tenant = vmsConfig.tenantURL(vmsConfig.organizationSlug);
+
+    await page.goto(
+      `${vmsConfig.apiOrigin}/auth/onboarding?token=e2e-onboarding-token`,
+    );
+    await expect(page).toHaveURL(
+      new RegExp(
+        `^${tenant.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/auth/onboarding/?(?:\\?token=e2e-onboarding-token)?$`,
+      ),
+    );
+    await expect(
+      page.getByRole("heading", { name: "Your Profile" }),
+    ).toBeVisible();
+    await expect(page.getByLabel("Email Address")).toHaveValue(
+      "adaeze.okafor@example.test",
+    );
+    await expect(page).not.toHaveURL(
+      new RegExp(`^${vmsConfig.webBaseURL.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/auth/onboarding`),
+    );
+
+    await scenario.step("review the tenant invitation page", async () => {
+      await expect(
+        page.getByRole("heading", { name: "Your Profile" }),
+      ).toBeVisible();
+      await expect(page.getByLabel("Email Address")).toHaveValue(
+        "adaeze.okafor@example.test",
+      );
+    });
+
+    await scenario.step("complete the invited employee profile", async () => {
+      await page.getByLabel("First Name").fill("Adaeze");
+      await page.getByLabel("Last Name").fill("Okafor");
+      await page.getByLabel("Phone Number").fill("+2348010000101");
+      await page.getByRole("button", { name: "Continue to Security" }).click();
+      await page.getByLabel("Create Password").fill("Welcome123!");
+      await page.getByLabel("Confirm Password").fill("Welcome123!");
+      await page
+        .getByRole("button", { name: "Complete Activation" })
+        .click();
+    });
+
+    await expect(page).toHaveURL(/\/staff\/site-harbour\/?/);
+    await expect(
+      page.getByRole("heading", { name: "Harbour Court" }),
+    ).toBeVisible();
+    expect(api.mutations).toContain("auth.onboard");
+  });
 });

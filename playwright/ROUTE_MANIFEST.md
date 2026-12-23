@@ -32,7 +32,8 @@ Routes: **138**
 | `/admin/commercial/visitors/` | Site administration | Pending | — | `src/app/admin/commercial/visitors/page.tsx` |
 | `/admin/contractors/` | Site administration | Pending | — | `src/app/admin/contractors/page.tsx` |
 | `/admin/documents/` | Site administration | Pending | — | `src/app/admin/documents/page.tsx` |
-| `/admin/employees/` | Site administration | Partial | `site-employees.spec.ts` — employee register, employee-audience role picker and security employee creation | `src/app/admin/employees/page.tsx` |
+| `/admin/employees/` | Site administration | Partial | `site-employees.spec.ts` — workforce overview, paginated employee register, employee-audience role picker, security employee creation and CSV import queue/result/history flow | `src/app/admin/employees/page.tsx` |
+| `/admin/employees/:employeeId/` | Site administration | Partial | `site-employees.spec.ts` — employee action hub, profile and permissions, activity timeline and onboarding resend | `src/app/admin/employees/[employeeId]/page.tsx` |
 | `/admin/forums/` | Site administration | Pending | — | `src/app/admin/forums/page.tsx` |
 | `/admin/forums/category/:categoryId/` | Site administration | Pending | — | `src/app/admin/forums/category/[categoryId]/page.tsx` |
 | `/admin/forums/topic/:topicId/` | Site administration | Pending | — | `src/app/admin/forums/topic/[topicId]/page.tsx` |
@@ -137,7 +138,7 @@ Routes: **138**
 | `/resources/guides/:slug/` | Public / shared | Pending | — | `src/app/resources/guides/[slug]/page.tsx` |
 | `/setup/first-site/` | Public / shared | Partial | `onboarding.spec.ts` — first Site setup, reload and completed-setup recovery | `src/app/setup/first-site/page.tsx` |
 | `/solutions/:slug/` | Public / shared | Pending | — | `src/app/solutions/[slug]/page.tsx` |
-| `/staff/:siteId/` | Site workforce | Partial | `site-employees.spec.ts` — assigned maintenance work, status transition and employee checkpoint console | `src/app/staff/[siteId]/page.tsx` |
+| `/staff/:siteId/` | Site workforce | Partial | `site-employees.spec.ts` — assigned maintenance work, status transition, employee checkpoint console and role-specific staff dashboards for security, maintenance, cleaning and generic access | `src/app/staff/[siteId]/page.tsx` |
 | `/terms/` | Public / shared | Pending | — | `src/app/terms/page.tsx` |
 | `/use-cases/` | Public / shared | Pending | — | `src/app/use-cases/page.tsx` |
 | `/workspace/:placeId/` | Party / Place | Pending | — | `src/app/workspace/[placeId]/page.tsx` |

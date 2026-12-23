@@ -32,13 +32,22 @@ const reasonMessages: Record<string, string> = {
   credential_suspended: "This badge or code is suspended.",
   credential_replaced: "This badge was replaced. Use the newer one.",
   party_inactive: "The party record for this badge is inactive.",
+  employee_inactive:
+    "This employee is not active. Only an exit can be recorded when the policy allows it.",
+  employee_not_found: "The employee record for this badge no longer exists.",
+  employee_user_inactive: "The employee's sign-in account is inactive.",
+  employee_badge_disabled: "Employee badges are turned off for this Site.",
+  employee_not_authorized_for_site:
+    "This employee badge belongs to a different Site.",
   checkpoint_outside_schedule:
     "This checkpoint is outside its operating hours. Use the override if the pass is authorised.",
   checkpoint_override: "Passed with an authorised override.",
   credential_type_not_allowed:
     "This checkpoint does not accept that kind of credential.",
   already_present:
-    "This visitor is already checked in here. Check them out first.",
+    "This credential is already inside this checkpoint. Record the exit first.",
+  not_present:
+    "This credential is not recorded inside this checkpoint. Record the entry first.",
   no_active_session:
     "There is no open visit to check out. Check the visitor in first.",
   no_active_presence:
@@ -82,6 +91,9 @@ const reasonLabels: Record<string, string> = {
   invitation_not_found: "Invitation not found",
   invitation_guest_not_found: "Visitor not on invite",
   credential_not_found: "Credential not found",
+  employee_inactive: "Employee inactive",
+  employee_badge_disabled: "Employee badges off",
+  not_present: "Not present",
   already_present: "Already inside",
   no_active_session: "Not checked in",
   no_active_presence: "Not inside",
@@ -106,6 +118,7 @@ export function reasonLabel(code?: string | null): string {
  */
 export function passageMessage(passage: {
   person_name?: string | null;
+  subject_type?: string | null;
   direction: "entry" | "exit";
   outcome: string;
   reason_code?: string | null;
@@ -115,7 +128,11 @@ export function passageMessage(passage: {
   if (passage.outcome !== "allowed") {
     return reasonMessage(passage.reason_code);
   }
-  const person = passage.person_name?.trim() || "The visitor";
+  const person =
+    passage.person_name?.trim() ||
+    (passage.subject_type === "site_employee"
+      ? "The employee"
+      : "The visitor");
   const action = passage.direction === "entry" ? "checked in" : "checked out";
   const next = passage.next_gate_name?.trim();
   if (next) {

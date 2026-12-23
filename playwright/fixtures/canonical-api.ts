@@ -38,6 +38,7 @@ export interface FixtureOptions {
   plugins?: Json[];
   integrations?: Json[];
   knowledgeDocuments?: Json[];
+  invitedEmployee?: boolean;
   loginErrorMessage?: string;
   assistant?: {
     available?: boolean;
@@ -130,6 +131,7 @@ const defaultSite = {
   use_case: "mixed_use",
   description: "Waterfront operations",
   address: "19 Marina Road, Lagos",
+  timezone: "Africa/Lagos",
   is_active: true,
   created_at: "2026-01-01T00:00:00Z",
   updated_at: "2026-01-01T00:00:00Z",
@@ -549,6 +551,8 @@ export async function installCanonicalApi(
     gates: [...(options.gates || [defaultGate])],
     employees: [...(options.employees || [defaultEmployee])],
     employeeCredentials: [...(options.employeeCredentials || [])],
+    employeeImports: [] as Json[],
+    employeeEvents: [] as Json[],
     siteRoles: [
       ...(options.siteRoles || [
         defaultEmployeeSecurityRole,
@@ -608,6 +612,19 @@ export async function installCanonicalApi(
       entitlement: available ? assistantEntitlement : null,
     };
   };
+  const invitedEmployeeProfile = options.invitedEmployee
+    ? {
+        ...defaultEmployee.user,
+        id: "user-invited-employee-e2e",
+        first_name: "Adaeze",
+        last_name: "Okafor",
+        name: "Adaeze Okafor",
+        email: "adaeze.okafor@example.test",
+        phone: "+2348010000101",
+        address: null,
+        onboarded: false,
+      }
+    : null;
 
   await page.route(`${vmsConfig.apiOrigin}/**`, async (route) => {
     const request = route.request();
@@ -644,6 +661,39 @@ export async function installCanonicalApi(
       }
     }
 
+    if (method === "GET" && path === "/auth/onboarding") {
+      const token = url.searchParams.get("token") ?? "";
+      const target = `${vmsConfig.tenantURL(state.organization.slug)}/auth/onboarding?token=${encodeURIComponent(token)}`;
+      await route.fulfill({
+        status: 302,
+        headers: { location: target },
+      });
+      return;
+    }
+    if (method === "POST" && path === "/auth/onboard") {
+      if (invitedEmployeeProfile) {
+        Object.assign(invitedEmployeeProfile, payload || {}, {
+          onboarded: true,
+          phone: payload?.phone || invitedEmployeeProfile.phone,
+          address: payload?.address || invitedEmployeeProfile.address,
+        });
+      }
+      state.authenticated = true;
+      state.mutations.push("auth.onboard");
+      await page.context().addCookies([
+        {
+          name: "auth-token",
+          value: "e2e-token",
+          domain: `.${vmsConfig.baseDomain}`,
+          path: "/",
+          sameSite: "Lax",
+        },
+      ]);
+      return fulfill(route, {
+        user: invitedEmployeeProfile || user,
+        token: "e2e-token",
+      });
+    }
     if (method === "POST" && path === "/auth/login") {
       if (options.loginErrorMessage) {
         const origin = request.headers().origin;
@@ -732,6 +782,29 @@ export async function installCanonicalApi(
       return fulfill(route, { ...user, ...payload });
     }
     if (method === "GET" && path === "/auth/verify") {
+      if (invitedEmployeeProfile) {
+        return fulfill(route, {
+          authenticated: true,
+          user: invitedEmployeeProfile,
+          party: null,
+          admin: null,
+          organizations: [state.organization],
+          workspaces: [],
+          site_workspaces: [],
+          employee_workspaces: [
+            {
+              employee_id: defaultEmployee.id,
+              employee_number: defaultEmployee.employee_number,
+              status: defaultEmployee.status,
+              site: state.sites[0] || defaultSite,
+              roles: defaultEmployee.roles,
+              effective_permissions: defaultEmployee.effective_permissions,
+              maintenance_categories:
+                defaultEmployee.maintenance_categories,
+            },
+          ],
+        });
+      }
       const roleForContext =
         state.role === "member"
           ? "member"
@@ -1749,13 +1822,240 @@ export async function installCanonicalApi(
       state.mutations.push("charge.schedules.generate");
       return fulfill(route, []);
     }
+    const employeeImportMatch = path.match(
+      /^\/admin\/sites\/([^/]+)\/employees\/imports$/,
+    );
+    if (employeeImportMatch && method === "GET") {
+      const siteId = employeeImportMatch[1];
+      const page = Math.max(1, Number(url.searchParams.get("page") || 1));
+      const pageSize = Math.max(
+        1,
+        Number(url.searchParams.get("page_size") || 20),
+      );
+      const matching = state.employeeImports
+        .filter((item) => String(item.site_id) === siteId)
+        .slice()
+        .reverse();
+      const start = (page - 1) * pageSize;
+      const items = matching.slice(start, start + pageSize);
+      return fulfill(route, {
+        items,
+        total: matching.length,
+        page,
+        page_size: pageSize,
+        total_pages: matching.length
+          ? Math.ceil(matching.length / pageSize)
+          : 0,
+        has_next: start + pageSize < matching.length,
+        has_previous: page > 1,
+      });
+    }
+    if (employeeImportMatch && method === "POST") {
+      const siteId = employeeImportMatch[1];
+      const multipart = request.postData() || "";
+      const fileName =
+        multipart.match(/name="file"; filename="([^"]+)"/)?.[1] || null;
+      const fileContent =
+        multipart.match(
+          /name="file"; filename="[^"]+"\r\nContent-Type: [^\r\n]+\r\n\r\n([\s\S]*?)\r\n--/,
+        )?.[1] || "";
+      const lines = fileContent
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean);
+      const headers = (lines[0] || "name,email")
+        .split(",")
+        .map((header) => header.trim().toLowerCase());
+      const rows = lines.slice(1).map((line) => {
+        const values = line.split(",").map((value) => value.trim());
+        return Object.fromEntries(
+          headers.map((header, index) => [header, values[index] || ""]),
+        );
+      });
+      const rolesByToken = new Map<string, Json>();
+      for (const role of state.siteRoles) {
+        rolesByToken.set(String(role.name || "").toLowerCase(), role);
+        rolesByToken.set(String(role.code || "").toLowerCase(), role);
+      }
+      const results: Json[] = [];
+      let successful = 0;
+      rows.forEach((row, index) => {
+        const name = String(row.name || "").trim();
+        const email = String(row.email || "").trim().toLowerCase();
+        const roleTokens = String(row.roles || "")
+          .split(/[,;|]/)
+          .map((token) => token.trim().toLowerCase())
+          .filter(Boolean);
+        const roles = roleTokens
+          .map((token) => rolesByToken.get(token))
+          .filter((role): role is Json => Boolean(role));
+        const duplicate = state.employees.some((employee) => {
+          const employeeUser = (employee.user || {}) as Json;
+          return (
+            String(employeeUser.email || "").toLowerCase() === email &&
+            String(employee.site_id) === siteId
+          );
+        });
+        const status = String(row.status || "active").toLowerCase();
+        let error: string | null = null;
+        if (!name || !email) error = "Every CSV row must include name and email";
+        else if (roleTokens.length !== roles.length)
+          error = "Unknown employee role";
+        else if (!["active", "suspended", "ended"].includes(status))
+          error = "status must be active, suspended or ended";
+        else if (duplicate) error = "This user is already employed at this Site";
+        if (error) {
+          results.push({
+            row: index + 1,
+            name,
+            email: email || null,
+            success: false,
+            error,
+          });
+          return;
+        }
+        const [firstName, ...lastNameParts] = name.split(" ");
+        const employeeUser = {
+          id: `user-employee-import-${state.employees.length + 1}`,
+          first_name: firstName,
+          last_name: lastNameParts.join(" "),
+          name,
+          email,
+          phone: row.phone || null,
+          address: null,
+          location: null,
+          is_active: true,
+          email_verified_at: "2026-12-20T00:00:00Z",
+          avatar_url: null,
+          created_at: "2026-12-20T00:00:00Z",
+          updated_at: "2026-12-20T00:00:00Z",
+        };
+        const employee: Json = {
+          id: `employee-${state.employees.length + 1}`,
+          organization_id: state.organization.id,
+          site_id: siteId,
+          employee_number: row.employee_number || null,
+          status,
+          started_at: "2026-12-20T00:00:00Z",
+          ended_at: null,
+          roles,
+          effective_permissions: Array.from(
+            new Set(
+              roles.flatMap((role) =>
+                ((role.permissions_parsed as string[]) ||
+                  (role.permissions as string[]) ||
+                  []),
+              ),
+            ),
+          ),
+          maintenance_categories: Array.from(
+            new Set(
+              roles.flatMap(
+                (role) => (role.maintenance_categories as string[]) || [],
+              ),
+            ),
+          ),
+          created_at: "2026-12-20T00:00:00Z",
+          updated_at: "2026-12-20T00:00:00Z",
+          user: employeeUser,
+        };
+        state.employees.push(employee);
+        successful += 1;
+        results.push({
+          row: index + 1,
+          name,
+          email,
+          success: true,
+          employee_id: employee.id,
+        });
+      });
+      const now = "2026-12-20T12:00:00Z";
+      const importRecord: Json = {
+        id: `employee-import-${state.employeeImports.length + 1}`,
+        site_id: siteId,
+        job_id: `job-import-${state.employeeImports.length + 1}`,
+        file_name: fileName,
+        requested_by_user_id: admin.id,
+        status: "completed",
+        total_rows: rows.length,
+        successful_rows: successful,
+        failed_rows: rows.length - successful,
+        results,
+        error_code: null,
+        created_at: now,
+        updated_at: now,
+        completed_at: now,
+      };
+      state.employeeImports.push(importRecord);
+      state.mutations.push("employee.import");
+      return fulfill(route, importRecord, 202);
+    }
+    const employeeImportStatusMatch = path.match(
+      /^\/admin\/sites\/([^/]+)\/employees\/imports\/([^/]+)$/,
+    );
+    if (employeeImportStatusMatch && method === "GET") {
+      const [, siteId, importId] = employeeImportStatusMatch;
+      const record = state.employeeImports.find(
+        (item) =>
+          String(item.id) === importId && String(item.site_id) === siteId,
+      );
+      return record ? fulfill(route, record) : fulfill(route, null, 404);
+    }
     const employeesMatch = path.match(/^\/admin\/sites\/([^/]+)\/employees$/);
     if (employeesMatch) {
       const siteId = employeesMatch[1];
       if (method === "GET") {
-        const site = state.sites.find((item) => item.id === siteId) ||
-          state.sites[0] || defaultSite;
-        return fulfill(route, { site, employees: state.employees });
+        const site =
+          state.sites.find((item) => item.id === siteId) ||
+          state.sites[0] ||
+          defaultSite;
+        const page = Math.max(1, Number(url.searchParams.get("page") || 1));
+        const pageSize = Math.max(
+          1,
+          Number(url.searchParams.get("page_size") || 50),
+        );
+        const search = (url.searchParams.get("search") || "").toLowerCase();
+        const statusFilter = url.searchParams.get("status") || "";
+        const roleId = url.searchParams.get("role_id") || "";
+        const matching = state.employees.filter((employee) => {
+          if (siteId && String(employee.site_id) !== siteId) return false;
+          if (statusFilter && String(employee.status) !== statusFilter) {
+            return false;
+          }
+          const employeeRoles = (employee.roles as Json[]) || [];
+          if (
+            roleId &&
+            !employeeRoles.some((item) => String(item.id) === roleId)
+          ) {
+            return false;
+          }
+          if (!search) return true;
+          const employeeUser = (employee.user || {}) as Json;
+          const haystack = [
+            employee.employee_number,
+            employeeUser.name,
+            employeeUser.first_name,
+            employeeUser.last_name,
+            employeeUser.email,
+            ...employeeRoles.map((item) => item.name),
+          ]
+            .filter(Boolean)
+            .join(" ")
+            .toLowerCase();
+          return haystack.includes(search);
+        });
+        const start = (page - 1) * pageSize;
+        const employees = matching.slice(start, start + pageSize);
+        return fulfill(route, {
+          site,
+          employees,
+          total: matching.length,
+          page,
+          page_size: pageSize,
+          total_pages: matching.length
+            ? Math.ceil(matching.length / pageSize)
+            : 0,
+        });
       }
       if (method === "POST") {
         const roleIds = Array.isArray(payload?.role_ids)
@@ -1939,6 +2239,226 @@ export async function installCanonicalApi(
       state.mutations.push(`employee.badge.${action}`);
       return fulfill(route, credential);
     }
+    const workforceMatch = path.match(
+      /^\/admin\/sites\/([^/]+)\/workforce\/overview$/,
+    );
+    if (workforceMatch && method === "GET") {
+      const siteId = workforceMatch[1];
+      const employees = state.employees.filter(
+        (employee) => String(employee.site_id) === siteId,
+      );
+      const employeeIds = new Set(employees.map((item) => String(item.id)));
+      const credentials = state.employeeCredentials.filter((credential) =>
+        employeeIds.has(String(credential.site_employee_id)),
+      );
+      const activeCredentials = credentials.filter(
+        (credential) => String(credential.status) === "active",
+      );
+      const expiringBadges = activeCredentials.filter(
+        (credential) => Boolean(credential.expires_at),
+      ).length;
+      const activeBadges = activeCredentials.length;
+      const activeEmployees = employees.filter(
+        (employee) => String(employee.status) === "active",
+      ).length;
+      const suspendedEmployees = employees.filter(
+        (employee) => String(employee.status) === "suspended",
+      ).length;
+      const endedEmployees = employees.filter(
+        (employee) => String(employee.status) === "ended",
+      ).length;
+      const withoutRoles = employees.filter(
+        (employee) => !((employee.roles as Json[]) || []).length,
+      ).length;
+      const assignedWork = state.maintenanceRequests.filter((request) => {
+        const assignee = (request.assigned_to_employee || {}) as Json;
+        return (
+          employeeIds.has(String(assignee.id)) &&
+          ["open", "triaged", "assigned", "pending_approval", "in_progress"].includes(
+            String(request.status),
+          )
+        );
+      });
+      const inactiveWithAssignments = new Set(
+        employees
+          .filter((employee) => String(employee.status) !== "active")
+          .filter((employee) =>
+            assignedWork.some(
+              (request) =>
+                String((request.assigned_to_employee as Json)?.id) ===
+                String(employee.id),
+            ),
+          )
+          .map((employee) => String(employee.id)),
+      ).size;
+      const alerts: Json[] = [];
+      if (expiringBadges) {
+        alerts.push({
+          kind: "expiring_badges",
+          label: "Badges expiring soon",
+          detail: `${expiringBadges} active badge${
+            expiringBadges === 1 ? "" : "s"
+          } expire soon.`,
+          count: expiringBadges,
+          severity: "warning",
+        });
+      }
+      if (withoutRoles) {
+        alerts.push({
+          kind: "employees_without_roles",
+          label: "Employees without roles",
+          detail: `${withoutRoles} employee${
+            withoutRoles === 1 ? "" : "s"
+          } have no employee role assigned.`,
+          count: withoutRoles,
+          severity: "warning",
+        });
+      }
+      if (inactiveWithAssignments) {
+        alerts.push({
+          kind: "inactive_with_assignments",
+          label: "Inactive employees with assignments",
+          detail: `${inactiveWithAssignments} inactive employee${
+            inactiveWithAssignments === 1 ? "" : "s"
+          } still have assigned work.`,
+          count: inactiveWithAssignments,
+          severity: "critical",
+        });
+      }
+      return fulfill(route, {
+        total_employees: employees.length,
+        active_employees: activeEmployees,
+        suspended_employees: suspendedEmployees,
+        ended_employees: endedEmployees,
+        employees_without_roles: withoutRoles,
+        active_badges: activeBadges,
+        expiring_badges: expiringBadges,
+        assigned_open_work: assignedWork.length,
+        inactive_with_assignments: inactiveWithAssignments,
+        alerts,
+      });
+    }
+    const employeeEventsFor = (employee: Json): Json[] => {
+      const stored = state.employeeEvents.filter(
+        (event) => String(event.site_employee_id) === String(employee.id),
+      );
+      const created: Json = {
+        id: `employee-event-created-${employee.id}`,
+        site_employee_id: employee.id,
+        event_type: "created",
+        actor_user_id: admin.id,
+        actor_name: admin.name,
+        source: "manual",
+        reason: null,
+        data: {},
+        occurred_at: employee.created_at || "2026-12-20T12:00:00Z",
+      };
+      return [created, ...stored].sort((a, b) =>
+        String(b.occurred_at).localeCompare(String(a.occurred_at)),
+      );
+    };
+    const employeeEventsMatch = path.match(
+      /^\/admin\/sites\/([^/]+)\/employees\/([^/]+)\/events$/,
+    );
+    if (employeeEventsMatch && method === "GET") {
+      const employee = state.employees.find(
+        (item) => String(item.id) === employeeEventsMatch[2],
+      );
+      if (!employee) return fulfill(route, null, 404);
+      const page = Math.max(1, Number(url.searchParams.get("page") || 1));
+      const pageSize = Math.max(
+        1,
+        Number(url.searchParams.get("page_size") || 20),
+      );
+      const events = employeeEventsFor(employee);
+      const start = (page - 1) * pageSize;
+      return fulfill(route, {
+        items: events.slice(start, start + pageSize),
+        total: events.length,
+        page,
+        page_size: pageSize,
+        total_pages: events.length ? Math.ceil(events.length / pageSize) : 0,
+      });
+    }
+    const employeeOverviewMatch = path.match(
+      /^\/admin\/sites\/([^/]+)\/employees\/([^/]+)\/overview$/,
+    );
+    if (employeeOverviewMatch && method === "GET") {
+      const employee = state.employees.find(
+        (item) => String(item.id) === employeeOverviewMatch[2],
+      );
+      if (!employee) return fulfill(route, null, 404);
+      const credentials = state.employeeCredentials.filter(
+        (credential) =>
+          String(credential.site_employee_id) === String(employee.id),
+      );
+      const assignments = state.checkpointOperators
+        .filter((assignment) => {
+          const assignedEmployee = assignment.site_employee as Json | undefined;
+          return (
+            String(assignedEmployee?.id) === String(employee.id) &&
+            assignment.is_active !== false
+          );
+        })
+        .map((assignment) => ({
+          id: assignment.id,
+          gate_id: assignment.gate_id,
+          gate_name: assignment.gate_name,
+          assigned_at: assignment.assigned_at,
+        }));
+      const work = state.maintenanceRequests.filter((request) => {
+        const assignee = (request.assigned_to_employee || {}) as Json;
+        return String(assignee.id) === String(employee.id);
+      });
+      return fulfill(route, {
+        employee,
+        events: employeeEventsFor(employee),
+        credentials,
+        checkpoint_assignments: assignments,
+        maintenance: {
+          assigned_open: work.filter((request) =>
+            ["open", "triaged", "assigned", "pending_approval"].includes(
+              String(request.status),
+            ),
+          ).length,
+          in_progress: work.filter(
+            (request) => String(request.status) === "in_progress",
+          ).length,
+          overdue: work.filter(
+            (request) =>
+              String(request.status) !== "resolved" &&
+              String(request.status) !== "closed" &&
+              Boolean(request.due_at) &&
+              String(request.due_at) < "2026-12-21T00:00:00Z",
+          ).length,
+        },
+      });
+    }
+    const employeeOnboardingMatch = path.match(
+      /^\/admin\/sites\/([^/]+)\/employees\/([^/]+)\/onboarding$/,
+    );
+    if (employeeOnboardingMatch && method === "POST") {
+      const employee = state.employees.find(
+        (item) => String(item.id) === employeeOnboardingMatch[2],
+      );
+      if (!employee) return fulfill(route, null, 404);
+      state.employeeEvents.push({
+        id: `employee-event-onboarding-${state.employeeEvents.length + 1}`,
+        site_employee_id: employee.id,
+        event_type: "onboarding_resent",
+        actor_user_id: admin.id,
+        actor_name: admin.name,
+        source: "manual",
+        reason: null,
+        data: {},
+        occurred_at: "2026-12-20T12:00:00Z",
+      });
+      state.mutations.push("employee.onboarding.resend");
+      return fulfill(route, {
+        employee_id: employee.id,
+        onboarding_email: "queued",
+      });
+    }
     const employeeMatch = path.match(
       /^\/admin\/sites\/([^/]+)\/employees\/([^/]+)$/,
     );
@@ -1952,6 +2472,56 @@ export async function installCanonicalApi(
       });
       state.mutations.push("employee.update");
       return fulfill(route, employee);
+    }
+    if (method === "GET" && path === "/admin/site-roles/permissions") {
+      const audience = url.searchParams.get("audience") || "admin";
+      const permissions: Record<string, string[]> = {};
+      const catalogSource =
+        audience === "employee"
+          ? [
+              ...state.siteRoles.filter(
+                (role) => String(role.audience || "admin") === "employee",
+              ),
+              {
+                permissions: [
+                  "checkpoint_events.list",
+                  "checkpoint_events.show",
+                  "checkpoint_events.record",
+                  "maintenance_work.list",
+                  "maintenance_work.show",
+                  "maintenance_work.update",
+                  "maintenance_work.resolve",
+                  "visitors.list",
+                  "visitors.show",
+                  "visit_authorizations.list",
+                  "visit_authorizations.show",
+                ],
+              },
+            ]
+          : [
+              {
+                permissions: [
+                  "employees.list",
+                  "employees.show",
+                  "employees.create",
+                  "employees.update",
+                  "roles.list",
+                  "roles.show",
+                  "roles.create",
+                  "roles.update",
+                ],
+              },
+            ];
+      for (const role of catalogSource) {
+        for (const permission of (role.permissions as string[]) || []) {
+          const [resource, action] = permission.split(".");
+          if (!resource || !action) continue;
+          permissions[resource] = Array.from(
+            new Set([...(permissions[resource] || []), action]),
+          ).sort();
+        }
+      }
+      return fulfill(route, { permissions });
     }
     if (method === "GET" && path === "/admin/site-roles") {
       const audience = url.searchParams.get("audience") || "admin";
@@ -2175,16 +2745,28 @@ export async function installCanonicalApi(
       ) || state.employees[0] || defaultEmployee;
       const permissions = (employee.effective_permissions as string[]) || [];
       const sections = [
-        ...(permissions.some((permission) =>
-          permission.startsWith("maintenance_work."),
-        ) ? ["maintenance"] : []),
+        ...(permissions.includes("maintenance_work.list")
+          ? ["maintenance"]
+          : []),
         ...(permissions.includes("checkpoint_events.record")
           ? ["checkpoints"]
           : []),
       ];
+      const employeeUser = (
+        options.invitedEmployee && invitedEmployeeProfile
+          ? invitedEmployeeProfile
+          : employee.user || {}
+      ) as Json;
+      const employeeName =
+        String(employeeUser.name || "").trim() ||
+        [employeeUser.first_name, employeeUser.last_name]
+          .filter(Boolean)
+          .join(" ") ||
+        String(employeeUser.email || "");
       return fulfill(route, {
         site,
         employee_id: employee.id,
+        employee_name: employeeName,
         employee_number: employee.employee_number || null,
         status: employee.status || "active",
         roles: employee.roles || [],

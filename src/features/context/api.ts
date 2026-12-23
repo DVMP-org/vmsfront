@@ -38,7 +38,7 @@ export interface WorkspaceContext {
    */
   site_slug?: string | null;
   place_id: string | null;
-  context_scope: "organization" | "administration" | "membership";
+  context_scope: "organization" | "administration" | "membership" | "employee";
   modules: string[];
   module_groups: ModuleGroup[];
   /** Plugin slugs the selected Site has activated. */

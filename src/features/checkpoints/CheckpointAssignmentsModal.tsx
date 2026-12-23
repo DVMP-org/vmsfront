@@ -8,7 +8,6 @@ import { Modal } from "@/components/ui/Modal";
 import { useSiteEmployees } from "@/features/employees/queries";
 import { parseApiError } from "@/lib/error-utils";
 import { checkpointsApi } from "./api";
-import PageLoader from "@/components/ui/PageLoader";
 
 export function CheckpointAssignmentsModal({
   gate,
@@ -65,8 +64,8 @@ export function CheckpointAssignmentsModal({
     <Modal
       isOpen
       onClose={save.isPending ? () => {} : onClose}
-      title={`Assign checkpoint employees — ${gate.name}`}
-      description="Choose the active Site employee who can operate this checkpoint, including security staff. The employee needs an employee role with the checkpoint recording permission."
+      title={`Assign employees to ${gate.name}`}
+      description="Select active employees who can operate this checkpoint. They need an employee role with checkpoint recording permission."
     >
       <form
         className="space-y-4 p-5"
@@ -75,10 +74,11 @@ export function CheckpointAssignmentsModal({
           if (!loading && !failed) save.mutate();
         }}
       >
-        {loading && <main className="mx-auto w-full max-w-[1440px] pb-10 pt-3 text-[var(--vms-ink)]">
-          <PageLoader message="Loading Site employees…" />
-        </main>
-        }
+        {loading ? (
+          <p role="status" className="text-sm text-[var(--vms-ink-muted)]">
+            Loading employees…
+          </p>
+        ) : null}
         {failed && (
           <div role="alert">
             <p>{parseApiError(employees.error || assignments.error).message}</p>
@@ -97,12 +97,12 @@ export function CheckpointAssignmentsModal({
         {!loading && !failed && (
           <fieldset disabled={save.isPending} className="space-y-2">
             <legend className="mb-2 text-sm font-semibold">
-              Site employees (required)
+              Eligible employees
             </legend>
             {!active.length && (
               <p>
-                No active employee has a role with checkpoint recording
-                permission for this Site.
+                No active employee has checkpoint recording permission at this
+                Site.
               </p>
             )}
             {active.map((employee) => {
@@ -127,7 +127,7 @@ export function CheckpointAssignmentsModal({
                     description={
                       [employee.user.email, roleNames]
                         .filter(Boolean)
-                        .join(" · ") || "Site employee"
+                        .join(" · ") || "Employee"
                     }
                     checked={selected?.includes(employee.id) ?? false}
                     onChange={(event) =>
@@ -144,8 +144,8 @@ export function CheckpointAssignmentsModal({
             })}
             {selected?.length === 0 && (
               <p role="status" className="text-sm text-[var(--vms-ink-muted)]">
-                No employee selected. Saving leaves this checkpoint unassigned;
-                passages cannot be recorded until an employee is assigned.
+                No employee selected. Saving leaves this checkpoint unassigned,
+                and passages cannot be recorded.
               </p>
             )}
           </fieldset>

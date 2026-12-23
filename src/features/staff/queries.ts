@@ -9,8 +9,8 @@ import { staffApi, type StaffMaintenanceUpdate } from "./api";
 const staffKeys = {
   all: ["staff"] as const,
   context: (siteId?: string) => ["staff", "context", siteId] as const,
-  maintenance: (siteId?: string) =>
-    ["staff", "maintenance", siteId] as const,
+  maintenance: (siteId?: string, page?: number) =>
+    ["staff", "maintenance", siteId, page ?? 1] as const,
   movementLog: (siteId?: string, page?: number) =>
     ["staff", "movement-log", siteId, page] as const,
 };
@@ -24,11 +24,16 @@ export function useStaffContext(siteId: string | undefined) {
   });
 }
 
-export function useStaffMaintenance(siteId: string | undefined) {
+export function useStaffMaintenance(
+  siteId: string | undefined,
+  page = 1,
+  enabled = true,
+) {
   return useQuery({
-    queryKey: staffKeys.maintenance(siteId),
-    queryFn: () => staffApi.maintenance(siteId!),
-    enabled: Boolean(siteId),
+    queryKey: staffKeys.maintenance(siteId, page),
+    queryFn: () => staffApi.maintenance(siteId!, { page, page_size: 50 }),
+    enabled: Boolean(siteId && enabled),
+    placeholderData: (previousData) => previousData,
     retry: false,
   });
 }
@@ -60,7 +65,7 @@ export function useUpdateStaffMaintenance(siteId: string | undefined) {
       await client.invalidateQueries({
         queryKey: staffKeys.maintenance(siteId),
       });
-      toast.success("Work order updated");
+      toast.success("Maintenance request updated");
     },
     onError: (error) => toast.error(parseApiError(error).message),
   });
