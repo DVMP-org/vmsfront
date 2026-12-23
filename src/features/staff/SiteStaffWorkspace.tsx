@@ -41,7 +41,7 @@ export function StaffWorkspaceDashboard({
   const needsCheckpoints = kind === "checkpoints" || kind === "mixed";
   const roleSummary = staff.roles.length
     ? staff.roles.map((role) => role.name).join(" · ")
-    : "No employee roles are assigned yet.";
+    : "No employee roles";
 
   return (
     <div className="space-y-6 pb-10">
@@ -107,7 +107,7 @@ export function StaffWorkspaceDashboard({
             checkpointConsole={checkpointConsole}
           />
         ) : (
-          <p role="status">Preparing checkpoint operations…</p>
+          <p role="status">Loading checkpoints…</p>
         )
       ) : null}
     </div>
@@ -141,7 +141,7 @@ export function SiteStaffWorkspace({ siteId }: { siteId: string }) {
     return (
       <div className="space-y-5 pb-10">
         <PageHeader title="Staff workspace" />
-        <InlineAlert tone="danger" title="Staff workspace unavailable">
+        <InlineAlert tone="danger" title="Could not load staff workspace">
           {parsed.message}
         </InlineAlert>
       </div>

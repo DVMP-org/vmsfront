@@ -11,6 +11,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Modal } from "@/components/ui/Modal";
 import { parseApiError } from "@/lib/error-utils";
+import { humanize } from "@/lib/strings";
 
 import { useDeleteSiteRole, useSiteRoles } from "./role-queries";
 import { SiteRoleEditor } from "./SiteRoleEditor";
@@ -50,6 +51,12 @@ export function SiteRolesPanel({
   );
   const remove = useDeleteSiteRole(siteId);
 
+  function rolePermissionsLabel(role: SiteRole): string {
+    if (role.permissions_parsed.includes("*")) return "Full Site access";
+    const count = role.permissions_parsed.length;
+    return `${count} permission${count === 1 ? "" : "s"}`;
+  }
+
   const columns: Column<SiteRole>[] = [
     {
       key: "name",
@@ -80,7 +87,7 @@ export function SiteRolesPanel({
             minWidth: 110,
             accessor: (role: SiteRole) => (
               <span className="text-sm text-[var(--vms-ink-muted)]">
-                {role.domain || "—"}
+                {role.domain ? humanize(role.domain) : "—"}
               </span>
             ),
           },
@@ -92,9 +99,7 @@ export function SiteRolesPanel({
       minWidth: 165,
       accessor: (role) => (
         <span className="text-sm text-[var(--vms-ink-muted)]">
-          {role.permissions_parsed.includes("*")
-            ? "Full Site access"
-            : `${role.permissions_parsed.length} permissions`}
+          {rolePermissionsLabel(role)}
         </span>
       ),
     },
@@ -154,8 +159,8 @@ export function SiteRolesPanel({
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-[var(--vms-ink-muted)]">
             {isEmployee
-              ? "Define what Site employees such as security, cleaners and maintenance technicians can do. Employee roles use explicit permissions only and stay separate from Site administrator roles."
-              : "Define the access granted to Site administrators. These roles do not change Organization administrator or Place party permissions."}
+              ? "Define what Site employees can do. Employee roles use explicit permissions and are separate from Site administrator roles."
+              : "Define access for Site administrators. These roles do not change Organization administrator or Place party permissions."}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -217,11 +222,11 @@ export function SiteRolesPanel({
           emptyMessage={
             search
               ? isEmployee
-                ? "No employee roles match this search"
-                : "No Site roles match this search"
+                ? "No employee roles match."
+                : "No Site roles match."
               : isEmployee
-                ? "No employee roles have been created. Default employee roles are created for each Site and can be adjusted here."
-                : "No custom Site roles have been created. New Site administrators use the default Site administrator role until a custom role is assigned."
+                ? "No employee roles yet. Each Site starts with default roles that you can edit here."
+                : "No custom Site roles yet. New Site administrators use the default Site administrator role until a custom role is assigned."
           }
           getRowId={(role) => role.id}
           mobileSummary={(role) => (
@@ -233,9 +238,7 @@ export function SiteRolesPanel({
                 </p>
               </div>
               <p className="text-xs text-[var(--vms-ink-muted)]">
-                {role.permissions_parsed.includes("*")
-                  ? "Full Site access"
-                  : `${role.permissions_parsed.length} permissions`}
+                {rolePermissionsLabel(role)}
               </p>
               {canUpdate || canDelete ? (
                 <div className="flex flex-wrap gap-2 border-t border-[var(--vms-line)] pt-2">
@@ -270,7 +273,7 @@ export function SiteRolesPanel({
       ) : (
         <EmptyState
           title="Role list access required"
-          description="Your Site role allows role changes, but listing roles requires the roles.list permission."
+          description="You can change roles but do not have permission to view the role list."
         />
       )}
 
@@ -287,10 +290,10 @@ export function SiteRolesPanel({
       <Modal
         isOpen={Boolean(deleting)}
         onClose={() => (remove.isPending ? undefined : setDeleting(null))}
-        title="Delete Site role?"
+        title={isEmployee ? "Delete employee role?" : "Delete Site role?"}
         description={
           deleting
-            ? `Delete ${deleting.name}? A role with manager assignments cannot be deleted.`
+            ? `Delete ${deleting.name}? Roles that are still assigned cannot be deleted.`
             : undefined
         }
         size="sm"
@@ -317,7 +320,11 @@ export function SiteRolesPanel({
               if (!deleting) return;
               remove.mutate(deleting.id, {
                 onSuccess: () => {
-                  setNotice(`${deleting.name} Site role deleted.`);
+                  setNotice(
+                    `${deleting.name} ${
+                      isEmployee ? "employee role" : "Site role"
+                    } deleted.`,
+                  );
                   setDeleting(null);
                 },
               });

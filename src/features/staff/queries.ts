@@ -65,7 +65,7 @@ export function useUpdateStaffMaintenance(siteId: string | undefined) {
       await client.invalidateQueries({
         queryKey: staffKeys.maintenance(siteId),
       });
-      toast.success("Work order updated");
+      toast.success("Maintenance request updated");
     },
     onError: (error) => toast.error(parseApiError(error).message),
   });

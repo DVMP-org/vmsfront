@@ -46,8 +46,7 @@ export function EmployeeActivityTimeline({
           Activity timeline
         </h2>
         <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
-          Lifecycle, role, badge and onboarding events recorded for this
-          employee.
+          Status, role, badge and onboarding changes for this employee.
         </p>
       </div>
 
@@ -58,7 +57,7 @@ export function EmployeeActivityTimeline({
       ) : isError && !items.length ? (
         <InlineAlert
           tone="danger"
-          title="Activity could not be loaded"
+          title="Could not load activity"
           action={
             <Button
               type="button"
@@ -79,7 +78,7 @@ export function EmployeeActivityTimeline({
           {isError ? (
             <InlineAlert
               tone="warning"
-              title="Activity could not be refreshed"
+              title="Could not refresh activity"
               action={
                 <Button
                   type="button"
@@ -93,7 +92,7 @@ export function EmployeeActivityTimeline({
                 </Button>
               }
             >
-              Showing the last loaded activity events.
+              Showing the last loaded events.
             </InlineAlert>
           ) : null}
           <ol className="space-y-3">
@@ -161,7 +160,7 @@ export function EmployeeActivityTimeline({
         </>
       ) : (
         <p className="text-sm text-[var(--vms-ink-muted)]">
-          No employee activity has been recorded yet.
+          No activity recorded yet.
         </p>
       )}
     </section>

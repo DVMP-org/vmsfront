@@ -46,7 +46,7 @@ export function EmployeeAssignmentsPanel({
           </ul>
         ) : (
           <p className="text-sm text-[var(--vms-ink-muted)]">
-            Not assigned to a checkpoint.
+            No checkpoint assignment.
           </p>
         )}
       </section>

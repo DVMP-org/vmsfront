@@ -12,6 +12,7 @@ import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { mapApiFieldErrors } from "@/lib/form-errors";
 import { parseApiError } from "@/lib/error-utils";
+import { humanize } from "@/lib/strings";
 
 import {
   useCreateSiteRole,
@@ -172,7 +173,7 @@ export function SiteRoleEditor({
       }
       description={
         isEmployee
-          ? "Employee roles grant explicit permissions to Site staff and stay separate from Site administrator roles."
+          ? "Employee roles give Site staff explicit permissions. They are separate from Site administrator roles."
           : "Role grants apply to Site administration only."
       }
       size="lg"
@@ -195,7 +196,7 @@ export function SiteRoleEditor({
       }
       footerNote={
         isEmployee
-          ? "Employee permissions are explicit, never wildcard and never Site administrator authority."
+          ? "Employee roles use explicit permissions only. They never include wildcard or Site administrator access."
           : "Site role permissions apply only to Site administration."
       }
     >
@@ -203,8 +204,8 @@ export function SiteRoleEditor({
         title="Role details"
         description={
           isEmployee
-            ? "Give this employee role a clear name, stable code and the staff domain it covers."
-            : "Give this role a clear name and stable code for Site access assignments."
+            ? "Give this role a name, code, staff domain and optional work categories."
+            : "Give this role a name and code for Site access assignments."
         }
       >
         <FormErrorSummary
@@ -297,7 +298,7 @@ export function SiteRoleEditor({
                 >
                   {EMPLOYEE_DOMAINS.map((domain) => (
                     <option key={domain} value={domain}>
-                      {domain}
+                      {humanize(domain)}
                     </option>
                   ))}
                 </select>
@@ -305,8 +306,8 @@ export function SiteRoleEditor({
             </Field>
             <Field
               id="site-role-categories"
-              label="Maintenance work categories"
-              description="Optional comma-separated work categories this role can handle, such as plumbing, electrical, cleaning."
+              label="Work categories"
+              description="Optional comma-separated categories, such as plumbing, electrical or cleaning."
             >
               {(control) => (
                 <input
@@ -366,12 +367,12 @@ export function SiteRoleEditor({
           {isEmployee || !draft.permissions.includes("*") ? (
             permissions.isPending ? (
               <p role="status" className="text-sm text-[var(--vms-ink-muted)]">
-                Loading Site permissions…
+                Loading permissions…
               </p>
             ) : permissions.isError && !permissions.data ? (
               <InlineAlert
                 tone="danger"
-                title="Site permissions could not be loaded"
+                title="Could not load permissions"
                 action={
                   <Button
                     type="button"
@@ -414,9 +415,8 @@ export function SiteRoleEditor({
         </fieldset>
       ) : (
         <InlineAlert tone="info" title="Permission editing is restricted">
-          Your Site role does not include <code>roles.permissions</code>. This
-          form can change role details only; assigned permission grants remain
-          unchanged.
+          You do not have permission to edit role permissions. You can update
+          role details, but existing permissions stay unchanged.
         </InlineAlert>
       )}
     </FormDrawer>

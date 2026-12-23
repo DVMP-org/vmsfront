@@ -68,6 +68,9 @@ function EmployeeEditDrawerContent({
   const requestError = updateEmployee.isError
     ? parseApiError(updateEmployee.error)
     : null;
+  const dirty =
+    employeeNumber.trim() !== (employee.employee_number || "") ||
+    status !== employee.status;
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -96,13 +99,14 @@ function EmployeeEditDrawerContent({
     <FormDrawer
       isOpen
       onClose={onClose}
-      title="Edit Site employee"
-      description="Update the employee record without changing their sign-in identity."
+      title="Edit employee"
+      description="Update employment details and status. This does not change the employee's sign-in identity."
       onSubmit={submit}
       submitLabel="Save changes"
       isSubmitting={updateEmployee.isPending}
+      canSubmit={dirty && !updateEmployee.isPending}
       error={requestError?.message ?? null}
-      footerNote="Status changes are recorded on the employee activity timeline."
+      footerNote="Status changes appear on the activity timeline."
     >
       <FormErrorSummary errors={requestError?.fieldErrors ?? {}} />
       <FormSection title="Employment">
@@ -121,8 +125,8 @@ function EmployeeEditDrawerContent({
           label="Status"
           description={
             employee.status === "ended"
-              ? "Ended employment is terminal. Rehiring creates a new employee record."
-              : "Suspending or ending releases checkpoint operator assignments."
+              ? "Ended is final. Rehiring requires a new employee record."
+              : "Suspending or ending removes checkpoint operator assignments."
           }
         >
           {(control) => (
@@ -148,7 +152,7 @@ function EmployeeEditDrawerContent({
             label="Reason"
             required
             error={reasonError}
-            description="Shown on the employee activity timeline."
+            description="Shown on the activity timeline."
           >
             {(control) => (
               <textarea
@@ -158,8 +162,8 @@ function EmployeeEditDrawerContent({
                 value={reason}
                 placeholder={
                   status === "ended"
-                    ? "Why is this employment ending?"
-                    : "Why is this employee being suspended?"
+                    ? "Reason for ending employment"
+                    : "Reason for suspension"
                 }
                 onChange={(event) => {
                   setReason(event.target.value);

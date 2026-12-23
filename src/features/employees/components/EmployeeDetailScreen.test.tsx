@@ -179,10 +179,10 @@ describe("EmployeeDetailScreen", () => {
     expect(
       screen.getByRole("heading", { name: "Gate Guard" }),
     ).toBeVisible();
-    expect(screen.getByText("Profile and lifecycle")).toBeVisible();
+    expect(screen.getByText("Employment details")).toBeVisible();
     expect(screen.getAllByText("Security officer").length).toBeGreaterThan(0);
     expect(screen.getByText("Effective permissions")).toBeVisible();
-    expect(screen.getByText("Badge summary")).toBeVisible();
+    expect(screen.getByText("Employee badges")).toBeVisible();
     expect(screen.getByText("Main gate badge")).toBeVisible();
     expect(screen.getByText("Checkpoint assignments")).toBeVisible();
     expect(screen.getByText("North gate")).toBeVisible();
@@ -212,7 +212,7 @@ describe("EmployeeDetailScreen", () => {
   it("resends employee onboarding from the detail hub", async () => {
     render(<EmployeeDetailScreen employeeId="employee-1" />);
     fireEvent.click(
-      screen.getByRole("button", { name: /Resend onboarding/ }),
+      screen.getByRole("button", { name: /Resend onboarding email/ }),
     );
     await waitFor(() => expect(mocks.resend).toHaveBeenCalledWith("employee-1"));
   });
@@ -221,9 +221,7 @@ describe("EmployeeDetailScreen", () => {
     mocks.allowed.mockReturnValue(false);
     render(<EmployeeDetailScreen employeeId="employee-1" />);
     expect(
-      screen.getByText(
-        /Viewing a Site employee requires the employees.show Site permission/,
-      ),
+      screen.getByText(/You do not have permission to view this employee/),
     ).toBeVisible();
     expect(mocks.overview).toHaveBeenCalled();
   });
@@ -232,7 +230,7 @@ describe("EmployeeDetailScreen", () => {
     render(<EmployeeDetailScreen employeeId="employee-1" />);
     fireEvent.click(screen.getByRole("button", { name: "Edit employee" }));
     expect(
-      screen.getByRole("dialog", { name: "Edit Site employee" }),
+      screen.getByRole("dialog", { name: "Edit employee" }),
     ).toBeVisible();
   });
 });

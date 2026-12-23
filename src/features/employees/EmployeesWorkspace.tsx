@@ -23,6 +23,7 @@ import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { useSiteAccess } from "@/features/context/use-site-access";
 import { parseApiError } from "@/lib/error-utils";
+import { humanize } from "@/lib/strings";
 import { useAppStore } from "@/store/app-store";
 
 import type { SiteEmployee, SiteEmployeeStatus } from "./api";
@@ -37,6 +38,7 @@ import {
   EMPLOYEE_STATUS_OPTIONS,
   employeeDetailHref,
   employeeDisplayName,
+  permissionCountLabel,
   readEmployeeRegisterUrlState,
 } from "./lib";
 import {
@@ -122,6 +124,13 @@ export function EmployeesWorkspace() {
   const workforce = useWorkforceOverview(siteId, canList);
   const roles = useEmployeeRoles(siteId, canListRoles);
   const addEmployee = useAddSiteEmployee(siteId);
+  const addDirty = Boolean(
+    addDraft.display_name.trim() ||
+      addDraft.email.trim() ||
+      addDraft.phone.trim() ||
+      addDraft.employee_number.trim() ||
+      addDraft.role_ids.length,
+  );
 
   const activeFilters = useMemo<FilterConfig[]>(
     () => [
@@ -264,7 +273,7 @@ export function EmployeesWorkspace() {
           </span>
         ) : (
           <span className="text-xs text-[var(--vms-ink-muted)]">
-            No roles assigned
+            No employee roles
           </span>
         ),
     },
@@ -272,13 +281,18 @@ export function EmployeesWorkspace() {
       key: "categories",
       header: "Work categories",
       minWidth: 180,
-      accessor: (employee) => (
-        <span className="text-xs text-[var(--vms-ink-muted)]">
-          {employee.maintenance_categories.length
-            ? employee.maintenance_categories.join(", ")
-            : "—"}
-        </span>
-      ),
+      accessor: (employee) =>
+        employee.maintenance_categories.length ? (
+          <span className="flex flex-wrap gap-1">
+            {employee.maintenance_categories.map((category) => (
+              <Badge key={category} variant="outline">
+                {humanize(category)}
+              </Badge>
+            ))}
+          </span>
+        ) : (
+          <span className="text-xs text-[var(--vms-ink-muted)]">—</span>
+        ),
     },
     {
       key: "actions",
@@ -330,7 +344,7 @@ export function EmployeesWorkspace() {
       <main className="space-y-5 pb-10">
         <EmptyState
           title="Select a Site"
-          description="Choose the Site whose employees you want to manage."
+          description="Choose a Site to manage its employees."
         />
       </main>
     );
@@ -342,7 +356,7 @@ export function EmployeesWorkspace() {
     <main className="space-y-5 pb-10">
       <PageHeader
         title="Site employees"
-        description="Keep the Site workforce register: security, cleaning, maintenance and other staff, with explicit employee roles that decide what they can work on."
+        description="Manage Site staff, employee roles and checkpoint badges."
         secondaryActions={
           canCreate ? (
             <Button variant="outline" onClick={() => setImportOpen(true)}>
@@ -363,7 +377,7 @@ export function EmployeesWorkspace() {
 
       {!canList ? (
         <InlineAlert tone="info">
-          Listing employees requires the employees.list Site permission.
+          You do not have permission to view Site employees.
         </InlineAlert>
       ) : (
         <>
@@ -398,7 +412,7 @@ export function EmployeesWorkspace() {
             onPageChange={setPage}
             pageSize={PAGE_SIZE}
             pageSizeOptions={[PAGE_SIZE]}
-            searchPlaceholder="Search employees, numbers or roles"
+            searchPlaceholder="Search by name, email, number or role"
             initialSearch={search}
             onSearchChange={handleSearchChange}
             availableFilters={availableFilters}
@@ -415,8 +429,8 @@ export function EmployeesWorkspace() {
             onRetry={() => void employees.refetch()}
             emptyMessage={
               search || statusFilter || roleFilter
-                ? "No employees match these filters"
-                : "No Site employees have been registered yet. Add the first staff member to start the register."
+                ? "No employees match these filters."
+                : "No Site employees yet. Add a staff member to start the register."
             }
             getRowId={(employee) => employee.id}
             mobileSummary={(employee) => (
@@ -489,15 +503,17 @@ export function EmployeesWorkspace() {
       <FormDrawer
         isOpen={addOpen}
         onClose={() => (addEmployee.isPending ? undefined : setAddOpen(false))}
-        title="Add Site employee"
-        description="Create the employee, add them to the register and optionally assign employee roles."
+        title="Add employee"
+        description="Create the employment record and choose the employee roles."
         onSubmit={submitAdd}
         submitLabel="Add employee"
         isSubmitting={addEmployee.isPending}
+        canSubmit={addDirty && Boolean(addDraft.email.trim())}
+        footerNote="You can change employee roles later."
         error={addError?.message ?? null}
       >
         <FormErrorSummary errors={addError?.fieldErrors ?? {}} />
-        <FormSection title="Person">
+        <FormSection title="Employee details">
           <Field id="employee-display-name" label="Full name">
             {(control) => (
               <input
@@ -558,7 +574,7 @@ export function EmployeesWorkspace() {
 
         <FormSection
           title="Employee roles"
-          description="Employee roles are separate from Site administrator roles. Only explicit employee permissions are granted."
+          description="Employee roles control Site access and assigned work. They are separate from Site administrator roles."
         >
           {canListRoles ? (
             roles.data?.length ? (
@@ -581,7 +597,7 @@ export function EmployeesWorkspace() {
                       </span>
                       <span className="block text-xs text-[var(--vms-ink-muted)]">
                         {role.description ||
-                          `${role.permissions_parsed.length} explicit permissions`}
+                          permissionCountLabel(role.permissions_parsed.length)}
                       </span>
                     </span>
                   </label>
@@ -589,12 +605,13 @@ export function EmployeesWorkspace() {
               </div>
             ) : (
               <p className="text-sm text-[var(--vms-ink-muted)]">
-                No employee roles are available yet.
+                No employee roles exist. Create them in Site configuration
+                first.
               </p>
             )
           ) : (
             <p className="text-sm text-[var(--vms-ink-muted)]">
-              Role assignment requires roles.list and roles.update.
+              You do not have permission to assign employee roles.
             </p>
           )}
         </FormSection>

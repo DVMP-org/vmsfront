@@ -1,3 +1,4 @@
+import { humanize } from "@/lib/strings";
 import { getFullName } from "@/lib/utils";
 
 import type { SiteEmployeeStatus } from "./api";
@@ -55,6 +56,16 @@ export function employeeDisplayName(employee: {
     employee.user.last_name,
     employee.user.name || employee.user.email,
   );
+}
+
+export function employeeBadgeTypeLabel(type: string): string {
+  if (type === "badge_qr") return "Badge QR";
+  if (type === "permanent_code") return "Permanent code";
+  return humanize(type);
+}
+
+export function permissionCountLabel(count: number): string {
+  return `${count} permission${count === 1 ? "" : "s"}`;
 }
 
 export function workforceAlertTone(

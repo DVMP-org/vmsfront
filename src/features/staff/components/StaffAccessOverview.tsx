@@ -26,8 +26,8 @@ export function StaffAccessOverview({ context }: { context: StaffContext }) {
           Access overview
         </h2>
         <p className="mt-1 max-w-2xl text-sm text-[var(--vms-ink-muted)]">
-          This employee role does not map to a dedicated work area yet. These
-          are the roles and explicit permissions granted to you at this Site.
+          Your roles and explicit permissions at this Site. No dedicated work
+          area is configured for these roles yet.
         </p>
       </div>
 
@@ -61,13 +61,14 @@ export function StaffAccessOverview({ context }: { context: StaffContext }) {
                   ))
                 ) : (
                   <span className="text-xs text-[var(--vms-ink-muted)]">
-                    No permissions on this role
+                    No permissions
                   </span>
                 )}
               </div>
               {role.maintenance_categories.length ? (
                 <p className="mt-3 text-xs text-[var(--vms-ink-muted)]">
-                  Work categories: {role.maintenance_categories.join(", ")}
+                  Work categories:{" "}
+                  {role.maintenance_categories.map(humanize).join(", ")}
                 </p>
               ) : null}
             </article>
@@ -76,7 +77,7 @@ export function StaffAccessOverview({ context }: { context: StaffContext }) {
       ) : (
         <EmptyState
           title="No employee roles assigned"
-          description="A Site administrator needs to assign an employee role before any staff access is available."
+          description="Ask a Site administrator to assign an employee role before you can access staff tools."
         />
       )}
 
@@ -104,7 +105,7 @@ export function StaffAccessOverview({ context }: { context: StaffContext }) {
           </dl>
         ) : (
           <p className="mt-2 text-sm text-[var(--vms-ink-muted)]">
-            No explicit permissions are assigned yet.
+            No permissions granted.
           </p>
         )}
       </div>

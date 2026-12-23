@@ -26,13 +26,13 @@ const METRICS: Array<{
     status: "suspended",
   },
   { key: "ended_employees", label: "Ended employees", status: "ended" },
-  { key: "employees_without_roles", label: "Without employee roles" },
+  { key: "employees_without_roles", label: "No employee role" },
   { key: "active_badges", label: "Active badges" },
   { key: "expiring_badges", label: "Expiring badges" },
-  { key: "assigned_open_work", label: "Assigned open work" },
+  { key: "assigned_open_work", label: "Open work" },
   {
     key: "inactive_with_assignments",
-    label: "Inactive with assignments",
+    label: "Inactive with work",
   },
 ];
 
@@ -74,8 +74,8 @@ export function WorkforceOverviewPanel({
             Workforce overview
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-[var(--vms-ink-muted)]">
-            Employment counts, badge coverage and assigned work for this Site.
-            Select a status count to filter the register below.
+            Site staff counts, badge coverage and assigned work. Select a status
+            count to filter the register.
           </p>
         </div>
         {canViewRoles ? (
@@ -95,14 +95,14 @@ export function WorkforceOverviewPanel({
           aria-label="Loading workforce overview"
           className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5"
         >
-          {Array.from({ length: 5 }).map((_, index) => (
+          {Array.from({ length: 9 }).map((_, index) => (
             <Skeleton key={index} className="h-[72px] w-full" />
           ))}
         </div>
       ) : isError && !overview ? (
         <InlineAlert
           tone="danger"
-          title="Workforce overview unavailable"
+          title="Could not load workforce overview"
           action={
             <Button
               type="button"
@@ -123,7 +123,7 @@ export function WorkforceOverviewPanel({
           {isError ? (
             <InlineAlert
               tone="warning"
-              title="Workforce overview could not be refreshed"
+              title="Could not refresh workforce overview"
               action={
                 <Button
                   type="button"
@@ -137,7 +137,7 @@ export function WorkforceOverviewPanel({
                 </Button>
               }
             >
-              Showing the last loaded workforce counts.
+              Showing the last loaded counts.
             </InlineAlert>
           ) : null}
 
@@ -158,6 +158,11 @@ export function WorkforceOverviewPanel({
                   <span className="mt-1 block text-2xl font-semibold tabular-nums text-[var(--vms-ink)]">
                     {value}
                   </span>
+                  {active ? (
+                    <span className="mt-1 block text-[11px] font-semibold text-[var(--vms-ink)]">
+                      Filtering
+                    </span>
+                  ) : null}
                 </>
               );
               if (filterable && metric.status && onFilterStatus) {
@@ -217,7 +222,7 @@ export function WorkforceOverviewPanel({
             </ul>
           ) : (
             <p className="text-sm text-[var(--vms-ink-muted)]">
-              No workforce alerts right now.
+              No workforce alerts.
             </p>
           )}
         </>

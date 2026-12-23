@@ -58,7 +58,7 @@ test.describe("@canonical Site employees", () => {
 
     await scenario.step("review the employee form", async () => {
       await page.getByRole("button", { name: "Add employee" }).click();
-      const drawer = page.getByRole("dialog", { name: "Add Site employee" });
+      const drawer = page.getByRole("dialog", { name: "Add employee" });
       await expect(drawer).toBeVisible();
       await drawer.getByLabel("Full name").fill("Night Guard");
       await drawer.getByLabel(/^Email/).fill("night.guard@example.test");
@@ -68,7 +68,7 @@ test.describe("@canonical Site employees", () => {
         .check();
     });
     await scenario.step("add a security employee with a role", async () => {
-      const drawer = page.getByRole("dialog", { name: "Add Site employee" });
+      const drawer = page.getByRole("dialog", { name: "Add employee" });
       await drawer.getByRole("button", { name: "Add employee" }).click();
     });
 
@@ -103,7 +103,7 @@ test.describe("@canonical Site employees", () => {
       .click();
 
     const dialog = page.getByRole("dialog", {
-      name: /Assign checkpoint employees/,
+      name: /Assign employees to/,
     });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByText(/Security officer/)).toBeVisible();
@@ -200,7 +200,7 @@ test.describe("@canonical Site employees", () => {
       .first()
       .click();
     const dialog = page.getByRole("dialog", {
-      name: /Checkpoint badge for/i,
+      name: /Employee badge for/i,
     });
     await expect(dialog).toBeVisible();
 
@@ -208,7 +208,7 @@ test.describe("@canonical Site employees", () => {
       await dialog.getByLabel("Label").fill("Main gate badge");
       await dialog.getByRole("button", { name: "Issue badge" }).click();
       await expect(
-        dialog.getByText("Copy this badge secret now"),
+        dialog.getByText("Copy this secret now"),
       ).toBeVisible();
       await expect(dialog.getByRole("button", { name: "Print badge" })).toBeVisible();
     });
@@ -883,7 +883,7 @@ test.describe("@canonical Site employees", () => {
     ).toBeVisible();
     await page.getByRole("button", { name: "Import employees" }).click();
     const drawer = page.getByRole("dialog", {
-      name: /Import Site employees/i,
+      name: /Import employees/i,
     });
     await expect(drawer).toBeVisible();
 
@@ -900,11 +900,11 @@ test.describe("@canonical Site employees", () => {
         buffer: Buffer.from(csv),
       });
       await expect(
-        drawer.getByText(/Ready to import employees from employees.csv/),
+        drawer.getByText(/Ready to import employees.csv/),
       ).toBeVisible();
     });
     await scenario.step("queue and review the import result", async () => {
-      await drawer.getByRole("button", { name: "Queue import" }).click();
+      await drawer.getByRole("button", { name: "Start import" }).click();
       await expect(drawer.getByText(/1 imported, 1 failed/i)).toBeVisible();
       await expect(drawer.getByText(/Unknown employee role/i)).toBeVisible();
     });
@@ -953,13 +953,13 @@ test.describe("@canonical Site employees", () => {
       ).toBeVisible();
     });
     await scenario.step("review the employee profile and activity", async () => {
-      await expect(page.getByText("Profile and lifecycle")).toBeVisible();
+      await expect(page.getByText("Employment details")).toBeVisible();
       await expect(page.getByText("Activity timeline")).toBeVisible();
       await expect(page.getByText("Created")).toBeVisible();
-      await expect(page.getByText("Badge summary")).toBeVisible();
+      await expect(page.getByText("Employee badges")).toBeVisible();
     });
     await scenario.step("resend employee onboarding", async () => {
-      await page.getByRole("button", { name: "Resend onboarding" }).click();
+      await page.getByRole("button", { name: "Resend onboarding email" }).click();
       await expect(page.getByText("Onboarding resent")).toBeVisible();
     });
     expect(api.mutations).toContain("employee.onboarding.resend");

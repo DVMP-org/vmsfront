@@ -122,7 +122,7 @@ export function StaffMaintenanceSection({
       {maintenance.isPending ? (
         <p role="status">Loading assigned work…</p>
       ) : maintenance.isError ? (
-        <InlineAlert tone="danger" title="Could not load work">
+        <InlineAlert tone="danger" title="Could not load assigned work">
           {parseApiError(maintenance.error).message}
         </InlineAlert>
       ) : work.length ? (
@@ -215,7 +215,7 @@ export function StaffMaintenanceSection({
       ) : (
         <EmptyState
           title="No work assigned"
-          description="Work orders assigned to your employee record by a Site administrator will appear here."
+          description="Assigned maintenance requests will appear here."
         />
       )}
 
@@ -258,7 +258,7 @@ export function StaffMaintenanceSection({
         onClose={() =>
           updateMaintenance.isPending ? undefined : setResolving(null)
         }
-        title="Resolve work order"
+        title="Resolve maintenance request"
         description={
           resolving
             ? `Record what was completed for ${resolving.title}.`
@@ -298,7 +298,7 @@ export function StaffMaintenanceSection({
             className="min-h-28 w-full rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] p-3 text-sm"
             value={resolutionNotes}
             onChange={(event) => setResolutionNotes(event.target.value)}
-            placeholder="Describe the completed work, parts used and any follow-up needed."
+            placeholder="Describe the work completed, parts used and any follow-up."
             required
           />
           {updateMaintenance.isError ? (

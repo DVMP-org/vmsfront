@@ -73,7 +73,7 @@ export function EmployeeDetailScreen({ employeeId }: { employeeId: string }) {
       <main className="space-y-5 pb-10">
         <EmptyState
           title="Select a Site"
-          description="Choose the Site whose employee you want to review."
+          description="Choose a Site to open an employee record."
         />
       </main>
     );
@@ -88,7 +88,7 @@ export function EmployeeDetailScreen({ employeeId }: { employeeId: string }) {
           breadcrumbs={breadcrumb}
         />
         <InlineAlert tone="info">
-          Viewing a Site employee requires the employees.show Site permission.
+          You do not have permission to view this employee.
         </InlineAlert>
       </main>
     );
@@ -104,7 +104,7 @@ export function EmployeeDetailScreen({ employeeId }: { employeeId: string }) {
         />
         <div
           role="status"
-          aria-label="Loading Site employee"
+          aria-label="Loading employee"
           className="space-y-3"
         >
           <Skeleton className="h-20 w-full" />
@@ -125,7 +125,7 @@ export function EmployeeDetailScreen({ employeeId }: { employeeId: string }) {
         />
         <InlineAlert
           tone="danger"
-          title="Employee could not be loaded"
+          title="Could not load employee"
           action={
             <Button
               type="button"
@@ -192,7 +192,7 @@ export function EmployeeDetailScreen({ employeeId }: { employeeId: string }) {
                   variant="outline"
                   onClick={() => setRolesOpen(true)}
                 >
-                  Manage roles
+                  Edit roles
                 </Button>
               ) : null}
               {canListBadges ? (
@@ -212,7 +212,7 @@ export function EmployeeDetailScreen({ employeeId }: { employeeId: string }) {
                   onClick={() => resendOnboarding.mutate(employee.id)}
                 >
                   <Mail className="h-4 w-4" aria-hidden="true" />
-                  Resend onboarding
+                  Resend onboarding email
                 </Button>
               ) : null}
             </>
@@ -223,7 +223,7 @@ export function EmployeeDetailScreen({ employeeId }: { employeeId: string }) {
       {overview.isError && data ? (
         <InlineAlert
           tone="warning"
-          title="Employee details could not be refreshed"
+          title="Could not refresh employee details"
           action={
             <Button
               type="button"
@@ -236,7 +236,7 @@ export function EmployeeDetailScreen({ employeeId }: { employeeId: string }) {
             </Button>
           }
         >
-          Showing the last loaded employee record.
+          Showing the last loaded record.
         </InlineAlert>
       ) : null}
 
