@@ -20,6 +20,7 @@ export interface FixtureOptions {
   organizationAccessDenied?: boolean;
   places?: Json[];
   sites?: Json[];
+  siteAdminIds?: string[];
   leases?: Json[];
   assignments?: Json[];
   invitations?: Json[];
@@ -483,8 +484,8 @@ export async function seedSession(
       organization,
       user,
       selectedSite: options.selectedSite || {
-        ...defaultPlace,
-        use_case: useCase,
+        id: defaultSite.id,
+        name: defaultSite.name,
       },
     },
   );
@@ -625,6 +626,17 @@ export async function installCanonicalApi(
         onboarded: false,
       }
     : null;
+
+  // Verification and context resolution must agree on the user's Site grants.
+  const managedSites = () =>
+    invitedEmployeeProfile
+      ? []
+      : state.sites.filter(
+          (site) =>
+            site.is_active !== false &&
+            (options.siteAdminIds?.includes(String(site.id)) ??
+              state.role === "admin"),
+        );
 
   await page.route(`${vmsConfig.apiOrigin}/**`, async (route) => {
     const request = route.request();
@@ -833,17 +845,12 @@ export async function installCanonicalApi(
             place: state.places[0],
           },
         ],
-        site_workspaces:
-          state.role === "admin"
-            ? (state.sites.length ? state.sites : [defaultSite]).map(
-                (site) => ({
-                  assignment_id: "site-admin-e2e",
-                  role: "site_admin",
-                  site,
-                  effective_permissions: ["*"],
-                }),
-              )
-            : [],
+        site_workspaces: managedSites().map((site) => ({
+          assignment_id: `site-admin-${site.id}`,
+          role: "site_admin",
+          site,
+          effective_permissions: ["*"],
+        })),
       });
     }
     if (method === "GET" && path === "/admin/me") {
@@ -1071,16 +1078,21 @@ export async function installCanonicalApi(
       });
     }
     if (method === "GET" && path === "/workspace/context") {
-      const management = state.role === "admin";
+      const requestedSiteId = url.searchParams.get("site_id");
+      const grants = managedSites();
+      const site = requestedSiteId
+        ? grants.find((item) => item.id === requestedSiteId)
+        : grants[0];
+      const management = !!site;
       return fulfill(route, {
         contract_version: "vmscore.context/v2",
         organization_id: state.organization.id,
         organization_use_case: state.organization.use_case,
-        effective_use_case: String(state.sites[0]?.use_case || useCase),
-        site_id: state.sites[0]?.id || defaultSite.id,
-        site_slug: state.sites[0]?.slug || defaultSite.slug,
-        site_timezone: "Africa/Lagos",
-        place_id: state.places[0]?.id || null,
+        effective_use_case: site?.use_case ?? useCase,
+        site_id: site?.id ?? null,
+        site_slug: site?.slug ?? null,
+        site_timezone: site?.timezone ?? null,
+        place_id: null,
         context_scope: management ? "administration" : "organization",
         modules: management
           ? [
@@ -1100,9 +1112,9 @@ export async function installCanonicalApi(
           mode: management ? "local" : "none",
           management_required: true,
           is_administrator: management,
-          site_admin_id: management ? admin.id : null,
-          selected_site: management ? state.sites[0] || defaultSite : null,
-          authoritative_site: management ? state.sites[0] || defaultSite : null,
+          site_admin_id: site ? `site-admin-${site.id}` : null,
+          selected_site: site ?? null,
+          authoritative_site: site ?? null,
           administrators: [],
           roles: management ? [role] : [],
           effective_permissions: management ? ["*"] : [],
@@ -2254,10 +2266,20 @@ export async function installCanonicalApi(
       const activeCredentials = credentials.filter(
         (credential) => String(credential.status) === "active",
       );
-      const expiringBadges = activeCredentials.filter(
-        (credential) => Boolean(credential.expires_at),
-      ).length;
-      const activeBadges = activeCredentials.length;
+      const now = new Date("2026-12-20T12:00:00Z");
+      const expiredBadges = activeCredentials.filter((credential) => {
+        const expiresAt = Date.parse(String(credential.expires_at || ""));
+        return Number.isFinite(expiresAt) && expiresAt <= now.getTime();
+      }).length;
+      const expiringBadges = activeCredentials.filter((credential) => {
+        const expiresAt = Date.parse(String(credential.expires_at || ""));
+        return (
+          Number.isFinite(expiresAt) &&
+          expiresAt > now.getTime() &&
+          expiresAt <= now.getTime() + 30 * 24 * 60 * 60 * 1000
+        );
+      }).length;
+      const activeBadges = activeCredentials.length - expiredBadges;
       const activeEmployees = employees.filter(
         (employee) => String(employee.status) === "active",
       ).length;
@@ -2292,6 +2314,17 @@ export async function installCanonicalApi(
           .map((employee) => String(employee.id)),
       ).size;
       const alerts: Json[] = [];
+      if (expiredBadges) {
+        alerts.push({
+          kind: "expired_badges",
+          label: "Expired employee badges",
+          detail: `${expiredBadges} active badge${
+            expiredBadges === 1 ? " has" : "s have"
+          } expired and need review.`,
+          count: expiredBadges,
+          severity: "critical",
+        });
+      }
       if (expiringBadges) {
         alerts.push({
           kind: "expiring_badges",
@@ -2332,6 +2365,7 @@ export async function installCanonicalApi(
         ended_employees: endedEmployees,
         employees_without_roles: withoutRoles,
         active_badges: activeBadges,
+        expired_badges: expiredBadges,
         expiring_badges: expiringBadges,
         assigned_open_work: assignedWork.length,
         inactive_with_assignments: inactiveWithAssignments,

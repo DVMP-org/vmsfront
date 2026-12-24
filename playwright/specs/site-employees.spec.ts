@@ -31,6 +31,16 @@ test.describe("@canonical Site employees", () => {
       await expect(navigation).toHaveCount(0);
     }
   }
+
+  async function navigateStaffSection(page: Page, label: string) {
+    const toggle = page.getByRole("button", { name: "Toggle navigation" });
+    if (await toggle.isVisible()) await toggle.click();
+    await page
+      .getByRole("navigation", { name: "Staff workspace navigation" })
+      .getByRole("link", { name: label, exact: true })
+      .click();
+  }
+
   test("admin registers a security employee in the Site register", async ({
     context,
     page,
@@ -39,6 +49,21 @@ test.describe("@canonical Site employees", () => {
     const api = await installCanonicalApi(page, {
       role: "admin",
       useCase: "residential",
+      employeeCredentials: [
+        {
+          id: "employee-badge-expired-e2e",
+          site_employee_id: "employee-e2e",
+          credential_type: "badge_qr",
+          label: "Expired guard badge",
+          status: "active",
+          issued_at: "2026-10-01T12:00:00Z",
+          expires_at: "2026-12-01T12:00:00Z",
+          suspended_at: null,
+          revoked_at: null,
+          last_used_at: null,
+          credential: "EMP-EXPIRED-E2E",
+        },
+      ],
     });
     const tenant = await seedSession(context, {
       useCase: "residential",
@@ -55,6 +80,16 @@ test.describe("@canonical Site employees", () => {
     await expect(
       page.getByText(/Security officer/).filter({ visible: true }).first(),
     ).toBeVisible();
+    await expect(
+      page.locator('dl[aria-label="Priority workforce signals"]'),
+    ).toBeVisible();
+    const expiredAlert = page.getByText("Expired employee badges · 1");
+    await expiredAlert.scrollIntoViewIfNeeded();
+    await expect(expiredAlert).toBeVisible();
+    await expect(page.getByRole("link", { name: "Review" }).first()).toHaveAttribute(
+      "href",
+      /\/admin\/employees\/?\?site_id=site-harbour/,
+    );
 
     await scenario.step("review the employee form", async () => {
       await page.getByRole("button", { name: "Add employee" }).click();
@@ -155,18 +190,28 @@ test.describe("@canonical Site employees", () => {
       page.getByText(/Security officer/).filter({ visible: true }).first(),
     ).toBeVisible();
     await expect(
+      page.getByRole("heading", { name: "Choose a staff task" }),
+    ).toBeVisible();
+    await navigateStaffSection(page, "Assigned work");
+    await expect(
       page.getByRole("heading", { name: "Assigned work" }),
     ).toBeVisible();
     await expect(page.getByText("Corridor light failure")).toBeVisible();
     await expect(
+      page.getByRole("heading", { name: "Last 5 scans" }),
+    ).toHaveCount(0);
+    await navigateStaffSection(page, "Checkpoint operations");
+    await expect(
       page.getByRole("heading", { name: "Checkpoint operations" }),
     ).toBeVisible();
     await expect(page.getByText("Main Gate").first()).toBeVisible();
+    await navigateStaffSection(page, "Movement log");
     await expect(
       page.getByRole("heading", { name: "Movement log" }),
     ).toBeVisible();
     await expect(page.getByText("Assigned checkpoint only")).toBeVisible();
 
+    await navigateStaffSection(page, "Assigned work");
     await scenario.step("review assigned staff workspace", async () => {
       await expect(
         page.getByRole("button", { name: "Start work" }),
@@ -175,6 +220,9 @@ test.describe("@canonical Site employees", () => {
     await scenario.step("start assigned maintenance work", async () => {
       await page.getByRole("button", { name: "Start work" }).click();
       await expect(page.getByText("In progress").first()).toBeVisible();
+      await expect(
+        page.locator("#staff-work").getByText("Maintenance request updated."),
+      ).toBeVisible();
     });
     expect(api.mutations).toContain("staff.maintenance.update");
   });
@@ -326,12 +374,15 @@ test.describe("@canonical Site employees", () => {
       await expect(
         page.getByRole("heading", { name: "Gate Guard" }),
       ).toBeVisible();
+      await expect(page.getByText(/This visitor/)).toHaveCount(0);
     });
     await scenario.step("check in the Site employee", async () => {
       await page.getByRole("button", { name: "Check in" }).click();
       const result = page.getByLabel("Checkpoint result");
       await expect(result.getByText("Entry permitted")).toBeVisible();
       await expect(result.getByText(/site_employee · badge_qr/)).toBeVisible();
+      await expect(result.getByText(/check in is available/i)).toHaveCount(0);
+      await expect(result.getByText(/Access decision recorded/)).toBeVisible();
     });
 
     expect(api.mutations).toContain("checkpoint.passages.record");
@@ -1009,17 +1060,31 @@ test.describe("@canonical Site employees", () => {
         absent: absentLinks,
       });
 
+      if (persona.expected.maintenance && persona.expected.checkpoint) {
+        await expect(
+          page.getByRole("heading", { name: "Choose a staff task" }),
+        ).toBeVisible();
+        await navigateStaffSection(page, "Assigned work");
+      }
+
       if (persona.expected.checkpoint) {
+        if (persona.expected.maintenance) {
+          await navigateStaffSection(page, "Checkpoint operations");
+        }
         await expect(
           page.getByRole("heading", { name: "Checkpoint operations" }),
         ).toBeVisible();
         await expect(page.getByText("Main Gate").first()).toBeVisible();
+        await navigateStaffSection(page, "Movement log");
         await expect(
           page.getByRole("heading", { name: "Movement log" }),
         ).toBeVisible();
         await expect(
           page.getByText(persona.expected.scope!).filter({ visible: true }).first(),
         ).toBeVisible();
+        await expect(
+          page.getByRole("heading", { name: "Assigned work" }),
+        ).toHaveCount(0);
       } else {
         await expect(
           page.getByRole("heading", { name: "Checkpoint operations" }),
@@ -1027,6 +1092,9 @@ test.describe("@canonical Site employees", () => {
       }
 
       if (persona.expected.maintenance) {
+        if (persona.expected.checkpoint) {
+          await navigateStaffSection(page, "Assigned work");
+        }
         await expect(
           page.getByRole("heading", { name: "Assigned work" }),
         ).toBeVisible();

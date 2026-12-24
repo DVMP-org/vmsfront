@@ -94,10 +94,21 @@ export function StaffMaintenanceSection({
         </p>
       </div>
 
+      {updateMaintenance.isSuccess ? (
+        <InlineAlert tone="success" title="Work updated">
+          Maintenance request updated.
+        </InlineAlert>
+      ) : null}
+      {updateMaintenance.isError ? (
+        <InlineAlert tone="danger" title="Could not update work">
+          {parseApiError(updateMaintenance.error).message}
+        </InlineAlert>
+      ) : null}
+
       {!maintenance.isPending && !maintenance.isError && work.length ? (
         <dl
           aria-label="Assigned work summary"
-          className="grid gap-px overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-line)] sm:grid-cols-3"
+          className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-line)] sm:grid-cols-3"
         >
           {[
             { label: "Waiting to start", value: waitingCount },
@@ -106,7 +117,7 @@ export function StaffMaintenanceSection({
           ].map((metric) => (
             <div
               key={metric.label}
-              className="min-w-0 bg-[var(--vms-surface)] p-3 sm:p-4"
+              className="min-w-0 bg-[var(--vms-surface)] p-3 last:col-span-2 sm:p-4 sm:last:col-span-1"
             >
               <dt className="text-xs font-medium text-[var(--vms-ink-muted)]">
                 {metric.label}
