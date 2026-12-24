@@ -166,10 +166,18 @@ describe("EmployeesWorkspace", () => {
         ended_employees: 1,
         employees_without_roles: 1,
         active_badges: 2,
+        expired_badges: 1,
         expiring_badges: 1,
         assigned_open_work: 4,
         inactive_with_assignments: 1,
         alerts: [
+          {
+            kind: "expired_badges",
+            label: "Expired badges",
+            detail: "One active badge has expired and needs review.",
+            count: 1,
+            severity: "critical",
+          },
           {
             kind: "expiring_badges",
             label: "Badges expiring soon",
@@ -263,13 +271,21 @@ describe("EmployeesWorkspace", () => {
     expect(screen.getAllByText(/SEC-001/).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Security officer").length).toBeGreaterThan(0);
     expect(screen.getByText("Badges expiring soon · 1")).toBeVisible();
+    expect(screen.getByText("Open assigned work")).toBeVisible();
+    expect(screen.getByText("Active employees")).toBeVisible();
+    expect(screen.getByText("More workforce counts")).toBeVisible();
+    expect(screen.getByText("Total employees")).not.toBeVisible();
     expect(
       screen.getByRole("link", { name: /Employee roles/ }),
-    ).toHaveAttribute("href", "/admin/site/configuration?tab=roles&site_id=site-1");
+    ).toHaveAttribute(
+      "href",
+      "/admin/site/configuration?tab=roles&site_id=site-1",
+    );
   });
 
   it("filters the register by status from the workforce overview", async () => {
     mount();
+    fireEvent.click(screen.getByText("More workforce counts"));
     fireEvent.click(
       screen.getByRole("button", {
         name: /Filter register by suspended employees/i,
@@ -356,9 +372,7 @@ describe("EmployeesWorkspace", () => {
       within(drawer).getByRole("button", { name: "Save roles" }),
     ).toBeDisabled();
     fireEvent.click(within(drawer).getByRole("checkbox", { name: "Cleaner" }));
-    fireEvent.click(
-      within(drawer).getByRole("button", { name: "Save roles" }),
-    );
+    fireEvent.click(within(drawer).getByRole("button", { name: "Save roles" }));
     await waitFor(() =>
       expect(mocks.replaceRoles).toHaveBeenCalledWith(
         {

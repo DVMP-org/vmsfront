@@ -117,6 +117,7 @@ export interface WorkforceOverview {
   ended_employees: number;
   employees_without_roles: number;
   active_badges: number;
+  expired_badges: number;
   expiring_badges: number;
   assigned_open_work: number;
   inactive_with_assignments: number;
