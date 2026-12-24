@@ -22,17 +22,19 @@ import {
   roleLabel,
   type WorkspaceArea,
 } from "@/features/workspaces/catalog";
+import {
+  buildLobbyWorkspaces,
+  type LobbyWorkspace,
+} from "@/features/workspaces/lobby";
 import { cn } from "@/lib/utils";
 
 type EntryGroup = "administration" | Exclude<WorkspaceArea, "management">;
 
-interface SwitcherEntry {
+interface SwitcherEntry extends Pick<LobbyWorkspace, "destination" | "selection"> {
   key: string;
   group: EntryGroup;
   title: string;
   subtitle: string;
-  href: string;
-  placeId: string;
 }
 
 const groupOrder: EntryGroup[] = [
@@ -63,13 +65,7 @@ const groupMeta: Record<EntryGroup, { label: string; description: string }> = {
 
 const adminRoles = new Set(["admin", "super_admin"]);
 
-/**
- * Place workspace switcher.
- *
- * Lists every Place-backed workspace the signed-in person can open, including
- * the management (admin) workspace, so switching between an apartment and the
- * property dashboard never needs a detour through the directory page.
- */
+/** Only verified SiteAdmin workspaces offer Site management. */
 export function PlaceWorkspaceSwitcher({
   placeId,
   fallbackName,
@@ -91,57 +87,47 @@ export function PlaceWorkspaceSwitcher({
       (relationship) => !adminRoles.has(relationship.role.toLowerCase()),
     ),
   );
-  const adminRelationships = allRelationships.filter((relationship) =>
-    adminRoles.has(relationship.role.toLowerCase()),
-  );
+  const entries: SwitcherEntry[] = [];
+  const seenSites = new Set<string>();
+  if (memberships.data) {
+    for (const workspace of buildLobbyWorkspaces({ context: memberships.data })) {
+      if (workspace.type !== "site_admin" || !workspace.selection) continue;
+      if (seenSites.has(workspace.selection.id)) continue;
+      seenSites.add(workspace.selection.id);
+      entries.push({
+        key: workspace.id,
+        group: "administration",
+        title: `${workspace.title} management`,
+        subtitle: workspace.roleLabel,
+        destination: workspace.destination,
+        selection: workspace.selection,
+      });
+    }
+  }
 
-  const administrationEntries: SwitcherEntry[] = [
-    ...(memberships.data?.site_workspaces ?? []).map((workspace) => ({
-      key: `administration:${workspace.site.id}`,
-      group: "administration" as EntryGroup,
-      title: `${workspace.site.name} management`,
-      subtitle: "Site administrator",
-      href: "/admin",
-      placeId: workspace.site.id,
-    })),
-    ...adminRelationships.map((relationship) => ({
-      key: `administration:place:${relationship.place.id}`,
-      group: "administration" as EntryGroup,
-      title: `${qualifiedPlaceName(relationship.place)} management`,
+  for (const relationship of relationships) {
+    const area = areaForRelationship(relationship);
+    if (area === "management") continue;
+    const { place } = relationship;
+    const siteId = relationship.site_id ?? place.site_id;
+    entries.push({
+      key: `${area}:${relationship.id}`,
+      group: area,
+      title:
+        area === "guest"
+          ? guestWorkspaceTitle(relationship, relationships)
+          : qualifiedPlaceName(place),
       subtitle: roleLabel(relationship.role),
-      href: "/admin",
-      placeId: relationship.place.id,
-    })),
-  ];
-  const seenAdministration = new Set<string>();
-  const entries: SwitcherEntry[] = [
-    ...administrationEntries.filter((entry) => {
-      if (seenAdministration.has(entry.placeId)) return false;
-      seenAdministration.add(entry.placeId);
-      return true;
-    }),
-    ...relationships.map((relationship) => {
-      const area = areaForRelationship(relationship) as Exclude<
-        WorkspaceArea,
-        "management"
-      >;
-      return {
-        key: `${area}:${relationship.id}`,
-        group: area as EntryGroup,
-        title:
-          area === "guest"
-            ? guestWorkspaceTitle(relationship, relationships)
-            : qualifiedPlaceName(relationship.place),
-        subtitle: roleLabel(relationship.role),
-        href: `/workspace/${relationship.place.id}`,
-        placeId: relationship.place.id,
-      };
-    }),
-  ];
+      destination: `/workspace/${place.id}`,
+      selection: siteId
+        ? { id: siteId, name: place.site_name ?? qualifiedPlaceName(place) }
+        : undefined,
+    });
+  }
 
-  const current =
-    entries.find((entry) => entry.href === `/workspace/${placeId}`) ??
-    entries.find((entry) => entry.placeId === placeId);
+  const current = entries.find(
+    (entry) => entry.destination === `/workspace/${placeId}`,
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -162,28 +148,9 @@ export function PlaceWorkspaceSwitcher({
   function chooseEntry(entry: SwitcherEntry) {
     setOpen(false);
     onNavigate?.();
-    if (entry.group !== "administration") {
-      const relationship = relationships.find(
-        (item) => item.place.id === entry.placeId,
-      );
-      if (relationship) {
-        // ``selectedSite`` is the Site, never the Place: Site-scoped requests
-        // send it as ``X-Site`` and several screens use it as a Site id.
-        const siteId = relationship.site_id ?? relationship.place.site_id;
-        if (siteId) {
-          setSelectedSite({
-            id: siteId,
-            name:
-              relationship.place.site_name ??
-              qualifiedPlaceName(relationship.place),
-          });
-        }
-      }
-    }
-    router.push(entry.href);
+    if (entry.selection) setSelectedSite(entry.selection);
+    router.push(entry.destination);
   }
-
-  const active = entries.find((entry) => entry.key === current?.key);
 
   return (
     <div className="relative" ref={containerRef}>
@@ -200,7 +167,7 @@ export function PlaceWorkspaceSwitcher({
           aria-hidden
           className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-[var(--vms-surface)] text-[var(--vms-ink)] ring-1 ring-[var(--vms-line)]"
         >
-          {active?.group === "administration" ? (
+          {current?.group === "administration" ? (
             <Shield className="h-4 w-4" />
           ) : (
             <Building2 className="h-4 w-4" />

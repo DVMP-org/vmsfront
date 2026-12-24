@@ -49,10 +49,37 @@ const placeContext = {
   site_id: "site-navigation-e2e",
 };
 
+const homeSite = {
+  id: placeContext.site_id,
+  name: placeContext.place.site_name,
+  slug: "cedar-block",
+  use_case: "residential",
+  timezone: "Africa/Lagos",
+  is_active: true,
+  parent_site_id: null,
+};
+const managedSite = {
+  ...homeSite,
+  id: "site-harbour",
+  name: "Harbour Court",
+  slug: "harbour-court",
+};
+
 test.describe("@canonical @workspace Place navigation", () => {
   test.beforeEach(async ({ context, page }) => {
-    await installCanonicalApi(page, { role: "occupant" });
-    const tenant = await seedSession(context);
+    const options = {
+      role: "occupant" as const,
+      places: [placeContext.place],
+      sites: [
+        homeSite,
+        managedSite,
+        { ...homeSite, id: "site-elm", name: "Elm Grove", slug: "elm-grove" },
+      ],
+      siteAdminIds: [homeSite.id, managedSite.id],
+      selectedSite: { id: homeSite.id, name: homeSite.name },
+    };
+    await installCanonicalApi(page, options);
+    const tenant = await seedSession(context, options);
     await page.route(
       `${vmsConfig.apiOrigin}/workspace/places/${placeId}/**`,
       async (route) => {
@@ -109,6 +136,61 @@ test.describe("@canonical @workspace Place navigation", () => {
     await page.goto(
       `${tenant}/workspace/${placeId}/forums/topic/${topic.id}`,
     );
+  });
+
+  test("switches from a Place topic to another Site's management and keeps it on reload", async ({
+    page,
+    scenario,
+  }) => {
+    await expect(
+      page.getByRole("heading", { name: topic.title }),
+    ).toBeVisible();
+    const menu = page.getByRole("button", { name: "Toggle navigation" });
+    if (await menu.isVisible()) await menu.click();
+    await page
+      .getByRole("button", { name: /Cedar Block - Apartment A1/ })
+      .click();
+    const target = page.getByRole("button", { name: /Harbour Court management/ });
+    await expect(target).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /Elm Grove management/ }),
+    ).toHaveCount(0);
+    await scenario.capture("Place switcher");
+
+    async function expectManagementAfter(navigate: () => Promise<unknown>) {
+      const [response] = await Promise.all([
+        page.waitForResponse((response) => {
+          const url = new URL(response.url());
+          return (
+            response.request().method() === "GET" &&
+            url.pathname === "/workspace/context" &&
+            url.searchParams.get("site_id") === managedSite.id
+          );
+        }),
+        navigate(),
+      ]);
+      expect(response.ok()).toBe(true);
+      expect(response.request().headers()["x-site"]).toBe(managedSite.id);
+      expect((await response.json()).data).toMatchObject({
+        site_id: managedSite.id,
+        management: {
+          is_administrator: true,
+          selected_site: { id: managedSite.id, name: managedSite.name },
+        },
+      });
+      await expect(page).toHaveURL(/\/admin\/?\?site_id=site-harbour$/);
+      await expect(
+        page.getByRole("heading", { name: "Overview", exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByText(
+          `Units, occupancy, finance and operations for ${managedSite.name}.`,
+        ),
+      ).toBeVisible();
+    }
+
+    await expectManagementAfter(() => target.click());
+    await expectManagementAfter(() => page.reload());
   });
 
   test("keeps the Place section active on a nested topic route", async ({

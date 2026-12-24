@@ -32,7 +32,6 @@ export function PlaceWorkspaceShell({
   const isHome = pathname?.replace(/\/+$/, "") === `/workspace/${placeId}`;
   const user = useAuthStore((state) => state.user);
   const organization = useAppStore((state) => state.organization);
-  const selectedSite = useAppStore((state) => state.selectedSite);
   const setSelectedSite = useAppStore((state) => state.setSelectedSite);
   const [open, setOpen] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
@@ -55,14 +54,15 @@ export function PlaceWorkspaceShell({
 
   // The Place context names its owning Site. Adopting it keeps ``X-Site`` a
   // real Site id on every Site-scoped request made inside this workspace, and
-  // replaces any stale id a previous session left in storage.
+  // replaces any stale id a previous session left in storage. Adopt it when
+  // the Place resolves, without undoing a switch while navigation is pending.
   const owningSiteId = context?.site_id ?? null;
   const owningSiteName =
     context?.place.site_name?.trim() || context?.place.name || "Site";
   useEffect(() => {
-    if (!owningSiteId || selectedSite?.id === owningSiteId) return;
+    if (!owningSiteId) return;
     setSelectedSite({ id: owningSiteId, name: owningSiteName });
-  }, [owningSiteId, owningSiteName, selectedSite?.id, setSelectedSite]);
+  }, [owningSiteId, owningSiteName, setSelectedSite]);
   const sidebar = (
     <PlaceSidebar
       placeId={placeId}
