@@ -1,8 +1,6 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
-
 import { parseApiError } from "@/lib/error-utils";
 import { staffApi, type StaffMaintenanceUpdate } from "./api";
 
@@ -65,8 +63,6 @@ export function useUpdateStaffMaintenance(siteId: string | undefined) {
       await client.invalidateQueries({
         queryKey: staffKeys.maintenance(siteId),
       });
-      toast.success("Maintenance request updated");
     },
-    onError: (error) => toast.error(parseApiError(error).message),
   });
 }

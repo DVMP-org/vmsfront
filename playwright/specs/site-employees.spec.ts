@@ -181,6 +181,9 @@ test.describe("@canonical Site employees", () => {
     await scenario.step("start assigned maintenance work", async () => {
       await page.getByRole("button", { name: "Start work" }).click();
       await expect(page.getByText("In progress").first()).toBeVisible();
+      await expect(
+        page.locator("#staff-work").getByText("Maintenance request updated."),
+      ).toBeVisible();
     });
     expect(api.mutations).toContain("staff.maintenance.update");
   });
