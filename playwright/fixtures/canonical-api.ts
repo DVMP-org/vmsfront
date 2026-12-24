@@ -2254,10 +2254,20 @@ export async function installCanonicalApi(
       const activeCredentials = credentials.filter(
         (credential) => String(credential.status) === "active",
       );
-      const expiringBadges = activeCredentials.filter(
-        (credential) => Boolean(credential.expires_at),
-      ).length;
-      const activeBadges = activeCredentials.length;
+      const now = new Date("2026-12-20T12:00:00Z");
+      const expiredBadges = activeCredentials.filter((credential) => {
+        const expiresAt = Date.parse(String(credential.expires_at || ""));
+        return Number.isFinite(expiresAt) && expiresAt <= now.getTime();
+      }).length;
+      const expiringBadges = activeCredentials.filter((credential) => {
+        const expiresAt = Date.parse(String(credential.expires_at || ""));
+        return (
+          Number.isFinite(expiresAt) &&
+          expiresAt > now.getTime() &&
+          expiresAt <= now.getTime() + 30 * 24 * 60 * 60 * 1000
+        );
+      }).length;
+      const activeBadges = activeCredentials.length - expiredBadges;
       const activeEmployees = employees.filter(
         (employee) => String(employee.status) === "active",
       ).length;
@@ -2292,6 +2302,17 @@ export async function installCanonicalApi(
           .map((employee) => String(employee.id)),
       ).size;
       const alerts: Json[] = [];
+      if (expiredBadges) {
+        alerts.push({
+          kind: "expired_badges",
+          label: "Expired employee badges",
+          detail: `${expiredBadges} active badge${
+            expiredBadges === 1 ? " has" : "s have"
+          } expired and need review.`,
+          count: expiredBadges,
+          severity: "critical",
+        });
+      }
       if (expiringBadges) {
         alerts.push({
           kind: "expiring_badges",
@@ -2332,6 +2353,7 @@ export async function installCanonicalApi(
         ended_employees: endedEmployees,
         employees_without_roles: withoutRoles,
         active_badges: activeBadges,
+        expired_badges: expiredBadges,
         expiring_badges: expiringBadges,
         assigned_open_work: assignedWork.length,
         inactive_with_assignments: inactiveWithAssignments,

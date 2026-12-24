@@ -11,11 +11,13 @@ export function StaffCheckpointSection({
   movementLogScope,
   timeZone = null,
   checkpointConsole,
+  showMovementLog = true,
 }: {
   siteId: string;
   movementLogScope: StaffMovementLogScope;
   timeZone?: string | null;
   checkpointConsole?: ReactNode;
+  showMovementLog?: boolean;
 }) {
   return (
     <section
@@ -37,11 +39,13 @@ export function StaffCheckpointSection({
         </p>
       </div>
       {checkpointConsole ?? <CheckpointConsole staffMode />}
-      <StaffMovementLog
-        siteId={siteId}
-        scope={movementLogScope}
-        timeZone={timeZone}
-      />
+      {showMovementLog ? (
+        <StaffMovementLog
+          siteId={siteId}
+          scope={movementLogScope}
+          timeZone={timeZone}
+        />
+      ) : null}
     </section>
   );
 }

@@ -32,6 +32,13 @@ function staffStatusTone(status: string) {
     return "neutral" as const;
 }
 
+function defaultStaffHref(kind: StaffWorkspaceKind) {
+    if (kind === "maintenance") return "#staff-work";
+    if (kind === "checkpoints") return "#staff-checkpoint";
+    if (kind === "generic") return "#staff-access";
+    return "#staff-overview";
+}
+
 function staffNavigation(kind: StaffWorkspaceKind): StaffNavigationItem[] {
     const items: StaffNavigationItem[] = [
         { href: "#staff-overview", label: "Overview", icon: Home },
@@ -76,12 +83,17 @@ export function StaffSidebar({
 }) {
     const kind = staffWorkspaceKind(context.sections);
     const items = staffNavigation(kind);
-    const [active, setActive] = useState("#staff-overview");
+    const fallback = defaultStaffHref(kind);
+    const [active, setActive] = useState(fallback);
 
     useEffect(() => {
-        const hash = window.location.hash;
-        if (hash) setActive(hash);
-    }, []);
+        const syncActive = () => {
+            setActive(window.location.hash || fallback);
+        };
+        syncActive();
+        window.addEventListener("hashchange", syncActive);
+        return () => window.removeEventListener("hashchange", syncActive);
+    }, [fallback]);
 
     return (
         <div className="flex h-full flex-col gap-4 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">

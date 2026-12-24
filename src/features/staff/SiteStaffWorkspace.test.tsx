@@ -5,6 +5,11 @@ import { formatDateTime } from "@/lib/datetime";
 
 import { SiteStaffWorkspace } from "./SiteStaffWorkspace";
 
+function setStaffHash(hash: string) {
+  window.history.replaceState(null, "", `/staff/site-1${hash}`);
+  fireEvent(window, new HashChangeEvent("hashchange"));
+}
+
 const mocks = vi.hoisted(() => ({
   update: vi.fn(),
   context: vi.fn(),
@@ -41,6 +46,7 @@ vi.mock("./queries", () => ({
 describe("SiteStaffWorkspace", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    window.history.replaceState(null, "", "/staff/site-1");
     mocks.updateMutation = {
       mutate: mocks.update,
       reset: vi.fn(),
@@ -167,25 +173,58 @@ describe("SiteStaffWorkspace", () => {
     });
   });
 
-  it("renders assigned work, the staff checkpoint console and movement log", () => {
+  it("opens focused staff tasks from the mixed-role overview", async () => {
     render(<SiteStaffWorkspace siteId="site-1" />);
     expect(screen.getByText("Harbour Heights")).toBeVisible();
     expect(screen.getAllByText("Gate Guard").length).toBeGreaterThan(0);
+
+    expect(
+      screen.getByRole("heading", { name: "Choose a staff task" }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("heading", { name: "Assigned work" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId("checkpoint-console")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("link", { name: /Assigned work/ }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { name: "Assigned work" }),
+      ).toBeVisible(),
+    );
     expect(screen.getByText("Corridor light failure")).toBeVisible();
     expect(screen.getByText(/Work categories: Electrical/)).toBeVisible();
-    const expectedDue = formatDateTime(
-      "2026-01-02T09:00:00Z",
-      "Africa/Lagos",
-    );
+    const expectedDue = formatDateTime("2026-01-02T09:00:00Z", "Africa/Lagos");
     expect(
       screen.getAllByText((content) => content.includes(`Due ${expectedDue}`))
         .length,
     ).toBeGreaterThan(0);
+    expect(screen.queryByTestId("checkpoint-console")).not.toBeInTheDocument();
+
+    setStaffHash("#staff-checkpoint");
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { name: "Checkpoint operations" }),
+      ).toBeVisible(),
+    );
     expect(screen.getByTestId("checkpoint-console")).toHaveAttribute(
       "data-staff",
       "true",
     );
-    expect(screen.getByText("Movement log")).toBeVisible();
+    expect(
+      screen.queryByRole("heading", { name: "Assigned work" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Movement log" }),
+    ).not.toBeInTheDocument();
+
+    setStaffHash("#movement-log");
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { name: "Movement log" }),
+      ).toBeVisible(),
+    );
+    expect(screen.queryByTestId("checkpoint-console")).not.toBeInTheDocument();
     expect(screen.getByText("Assigned checkpoint only")).toBeVisible();
     expect(screen.getAllByText("Ada Visitor").length).toBeGreaterThan(0);
     const expectedMovement = formatDateTime(
@@ -248,6 +287,7 @@ describe("SiteStaffWorkspace", () => {
   });
 
   it("starts assigned work through the staff maintenance endpoint", async () => {
+    setStaffHash("#staff-work");
     render(<SiteStaffWorkspace siteId="site-1" />);
     fireEvent.click(screen.getByRole("button", { name: "Start work" }));
     await waitFor(() =>
@@ -259,6 +299,7 @@ describe("SiteStaffWorkspace", () => {
   });
 
   it("shows successful staff maintenance feedback inline", () => {
+    setStaffHash("#staff-work");
     mocks.updateMutation = {
       ...mocks.updateMutation,
       isSuccess: true,
@@ -270,6 +311,7 @@ describe("SiteStaffWorkspace", () => {
   });
 
   it("shows staff maintenance errors inline", () => {
+    setStaffHash("#staff-work");
     mocks.updateMutation = {
       ...mocks.updateMutation,
       isError: true,
@@ -284,6 +326,7 @@ describe("SiteStaffWorkspace", () => {
   });
 
   it("hides Start work while the request is awaiting approval", () => {
+    setStaffHash("#staff-work");
     const maintenance = mocks.maintenance();
     mocks.maintenance.mockReturnValue({
       ...maintenance,
@@ -306,6 +349,7 @@ describe("SiteStaffWorkspace", () => {
   });
 
   it("pauses started work back to the assigned queue", async () => {
+    setStaffHash("#staff-work");
     const maintenance = mocks.maintenance();
     mocks.maintenance.mockReturnValue({
       ...maintenance,
@@ -331,6 +375,7 @@ describe("SiteStaffWorkspace", () => {
   });
 
   it("paginates through assigned work", async () => {
+    setStaffHash("#staff-work");
     const maintenance = mocks.maintenance();
     mocks.maintenance.mockReturnValue({
       ...maintenance,

@@ -125,10 +125,25 @@ test("@api-live @employees Site administrator can register and read a Site emplo
       ]),
     );
 
+    const workforceResponse = await request.get(
+      `/admin/sites/${site.id}/workforce/overview`,
+      { headers },
+    );
+    const workforce = await expectApiData<{
+      expired_badges: number;
+      alerts: Array<{ kind: string }>;
+    }>(workforceResponse, 200);
+    expect(workforce.expired_badges).toBe(0);
+    expect(workforce.alerts).not.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ kind: "expired_badges" }),
+      ]),
+    );
+
     await captureApiState(
       page,
-      "Site employee persisted",
-      `POST /admin/sites/${site.id}/employees → 201\nGET employee detail → 200\nGET employee register → 200\nEmployee: ${employeeNumber}`,
+      "Site employee and workforce overview persisted",
+      `POST /admin/sites/${site.id}/employees → 201\nGET employee detail → 200\nGET employee register → 200\nGET workforce overview → 200, expired_badges ${workforce.expired_badges}\nEmployee: ${employeeNumber}`,
     );
   });
 });

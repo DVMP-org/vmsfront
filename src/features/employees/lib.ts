@@ -86,6 +86,9 @@ export function workforceAlertHref(kind: string, siteId: string): string {
   if (kind === "employees_without_roles") {
     return `/admin/site/configuration?tab=roles&${query}`;
   }
+  if (kind === "expired_badges" || kind === "expiring_badges") {
+    return `/admin/employees?${query}`;
+  }
   return `/admin/employees?${query}`;
 }
 

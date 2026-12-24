@@ -72,6 +72,7 @@ const overview: WorkforceOverview = {
   ended_employees: 1,
   employees_without_roles: 1,
   active_badges: 5,
+  expired_badges: 1,
   expiring_badges: 2,
   assigned_open_work: 4,
   inactive_with_assignments: 1,
