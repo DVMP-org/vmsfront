@@ -258,6 +258,31 @@ describe("SiteStaffWorkspace", () => {
     );
   });
 
+  it("shows successful staff maintenance feedback inline", () => {
+    mocks.updateMutation = {
+      ...mocks.updateMutation,
+      isSuccess: true,
+    };
+
+    render(<SiteStaffWorkspace siteId="site-1" />);
+
+    expect(screen.getByText("Maintenance request updated.")).toBeVisible();
+  });
+
+  it("shows staff maintenance errors inline", () => {
+    mocks.updateMutation = {
+      ...mocks.updateMutation,
+      isError: true,
+      error: new Error("The request could not be updated."),
+    };
+
+    render(<SiteStaffWorkspace siteId="site-1" />);
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The request could not be updated.",
+    );
+  });
+
   it("hides Start work while the request is awaiting approval", () => {
     const maintenance = mocks.maintenance();
     mocks.maintenance.mockReturnValue({

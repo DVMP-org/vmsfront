@@ -94,6 +94,17 @@ export function StaffMaintenanceSection({
         </p>
       </div>
 
+      {updateMaintenance.isSuccess ? (
+        <InlineAlert tone="success" title="Work updated">
+          Maintenance request updated.
+        </InlineAlert>
+      ) : null}
+      {updateMaintenance.isError ? (
+        <InlineAlert tone="danger" title="Could not update work">
+          {parseApiError(updateMaintenance.error).message}
+        </InlineAlert>
+      ) : null}
+
       {!maintenance.isPending && !maintenance.isError && work.length ? (
         <dl
           aria-label="Assigned work summary"
