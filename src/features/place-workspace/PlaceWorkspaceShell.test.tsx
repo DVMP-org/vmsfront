@@ -1,11 +1,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { useAppStore } from "@/store/app-store";
 import { PlaceWorkspaceShell } from "./PlaceWorkspaceShell";
 const m = vi.hoisted(() => ({
   context: vi.fn(),
   push: vi.fn(),
-  select: vi.fn(),
+  homeRole: "resident",
+  siteAdmin: true,
   path: "/workspace/home/",
 }));
 vi.mock("next/navigation", () => ({
@@ -44,7 +46,7 @@ vi.mock("@/hooks/use-auth", () => ({
       workspaces: [
         {
           id: "relationship-home",
-          role: "resident",
+          role: m.homeRole,
           site_id: "site",
           place: {
             id: "home",
@@ -67,23 +69,31 @@ vi.mock("@/hooks/use-auth", () => ({
           },
         },
       ],
-      site_workspaces: [
-        {
-          assignment_id: "assignment",
-          role: "site_admin",
-          site: { id: "site", name: "Sunset Estate" },
-          effective_permissions: [],
-        },
-      ],
+      site_workspaces: m.siteAdmin
+        ? [
+            {
+              assignment_id: "assignment",
+              role: "site_admin",
+              site: { id: "site", name: "Sunset Estate" },
+              effective_permissions: [],
+            },
+            {
+              assignment_id: "assignment-b",
+              role: "site_admin",
+              site: {
+                id: "site-b",
+                name: "Oak Court",
+                use_case: "residential",
+              },
+              effective_permissions: ["*"],
+            },
+          ]
+        : [],
     },
   }),
 }));
 vi.mock("@/store/auth-store", () => ({
   useAuthStore: (selector: any) => selector({ user: { id: "user" } }),
-}));
-vi.mock("@/store/app-store", () => ({
-  useAppStore: (selector: any) =>
-    selector({ organization: { id: "org" }, setSelectedSite: m.select }),
 }));
 vi.mock("./api", () => ({ placeWorkspaceApi: { context: m.context } }));
 afterEach(() => {
@@ -93,6 +103,9 @@ afterEach(() => {
 beforeEach(() => {
   vi.resetAllMocks();
   m.path = "/workspace/home/";
+  m.homeRole = "resident";
+  m.siteAdmin = true;
+  useAppStore.setState({ selectedSite: null });
   m.context.mockResolvedValue({
     place: {
       id: "home",
@@ -158,8 +171,40 @@ it("keeps the workspace switcher on other Place pages", async () => {
   fireEvent.click(screen.getByRole("button", { name: /My office/ }));
   expect(m.push).toHaveBeenCalledWith("/workspace/office");
   // Switching a Place workspace keeps the Site as the operating context.
-  expect(m.select).toHaveBeenCalledWith({ id: "site", name: "Sunset Estate" });
+  expect(useAppStore.getState().selectedSite).toEqual({
+    id: "site",
+    name: "Sunset Estate",
+  });
 });
+it("selects the authorized Site before leaving a different Site's Place", async () => {
+  m.path = "/workspace/home/charges";
+  mount();
+  await screen.findByText("My dashboard");
+  expect(useAppStore.getState().selectedSite?.id).toBe("site");
+  const target = { id: "site-b", name: "Oak Court" };
+  m.push.mockImplementation(() => useAppStore.getState().selectedSite);
+  fireEvent.click(screen.getByRole("button", { name: /My home/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Oak Court management/ }));
+  expect(m.push).toHaveBeenCalledWith("/admin?site_id=site-b");
+  expect(m.push).toHaveReturnedWith(target);
+  // The Place shell stays mounted until the new route is ready.
+  expect(useAppStore.getState().selectedSite).toEqual(target);
+});
+it.each(["admin", "super_admin"])(
+  "does not offer Site management for a Party %s role alone",
+  async (role) => {
+    m.homeRole = role;
+    m.siteAdmin = false;
+    mount();
+    await screen.findByText("My dashboard");
+    fireEvent.click(screen.getByRole("button", { name: /My home/ }));
+    expect(screen.getByRole("button", { name: /My office/ })).toBeVisible();
+    expect(
+      screen.queryByText("Sunset Estate management", { exact: true }),
+    ).toBeNull();
+    expect(screen.queryByText("Administration")).toBeNull();
+  },
+);
 it("shows the assistant entry when Place availability is enabled", async () => {
   vi.stubEnv("NEXT_PUBLIC_AI_ASSISTANT_ENABLED", "true");
   m.context.mockResolvedValue({
