@@ -1004,7 +1004,7 @@ function Console({
 
   return (
     <main className="checkpoint-page checkpoint-console-page">
-      {/* <PageHeader
+      <PageHeader
         eyebrow="Access operations"
         title="Check-in console"
         description="Validate access at the selected checkpoint."
@@ -1018,7 +1018,7 @@ function Console({
             </Link>
           ) : null
         }
-      /> */}
+      />
 
       {gate.isError && !noAssignment ? (
         <Failure error={gate.error} retry={() => gate.refetch()} />
