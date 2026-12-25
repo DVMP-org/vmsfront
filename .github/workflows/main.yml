@@ -41,6 +41,15 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
+      - name: Use an empty plugin registry for pull request verification
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          cat > src/plugins/generated/plugin-registry.generated.ts <<'EOF'
+          import type { FrontendPlugin } from "@/types/plugin";
+
+          export const GENERATED_PLUGINS: FrontendPlugin[] = [];
+          EOF
       - name: Checkout Core plugin release tooling
         if: github.event_name != 'pull_request'
         uses: useblacksmith/checkout@v1
