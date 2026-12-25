@@ -22,10 +22,10 @@ bundle digests that were projected. The
 catalog signature and each plugin artifact digest are verified by Core's release
 tooling before `src/plugins/generated/` is included in the Front deployment. Set
 `PLUGIN_CATALOG_SHA256` when the environment also pins the catalog bytes.
-Front builds and releases use the same selected snapshot before typechecking
-and building the plugin registry. Pull requests use an empty generated registry
-while retaining the host's normal tests; they do not require private release
-assets or signing configuration.
+Front host releases use the selected snapshot before typechecking and building
+the plugin registry. GitHub pull-request checks and Vercel previews use an empty
+generated registry while retaining the host's normal tests; they do not require
+private release assets or signing configuration.
 
 Configure `PLUGIN_CATALOG_SIGNING_KEY_ID` and the matching PEM public key in
 `PLUGIN_CATALOG_PUBLIC_KEY` as Front repository or environment variables. The

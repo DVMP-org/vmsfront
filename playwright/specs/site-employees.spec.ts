@@ -367,6 +367,10 @@ test.describe("@canonical Site employees", () => {
     await expect(
       page.getByRole("heading", { name: "Harbour Court" }),
     ).toBeVisible();
+    await navigateStaffSection(page, "Checkpoint operations");
+    await expect(
+      page.getByRole("heading", { name: "Check-in console" }),
+    ).toBeVisible();
 
     await scenario.step("review the recognised employee badge", async () => {
       await page.getByLabel("Credential").fill("EMP-AAAA-BBBB-CCCCCC");
