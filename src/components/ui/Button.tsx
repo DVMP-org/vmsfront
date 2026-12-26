@@ -14,6 +14,7 @@ const buttonVariants = cva(
     "transition-[background-color,border-color,color,box-shadow] duration-[var(--vms-motion)]",
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-background",
     "disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50",
+    "aria-[invalid=true]:border-[var(--vms-danger)] aria-[invalid=true]:bg-[var(--vms-danger-subtle)] aria-[invalid=true]:text-[var(--vms-danger)]",
     "[&_svg]:shrink-0",
   ],
   {

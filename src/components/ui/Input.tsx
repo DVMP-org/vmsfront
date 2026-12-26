@@ -141,14 +141,26 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     const descriptionId = description ? `${inputId}-description` : undefined;
     const errorId = error ? `${inputId}-error` : undefined;
     const describedBy =
-      [ariaDescribedBy, descriptionId, errorId].filter(Boolean).join(" ") ||
-      undefined;
+      Array.from(
+        new Set(
+          [ariaDescribedBy, descriptionId, errorId]
+            .filter(Boolean)
+            .flatMap((value) => String(value).split(/\s+/)),
+        ),
+      ).join(" ") || undefined;
+    const invalidFromAria =
+      ariaInvalid !== undefined &&
+      ariaInvalid !== false &&
+      ariaInvalid !== "false";
+    const hasError = Boolean(error) || status === "error" || invalidFromAria;
+    const resolvedAriaInvalid =
+      error || status === "error" ? true : ariaInvalid;
 
     let containerStatus: VariantProps<typeof inputContainerVariants>["status"] =
       status;
-    if (error) containerStatus = "error";
+    if (hasError) containerStatus = "error";
     if (isLoading) containerStatus = "loading";
-    if (disabled && !error) containerStatus = "prefilled";
+    else if (disabled && !hasError) containerStatus = "prefilled";
 
     return (
       <div className="relative w-full space-y-1.5">
@@ -157,7 +169,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             <FormLabel
               htmlFor={inputId}
               showAsterisk={showAsterisk}
-              error={error}
+              error={hasError}
             >
               {label}
             </FormLabel>
@@ -196,7 +208,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             ref={ref}
             status={containerStatus}
             disabled={isLoading || disabled}
-            aria-invalid={error ? true : ariaInvalid}
+            aria-invalid={resolvedAriaInvalid}
             aria-describedby={describedBy}
             aria-busy={isLoading || undefined}
             className={cn(Icon && !leftNode ? "pl-7" : "")}
@@ -221,12 +233,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             {description}
           </FormDescription>
         )}
-        <ErrorMessage
-          id={errorId}
-          role="alert"
-          className="text-xs font-medium text-[var(--vms-danger)]"
-          error={error}
-        />
+        <ErrorMessage id={errorId} error={error} />
       </div>
     );
   },
