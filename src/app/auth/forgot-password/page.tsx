@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Mail, ArrowLeft, CheckCircle2 } from "lucide-react";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { motion, AnimatePresence } from "framer-motion";
+import { parseApiError } from "@/lib/error-utils";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -30,12 +31,9 @@ export default function ForgotPasswordPage() {
         onSuccess: () => {
           setSubmitted(true);
         },
-        onError: (err: any) => {
+        onError: (err: unknown) => {
           setSubmitted(false);
-          setError(
-            err?.response?.data?.message ||
-              "Something went wrong. Please try again.",
-          );
+          setError(parseApiError(err).message);
         },
       },
     );

@@ -251,7 +251,6 @@ export function useResidentOnboarding() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["resident", "me"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard", "select"] });
-      toast.success("You're now onboarded as a resident!");
     },
     onError: (error: any) => {
       toast.error(parseApiError(error).message);

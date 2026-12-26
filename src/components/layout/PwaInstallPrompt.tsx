@@ -9,6 +9,7 @@ import {
   usePwaInstallPromptPreference,
 } from "@/features/pwa/queries";
 import { useAuthStore } from "@/store/auth-store";
+import { useHasOpenOverlay } from "@/hooks/use-has-open-overlay";
 
 interface InstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -16,6 +17,7 @@ interface InstallPromptEvent extends Event {
 }
 
 export function PwaInstallPrompt() {
+  const overlayOpen = useHasOpenOverlay();
   const authenticated = useAuthStore((state) => state.isAuthenticated);
   const authHydrated = useAuthStore((state) => state._hasHydrated);
   const userId = useAuthStore((state) => state.user?.id ?? null);
@@ -74,6 +76,7 @@ export function PwaInstallPrompt() {
 
   const eligible = Boolean(installPrompt || isIosInstall);
   if (
+    overlayOpen ||
     isInstalled ||
     hiddenForSession ||
     !authHydrated ||

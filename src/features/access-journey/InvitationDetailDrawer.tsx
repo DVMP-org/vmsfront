@@ -4,10 +4,10 @@ import { useConfirmAction } from "@/components/ui/useConfirmAction";
 import { useEffect, useRef, useState } from "react";
 import { CalendarClock, CheckCircle2, KeyRound, MapPin, Share2, UserRound, XCircle } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
-import { toast } from "sonner";
 import { parseApiError } from "@/lib/error-utils";
 import { formatDateRange, formatDateTime as formatTimestamp, fromZonedDateTimeInputValue, toZonedDateTimeInputValue } from "@/lib/datetime";
 import { Button } from "@/components/ui/Button";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { type VisitAuthorization } from "./api";
@@ -41,6 +41,10 @@ export function InvitationDetail({
   const checkpointEvents = useInvitationCheckpoints(invitationId);
   const guestCredentials = useInvitationCredentials(invitationId);
   const update = useUpdateInvitation(invitationId);
+  const [shareFeedback, setShareFeedback] = useState<{
+    tone: "success" | "danger";
+    message: string;
+  } | null>(null);
   const data = invitation.data;
   const status = data
     ? statusPresentation(data.status, data.display_status)
@@ -109,14 +113,21 @@ export function InvitationDetail({
       `Valid: ${formatDateRange(data.valid_from, data.valid_to, siteTimezone)}`,
     ].join("\n");
     try {
+      setShareFeedback(null);
       if (navigator.share) {
         await navigator.share({ title: "Visitor invitation", text });
       } else {
         await navigator.clipboard.writeText(text);
-        toast.success("Invitation details copied");
+        setShareFeedback({
+          tone: "success",
+          message: "Invitation details copied.",
+        });
       }
     } catch {
-      toast.error("Could not share the invitation");
+      setShareFeedback({
+        tone: "danger",
+        message: "Could not share the invitation.",
+      });
     }
   }
 
@@ -324,6 +335,12 @@ export function InvitationDetail({
                 saving={update.isPending}
                 onSave={(body) => update.mutate(body)}
               />
+            ) : null}
+
+            {shareFeedback ? (
+              <InlineAlert tone={shareFeedback.tone}>
+                {shareFeedback.message}
+              </InlineAlert>
             ) : null}
 
             <div className="flex flex-col-reverse gap-2 border-t border-zinc-200 pt-4  sm:flex-row sm:justify-end">

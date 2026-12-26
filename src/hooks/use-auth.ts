@@ -77,7 +77,6 @@ export function useAuth() {
 
       useAppStore.getState().resetTenantContext();
       setAuth(user, token);
-      toast.success("Login successful!");
       setLoginError(null);
       setLoginFieldErrors({});
 
@@ -112,7 +111,6 @@ export function useAuth() {
       const parsedError = parseApiError(error);
       setLoginError(parsedError.message);
       setLoginFieldErrors(parsedError.fieldErrors);
-      toast.error(parsedError.message);
     },
   });
 
@@ -128,7 +126,6 @@ export function useAuth() {
       useAppStore.getState().resetTenantContext();
       setAuth(user, token);
 
-      toast.success("Registration successful!");
       setRegisterError(null);
       setRegisterFieldErrors({});
 
@@ -138,7 +135,6 @@ export function useAuth() {
       const parsedError = parseApiError(error);
       setRegisterError(parsedError.message);
       setRegisterFieldErrors(parsedError.fieldErrors);
-      toast.error(parsedError.message);
     },
   });
 
@@ -151,7 +147,6 @@ export function useAuth() {
       if (typeof window !== "undefined") {
         localStorage.removeItem("vms_admin_profile");
       }
-      toast.success("Logged out successfully");
       router.push("/auth/login");
     },
     onError: () => {
@@ -229,15 +224,6 @@ export function useForgotPassword() {
   return useMutation({
     mutationFn: (data: ForgotPasswordRequest) =>
       authService.forgotPassword(data),
-    onSuccess: () => {
-      toast.success(
-        "If an account exists for that email, a reset link has been sent.",
-      );
-    },
-    onError: (error: any) => {
-      const parsedError = parseApiError(error);
-      toast.error(parsedError.message || "Unable to send reset link");
-    },
   });
 }
 
@@ -245,12 +231,7 @@ export function useResetPassword(onSuccess?: () => void) {
   return useMutation({
     mutationFn: (data: ResetPasswordRequest) => authService.resetPassword(data),
     onSuccess: () => {
-      toast.success("Password reset successfully. Please log in.");
       onSuccess?.();
-    },
-    onError: (error: any) => {
-      const parsedError = parseApiError(error);
-      toast.error(parsedError.message || "Unable to reset password");
     },
   });
 }
@@ -269,12 +250,7 @@ export function useOnboard(redirectTo?: string) {
       queryClient.invalidateQueries({ queryKey: ["resident", "me"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard", "select"] });
 
-      toast.success("Onboarding complete! Welcome.");
       router.push(redirectTo || "/");
-    },
-    onError: (error: any) => {
-      const parsedError = parseApiError(error);
-      toast.error(parsedError.message || "Failed to complete onboarding");
     },
   });
 }
@@ -327,12 +303,9 @@ export function useSocialCallback() {
       apiClient.setToken(token);
       queryClient.invalidateQueries({ queryKey: ["auth", "profile"] });
 
-      toast.success("Login successful!");
       router.replace("/");
     },
-    onError: (error: any) => {
-      const parsedError = parseApiError(error);
-      toast.error(parsedError.message || "Social login failed");
+    onError: () => {
       router.replace("/auth/login");
     },
   });
@@ -341,13 +314,6 @@ export function useSocialCallback() {
 export function useResendVerification() {
   return useMutation({
     mutationFn: () => authService.resendVerification(),
-    onSuccess: (response) => {
-      toast.success(response.message || "Verification email sent!");
-    },
-    onError: (error: any) => {
-      const parsedError = parseApiError(error);
-      toast.error(parsedError.message || "Failed to resend verification email");
-    },
   });
 }
 
@@ -355,12 +321,5 @@ export function useVerifyEmail() {
   return useMutation({
     mutationFn: ({ token }: { token: string }) =>
       authService.verifyEmail(token),
-    onSuccess: (response) => {
-      toast.success(response.message || "Email verified successfully!");
-    },
-    onError: (error: any) => {
-      const parsedError = parseApiError(error);
-      toast.error(parsedError.message || "Failed to verify email");
-    },
   });
 }

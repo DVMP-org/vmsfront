@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { Copy, KeyRound, QrCode, ShieldAlert } from "lucide-react";
-import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { Modal } from "@/components/ui/Modal";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useConfirmAction } from "@/components/ui/useConfirmAction";
 import { useSiteAccess } from "@/features/context/use-site-access";
@@ -64,6 +64,10 @@ function EmployeeBadgeDialogContent({
     const [label, setLabel] = useState("");
     const [expiresAt, setExpiresAt] = useState("");
     const [issuedSecret, setIssuedSecret] = useState("");
+    const [feedback, setFeedback] = useState<{
+        tone: "success" | "danger";
+        message: string;
+    } | null>(null);
     const employeeId = employee.id;
     const resolvedSiteId = siteId ?? undefined;
     const query = useEmployeeBadges(resolvedSiteId, employeeId, true);
@@ -75,6 +79,7 @@ function EmployeeBadgeDialogContent({
         setLabel("");
         setExpiresAt("");
         setCredentialType("badge_qr");
+        setFeedback(null);
     }, [employee.id]);
 
     const credentials = query.data ?? [];
@@ -118,9 +123,12 @@ function EmployeeBadgeDialogContent({
             setIssuedSecret(result.credential || "");
             setLabel("");
             setExpiresAt("");
-            toast.success("Badge issued");
-        } catch {
-            // The mutation hook reports the API error.
+            setFeedback({ tone: "success", message: "Badge issued." });
+        } catch (error) {
+            setFeedback({
+                tone: "danger",
+                message: parseApiError(error).message,
+            });
         }
     }
 
@@ -141,9 +149,15 @@ function EmployeeBadgeDialogContent({
                 suspend: "suspended",
                 revoke: "revoked",
             }[action];
-            toast.success(`Badge ${actionLabel}`);
-        } catch {
-            // The mutation hook reports the API error.
+            setFeedback({
+                tone: "success",
+                message: `Badge ${actionLabel}.`,
+            });
+        } catch (error) {
+            setFeedback({
+                tone: "danger",
+                message: parseApiError(error).message,
+            });
         }
     }
 
@@ -157,6 +171,11 @@ function EmployeeBadgeDialogContent({
                 size="lg"
             >
                 <div className="space-y-5">
+                    {feedback ? (
+                        <InlineAlert tone={feedback.tone}>
+                            {feedback.message}
+                        </InlineAlert>
+                    ) : null}
                     {issuedSecret ? (
                         <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-success)]/40 bg-[var(--vms-success-subtle)] p-4">
                             <p className="text-sm font-semibold text-[var(--vms-ink)]">
@@ -174,8 +193,18 @@ function EmployeeBadgeDialogContent({
                                     size="sm"
                                     className="min-h-11"
                                     onClick={async () => {
-                                        await navigator.clipboard.writeText(issuedSecret);
-                                        toast.success("Badge secret copied");
+                                        try {
+                                            await navigator.clipboard.writeText(issuedSecret);
+                                            setFeedback({
+                                                tone: "success",
+                                                message: "Badge secret copied.",
+                                            });
+                                        } catch (error) {
+                                            setFeedback({
+                                                tone: "danger",
+                                                message: parseApiError(error).message,
+                                            });
+                                        }
                                     }}
                                 >
                                     <Copy className="h-4 w-4" />
