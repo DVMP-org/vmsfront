@@ -2,9 +2,9 @@
 
 Generated from `src/app/**/page.tsx` by `node playwright/scripts/generate-route-manifest.mjs`.
 
-Every route stays `Pending` until a named Playwright case asserts the loaded page and its supported actions, states, facets and contextual panels. Link the test case in the Coverage column when its assertions pass. Dynamic parameters use `:name`; catch-all parameters use `*name`. This inventory does not claim workflow completion.
+Every route stays `Pending` until a named Playwright case asserts the loaded page and its supported actions, states, facets and contextual panels. Link the test case in the Coverage column when its assertions pass. Dynamic parameters use `:name`; catch-all parameters use `*name`; optional catch-all parameters use `*name?`. This inventory does not claim workflow completion.
 
-Routes: **138**
+Routes: **139**
 
 | Route | Audience | Coverage | Playwright case(s) | Source |
 | --- | --- | --- | --- | --- |
