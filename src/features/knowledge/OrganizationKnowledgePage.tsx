@@ -8,7 +8,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { useAdminProfile } from "@/hooks/use-admin";
+import { useAdminProfile } from "@/hooks/use-admin-profile";
 import { hasAdminPermission } from "@/lib/permissions";
 import { parseApiError } from "@/lib/error-utils";
 import { AssistantUsageCard } from "@/features/ai-assistant/AssistantUsageCard";

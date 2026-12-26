@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { DataTable, type Column } from "@/components/ui/DataTable";
 import { InlineAlert } from "@/components/ui/InlineAlert";
-import { useAdminProfile } from "@/hooks/use-admin";
+import { useAdminProfile } from "@/hooks/use-admin-profile";
 import { useCurrentOrganization } from "@/hooks/use-organization";
 import { hasAdminPermission } from "@/lib/permissions";
 import { parseApiError } from "@/lib/error-utils";

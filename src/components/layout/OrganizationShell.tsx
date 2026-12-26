@@ -22,7 +22,7 @@ import { Button } from "@/components/ui/Button";
 import { SlideOver } from "@/components/ui/SlideOver";
 import { cn } from "@/lib/utils";
 import { useMediaQuery } from "@/hooks/use-media-query";
-import { useAdminProfile } from "@/hooks/use-admin";
+import { useAdminProfile } from "@/hooks/use-admin-profile";
 import { hasAdminPermission } from "@/lib/permissions";
 import { useAppStore } from "@/store/app-store";
 

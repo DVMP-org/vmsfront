@@ -183,6 +183,17 @@ describe("@dvmp-org/api-client", () => {
     });
   });
 
+  it("hides runtime error messages but keeps client-authored ones", () => {
+    expect(parseApiError(new TypeError("t.items is not iterable"))).toEqual({
+      message: "Something went wrong. Please try again.",
+      fieldErrors: {},
+    });
+    expect(parseApiError(new Error("Enter a valid email"))).toEqual({
+      message: "Enter a valid email",
+      fieldErrors: {},
+    });
+  });
+
   it("sends one idempotency key and retries a transport failure once", async () => {
     const keys: string[] = [];
     let attempt = 0;

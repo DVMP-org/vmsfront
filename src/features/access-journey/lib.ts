@@ -8,6 +8,7 @@
  */
 
 import type { VisitAuthorization, VisitAuthorizationStatus } from "./api";
+import { toDateTimeInputValue, toZonedDateTimeInputValue } from "@/lib/datetime";
 
 export const PAGE_SIZE = 8;
 export const MAX_INVITATION_GUESTS = 20;
@@ -86,25 +87,43 @@ export function filterInvitations(
     search,
     visitDate,
     status,
-  }: { search: string; visitDate: VisitDateFilter; status: StatusFilter },
+    siteTimezone,
+  }: {
+    search: string;
+    visitDate: VisitDateFilter;
+    status: StatusFilter;
+    siteTimezone?: string | null;
+  },
 ) {
   const needle = search.trim().toLowerCase();
   const now = new Date();
-  const horizon = new Date(now);
-  if (visitDate === "today") horizon.setHours(23, 59, 59, 999);
-  if (visitDate === "week") horizon.setDate(horizon.getDate() + 7);
-  if (visitDate === "month") horizon.setDate(horizon.getDate() + 30);
+  const nowDay = siteTimezone
+    ? toZonedDateTimeInputValue(now, siteTimezone).slice(0, 10)
+    : toDateTimeInputValue(now).slice(0, 10);
+  const [year, month, day] = nowDay.split("-").map(Number);
+  const horizonDay =
+    visitDate === "today"
+      ? nowDay
+      : new Date(
+          Date.UTC(
+            year,
+            month - 1,
+            day + (visitDate === "week" ? 7 : visitDate === "month" ? 30 : 0),
+          ),
+        )
+          .toISOString()
+          .slice(0, 10);
   return items.filter((invitation) => {
     if (status !== "all" && invitation.status !== status) return false;
     if (visitDate !== "all") {
-      const start = new Date(invitation.valid_from);
-      if (start > horizon) return false;
-      if (
-        visitDate === "today" &&
-        start < new Date(now.getFullYear(), now.getMonth(), now.getDate())
-      ) {
-        return false;
-      }
+      const startDay = siteTimezone
+        ? toZonedDateTimeInputValue(invitation.valid_from, siteTimezone).slice(
+            0,
+            10,
+          )
+        : toDateTimeInputValue(invitation.valid_from).slice(0, 10);
+      if (visitDate === "today" && startDay !== nowDay) return false;
+      if (visitDate !== "today" && startDay > horizonDay) return false;
     }
     if (!needle) return true;
     return [
@@ -113,7 +132,7 @@ export function filterInvitations(
       invitation.host_party?.display_name ?? "",
       ...invitation.guests.map(
         (guest) =>
-          `${guest.display_name_snapshot} ${guest.phone_snapshot ?? ""} ${guest.email_snapshot ?? ""}`,
+          `${guest.display_name_snapshot} ${guest.phone_snapshot ?? ""} ${guest.email_snapshot ?? ""} ${invitation.code}-${guest.suffix} ${guest.suffix}`,
       ),
     ]
       .join(" ")

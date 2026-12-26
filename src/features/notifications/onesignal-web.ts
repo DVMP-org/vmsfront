@@ -122,7 +122,6 @@ export function initializeOneSignal(appId: string): Promise<OneSignalWebSdk> {
         sdkAppId = null;
         reject(error);
       }
-      console.log("OneSignal web SDK initialized for appId:", appId);
     });
 
     let script = document.querySelector<HTMLScriptElement>(

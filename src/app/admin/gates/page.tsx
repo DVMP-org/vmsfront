@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { Gate } from "@/types";
-import { useAdminGates, useDeleteGate } from "@/hooks/use-admin";
+import { useAdminGates, useDeleteGate } from "@/hooks/use-admin-gates";
 import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 import { GateFormModal } from "@/components/admin/gate-modals/GateFormModal";
 import { GateConfigureDrawer } from "@/components/admin/gate-modals/GateConfigureDrawer";

@@ -16,14 +16,24 @@ async function loadCompleteList<T>(
     total_pages: number;
   }>,
 ): Promise<CompleteList<T>> {
+  const listError = "This section could not be loaded. Please try again.";
   const firstPage = await loadPage(1);
-  if (firstPage.total_pages <= 1) {
+  if (!Array.isArray(firstPage?.items)) {
+    throw new Error(listError);
+  }
+  const totalPages = Number.isFinite(firstPage.total_pages)
+    ? firstPage.total_pages
+    : 1;
+  if (totalPages <= 1) {
     return { items: firstPage.items, total: firstPage.total };
   }
 
   const items = [...firstPage.items];
-  for (let pageNumber = 2; pageNumber <= firstPage.total_pages; pageNumber += 1) {
+  for (let pageNumber = 2; pageNumber <= totalPages; pageNumber += 1) {
     const page = await loadPage(pageNumber);
+    if (!Array.isArray(page?.items)) {
+      throw new Error(listError);
+    }
     items.push(...page.items);
   }
 

@@ -1,4 +1,4 @@
-import { CheckpointRecord } from "@/features/checkpoints/CheckpointPages";
+import { CheckpointRecord } from "@/features/checkpoints/CheckpointRecordPage";
 export default async function Page({
   params,
 }: {

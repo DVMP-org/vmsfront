@@ -11,7 +11,7 @@ import { DataTable, type Column } from "@/components/ui/DataTable";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Modal } from "@/components/ui/Modal";
 import { OrganizationAdminHeader } from "@/features/organization-admin/OrganizationAdminHeader";
-import { useAdminProfile } from "@/hooks/use-admin";
+import { useAdminProfile } from "@/hooks/use-admin-profile";
 import { useCurrentOrganization } from "@/hooks/use-organization";
 import { parseApiError } from "@/lib/error-utils";
 import { hasAdminPermission } from "@/lib/permissions";

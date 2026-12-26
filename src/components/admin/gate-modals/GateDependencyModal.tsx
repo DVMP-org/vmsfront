@@ -3,7 +3,7 @@
 import React from "react";
 import { DoorOpen, Shield } from "lucide-react";
 
-import { useAdminGateDependencyMap } from "@/hooks/use-admin";
+import { useAdminGateDependencyMap } from "@/hooks/use-admin-gates";
 import { Badge } from "@/components/ui/Badge";
 import { Modal } from "@/components/ui/Modal";
 import { PanelState } from "@/features/dashboard/DashboardPrimitives";

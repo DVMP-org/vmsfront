@@ -13,7 +13,7 @@ import {
   Shield,
   X,
 } from "lucide-react";
-import { useAdminProfile } from "@/hooks/use-admin";
+import { useAdminProfile } from "@/hooks/use-admin-profile";
 import { useVerifyToken } from "@/hooks/use-auth";
 import { useWorkspaceContext } from "@/features/context/use-workspace-context";
 import {

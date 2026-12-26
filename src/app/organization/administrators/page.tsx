@@ -25,13 +25,7 @@ import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { Modal } from "@/components/ui/Modal";
 import { SlideOver } from "@/components/ui/SlideOver";
-import {
-  useAdminRoles,
-  useAdmins,
-  useCreateAdmin,
-  useDeleteAdmin,
-  useUpdateAdminRole,
-} from "@/hooks/use-admin";
+import { useAdminRoles, useAdmins, useCreateAdmin, useDeleteAdmin, useUpdateAdminRole } from "@/hooks/use-admin-access";
 import { parseApiError } from "@/lib/error-utils";
 import { hasAdminPermission } from "@/lib/permissions";
 import { adminService } from "@/services/admin-service";

@@ -29,7 +29,8 @@
     "test:e2e:headed": "pnpm --dir playwright test:headed",
     "test:e2e:debug": "pnpm --dir playwright test:debug",
     "check:boundaries": "node scripts/check-package-boundaries.mjs",
-    "verify": "pnpm lint && node scripts/check-package-boundaries.mjs && pnpm typecheck:app && pnpm typecheck && pnpm test && pnpm build && pnpm build:apps"
+    "check:route-manifest": "node playwright/scripts/generate-route-manifest.mjs --check",
+    "verify": "pnpm lint && node scripts/check-package-boundaries.mjs && pnpm run check:route-manifest && pnpm typecheck:app && pnpm typecheck && pnpm test && pnpm build && pnpm build:apps"
   },
   "dependencies": {
     "@dvmp-org/api-client": "workspace:*",

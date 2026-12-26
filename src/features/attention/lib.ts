@@ -291,6 +291,15 @@ export function attentionDetail(item: AttentionItem, timeZone?: string | null) {
   return details.join(" · ");
 }
 
+/** The server count for one category, or null before the queue has loaded. */
+export function attentionKindCount(
+  queue: OperationsAttention | undefined,
+  kind: string,
+) {
+  if (!queue) return null;
+  return queue.categories.find((category) => category.kind === kind)?.count ?? 0;
+}
+
 /** Categories with work, most consequential first; plugin categories follow. */
 export function attentionCategories(queue?: OperationsAttention) {
   return [...(queue?.categories ?? [])]
