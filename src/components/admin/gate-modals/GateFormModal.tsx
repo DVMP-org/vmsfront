@@ -15,7 +15,7 @@ import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { placesApi } from "@/features/places/api";
 import { useAppStore } from "@/store/app-store";
 import { Gate, CreateGateRequest, UpdateGateRequest } from "@/types";
-import { useCreateGate, useUpdateGate } from "@/hooks/use-admin";
+import { useCreateGate, useUpdateGate } from "@/hooks/use-admin-gates";
 
 const gateSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),

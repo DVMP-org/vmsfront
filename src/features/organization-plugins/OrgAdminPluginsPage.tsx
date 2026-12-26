@@ -13,7 +13,7 @@ import {
   useWorkspaceContext,
 } from "@/features/context/use-workspace-context";
 import { workspacePermissions } from "@/features/context/api";
-import { useAdminProfile } from "@/hooks/use-admin";
+import { useAdminProfile } from "@/hooks/use-admin-profile";
 import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 import { parseApiError } from "@/lib/error-utils";
 import { hasAdminPermission } from "@/lib/permissions";

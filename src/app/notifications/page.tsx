@@ -5,7 +5,7 @@ import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { Header } from "@/components/layout/Header";
 import { NotificationList } from "./NotificationList";
 import { RouteGuard } from "@/components/auth/RouteGuard";
-import { useAdminProfile } from "@/hooks/use-admin";
+import { useAdminProfile } from "@/hooks/use-admin-profile";
 
 export default function NotificationsPage() {
   const admin = useAdminProfile();

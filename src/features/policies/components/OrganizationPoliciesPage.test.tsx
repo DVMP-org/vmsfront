@@ -32,7 +32,7 @@ vi.mock("@/hooks/use-organization", () => ({
     useCurrentOrganization: () => ({ organization: { slug: "acme" } }),
 }));
 
-vi.mock("@/hooks/use-admin", () => ({
+vi.mock("@/hooks/use-admin-profile", () => ({
     useAdminProfile: () => ({ data: null }),
 }));
 

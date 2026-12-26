@@ -6,10 +6,7 @@ import { Download, RefreshCcw } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PanelState, StaleDataBanner } from "@/features/dashboard/DashboardPrimitives";
-import {
-    useAdminAnalyticsInsights,
-    useAdminAnalyticsQuery,
-} from "@/hooks/use-admin";
+import { useAdminAnalyticsInsights, useAdminAnalyticsQuery } from "@/hooks/use-admin-analytics";
 import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 import { useWorkspaceContext } from "@/features/context/use-workspace-context";
 import { useAppStore } from "@/store/app-store";

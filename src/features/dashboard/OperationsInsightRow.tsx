@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { useAdminAnalyticsSummary } from "@/hooks/use-admin";
+import { useAdminAnalyticsSummary } from "@/hooks/use-admin-analytics";
 import { AttentionQueueSection } from "./AttentionQueueSection";
 import { OperationsPulsePanel } from "./OperationsPulsePanel";
 import type { DashboardRange } from "./domain-resources";

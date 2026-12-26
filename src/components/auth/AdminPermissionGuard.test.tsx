@@ -17,7 +17,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams("site_id=site-1"),
 }));
 
-vi.mock("@/hooks/use-admin", () => ({
+vi.mock("@/hooks/use-admin-profile", () => ({
   useAdminProfile: () => ({
     data: { effective_permissions: ["*"] },
     isLoading: false,

@@ -4,7 +4,7 @@ import { RouteGuard } from "@/components/auth/RouteGuard";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { Header } from "@/components/layout/Header";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { useAdminProfile } from "@/hooks/use-admin";
+import { useAdminProfile } from "@/hooks/use-admin-profile";
 import { NotificationPreferencesPanel } from "@/features/notifications/NotificationPreferencesPanel";
 
 export default function NotificationPreferencesPage() {

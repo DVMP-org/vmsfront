@@ -8,7 +8,7 @@ import { parseApiError } from "@/lib/error-utils";
 import { hasAdminPermission } from "@/lib/permissions";
 import { useCurrentOrganization } from "@/hooks/use-organization";
 import { useIntegrations } from "@/hooks/use-integrations";
-import { useAdminProfile } from "@/hooks/use-admin";
+import { useAdminProfile } from "@/hooks/use-admin-profile";
 
 import {
   organizationWorkspaceApi,

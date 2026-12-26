@@ -40,7 +40,7 @@ import { FormSection } from "@/components/ui/form/FormSection";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Modal } from "@/components/ui/Modal";
-import { useAdminProfile } from "@/hooks/use-admin";
+import { useAdminProfile } from "@/hooks/use-admin-profile";
 import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 import { hasAdminPermission } from "@/lib/permissions";
 import { queryKeys } from "@/lib/query-keys";

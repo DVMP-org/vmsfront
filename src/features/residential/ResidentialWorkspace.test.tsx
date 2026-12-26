@@ -119,8 +119,8 @@ vi.mock("sonner", () => ({
 
 // The overview's insight row reads the analytics summary; keep it settled so
 // the domain dashboard does not attempt a network read in unit tests.
-vi.mock("@/hooks/use-admin", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/hooks/use-admin")>()),
+vi.mock("@/hooks/use-admin-analytics", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/hooks/use-admin-analytics")>()),
   useAdminAnalyticsSummary: () => ({
     data: undefined,
     isPending: false,

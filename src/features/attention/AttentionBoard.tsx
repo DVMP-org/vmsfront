@@ -16,7 +16,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { cn } from "@/lib/utils";
 import { formatDateTime } from "@/lib/datetime";
 import { toneStyles } from "@/lib/tone";
-import { useOperationsAttention } from "@/hooks/use-admin";
+import { useOperationsAttention } from "@/hooks/use-admin-analytics";
 import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 import { useWorkspaceContext } from "@/features/context/use-workspace-context";
 import { MetricStrip } from "@/features/dashboard/MetricStrip";
