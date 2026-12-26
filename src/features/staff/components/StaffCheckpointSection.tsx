@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { BriefcaseBusiness } from "lucide-react";
 
-import { CheckpointConsole } from "@/features/checkpoints/CheckpointPages";
+import { CheckpointConsole } from "@/features/checkpoints/CheckpointConsolePage";
 
 import type { StaffMovementLogScope } from "../lib";
 import { StaffMovementLog } from "./StaffMovementLog";
