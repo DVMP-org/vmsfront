@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   maintenance: vi.fn(),
   chargeAssignments: vi.fn(),
   announcements: vi.fn(),
+  attention: vi.fn(),
   create: vi.fn(),
   update: vi.fn(),
   toggle: vi.fn(),
@@ -128,6 +129,7 @@ vi.mock("@/hooks/use-admin-analytics", async (importOriginal) => ({
     isFetching: false,
     refetch: vi.fn(),
   }),
+  useOperationsAttention: () => mocks.attention(),
 }));
 
 vi.mock("@/features/maintenance/api", () => ({
@@ -309,6 +311,19 @@ describe("residential operations", () => {
       items: [maintenanceRequest],
       total: 1,
     });
+    mocks.attention.mockReturnValue({
+      data: {
+        site_id: "site",
+        site_name: "Harbour Heights",
+        generated_at: "2026-12-26T10:00:00Z",
+        total: 1,
+        categories: [{ kind: "maintenance", count: 1, items: [] }],
+      },
+      isPending: false,
+      isError: false,
+      isFetching: false,
+      refetch: vi.fn(),
+    });
     mocks.chargeAssignments.mockResolvedValue([]);
     mocks.announcements.mockResolvedValue({ items: [], total: 0 });
     mocks.create.mockResolvedValue(unit());
@@ -329,6 +344,9 @@ describe("residential operations", () => {
     ).toBeGreaterThan(0);
     expect(screen.getAllByText("Occupied").length).toBeGreaterThan(0);
     expect(screen.getByText("Occupancy breakdown")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Maintenance items in the site attention queue"),
+    ).toBeVisible();
     expect(screen.getByRole("link", { name: /Add unit/ })).toHaveAttribute(
       "href",
       "/admin/residential/units?create=1",

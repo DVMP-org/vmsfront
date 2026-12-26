@@ -26,6 +26,8 @@ import type { WorkspaceRelationship } from "@/types";
 import { formatMoneyWithCode } from "@/lib/currency";
 import { parseApiError } from "@/lib/error-utils";
 import { OperationsInsightRow } from "@/features/dashboard/OperationsInsightRow";
+import { useOperationsAttention } from "@/hooks/use-admin-analytics";
+import { attentionKindCount } from "@/features/attention/lib";
 import { PluginDashboardSlot } from "@/features/plugin-contributions/PluginDashboardSlot";
 import { PanelState } from "@/features/dashboard/DashboardPrimitives";
 import { ResidentialShell, useResidentialAccess } from "./ResidentialShell";
@@ -82,6 +84,11 @@ export default function ResidentialOverview() {
     enabled: !!placeId,
     retry: false,
   });
+  const attention = useOperationsAttention();
+  const maintenanceAttentionCount = attentionKindCount(
+    attention.data,
+    "maintenance",
+  );
 
   const scopedRelationships = (relationships.data?.items || []).filter((row) =>
     scopeIds.has(row.place.id),
@@ -235,11 +242,17 @@ export default function ResidentialOverview() {
           {
             icon: Wrench,
             label: "Open requests",
-            value: openMaintenance.length,
-            detail: "Open requests in the loaded maintenance results",
-            state: maintenance.isPending
+            value: maintenanceAttentionCount ?? "—",
+            detail: attention.isPending
+              ? "Reading the site attention queue"
+              : attention.isError && !attention.data
+                ? "Site attention queue unavailable"
+                : maintenanceAttentionCount
+                  ? "Maintenance items in the site attention queue"
+                  : "No maintenance items need attention",
+            state: attention.isPending && !attention.data
               ? "loading"
-              : maintenance.isError
+              : attention.isError && !attention.data
                 ? "error"
                 : "ready",
           },

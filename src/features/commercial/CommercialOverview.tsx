@@ -12,6 +12,8 @@ import {
 import { Button } from "@/components/ui/Button";
 import { MetricStrip } from "@/features/dashboard/MetricStrip";
 import { OperationsInsightRow } from "@/features/dashboard/OperationsInsightRow";
+import { useOperationsAttention } from "@/hooks/use-admin-analytics";
+import { attentionKindCount } from "@/features/attention/lib";
 import { PluginDashboardSlot } from "@/features/plugin-contributions/PluginDashboardSlot";
 import { formatMoneyWithCode } from "@/lib/currency";
 import { parseApiError } from "@/lib/error-utils";
@@ -48,6 +50,11 @@ export default function CommercialOverview() {
   const assignments = useCommercialChargeAssignments(contextKey, enabled);
   const maintenance = useCommercialMaintenance(contextKey, enabled);
   const contractors = useCommercialContractors(contextKey, selectedSite?.id);
+  const attention = useOperationsAttention();
+  const maintenanceAttentionCount = attentionKindCount(
+    attention.data,
+    "maintenance",
+  );
 
   const places = tree.data ? flattenPlaces(tree.data) : [];
   const scopeIds = tree.data
@@ -111,9 +118,6 @@ export default function CommercialOverview() {
     maintenance.data.total <= maintenance.data.items.length;
   const openWorkOrders = maintenanceRows.filter(
     (request) => !["resolved", "closed"].includes(request.status),
-  );
-  const overdueWorkOrders = openWorkOrders.filter(
-    (request) => request.due_at && new Date(request.due_at) < new Date(),
   );
 
   const contractorRows = (contractors.data?.items ?? []).filter(
@@ -257,24 +261,20 @@ export default function CommercialOverview() {
             {
               icon: ClipboardList,
               label: "Work orders",
-              value: maintenanceComplete
-                ? openWorkOrders.length
-                : `≥${openWorkOrders.length}`,
-              detail: overdueWorkOrders.length
-                ? `${maintenanceComplete ? "" : "At least "}${overdueWorkOrders.length} past their due date`
-                : "No overdue orders in loaded results",
-              attention: overdueWorkOrders.length > 0,
-              tone: overdueWorkOrders.length ? "danger" : "success",
-              status: openWorkOrders.length
-                ? {
-                    label: `${overdueWorkOrders.length} overdue`,
-                    tone: overdueWorkOrders.length ? "danger" : "neutral",
-                  }
-                : undefined,
+              value: maintenanceAttentionCount ?? "—",
+              detail: attention.isPending
+                ? "Reading the site attention queue"
+                : attention.isError && !attention.data
+                  ? "Site attention queue unavailable"
+                  : maintenanceAttentionCount
+                    ? "Maintenance items in the site attention queue"
+                    : "No maintenance items need attention",
+              attention: (maintenanceAttentionCount ?? 0) > 0,
+              tone: (maintenanceAttentionCount ?? 0) > 0 ? "warning" : "success",
               state:
-                tree.isPending || maintenance.isPending
+                attention.isPending && !attention.data
                   ? "loading"
-                  : tree.isError || maintenance.isError
+                  : attention.isError && !attention.data
                     ? "error"
                     : "ready",
             },
