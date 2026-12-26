@@ -10,6 +10,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import {
+  Ban,
   CalendarDays,
   CheckCircle2,
   Clock3,
@@ -120,7 +121,7 @@ export function InvitationRegister() {
   const summary = useQuery({
     queryKey: ["admin-invitation-register", access.contextKey, "summary"],
     queryFn: async () => {
-      const [all, ready, expired, revoked] = await Promise.all([
+      const [all, ready, expired, cancelled, revoked] = await Promise.all([
         invitationRegisterApi.list({ status: "all", page: 1, pageSize: 1 }),
         invitationRegisterApi.list({
           status: "ready",
@@ -129,6 +130,11 @@ export function InvitationRegister() {
         }),
         invitationRegisterApi.list({
           status: "expired",
+          page: 1,
+          pageSize: 1,
+        }),
+        invitationRegisterApi.list({
+          status: "cancelled",
           page: 1,
           pageSize: 1,
         }),
@@ -142,6 +148,7 @@ export function InvitationRegister() {
         all: all.total,
         ready: ready.total,
         expired: expired.total,
+        cancelled: cancelled.total,
         revoked: revoked.total,
       };
     },
@@ -183,15 +190,8 @@ export function InvitationRegister() {
   }
 
   const items = invitations.data?.items || [];
-  const summaryCounts: Record<InvitationFilter, number | undefined> | null =
-    summary.data
-      ? {
-        ...summary.data,
-        expired: undefined,
-        cancelled: undefined,
-        revoked: undefined,
-      }
-      : null;
+  const summaryCounts: Record<InvitationFilter, number> | null =
+    summary.data ?? null;
   const columns: Column<VisitAuthorization>[] = [
     {
       key: "guest",
@@ -334,6 +334,7 @@ export function InvitationRegister() {
           { icon: CalendarDays, label: "All invitations", value: summary.data?.all ?? "—", detail: "Every invitation recorded for this Site" },
           { icon: Clock3, label: "Ready", value: summary.data?.ready ?? "—", detail: "Ready for check-in; no approval required" },
           { icon: CheckCircle2, label: "Expired", value: summary.data?.expired ?? "—", detail: "Window closed before entry" },
+          { icon: Ban, label: "Cancelled", value: summary.data?.cancelled ?? "—", detail: "Cancelled before use" },
           { icon: XCircle, label: "Revoked", value: summary.data?.revoked ?? "—", detail: "Withdrawn before entry" },
         ].map((metric) => ({
           ...metric,
