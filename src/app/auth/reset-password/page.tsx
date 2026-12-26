@@ -9,6 +9,7 @@ import { useResetPassword } from "@/hooks/use-auth";
 import { ShieldCheck, KeyRound, ArrowLeft, RefreshCw } from "lucide-react";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { motion } from "framer-motion";
+import { parseApiError } from "@/lib/error-utils";
 
 export default function ResetPasswordPage() {
   const router = useRouter();
@@ -24,6 +25,9 @@ export default function ResetPasswordPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const tokenMissing = useMemo(() => token.trim().length === 0, [token]);
+  const requestError = resetPassword.isError
+    ? parseApiError(resetPassword.error).message
+    : null;
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -100,6 +104,16 @@ export default function ResetPasswordPage() {
       description="Enter a secure password for your account"
     >
       <form onSubmit={handleSubmit} className="space-y-6">
+        {requestError ? (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 rounded-[var(--vms-radius-surface)] border border-[color-mix(in_srgb,var(--vms-danger)_24%,white)] bg-[var(--vms-danger-subtle)] px-3.5 py-3 text-sm leading-5 text-[var(--vms-danger)]"
+          >
+            <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-destructive" />
+            {requestError}
+          </div>
+        ) : null}
+
         {errors.token && (
           <motion.div
             initial={{ opacity: 0, x: -10 }}

@@ -100,9 +100,6 @@ export function useCreateOrganizationSite(slug?: string | null) {
       }
       toast.success(`${site.name} created`);
     },
-    onError: (error) => {
-      toast.error(parseApiError(error).message);
-    },
   });
 }
 
@@ -242,12 +239,6 @@ export function useImportOrganizationModels(slug?: string | null) {
       queryClient.invalidateQueries({ queryKey: ["organization"] });
       queryClient.invalidateQueries({ queryKey: ["sites"] });
       queryClient.invalidateQueries({ queryKey: ["places"] });
-      toast.success(
-        `Imported ${result.successful} of ${result.total} row${result.total === 1 ? "" : "s"}`,
-      );
-    },
-    onError: (error) => {
-      toast.error(parseApiError(error).message);
     },
   });
 }
@@ -273,12 +264,6 @@ export function useImportSiteModels(siteId?: string | null) {
       queryClient.invalidateQueries({ queryKey: ["places"] });
       queryClient.invalidateQueries({ queryKey: ["site-configuration-site"] });
       queryClient.invalidateQueries({ queryKey: ["site-people"] });
-      toast.success(
-        `Imported ${result.successful} of ${result.total} row${result.total === 1 ? "" : "s"}`,
-      );
-    },
-    onError: (error) => {
-      toast.error(parseApiError(error).message);
     },
   });
 }

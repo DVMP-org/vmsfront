@@ -27,12 +27,13 @@ import {
   ChevronLeft,
   CheckCircle2,
 } from "lucide-react";
-import { toast } from "sonner";
 import { useAuthStore } from "@/store/auth-store";
 import { useAppStore } from "@/store/app-store";
 import { PasswordInput } from "@/components/ui/password-input";
 import { LogoFull } from "@/components/LogoFull";
 import { cn } from "@/lib/utils";
+import { parseApiError } from "@/lib/error-utils";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import type { CurrentUserContext } from "@/types";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -208,6 +209,9 @@ export default function OnboardingPage() {
   const [destination, setDestination] = useState("/lobby");
 
   const onboardMutation = useOnboard(destination);
+  const onboardError = onboardMutation.isError
+    ? parseApiError(onboardMutation.error).message
+    : null;
   const { clearAuth, setAuth } = useAuthStore();
 
   const {
@@ -247,7 +251,6 @@ export default function OnboardingPage() {
           useAppStore.getState().resetTenantContext();
           setAuth(login.data.user, login.data.token);
           apiClient.setToken(login.data.token);
-          toast.success("Welcome back. Opening your workspace.");
           router.replace(onboardingDestination(context, domain));
           return;
         }
@@ -257,9 +260,8 @@ export default function OnboardingPage() {
         setValue("last_name", context.user.last_name || "");
         setValue("phone", context.user.phone || "");
         setValue("address", context.user.address || "");
-      } catch (error: any) {
-        toast.error("Invalid or expired onboarding link.");
-        router.push("/auth/login");
+      } catch {
+        // The invitation card below explains the invalid link.
       } finally {
         setLoading(false);
       }
@@ -383,6 +385,9 @@ export default function OnboardingPage() {
 
         <CardContent className="pt-10 px-8 pb-10">
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
+            {onboardError ? (
+              <InlineAlert tone="danger">{onboardError}</InlineAlert>
+            ) : null}
             {step === 1 ? (
               <div className="space-y-6 animate-in slide-in-from-right-8 duration-500">
                 <div className="grid grid-cols-2 gap-5">

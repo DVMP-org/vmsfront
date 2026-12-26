@@ -22,10 +22,6 @@ vi.mock("@/components/ui/useConfirmAction", () => ({
   }),
 }));
 
-vi.mock("sonner", () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
-}));
-
 vi.mock("./queries", () => ({
   useEmployeeBadges: () => mocks.badges(),
   useIssueEmployeeBadge: () => ({
@@ -136,6 +132,24 @@ describe("EmployeeBadgeDialog", () => {
       }),
     );
     expect(await screen.findByText("new-secret-456")).toBeVisible();
+  });
+
+  it("shows a failed issuance inline in the dialog", async () => {
+    mocks.issue.mockRejectedValueOnce(new Error("Badge limit reached"));
+    render(
+      <EmployeeBadgeDialog
+        siteId="site-1"
+        employee={employee}
+        canManage
+        onClose={() => undefined}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Issue badge" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Badge limit reached",
+    );
   });
 
   it("prevents issuing a badge for an inactive employee", () => {

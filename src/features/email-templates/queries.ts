@@ -1,10 +1,6 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
-
-import { parseApiError } from "@/lib/error-utils";
-
 import { emailTemplatesApi, type EmailTemplatePayload } from "./api";
 
 export const emailTemplateKeys = {
@@ -52,10 +48,6 @@ export function useSaveEmailTemplate(slug?: string | null) {
       queryClient.invalidateQueries({
         queryKey: emailTemplateKeys.detail(slug ?? "unknown", template.name),
       });
-      toast.success(`${template.label} template saved`);
-    },
-    onError: (error) => {
-      toast.error(parseApiError(error).message);
     },
   });
 }
@@ -67,10 +59,6 @@ export function useResetEmailTemplate(slug?: string | null) {
       emailTemplatesApi.reset(slug as string, name),
     onSuccess: () => {
       if (slug) invalidate(queryClient, slug);
-      toast.success("Template reset to the packaged default");
-    },
-    onError: (error) => {
-      toast.error(parseApiError(error).message);
     },
   });
 }
