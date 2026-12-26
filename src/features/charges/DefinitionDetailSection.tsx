@@ -16,6 +16,7 @@ import { chargesApi, type Assignment } from "./api";
 import { DefinitionActivity } from "./DefinitionActivity";
 import { Fact, InlineError, InlineFailure, PageSkeleton, RestrictedState, StaleRefreshNotice, StatusBadge, TableSkeleton } from "./ChargeWorkspacePrimitives";
 import { AssignCharge } from "./AssignChargeDrawer";
+import { useChargeDefinitionActivity } from "./queries";
 import { recurrenceLabel } from "./chargeWorkspaceUtils";
 
 export function DefinitionDetail({
@@ -63,6 +64,7 @@ export function DefinitionDetail({
         ? previousData
         : undefined,
   });
+  const activity = useChargeDefinitionActivity(contextKey, id, allow("list"));
   useEffect(() => {
     setPage(1);
     setAssignmentStatus("");
@@ -87,6 +89,14 @@ export function DefinitionDetail({
   }
 
   const definition = query.data;
+  const assignmentTotal = activity.data?.assignment_count;
+  const shownAssignments =
+    assignments.data?.total ?? assignments.data?.items.length ?? 0;
+  const assignmentFiltered = Boolean(assignmentStatus || assignmentSearch);
+  const assignmentBadge =
+    assignmentFiltered && assignmentTotal !== undefined
+      ? `${shownAssignments} of ${assignmentTotal} Places`
+      : `${shownAssignments} ${shownAssignments === 1 ? "Place" : "Places"}`;
   const assignmentColumns: Column<Assignment>[] = [
     {
       key: "place",
@@ -227,9 +237,7 @@ export function DefinitionDetail({
         ) : null}
       </section>
 
-      {allow("list") ? (
-        <DefinitionActivity context={contextKey} definitionId={id} />
-      ) : null}
+      {allow("list") ? <DefinitionActivity query={activity} /> : null}
 
       <section className="overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]">
         <div className="flex flex-col gap-1 border-b border-[var(--vms-line)] px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
@@ -237,9 +245,7 @@ export function DefinitionDetail({
             <div className="flex items-center gap-2">
               <h2 className="text-base font-semibold">Assignments</h2>
               {assignments.data ? (
-                <Badge variant="secondary">
-                  {assignments.data.total} {assignments.data.total === 1 ? "Place" : "Places"}
-                </Badge>
+                <Badge variant="secondary">{assignmentBadge}</Badge>
               ) : null}
             </div>
             <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
@@ -304,7 +310,7 @@ export function DefinitionDetail({
                 : "No assignments yet. Assign this charge to a property and responsible Party."
             }
             emptyAction={
-              allow("create") && definition.is_active ? (
+              !assignmentFiltered && allow("create") && definition.is_active ? (
                 <Button onClick={() => setAssignOpen(true)}>
                   <UserRound className="h-4 w-4" aria-hidden="true" />
                   Assign charge
