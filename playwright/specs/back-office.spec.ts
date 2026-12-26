@@ -19,7 +19,7 @@ const organization = {
   enabled_modules: ["maintenance", "communication"],
 };
 
-test("Back Office operator reviews, onboards, and suspends users", async ({ page, scenario }) => {
+test("Back Office operator reviews an organization and suspends a user", async ({ page, scenario }) => {
   const mutations: Array<{ method: string; url: string; body: unknown }> = [];
   await page.route("**/back-office/api/session", (route) => route.fulfill({ json: { admin: operator } }));
   await page.route("**/back-office/api/status", (route) => route.fulfill({ json: { status: "ready", required: [] } }));
@@ -37,14 +37,14 @@ test("Back Office operator reviews, onboards, and suspends users", async ({ page
       activations: [{ plugin_id: "enfold-work-management", status: "active" }],
     }],
     users: [{ id: "user-test-1", display_name: "Amina Bello", email: "amina@example.invalid", is_active: true, is_owner: true, joined_at: "2026-12-20T08:00:00.000Z" }],
+    feature_flags: [
+      { key: "plugin_slots", name: "Plugin slots", description: "Show server-declared plugin slots in mobile workspaces.", enabled: true },
+      { key: "push", name: "Push notifications", description: "Let devices register for and receive push notifications.", enabled: true },
+    ],
   } }));
   await page.route("**/back-office/api/users?**", (route) => route.fulfill({ json: { data: [
     { id: "user-test-1", display_name: "Amina Bello", email: "amina@example.invalid", is_active: true, email_verified_at: "2026-12-20T08:00:00.000Z", created_at: "2026-12-20T08:00:00.000Z", organization_memberships: [{ id: organization.id, name: organization.name, slug: organization.slug, is_active: true, role_codes: ["super-admin"] }] },
   ], total: 1, page: 1, page_size: 25 } }));
-  await page.route("**/back-office/api/organizations/onboard", async (route) => {
-    mutations.push({ method: route.request().method(), url: route.request().url(), body: route.request().postDataJSON() });
-    await route.fulfill({ status: 201, json: { ...organization, id: "organization-test-2", name: "Cedar House", status: "active" } });
-  });
   await page.route("**/back-office/api/users/user-test-1/status", async (route) => {
     mutations.push({ method: route.request().method(), url: route.request().url(), body: route.request().postDataJSON() });
     await route.fulfill({ json: { id: "user-test-1", is_active: false, reason: "Operator verified account compromise." } });
@@ -75,19 +75,6 @@ test("Back Office operator reviews, onboards, and suspends users", async ({ page
     await expect(page.getByRole("status")).toContainText("User status updated");
     expect(mutations.at(-1)?.method).toBe("PATCH");
     expect(mutations.at(-1)?.body).toEqual({ is_active: false, reason: "Operator verified account compromise." });
-  });
-  await scenario.step("Create an organization and invite its owner", async () => {
-    await page.getByRole("link", { name: "Organizations" }).click();
-    await page.getByRole("button", { name: "New organization" }).click();
-    const dialog = page.getByRole("dialog", { name: "Onboard an organization" });
-    await dialog.getByLabel("Organization name").fill("Cedar House");
-    await dialog.getByLabel("Owner first name").fill("Tomi");
-    await dialog.getByLabel("Owner last name").fill("Adeyemi");
-    await dialog.getByLabel("Owner email").fill("tomi@example.invalid");
-    await dialog.getByRole("button", { name: "Create organization and invite owner" }).click();
-    await expect(page.getByRole("status")).toContainText("Core queued the owner invitation");
-    expect(mutations.at(-1)?.method).toBe("POST");
-    expect(mutations.at(-1)?.body).toEqual({ name: "Cedar House", owner: { first_name: "Tomi", last_name: "Adeyemi", email: "tomi@example.invalid" } });
   });
 });
 

@@ -77,8 +77,11 @@ export const test = base.extend<ScreenshotFixtures>({
     }
   },
   scenarioScreenshot: [
-    async ({ scenario }, use) => {
+    async ({ scenario }, use, testInfo) => {
       await use();
+      // A test skipped inside its body still tears fixtures down; do not capture
+      // a blank page as if it were the final state.
+      if (testInfo.status === "skipped") return;
       await scenario.capture("final");
     },
     { auto: true },
