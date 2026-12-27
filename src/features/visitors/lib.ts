@@ -1,4 +1,5 @@
 import type { FilterDefinition } from "@/components/ui/DataTable";
+import { humanize } from "@/lib/strings";
 import type { VisitorRegisterItem } from "./api";
 
 /** One row per visitor, not per invitation. */
@@ -36,7 +37,7 @@ export function toVisitorRow(item: VisitorRegisterItem): VisitorRow {
 export function visitorStatusLabel(row: Pick<VisitorRow, "status">): string {
   if (row.status === "checked_in") return "Checked in";
   if (row.status === "pending") return "Expected";
-  return row.status.replaceAll("_", " ");
+  return humanize(row.status);
 }
 
 export function visitorStatusVariant(

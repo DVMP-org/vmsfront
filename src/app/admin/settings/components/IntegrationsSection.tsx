@@ -36,7 +36,8 @@ import {
   INTEGRATION_TYPE_LABELS,
   capabilityLabel,
 } from "@/types/integration";
-import { cn, titleCase } from "@/lib/utils";
+import { titleCase } from "@/lib/strings";
+import { cn } from "@/lib/utils";
 import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 
 type StatusFilter = "all" | "connected" | "needs-setup" | "paused";

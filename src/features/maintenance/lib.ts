@@ -1,4 +1,5 @@
 import type { MaintenanceAttachmentKind } from "./api";
+import { humanize } from "@/lib/strings";
 
 /**
  * The same rules the server enforces: evidence is a PNG, JPEG, WebP or PDF of
@@ -26,7 +27,7 @@ export const ATTACHMENT_KIND_LABELS: Record<MaintenanceAttachmentKind, string> =
 export function kindLabel(kind: string): string {
   return (
     ATTACHMENT_KIND_LABELS[kind as MaintenanceAttachmentKind] ??
-    kind.replaceAll("_", " ")
+    humanize(kind)
   );
 }
 

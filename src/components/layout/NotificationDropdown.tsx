@@ -10,7 +10,8 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { cn, formatDateTime } from "@/lib/utils";
+import { formatDateTime } from "@/lib/datetime";
+import { cn } from "@/lib/utils";
 import { useMarkAsRead, useNotifications } from "@/hooks/use-notifications";
 import { Button } from "../ui/Button";
 import { Badge } from "../ui/Badge";

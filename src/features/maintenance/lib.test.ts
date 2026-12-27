@@ -34,6 +34,6 @@ describe("maintenance evidence upload rules", () => {
 describe("maintenance evidence labels", () => {
   it("names the stored kinds", () => {
     expect(kindLabel("completion_evidence")).toBe("Completion evidence");
-    expect(kindLabel("unexpected_kind")).toBe("unexpected kind");
+    expect(kindLabel("unexpected_kind")).toBe("Unexpected kind");
   });
 });

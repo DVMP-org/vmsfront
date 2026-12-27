@@ -11,6 +11,7 @@ import {
 } from "@/types/integration";
 import { fieldControlClassName } from "@/components/ui/form/Field";
 import { ErrorMessage } from "@/components/ui/form/ErrorMessage";
+import { titleCase } from "@/lib/strings";
 import { cn } from "@/lib/utils";
 
 interface CredentialFormRendererProps {
@@ -24,11 +25,7 @@ interface CredentialFormRendererProps {
 }
 
 function formatFieldLabel(key: string): string {
-  return key
-    .replace(/_/g, " ")
-    .replace(/([A-Z])/g, " $1")
-    .replace(/^./, (str) => str.toUpperCase())
-    .trim();
+  return titleCase(key);
 }
 
 function SavedBadge() {

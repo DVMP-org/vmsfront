@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { useRunIntegrationAdminAction } from "@/hooks/use-integrations";
 import { parseApiError } from "@/lib/error-utils";
+import { titleCase } from "@/lib/strings";
 
 interface WhatsAppTemplate {
   id: string;
@@ -69,10 +70,9 @@ export function WhatsAppTemplatesPanel({
         const displayName =
           typeof value.display_name === "string"
             ? value.display_name
-            : value.name
-                .replace(/^enfold_(?:v\d+_)?/i, "")
-                .replaceAll("_", " ")
-                .replace(/\b\w/g, (letter) => letter.toUpperCase());
+            : titleCase(
+                value.name.replace(/^enfold_(?:v\d+_)?/i, ""),
+              );
         return [
           {
             id: value.id,

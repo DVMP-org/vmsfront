@@ -8,7 +8,9 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
 import { formatMoney } from "@/lib/currency";
-import { formatDate } from "@/lib/utils";
+import { formatDate } from "@/lib/datetime";
+import { humanize } from "@/lib/strings";
+import { kindLabel, moduleLabel } from "./lib";
 
 import type { WalletJournalEntry } from "./api";
 
@@ -18,13 +20,6 @@ const accountLabels: Record<string, string> = {
     obligation_clearing: "Obligation settlement",
     fee_revenue: "Fee",
     refund_clearing: "Refund clearing",
-};
-
-const kindLabels: Record<string, string> = {
-    funding: "Top-up",
-    settlement: "Payment",
-    refund: "Refund",
-    adjustment: "Adjustment",
 };
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
@@ -80,7 +75,7 @@ export function WalletReceiptDrawer({
             title="Wallet receipt"
             description="A posted journal. Entries are never edited; corrections are new journals."
             icon={ReceiptText}
-            eyebrow={entry ? kindLabels[entry.kind] ?? entry.kind : undefined}
+            eyebrow={entry ? kindLabel(entry.kind) : undefined}
             footer={
                 <div className="flex justify-end">
                     <Button variant="outline" onClick={onClose}>
@@ -104,7 +99,7 @@ export function WalletReceiptDrawer({
                             </p>
                         </div>
                         <Badge variant={entry.direction === "credit" ? "success" : "neutral"}>
-                            {kindLabels[entry.kind] ?? entry.kind}
+                            {kindLabel(entry.kind)}
                         </Badge>
                     </div>
 
@@ -127,7 +122,7 @@ export function WalletReceiptDrawer({
                             </span>
                         </Row>
                         <Row label="Posted">{formatDate(entry.created_at)}</Row>
-                        <Row label="Module">{entry.source_module ?? "Core"}</Row>
+                        <Row label="Module">{moduleLabel(entry.source_module)}</Row>
                         {entry.source_reference ? (
                             <Row label="Reference to source">
                                 <span className="font-mono text-xs">
@@ -166,7 +161,7 @@ export function WalletReceiptDrawer({
                                                 className="border-t border-[var(--vms-line)]"
                                             >
                                                 <td className="px-3 py-2">
-                                                    {accountLabels[line.account] ?? line.account}
+                                                    {accountLabels[line.account] ?? humanize(line.account)}
                                                 </td>
                                                 <td className="px-3 py-2 text-right tabular-nums">
                                                     {line.direction === "debit"

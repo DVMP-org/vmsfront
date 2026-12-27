@@ -32,7 +32,8 @@ describe("wallet activity helpers", () => {
         expect(moduleLabel("electricity")).toBe("Electricity");
         expect(moduleLabel("shared_expense")).toBe("Shared expense");
         expect(moduleLabel(null)).toBe("Core");
-        expect(moduleLabel("mystery_module")).toBe("mystery module");
+        expect(moduleLabel("mystery_module")).toBe("Mystery module");
+        expect(kindLabel("mystery_kind")).toBe("Mystery kind");
         expect(kindLabel("settlement")).toBe("Payment");
         expect(kindLabel("adjustment")).toBe("Adjustment");
     });

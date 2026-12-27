@@ -5,7 +5,7 @@ import { Clock3 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { NoticeBanner } from "@/features/place-workspace/ui";
 import { formatMoney } from "@/lib/currency";
-import { formatDate } from "@/lib/utils";
+import { formatDate } from "@/lib/datetime";
 
 import { usePendingTopUps } from "./queries";
 

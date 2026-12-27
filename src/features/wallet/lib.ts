@@ -1,3 +1,4 @@
+import { humanize } from "@/lib/strings";
 import type { WalletJournalEntry } from "./api";
 
 export const KIND_LABELS: Record<string, string> = {
@@ -20,12 +21,12 @@ const MODULE_LABELS: Record<string, string> = {
 /** Human label for the module that posted a journal. */
 export function moduleLabel(value?: string | null) {
     if (!value) return "Core";
-    return MODULE_LABELS[value] ?? value.replaceAll("_", " ");
+    return MODULE_LABELS[value] ?? humanize(value);
 }
 
 export function kindLabel(value?: string | null) {
     if (!value) return "Journal";
-    return KIND_LABELS[value] ?? value.replaceAll("_", " ");
+    return KIND_LABELS[value] ?? humanize(value);
 }
 
 /** Client-side search across the fields a Party would recognise. */

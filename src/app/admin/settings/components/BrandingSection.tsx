@@ -37,7 +37,7 @@ import {
 } from "lucide-react";
 import { AttachmentManager } from "@/features/files/components/AttachmentManager";
 import { useAppStore } from "@/store/app-store";
-import { formatDate } from "@/lib/utils";
+import { formatDate } from "@/lib/datetime";
 import { toast } from "sonner";
 
 interface ThemeFormState {

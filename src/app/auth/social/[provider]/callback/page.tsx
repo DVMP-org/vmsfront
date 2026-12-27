@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
 import { useSocialCallback } from "@/hooks/use-auth";
 import { motion } from "framer-motion";
-import { titleCase } from "@/lib/utils";
+import { titleCase } from "@/lib/strings";
 import { consumeOAuthState } from "@/lib/oauth-state";
 import { toast } from "sonner";
 

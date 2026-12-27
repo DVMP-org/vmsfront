@@ -54,15 +54,15 @@ export function configurationFields(
 }
 
 export function pluginTitle(plugin: PluginRecord): string {
-  return titleCase(plugin.name.replaceAll("_", " "));
+  return titleCase(plugin.name);
 }
 
 export function domainLabel(domain: string): string {
-  return titleCase(domain.replaceAll("_", " "));
+  return titleCase(domain);
 }
 
 export function requirementLabel(requirement: PluginRequirement): string {
-  return titleCase(requirement.key.replaceAll("_", " "));
+  return titleCase(requirement.key);
 }
 
 export function capabilityLabel(capability: string): string {
