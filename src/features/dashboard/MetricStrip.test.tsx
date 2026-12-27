@@ -17,7 +17,7 @@ describe("MetricStrip", () => {
     );
 
     const strip = screen.getByRole("region", {
-      name: "Property operating metrics",
+      name: "Site operating metrics",
     });
     expect(strip.className).toContain("grid-cols-1");
     expect(strip.className).toContain("min-[360px]:grid-cols-2");

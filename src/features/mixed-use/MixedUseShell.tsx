@@ -69,7 +69,7 @@ export function MixedUseShell({
                 {selectedSite.name}
               </Badge>
             ) : (
-              <Badge variant="warning">No property selected</Badge>
+              <Badge variant="warning">No Site selected</Badge>
             )}
             <Badge variant="neutral">
               <ShieldCheck className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
@@ -114,14 +114,14 @@ function PropertyContext({
   const setSelectedSite = useAppStore((state) => state.setSelectedSite);
   return (
     <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-5 sm:p-7">
-      <h2 className="text-lg font-semibold">Choose a mixed-use property</h2>
+      <h2 className="text-lg font-semibold">Choose a mixed-use Site</h2>
       <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--vms-ink-muted)]">
-        Shared facilities and allocated expenses are scoped to the property
+        Shared facilities and allocated expenses are scoped to the Site
         selected in the workspace.
       </p>
       <div className="mt-5 max-w-xl">
         <SitePicker
-          label="Mixed-use property"
+          label="Mixed-use Site"
           value={selectedSite}
           onChange={setSelectedSite}
         />

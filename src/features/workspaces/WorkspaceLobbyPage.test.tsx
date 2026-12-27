@@ -182,7 +182,7 @@ describe("WorkspaceLobbyPage", () => {
       }),
     ).toBeInTheDocument();
     expect(screen.getByText("Pebble Court")).toBeInTheDocument();
-    expect(screen.getByText("RESIDENTIAL PROPERTY")).toBeInTheDocument();
+    expect(screen.getByText("RESIDENTIAL SITE")).toBeInTheDocument();
     expect(screen.getByText("RESIDENTIAL HOME")).toBeInTheDocument();
     expect(screen.queryByText("Site administrator")).toBeNull();
     expect(screen.getByText("Pebble Court - APT 01")).toBeInTheDocument();

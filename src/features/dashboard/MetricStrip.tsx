@@ -295,7 +295,7 @@ function MetricGrid({
 
 export function MetricStrip({
   metrics,
-  label = "Property operating metrics",
+  label = "Site operating metrics",
   mobileColumns = 1,
   collapsibleAfter,
   moreLabel = "More metrics",

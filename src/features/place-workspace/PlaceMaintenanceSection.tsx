@@ -234,7 +234,7 @@ export function PlaceMaintenanceSection() {
               description={
                 rows.length
                   ? "Try another status, category or search term."
-                  : "Report a fault and property management will pick it up from here."
+                  : "Report a fault and Site management will pick it up from here."
               }
             />
           </div>
@@ -370,7 +370,7 @@ export function PlaceMaintenanceSection() {
           if (!save.isPending) setOpen(false);
         }}
         title="New maintenance request"
-        description={`Report an issue at ${place.name}. Property management triages every request.`}
+        description={`Report an issue at ${place.name}. Site management triages every request.`}
         onSubmit={(event) => {
           event.preventDefault();
           save.mutate();
@@ -642,7 +642,7 @@ function MaintenanceDetails({
                 Current status · {titleCase(request.status)}
               </p>
               <p className="mt-0.5 text-xs leading-5 text-[var(--vms-ink-muted)]">
-                Property management updates this request as work progresses.
+                Site management updates this request as work progresses.
               </p>
             </div>
           </li>

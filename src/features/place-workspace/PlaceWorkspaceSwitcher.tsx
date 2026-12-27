@@ -47,7 +47,7 @@ const groupOrder: EntryGroup[] = [
 const groupMeta: Record<EntryGroup, { label: string; description: string }> = {
   administration: {
     label: "Administration",
-    description: "Property operations, finance and access control.",
+    description: "Site operations, finance and access control.",
   },
   occupancy: {
     label: "Occupancy & tenancy",

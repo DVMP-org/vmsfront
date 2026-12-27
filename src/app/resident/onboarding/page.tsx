@@ -303,7 +303,7 @@ export default function ResidentOnboardingPage() {
           <PageHeader
             eyebrow="Identity / Onboarding"
             title="Resident onboarding"
-            description="Link your verified account to the homes you belong to, then continue to the property workspaces available to you."
+            description="Link your verified account to the homes you belong to, then continue to the Place workspaces available to you."
           />
 
           <Card>

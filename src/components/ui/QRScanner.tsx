@@ -120,9 +120,10 @@ export function QRScanner({
             variant="ghost"
             size="sm"
             onClick={handleClose}
+            aria-label="Close QR scanner"
             className="h-8 w-8 xs:h-9 xs:w-9 p-0 flex-shrink-0"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </Button>
         </div>
 

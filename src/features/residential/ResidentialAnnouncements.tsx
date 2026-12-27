@@ -235,7 +235,7 @@ export default function ResidentialAnnouncements() {
   return (
     <ResidentialShell
       title="Announcements"
-      description="Targeted resident communication for the selected property, including drafts, published notices and expiry."
+      description="Targeted resident communication for the selected Site, including drafts, published notices and expiry."
       primaryAction={
         canManageAnnouncements ? (
           <Button
@@ -460,7 +460,7 @@ function AnnouncementModal({
             : `Edit ${announcement.title}`
           : "New resident announcement"
       }
-      description="Announcements are scoped to the selected property and audience."
+      description="Announcements are scoped to the selected Site and audience."
       size="lg"
     >
       {readOnly ? (

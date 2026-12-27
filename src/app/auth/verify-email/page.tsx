@@ -179,7 +179,7 @@ export default function VerifyEmailPage() {
               </h3>
               <p className="text-xs leading-relaxed text-[var(--vms-ink-muted)]">
                 Verifying your email confirms your identity and keeps your
-                property data safe.
+                Site data safe.
               </p>
             </div>
           </div>

@@ -89,7 +89,7 @@ export function CommercialShell({
                 {selectedSite.name}
               </Badge>
             ) : (
-              <Badge variant="warning">No property selected</Badge>
+              <Badge variant="warning">No Site selected</Badge>
             )}
             <Badge variant="neutral">
               <ShieldCheck className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
@@ -134,14 +134,14 @@ function PropertyContext({
   const setSelectedSite = useAppStore((state) => state.setSelectedSite);
   return (
     <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-5 sm:p-7">
-      <h2 className="text-lg font-semibold">Choose a commercial property</h2>
+      <h2 className="text-lg font-semibold">Choose a commercial Site</h2>
       <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--vms-ink-muted)]">
         Offices, shops, tenant relationships, leases, charges and access are
-        scoped to the property selected in the workspace.
+        scoped to the Site selected in the workspace.
       </p>
       <div className="mt-5 max-w-xl">
         <SitePicker
-          label="Commercial property"
+          label="Commercial Site"
           value={selectedSite}
           onChange={setSelectedSite}
         />

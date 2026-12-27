@@ -325,21 +325,23 @@ export function BrandingSection() {
                           variant="outline"
                           size="sm"
                           onClick={() => handleOpenEditModal(theme)}
+                          aria-label={`Edit ${theme.name}`}
                           className="h-7 px-2"
                         >
-                          <Edit className="h-3.5 w-3.5" />
+                          <Edit className="h-3.5 w-3.5" aria-hidden="true" />
                         </Button>
                         <Button
                           variant="destructive"
                           size="sm"
                           onClick={() => handleOpenDeleteModal(theme)}
+                          aria-label={`Delete ${theme.name}`}
                           isLoading={
                             deleteTheme.isPending &&
                             deletingTheme?.id === theme.id
                           }
                           className="h-7 px-2"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                         </Button>
                       </div>
                     </TableCell>

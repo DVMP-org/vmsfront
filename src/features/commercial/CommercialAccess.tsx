@@ -431,7 +431,7 @@ export default function CommercialAccess() {
             void tree.refetch();
             void relationships.refetch();
           }}
-          emptyMessage="No employee access relationships match this property."
+          emptyMessage="No employee access relationships match this Site."
           tableLabel="Commercial employee access"
           mobileSummary={(row) => (
             <div className="space-y-2">

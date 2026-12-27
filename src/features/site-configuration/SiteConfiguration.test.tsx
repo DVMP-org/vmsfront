@@ -120,7 +120,12 @@ describe("SiteConfiguration", () => {
     mount();
 
     expect(
-      await screen.findByRole("heading", { name: "Harbour Campus" }),
+      await screen.findByRole("heading", { name: "Site configuration" }),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        "Configure the operating capabilities and site-wide defaults used across Harbour Campus.",
+      ),
     ).toBeVisible();
     const section = screen.getByRole("combobox", { name: "Site section" });
     expect(section).toBeVisible();

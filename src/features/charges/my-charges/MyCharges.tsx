@@ -147,7 +147,7 @@ export function MyCharges({
           <ReceiptText className="mx-auto h-7 w-7 text-[var(--vms-ink-muted)]" />
           <h3 className="mt-3 text-sm font-semibold">No charges due</h3>
           <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
-            Charges assigned to you for this property will appear here.
+            Charges assigned to you for this Place will appear here.
           </p>
         </div>
       )}

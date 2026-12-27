@@ -92,9 +92,9 @@ export default function DefaultAdminOverview() {
         role="alert"
         className="rounded-[var(--vms-radius-surface)] border border-[color-mix(in_srgb,var(--vms-warning)_35%,white)] bg-[var(--vms-warning-subtle)] p-5 text-sm text-[var(--vms-ink)]"
       >
-        <p className="font-semibold">Property management access required</p>
+        <p className="font-semibold">Site management access required</p>
         <p className="mt-1 text-[var(--vms-ink-muted)]">
-          The management dashboard belongs to a property. Select a property you
+          The management dashboard belongs to a Site. Select a Site you
           administer or return to the organization workspace.
         </p>
         <Button asChild variant="outline" size="sm" className="mt-4">

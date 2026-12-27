@@ -36,7 +36,7 @@ export function WorkspaceNotifications({ userId }: { userId: string }) {
               Account activity
             </h2>
             <p className="mt-0.5 text-xs text-[#667085]">
-              Invitations, payments and property updates for your account.
+              Invitations, payments and Site updates for your account.
             </p>
           </div>
         </div>
@@ -89,7 +89,7 @@ export function WorkspaceNotifications({ userId }: { userId: string }) {
         <div className="px-5 py-7 text-center">
           <p className="text-sm font-semibold">No account activity yet</p>
           <p className="mt-1 text-xs text-[#667085]">
-            New invitations, payments and property updates will appear here.
+            New invitations, payments and Site updates will appear here.
           </p>
         </div>
       ) : (

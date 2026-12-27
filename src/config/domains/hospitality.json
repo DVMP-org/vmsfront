@@ -81,7 +81,7 @@
           "module": "service_requests"
         },
         {
-          "label": "Room Maintenance",
+          "label": "Room maintenance",
           "href": "/admin/hospitality/maintenance",
           "icon": "wrench",
           "module": "maintenance"

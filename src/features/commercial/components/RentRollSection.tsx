@@ -157,7 +157,7 @@ export function RentRollSection({
         errorMessage={errorMessage}
         isStale={isStale}
         onRetry={onRetry}
-        emptyMessage="No tenant or balance is attached to this property yet."
+        emptyMessage="No tenant or balance is attached to this Site yet."
         tableLabel="Commercial rent roll"
         mobileSummary={(row) => (
           <div className="space-y-2">

@@ -45,7 +45,7 @@ export function GateDependencyEditorModal({
       isOpen={open}
       onClose={onClose}
       title={`Configure dependencies for ${gate.name}`}
-      description="A checkpoint may have one parent in the same property. Root checkpoints have no dependency."
+      description="A checkpoint may have one parent in the same Site. Root checkpoints have no dependency."
     >
       <div className="space-y-5 p-5">
         <Field

@@ -108,7 +108,7 @@ export function MovementJourneyPage({ visitorKey }: { visitorKey: string }) {
           <EmptyRow
             icon={Clock3}
             title="No scans found"
-            description="This visitor has no checkpoint activity at this property yet."
+            description="This visitor has no checkpoint activity at this Place yet."
           />
         </div>
       ) : (

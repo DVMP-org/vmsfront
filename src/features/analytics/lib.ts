@@ -159,22 +159,22 @@ const DOMAIN_DEFAULTS: Record<
     residential: {
         metrics: ["places", "relationships", "visit_authorizations", "visit_guests"],
         description:
-            "Units, place relationships, invitations and visitor passes across the selected property.",
+            "Units, place relationships, invitations and visitor passes across the selected Site.",
     },
     commercial: {
         metrics: ["places", "parties", "relationships", "visit_guests"],
         description:
-            "Buildings, directory people, tenancies and visitor passes across the selected property.",
+            "Buildings, directory people, tenancies and visitor passes across the selected Site.",
     },
     hospitality: {
         metrics: ["places", "parties", "visit_sessions", "visit_guests"],
         description:
-            "Rooms, directory people, stay activity and visitor passes across the selected property.",
+            "Rooms, directory people, stay activity and visitor passes across the selected Site.",
     },
     mixed_use: {
         metrics: ["places", "parties", "checkpoint_events", "visit_guests"],
         description:
-            "Places, directory people, checkpoint activity and visitor passes across the selected property.",
+            "Places, directory people, checkpoint activity and visitor passes across the selected Site.",
     },
 };
 

@@ -138,7 +138,7 @@ export function OrganizationPortfolioPulse({
                                     allowDecimals={false}
                                     tickLine={false}
                                     axisLine={false}
-                                    tick={{ fontSize: 11, fill: "var(--vms-ink-muted)" }}
+                                    tick={{ fontSize: 12, fill: "var(--vms-ink-muted)" }}
                                 />
                                 <YAxis
                                     type="category"
@@ -146,7 +146,7 @@ export function OrganizationPortfolioPulse({
                                     width={104}
                                     tickLine={false}
                                     axisLine={false}
-                                    tick={{ fontSize: 11, fill: "var(--vms-ink-muted)" }}
+                                    tick={{ fontSize: 12, fill: "var(--vms-ink-muted)" }}
                                     tickFormatter={(value: string) =>
                                         value.length > 16 ? `${value.slice(0, 15)}…` : value
                                     }
@@ -224,14 +224,14 @@ export function OrganizationPortfolioPulse({
                                     dataKey="label"
                                     tickLine={false}
                                     axisLine={false}
-                                    tick={{ fontSize: 10, fill: "var(--vms-ink-muted)" }}
+                                    tick={{ fontSize: 12, fill: "var(--vms-ink-muted)" }}
                                 />
                                 <YAxis
                                     allowDecimals={false}
                                     tickLine={false}
                                     axisLine={false}
                                     width={34}
-                                    tick={{ fontSize: 10, fill: "var(--vms-ink-muted)" }}
+                                    tick={{ fontSize: 12, fill: "var(--vms-ink-muted)" }}
                                 />
                                 <Tooltip
                                     content={<MovementTooltip />}

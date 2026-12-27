@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 const sections = [
   {
     href: "/admin",
-    label: "Property overview",
+    label: "Overview",
     icon: Building2,
   },
   {

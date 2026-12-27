@@ -432,7 +432,7 @@ export default function CommercialTenants() {
             void tree.refetch();
             void relationships.refetch();
           }}
-          emptyMessage="No business tenant relationships match this property."
+          emptyMessage="No business tenant relationships match this Site."
           tableLabel="Commercial business tenants and leases"
           mobileSummary={(row) => {
             const action = relationshipAction(row);

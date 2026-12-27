@@ -167,7 +167,7 @@ export function FirstSiteForm({
             <Field
               id="first-site-name"
               label="Site name"
-              description="For example the estate, park or property group name."
+              description="For example the estate, park or portfolio name."
               required
               error={errors.name}
             >

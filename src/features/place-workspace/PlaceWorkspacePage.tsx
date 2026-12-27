@@ -107,7 +107,7 @@ export function PlaceWorkspacePage({ section }: { section: string }) {
         <EmptyRow
           icon={Building2}
           title="Page unavailable"
-          description="This page is not available for your Place relationship or the modules enabled at this property."
+          description="This page is not available for your Place relationship or the modules enabled at this Site."
           action={
             <Button asChild variant="outline" className="mt-2">
               <Link href={`/workspace/${context.place.id}`}>

@@ -13,7 +13,7 @@ export function SitePolicyNotice({ siteName }: { siteName: string }) {
       <p className="mt-2 text-xs leading-5 text-[var(--vms-ink-muted)]">
         Some options may be locked by {siteName} site policies (e.g., visitor
         approval requirements, invitation limits, or notification rules). If an
-        option is unavailable, contact your property management office.
+        option is unavailable, contact your Site management team.
       </p>
     </section>
   );
