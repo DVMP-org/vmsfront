@@ -28,3 +28,21 @@ export const States: Story = {
     </div>
   ),
 };
+
+export const CompactRows: Story = {
+  render: () => (
+    <div className="w-full max-w-sm space-y-1 p-4">
+      <Checkbox
+        compact
+        label="Stay arrival updates"
+        description="Notify the front desk when a guest checks in."
+        defaultChecked
+      />
+      <Checkbox
+        compact
+        label="Housekeeping handover"
+        description="Send room readiness changes at shift change."
+      />
+    </div>
+  ),
+};

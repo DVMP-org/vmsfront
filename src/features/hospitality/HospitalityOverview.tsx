@@ -333,7 +333,7 @@ function HospitalityWorkspace({
         description={
           propertyName
             ? `Manage ${propertyName}, its people, room assignments, stays and guest arrivals.`
-            : "Manage the selected site, its people, room assignments, stays and guest arrivals."
+            : "Manage the selected Site, its people, room assignments, stays and guest arrivals."
         }
       />
 

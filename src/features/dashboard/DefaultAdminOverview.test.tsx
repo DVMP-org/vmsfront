@@ -226,7 +226,7 @@ describe("operating dashboard", () => {
     });
     render(<AdminDashboardPage />);
     expect(
-      screen.getByRole("heading", { name: "Property operations" }),
+      screen.getByRole("heading", { name: "Site operations" }),
     ).toBeInTheDocument();
     const placeScope = screen.getByRole("region", {
       name: "Place scope",

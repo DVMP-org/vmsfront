@@ -141,7 +141,7 @@ export function OperationsDashboard({
           </Badge>
           </span>
         }
-        title="Property operations"
+        title="Site operations"
         description={`Access exceptions, movement and activity for ${propertyName}.`}
         primaryAction={
           <>
@@ -168,7 +168,7 @@ export function OperationsDashboard({
         className="flex flex-col gap-3 rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-3 sm:flex-row sm:flex-wrap sm:items-end"
       >
         <label className="grid min-w-0 flex-1 gap-1 text-xs font-semibold text-[var(--vms-ink-muted)] sm:max-w-56">
-          Property
+          Site
           <span className="flex min-h-10 items-center rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] px-3 text-sm font-medium text-[var(--vms-ink)]">
             {propertyName}
           </span>
@@ -209,15 +209,15 @@ export function OperationsDashboard({
       <MetricStrip
         metrics={[
           {
-            label: "Active properties",
+            label: "Active Places",
             value: activeProperties.length,
-            detail: `${data.root_places.length} portfolio roots`,
+            detail: `${data.root_places.length} root Places`,
             icon: Building2,
             tone: "success",
             progress: {
               value: activeProperties.length,
               max: Math.max(data.root_places.length, 1),
-              label: `${activeProperties.length} of ${data.root_places.length} portfolio roots are active`,
+              label: `${activeProperties.length} of ${data.root_places.length} root Places are active`,
             },
           },
           {
@@ -269,7 +269,7 @@ export function OperationsDashboard({
           {
             label: "Checkpoint events",
             value: metrics.checkpoint_events_today,
-            detail: "Recorded today across the property",
+            detail: "Recorded today across the Site",
             icon: Clock3,
             href: "/admin/passages",
             tone: "info",
@@ -365,8 +365,8 @@ export function OperationsDashboard({
             <PanelState
               kind="empty"
               compact
-              title="No properties in scope"
-              description="Create the first property to begin operating this organization."
+              title="No Places in scope"
+              description="Create the first Place in this Site to begin operating this organization."
             />
           )}
         </ReportPanel>
@@ -395,7 +395,7 @@ function ActivityRegister({
   return (
     <ReportPanel
       title="Recent checkpoint activity"
-      description="The latest access decisions and observed movement for this property."
+      description="The latest access decisions and observed movement for this Site."
       action={<SeeAllLink href="/admin/passages">Open register</SeeAllLink>}
       footer={`Showing ${events.length} of ${data.recent_checkpoint_events.length} recent checkpoint events.`}
     >

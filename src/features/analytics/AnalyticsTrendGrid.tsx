@@ -86,7 +86,7 @@ function ChartTooltip({
     );
 }
 
-const AXIS_TICK = { fontSize: 11, fill: "var(--vms-ink-muted)" };
+const AXIS_TICK = { fontSize: 12, fill: "var(--vms-ink-muted)" };
 
 /**
  * Observed trend: solid marks only. Anomalies appear as interpretation pins in

@@ -6,6 +6,8 @@ import { cn } from "@/lib/utils";
 interface CheckboxProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: React.ReactNode;
   description?: React.ReactNode;
+  /** Tighter row for dense settings lists; the default keeps a 44px target. */
+  compact?: boolean;
 }
 
 export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
@@ -13,6 +15,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
     {
       label,
       description,
+      compact = false,
       className,
       id,
       "aria-describedby": ariaDescribedBy,
@@ -38,7 +41,8 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
         <label
           htmlFor={inputId}
           className={cn(
-            "flex min-h-11 cursor-pointer touch-manipulation items-center gap-3 py-2",
+            "flex cursor-pointer touch-manipulation items-center gap-3",
+            compact ? "min-h-9 py-1" : "min-h-11 py-2",
             invalid && "text-[var(--vms-danger)]",
           )}
         >
@@ -63,7 +67,10 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
         {description && (
           <p
             id={descriptionId}
-            className="ml-7 -mt-1 pb-2 text-xs leading-5 text-[var(--vms-ink-muted)]"
+            className={cn(
+              "ml-7 text-xs leading-5 text-[var(--vms-ink-muted)]",
+              compact ? "-mt-0.5 pb-1" : "-mt-1 pb-2",
+            )}
           >
             {description}
           </p>

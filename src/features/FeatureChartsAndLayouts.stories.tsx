@@ -306,7 +306,6 @@ export const HospitalityQueueStates: Story = {
       />
       <HotelArrivalsPanel
         stays={[]}
-        totalCount={0}
         isLoading={false}
         error={null}
         onOpenStay={() => undefined}

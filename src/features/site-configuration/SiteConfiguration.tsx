@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
+import { SelectControl } from "@/components/ui/form/Field";
 import { LocationSummary } from "@/features/location/LocationSummary";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -170,9 +171,10 @@ export function SiteConfiguration() {
         if (id === "notifications") return allowed("places.update");
         return true;
       });
-  const selectedTab = visibleTabs.some(({ id }) => id === activeTab)
-    ? activeTab
-    : "general";
+  const selectedConfig =
+    visibleTabs.find(({ id }) => id === activeTab) ?? visibleTabs[0];
+  const selectedTab = selectedConfig.id;
+  const SelectedIcon = selectedConfig.icon;
 
   return (
     <main className="space-y-5 pb-10 text-[var(--vms-ink)]">
@@ -191,68 +193,37 @@ export function SiteConfiguration() {
       />
 
       <div className="space-y-5">
-        <nav
-          aria-label="Site configuration sections"
-          role="tablist"
-          aria-orientation="horizontal"
-          className="-mx-1 overflow-x-auto border-b border-[var(--vms-line)] lg:overflow-visible"
-          onKeyDown={(event) => {
-            const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
-            if (!keys.includes(event.key)) return;
-            event.preventDefault();
-            const tabs = Array.from(
-              event.currentTarget.querySelectorAll<HTMLButtonElement>(
-                '[role="tab"]',
-              ),
-            );
-            const currentIndex = tabs.indexOf(
-              event.target as HTMLButtonElement,
-            );
-            const nextIndex =
-              event.key === "Home"
-                ? 0
-                : event.key === "End"
-                  ? tabs.length - 1
-                  : (currentIndex +
-                    (event.key === "ArrowRight" ? 1 : -1) +
-                    tabs.length) %
-                  tabs.length;
-            tabs[nextIndex]?.focus();
-            const nextTab = visibleTabs.find(
-              (_, index) => tabs[index] === tabs[nextIndex],
-            );
-            if (nextTab) selectTab(nextTab.id);
-          }}
-        >
-          <div className="flex min-w-max gap-1 px-1 lg:min-w-0 lg:flex-wrap">
-            {visibleTabs.map(({ id, label, icon: Icon }) => (
-              <button
-                key={id}
-                id={`site-config-tab-${id}`}
-                type="button"
-                role="tab"
-                aria-selected={selectedTab === id}
-                aria-controls="site-config-panel"
-                tabIndex={selectedTab === id ? 0 : -1}
-                onClick={() => selectTab(id)}
-                className={[
-                  "relative inline-flex min-h-12 items-center gap-2 whitespace-nowrap px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--vms-focus)] sm:px-4",
-                  selectedTab === id
-                    ? "text-[var(--vms-ink)] after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:bg-[var(--vms-active-accent)]"
-                    : "text-[var(--vms-ink-muted)] hover:text-[var(--vms-ink)]",
-                ].join(" ")}
-              >
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                {label}
-              </button>
-            ))}
-          </div>
-        </nav>
+        <div className="flex flex-col gap-3 rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4 sm:flex-row sm:items-end sm:justify-between">
+          <label
+            htmlFor="site-config-section"
+            className="grid w-full max-w-sm gap-1.5 text-xs font-medium text-[var(--vms-ink-muted)]"
+          >
+            Site section
+            <SelectControl
+              id="site-config-section"
+              value={selectedTab}
+              onChange={(event) =>
+                selectTab(event.target.value as SiteConfigTab)
+              }
+              className="min-w-56"
+            >
+              {visibleTabs.map(({ id, label }) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            </SelectControl>
+          </label>
+          <p className="flex items-center gap-2 text-xs leading-5 text-[var(--vms-ink-muted)] sm:justify-end">
+            <SelectedIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+            Showing {selectedConfig.label} settings for {property.data.name}.
+          </p>
+        </div>
 
         <div
           id="site-config-panel"
-          role="tabpanel"
-          aria-labelledby={`site-config-tab-${selectedTab}`}
+          role="region"
+          aria-label={`${selectedConfig.label} settings`}
           tabIndex={0}
           className="min-w-0 space-y-5 outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
         >
@@ -665,13 +636,14 @@ function NotificationSettingsPanel({
       >
         <div className="divide-y divide-[var(--vms-line)] rounded-[var(--vms-radius-control)] border border-[var(--vms-line)]">
           {notificationOptions.map((option) => (
-            <div key={option.key} className="p-2 sm:px-4">
+            <div key={option.key} className="px-3 py-1 sm:px-4">
               <Checkbox
                 id={`site-notification-${option.key}`}
                 label={option.label}
                 description={option.description}
                 checked={values[option.key]}
                 disabled={!canEdit || save.isPending}
+                compact
                 className="mt-0.5"
                 onChange={(event) => {
                   save.reset();
@@ -693,14 +665,16 @@ function NotificationSettingsPanel({
             Notification preferences saved.
           </p>
         ) : null}
-        <Button
-          className="mt-5 min-h-11"
-          type="submit"
-          disabled={!canEdit || !isDirty}
-          isLoading={save.isPending}
-        >
-          Save notification preferences
-        </Button>
+        <div className="sticky bottom-0 z-10 -mx-5 mt-4 flex justify-end border-t border-[var(--vms-line)] bg-[var(--vms-surface)] px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <Button
+            className="min-h-11 w-full sm:w-auto"
+            type="submit"
+            disabled={!canEdit || !isDirty}
+            isLoading={save.isPending}
+          >
+            Save notification preferences
+          </Button>
+        </div>
       </form>
     </section>
   );

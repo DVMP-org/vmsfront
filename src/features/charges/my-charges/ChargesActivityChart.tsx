@@ -184,7 +184,7 @@ export function ChargesActivityChart({
                       y={lineY + 4}
                       textAnchor="end"
                       fill="var(--vms-ink-muted)"
-                      fontSize="11"
+                      fontSize="12"
                     >
                       {formatCompactAmount(value)}
                     </text>
@@ -213,7 +213,7 @@ export function ChargesActivityChart({
                           : "middle"
                     }
                     fill="var(--vms-ink-muted)"
-                    fontSize="11"
+                    fontSize="12"
                   >
                     {monthLabel(points[index].month)}
                   </text>

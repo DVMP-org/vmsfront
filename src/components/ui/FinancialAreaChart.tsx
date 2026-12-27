@@ -232,7 +232,7 @@ export function FinancialAreaChart({
                   y={lineY + 4}
                   textAnchor="end"
                   fill="var(--vms-ink-muted)"
-                  fontSize="11"
+                  fontSize="12"
                 >
                   {formatCompactAmount(domainMax * (1 - fraction))}
                 </text>
@@ -253,7 +253,7 @@ export function FinancialAreaChart({
                     : "middle"
               }
               fill="var(--vms-ink-muted)"
-              fontSize="11"
+              fontSize="12"
             >
               {points[index].label}
             </text>
