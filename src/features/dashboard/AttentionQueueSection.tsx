@@ -15,14 +15,17 @@ import { AttentionQueue } from "./AttentionQueue";
 export function AttentionQueueSection({
   useCase,
   propertyName,
+  className,
 }: {
   useCase: string;
   propertyName: string;
+  className?: string;
 }) {
   const attention = useOperationsAttention();
 
   return (
     <AttentionQueue
+      className={className}
       queue={attention.data}
       useCase={useCase}
       propertyName={propertyName}

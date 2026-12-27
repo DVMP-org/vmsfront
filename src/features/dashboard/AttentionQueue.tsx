@@ -106,15 +106,22 @@ function CategoryBlock({
             ) : null}
           </div>
         </div>
-        <span
-          className={cn(
-            "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums",
-            toneStyles[meta.tone].pill,
-            toneStyles[meta.tone].pillText,
-          )}
-        >
-          {category.count}
-        </span>
+        <div className="flex shrink-0 items-center gap-2">
+          {items.length < category.count ? (
+            <span className="text-[11px] font-medium text-[var(--vms-ink-muted)]">
+              Showing {items.length} of {category.count}
+            </span>
+          ) : null}
+          <span
+            className={cn(
+              "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums",
+              toneStyles[meta.tone].pill,
+              toneStyles[meta.tone].pillText,
+            )}
+          >
+            {category.count}
+          </span>
+        </div>
       </div>
       <ul className="divide-y divide-[var(--vms-line)]">
         {items.map((item) => (
@@ -156,6 +163,7 @@ export function AttentionQueue({
   isError,
   onRetry,
   isRetrying = false,
+  className,
 }: {
   queue?: OperationsAttention;
   useCase: string;
@@ -165,6 +173,7 @@ export function AttentionQueue({
   isError: boolean;
   onRetry: () => void;
   isRetrying?: boolean;
+  className?: string;
 }) {
   const [expanded, setExpanded] = useState(false);
   const categories = attentionDistribution(
@@ -178,7 +187,10 @@ export function AttentionQueue({
       <section
         aria-label="Attention required"
         role="status"
-        className="flex items-center gap-3 rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] px-4 py-3 text-sm text-[var(--vms-ink-muted)] sm:px-5"
+        className={cn(
+          "flex items-center gap-3 rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] px-4 py-3 text-sm text-[var(--vms-ink-muted)] sm:px-5",
+          className,
+        )}
       >
         <CheckCircle2
           className="h-4 w-4 shrink-0 text-[var(--vms-success)]"
@@ -191,6 +203,7 @@ export function AttentionQueue({
 
   return (
     <ReportPanel
+      className={className}
       title="Attention required"
       description={`Decisions, overdue work and departures waiting at ${propertyName}.`}
       action={

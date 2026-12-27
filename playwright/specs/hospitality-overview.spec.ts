@@ -104,6 +104,22 @@ test.describe("@canonical @hospitality Site Admin overview", () => {
     const status = page.getByRole("combobox", {
       name: "Filter stays by status",
     });
+    const summary = page.getByRole("region", {
+      name: "Hospitality operating summary",
+    });
+    await expect(summary).toBeVisible();
+    await expect(
+      summary.getByText("Reserved stays", { exact: true }).first(),
+    ).toBeVisible();
+    await expect(page.getByText("More hospitality metrics")).toBeVisible();
+    const summaryDisclosure = page.locator("details", {
+      hasText: "More hospitality metrics",
+    });
+    expect(
+      await summaryDisclosure.evaluate(
+        (element) => (element as HTMLDetailsElement).open,
+      ),
+    ).toBe(false);
     await expect(status).toHaveValue("reserved");
     await expect(
       page.locator('strong:text-is("Reserved guest 11"):visible'),

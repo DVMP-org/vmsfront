@@ -144,6 +144,9 @@ describe("attention queue section", () => {
     ).toBeNull();
     // Two maintenance items, one shown: the remainder is count minus shown.
     expect(
+      within(region).getByText("Showing 1 of 2"),
+    ).toBeInTheDocument();
+    expect(
       within(region).getByText("1 more in Maintenance"),
     ).toBeInTheDocument();
 

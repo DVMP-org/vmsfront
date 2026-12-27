@@ -109,6 +109,7 @@ export function AttentionBoard() {
 
             <MetricStrip
                 label="Attention summary"
+                mobileColumns={2}
                 metrics={[
                     {
                         label: "Open items",

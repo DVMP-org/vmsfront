@@ -18,9 +18,19 @@ test.describe("@canonical @attention the attention board", () => {
     await expect(panel).toContainText("2 more in Billing");
 
     // The wide resource chart shares the row with the attention panel.
-    await expect(
-      page.getByRole("region", { name: "Resource pulse" }),
-    ).toBeVisible();
+    const pulse = page.getByRole("region", { name: "Resource pulse" });
+    await expect(pulse).toBeVisible();
+    const [panelBox, pulseBox] = await Promise.all([
+      panel.boundingBox(),
+      pulse.boundingBox(),
+    ]);
+    expect(panelBox).not.toBeNull();
+    expect(pulseBox).not.toBeNull();
+    if ((page.viewportSize()?.width ?? 1440) >= 1280) {
+      expect(pulseBox!.x).toBeLessThan(panelBox!.x);
+    } else {
+      expect(panelBox!.y).toBeLessThan(pulseBox!.y);
+    }
     await expect(
       page.getByRole("button", { name: "Checkpoint decisions" }),
     ).toBeVisible();
@@ -66,5 +76,34 @@ test.describe("@canonical @attention the attention board", () => {
       page.getByRole("heading", { name: "Attention board" }),
     ).toBeVisible();
     await expect(page.getByText("Overdue", { exact: true })).toBeVisible();
+  });
+
+  test("keeps the attention queue ahead of analytics at 320px", async ({
+    context,
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "mobile-chromium");
+    await page.setViewportSize({ width: 320, height: 844 });
+    await installCanonicalApi(page, { role: "admin" });
+    const tenant = await seedSession(context);
+
+    await page.goto(`${tenant}/admin`);
+    const panel = page.getByRole("region", { name: "Attention required" });
+    const pulse = page.getByRole("region", { name: "Resource pulse" });
+    await expect(panel).toBeVisible();
+    await expect(pulse).toBeVisible();
+
+    const [panelBox, pulseBox] = await Promise.all([
+      panel.boundingBox(),
+      pulse.boundingBox(),
+    ]);
+    expect(panelBox).not.toBeNull();
+    expect(pulseBox).not.toBeNull();
+    expect(panelBox!.y).toBeLessThan(pulseBox!.y);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
   });
 });
