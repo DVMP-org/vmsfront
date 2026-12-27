@@ -16,6 +16,7 @@ import {
   CardFooter,
 } from "@/components/ui/Card";
 import {
+  Building2,
   Loader2,
   ShieldCheck,
   Mail,
@@ -38,6 +39,16 @@ import type { CurrentUserContext } from "@/types";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+
+import {
+  invitationSummary,
+  type InvitationSummary,
+} from "./invitation-context";
+
+const ACTIVATION_STEPS = [
+  { number: 1, label: "Profile" },
+  { number: 2, label: "Security" },
+] as const;
 
 const onboardingSchema = z
   .object({
@@ -194,6 +205,108 @@ function onboardingDestination(
   return chosen?.place?.id ? `/workspace/${chosen.place.id}` : "/lobby";
 }
 
+function InvitationDetails({ summary }: { summary: InvitationSummary }) {
+  const details = [
+    {
+      label: "Organization",
+      value: summary.organizationName || "Not specified",
+      Icon: Building2,
+    },
+    {
+      label: "Site",
+      value: summary.siteName || "Not specified",
+      Icon: MapPin,
+    },
+    {
+      label: "Role",
+      value: summary.roleName || "Not specified",
+      Icon: User,
+    },
+  ];
+
+  return (
+    <section
+      aria-labelledby="invitation-details-heading"
+      className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] p-4 text-left"
+    >
+      <h2
+        id="invitation-details-heading"
+        className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--vms-ink-muted)]"
+      >
+        Invitation details
+      </h2>
+      <dl className="mt-3 grid gap-3 sm:grid-cols-3">
+        {details.map(({ label, value, Icon }) => (
+          <div key={label} className="flex min-w-0 items-start gap-2">
+            <Icon
+              aria-hidden="true"
+              className="mt-0.5 h-4 w-4 shrink-0 text-[var(--vms-ink-muted)]"
+            />
+            <div className="min-w-0">
+              <dt className="text-[11px] font-medium text-[var(--vms-ink-muted)]">
+                {label}
+              </dt>
+              <dd className="mt-0.5 break-words text-sm font-semibold text-[var(--vms-ink)]">
+                {value}
+              </dd>
+            </div>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+function ActivationSteps({ step }: { step: number }) {
+  return (
+    <ol
+      aria-label="Account activation progress"
+      className="grid grid-cols-2 gap-2 pt-2 text-left"
+    >
+      {ACTIVATION_STEPS.map(({ number, label }) => {
+        const active = step === number;
+        const complete = step > number;
+        return (
+          <li
+            key={number}
+            aria-current={active ? "step" : undefined}
+            className={cn(
+              "flex min-h-11 items-center gap-2 rounded-[var(--vms-radius-control)] border px-3 py-2 text-sm",
+              active
+                ? "border-[var(--vms-action)] bg-[var(--vms-surface-subtle)] font-semibold text-[var(--vms-ink)]"
+                : "border-[var(--vms-line)] text-[var(--vms-ink-muted)]",
+            )}
+          >
+            <span
+              aria-hidden="true"
+              className={cn(
+                "grid h-5 w-5 shrink-0 place-items-center rounded-full text-[10px] font-semibold",
+                active
+                  ? "bg-[var(--vms-action)] text-[var(--vms-on-action)]"
+                  : complete
+                    ? "bg-[var(--vms-success-subtle)] text-[var(--vms-success)]"
+                    : "bg-[var(--vms-surface)] text-[var(--vms-ink-muted)] ring-1 ring-[var(--vms-line)]",
+              )}
+            >
+              {complete ? (
+                <CheckCircle2 className="h-3.5 w-3.5" />
+              ) : (
+                number
+              )}
+            </span>
+            <span className="min-w-0 truncate">{label}</span>
+            {active ? (
+              <span className="sr-only"> (current step)</span>
+            ) : complete ? (
+              <span className="sr-only"> (completed)</span>
+            ) : null}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 export default function OnboardingPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -204,7 +317,14 @@ export default function OnboardingPage() {
     : DEFAULT_ONBOARDING_PROFILE;
 
   const [loading, setLoading] = useState(true);
-  const [userData, setUserData] = useState<any>(null);
+  const [contextData, setContextData] = useState<CurrentUserContext | null>(
+    null,
+  );
+  const userData = contextData?.user ?? null;
+  const invitation = useMemo(
+    () => invitationSummary(contextData),
+    [contextData],
+  );
   const [step, setStep] = useState(1);
   const [destination, setDestination] = useState("/lobby");
 
@@ -239,7 +359,7 @@ export default function OnboardingPage() {
         apiClient.setToken(token);
         const response = await authService.verifyToken();
         const context = response.data;
-        setUserData(context.user);
+        setContextData(context);
         setDestination(onboardingDestination(context, domain));
 
         // The link is an invitation, not a second registration. Somebody who
@@ -362,25 +482,8 @@ export default function OnboardingPage() {
             </CardDescription>
           </div>
 
-          {/* Progress Indicator */}
-          <div className="flex items-center justify-center gap-3 pt-2">
-            <div
-              className={cn(
-                "h-2 w-12 rounded-full transition-all duration-500",
-                step === 1
-                  ? "w-16 bg-[var(--vms-action)]"
-                  : "bg-[var(--vms-surface-subtle)]",
-              )}
-            />
-            <div
-              className={cn(
-                "h-2 w-12 rounded-full transition-all duration-500",
-                step === 2
-                  ? "w-16 bg-[var(--vms-action)]"
-                  : "bg-[var(--vms-surface-subtle)]",
-              )}
-            />
-          </div>
+          <InvitationDetails summary={invitation} />
+          <ActivationSteps step={step} />
         </CardHeader>
 
         <CardContent className="pt-10 px-8 pb-10">

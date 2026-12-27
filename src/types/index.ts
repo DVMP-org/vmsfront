@@ -492,6 +492,11 @@ export interface SiteEmployeeWorkspace {
 
 export interface CurrentUserContext {
   user: User;
+  organization?: {
+    id: string;
+    name: string;
+    slug: string;
+  } | null;
   party: WorkspaceParty | null;
   admin: AdminSummary | null;
   workspaces: WorkspaceRelationship[];
