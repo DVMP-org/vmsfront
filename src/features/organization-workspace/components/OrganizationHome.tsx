@@ -157,7 +157,10 @@ export function OrganizationHome() {
               onRetry={() => overview.activation.refetch()}
             />
           ) : null}
-          <RecentActivity events={overview.activity.slice(0, 4)} />
+          <RecentActivity
+            events={overview.activity.slice(0, 4)}
+            totalCount={overview.activity.length}
+          />
         </div>
       </div>
 

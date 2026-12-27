@@ -275,6 +275,7 @@ export const HotelArrivals: Story = {
       <HotelArrivalsPanel
         siteTimezone="Africa/Lagos"
         stays={reservedStays}
+        totalCount={7}
         isLoading={false}
         error={null}
         onRetry={() => undefined}

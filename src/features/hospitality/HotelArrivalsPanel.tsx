@@ -14,6 +14,7 @@ import { guestName, type Stay } from "./contracts";
 export function HotelArrivalsPanel({
   siteTimezone,
   stays,
+  totalCount = stays.length,
   isLoading,
   error,
   onRetry,
@@ -23,6 +24,7 @@ export function HotelArrivalsPanel({
 }: {
   siteTimezone?: string | null;
   stays: Stay[];
+  totalCount?: number;
   isLoading: boolean;
   error: string | null;
   onRetry?: () => void;
@@ -38,17 +40,31 @@ export function HotelArrivalsPanel({
         new Date(right.planned_check_in).getTime(),
     )
     .slice(0, 5);
+  const showCount = !isLoading && !error;
+  const showAuthority =
+    authorityMode === "inherited" && Boolean(authoritativeSiteName);
+  const footer =
+    showCount || showAuthority ? (
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {showCount ? (
+          <span>
+            Showing {arrivals.length} of {totalCount} reserved stays.
+          </span>
+        ) : null}
+        {showAuthority ? (
+          <span>
+            Site management is inherited from {authoritativeSiteName}.
+          </span>
+        ) : null}
+      </div>
+    ) : undefined;
 
   return (
     <ReportPanel
       title="Reserved stays"
       description="The next arrivals in the loaded reservation queue."
       action={<SeeAllLink href="#stays">View stays</SeeAllLink>}
-      footer={
-        authorityMode === "inherited" && authoritativeSiteName
-          ? `Site management is inherited from ${authoritativeSiteName}.`
-          : undefined
-      }
+      footer={footer}
     >
       {isLoading ? (
         <PanelState

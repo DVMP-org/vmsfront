@@ -32,6 +32,7 @@ export function ResidentialUnitActivity({
   maintenanceError: string | null;
   onRetry: () => void;
 }) {
+  const visibleRows = rows.slice(0, 5);
   const columns: Column<ResidentialUnitActivityRow>[] = [
     {
       key: "name",
@@ -156,7 +157,7 @@ export function ResidentialUnitActivity({
       ) : null}
       <div className="p-3 sm:p-4">
         <DataTable
-          data={rows.slice(0, 5)}
+          data={visibleRows}
           columns={columns}
           tableLabel="Residential unit activity"
           searchable={false}
@@ -212,6 +213,11 @@ export function ResidentialUnitActivity({
             </div>
           )}
         />
+        {rows.length > 0 ? (
+          <p className="mt-3 text-xs text-[var(--vms-ink-muted)]">
+            Showing {visibleRows.length} of {rows.length} units.
+          </p>
+        ) : null}
       </div>
     </section>
   );

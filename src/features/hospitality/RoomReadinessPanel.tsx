@@ -50,6 +50,7 @@ export function RoomReadinessPanel({
   siteTimezone?: string | null;
 }) {
   const { issues } = roomReadiness(rooms);
+  const visibleIssues = issues.slice(0, 5);
 
   return (
     <ReportPanel
@@ -59,13 +60,19 @@ export function RoomReadinessPanel({
         <SeeAllLink href="/admin/hospitality/rooms">View rooms</SeeAllLink>
       }
       footer={
-        !isLoading && !error && rooms.length > 0 ? (
-          <Link
-            href="/admin/hospitality/housekeeping"
-            className="inline-flex items-center gap-1 font-semibold text-[var(--vms-ink)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
-          >
-            Open housekeeping <ArrowRight className="size-3.5" aria-hidden />
-          </Link>
+        !isLoading && !error && issues.length > 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>
+              Showing {visibleIssues.length} of {issues.length} rooms needing
+              attention.
+            </span>
+            <Link
+              href="/admin/hospitality/housekeeping"
+              className="inline-flex items-center gap-1 font-semibold text-[var(--vms-ink)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+            >
+              Open housekeeping <ArrowRight className="size-3.5" aria-hidden />
+            </Link>
+          </div>
         ) : undefined
       }
     >
@@ -97,7 +104,7 @@ export function RoomReadinessPanel({
         </p>
       ) : (
         <ul className="divide-y divide-[var(--vms-line)]">
-          {issues.slice(0, 5).map(({ room, reason, kind }) => (
+          {visibleIssues.map(({ room, reason, kind }) => (
             <li
               key={room.id}
               className={`flex min-h-14 items-center justify-between gap-4 px-4 py-3 sm:px-5 ${issueColors[kind].row}`}
