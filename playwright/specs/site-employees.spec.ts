@@ -505,9 +505,8 @@ test.describe("@canonical Site employees", () => {
 
     await scenario.step("review the credential prefixes", async () => {
       await page
-        .getByRole("tablist", { name: "Site configuration sections" })
-        .getByRole("tab", { name: "Credential prefixes" })
-        .click();
+        .getByRole("combobox", { name: "Site section" })
+        .selectOption("credentials");
       await expect(
         page.getByRole("textbox", { name: "Employee badge prefix" }),
       ).toHaveValue("EMP");
