@@ -259,6 +259,36 @@ describe("operating dashboard", () => {
     expect(within(queue).getByText("3 more in Billing")).toBeInTheDocument();
   });
 
+  it("puts the attention queue before analytics and folds secondary metrics", () => {
+    mocks.query.mockReturnValue({
+      data: dashboard,
+      isPending: false,
+      isError: false,
+      refetch: mocks.refetch,
+    });
+    render(<AdminDashboardPage />);
+
+    const queue = screen.getByRole("region", { name: "Attention required" });
+    const pulse = screen.getByRole("region", { name: "Resource pulse" });
+    expect(
+      queue.compareDocumentPosition(pulse) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    const primary = screen.getByRole("region", {
+      name: "Property operating metrics",
+    });
+    expect(within(primary).getAllByText("On site").length).toBeGreaterThan(0);
+    expect(within(primary).queryByText("People in directory")).toBeNull();
+
+    const disclosure = screen
+      .getByText("More Site metrics")
+      .closest("details") as HTMLDetailsElement;
+    expect(disclosure).not.toHaveAttribute("open");
+    expect(
+      within(disclosure).getByText("People in directory"),
+    ).toBeInTheDocument();
+  });
+
   it("says so when nothing needs attention", () => {
     mocks.query.mockReturnValue({
       data: dashboard,

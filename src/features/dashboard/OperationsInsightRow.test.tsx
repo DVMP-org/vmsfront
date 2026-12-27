@@ -87,6 +87,12 @@ describe("OperationsInsightRow", () => {
         expect(chart.parentElement).toBe(attention.parentElement);
         expect(chart.parentElement?.className).toContain("7fr");
         expect(chart.parentElement?.className).toContain("3fr");
+        expect(
+            attention.compareDocumentPosition(chart) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(attention.className).toContain("xl:order-2");
+        expect(chart.className).toContain("xl:order-1");
 
         // Domain vocabulary, not the generic resource labels.
         expect(

@@ -97,6 +97,7 @@ export function OperationsPulsePanel({
     isError,
     isFetching,
     onRetry,
+    className,
 }: {
     analytics?: AnalyticsSummary;
     /** Reporting window; defaults to the dashboard's standard 14 days. */
@@ -108,6 +109,7 @@ export function OperationsPulsePanel({
     isError: boolean;
     isFetching: boolean;
     onRetry: () => void;
+    className?: string;
 }) {
     const areaId = `resource-pulse-${useId().replaceAll(":", "")}`;
     const [active, setActive] = useState<Record<ResourceKey, boolean>>({
@@ -151,6 +153,7 @@ export function OperationsPulsePanel({
 
     return (
         <ReportPanel
+            className={className}
             title="Resource pulse"
             description={`${copy.caption} over the last ${range} reporting days.`}
             action={

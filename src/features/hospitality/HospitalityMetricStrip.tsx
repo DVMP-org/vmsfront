@@ -88,6 +88,9 @@ export function HospitalityMetricStrip({
   return (
     <MetricStrip
       label="Hospitality operating summary"
+      mobileColumns={2}
+      collapsibleAfter={4}
+      moreLabel="More hospitality metrics"
       metrics={[
         {
           icon: CalendarClock,
@@ -111,6 +114,7 @@ export function HospitalityMetricStrip({
               ? "error"
               : "ready",
         },
+        ...roomMetrics,
         {
           icon: CalendarClock,
           label: "Arrivals today",
@@ -135,7 +139,6 @@ export function HospitalityMetricStrip({
               ? "error"
               : "ready",
         },
-        ...roomMetrics,
       ]}
     />
   );
