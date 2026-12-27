@@ -520,7 +520,63 @@ export function PlaceChargesSection() {
           ]}
           tableLabel={`Charge definitions for ${qualifiedPlaceName(place)}`}
           urlStateKey="charges-definitions"
+          stickyFirstColumn
           enableCardView={false}
+          mobileSummary={(row) => (
+            <div className="space-y-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="break-words text-sm font-semibold text-[var(--vms-ink)]">
+                    {row.title}
+                  </p>
+                  <p className="mt-0.5 text-xs text-[var(--vms-ink-muted)]">
+                    {cadenceLabel(
+                      row.is_flexible
+                        ? (row.acknowledged_cadence ?? row.recurrence)
+                        : row.recurrence,
+                    )}
+                    {row.is_flexible ? " · acknowledged" : ""}
+                  </p>
+                </div>
+                <StatusPill status={row.status} />
+              </div>
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-[var(--vms-line)] pt-2 text-sm">
+                <div>
+                  <dt className="text-xs text-[var(--vms-ink-muted)]">
+                    Outstanding
+                  </dt>
+                  <dd className="mt-0.5 font-semibold tabular-nums">
+                    {formatMoney(row.outstanding, row.currency)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-[var(--vms-ink-muted)]">Yours</dt>
+                  <dd className="mt-0.5 tabular-nums">
+                    {Number(row.outstanding_mine ?? 0) > 0
+                      ? formatMoney(row.outstanding_mine ?? 0, row.currency)
+                      : "—"}
+                  </dd>
+                </div>
+              </dl>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--vms-line)] pt-2">
+                <span className="text-xs text-[var(--vms-ink-muted)]">
+                  {row.next_due_date
+                    ? `Next due ${formatCalendarDate(row.next_due_date)}`
+                    : "No due date"}{" "}
+                  · {row.open_count} open / {row.schedule_count}
+                </span>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="min-h-11"
+                  aria-label={`Open ${row.title}`}
+                  onClick={() => selectDefinition(row.definition_id)}
+                >
+                  View charges
+                </Button>
+              </div>
+            </div>
+          )}
         />
       </div>
     );
@@ -675,7 +731,54 @@ export function PlaceChargesSection() {
             ]}
             tableLabel={`Charges for ${qualifiedPlaceName(place)}`}
             urlStateKey="charges-schedules"
+            stickyFirstColumn
             enableCardView={false}
+            mobileSummary={(item) => (
+              <div className="space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-semibold text-[var(--vms-ink)]">
+                      {formatCalendarDate(item.due_date)}
+                    </p>
+                    <p className="text-xs text-[var(--vms-ink-muted)]">
+                      {formatCalendarMonthYear(item.due_date)}
+                    </p>
+                  </div>
+                  <StatusPill status={item.display_status ?? item.status} />
+                </div>
+                <dl className="grid grid-cols-3 gap-3 border-t border-[var(--vms-line)] pt-2 text-xs">
+                  <div className="min-w-0">
+                    <dt className="text-[var(--vms-ink-muted)]">Amount</dt>
+                    <dd className="mt-0.5 break-words font-semibold tabular-nums">
+                      {formatMoney(item.amount, item.currency)}
+                    </dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="text-[var(--vms-ink-muted)]">Paid</dt>
+                    <dd className="mt-0.5 break-words tabular-nums">
+                      {item.display_status === "closed"
+                        ? "Closed"
+                        : formatMoney(owed(item), item.currency)}
+                    </dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="text-[var(--vms-ink-muted)]">Balance</dt>
+                    <dd className="mt-0.5 break-words font-semibold tabular-nums">
+                      {formatMoney(item.balance, item.currency)}
+                    </dd>
+                  </div>
+                </dl>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="min-h-11"
+                  aria-label={`View charge due ${formatCalendarDate(item.due_date)}`}
+                  onClick={() => setSelectedId(item.id)}
+                >
+                  View details
+                </Button>
+              </div>
+            )}
             rowClassName={(item) =>
               selected?.id === item.id ? "bg-[var(--vms-surface-subtle)]" : ""
             }

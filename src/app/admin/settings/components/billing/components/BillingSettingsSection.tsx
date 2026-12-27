@@ -3,16 +3,11 @@
 import { useConfirmAction } from "@/components/ui/useConfirmAction";
 
 import {
-  cloneElement,
-  isValidElement,
-  useId,
   useCallback,
   useState,
   useEffect,
   useMemo,
   useRef,
-  type ReactElement,
-  type ReactNode,
 } from "react";
 import {
   useBillingSettings,
@@ -32,8 +27,10 @@ import {
 } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { ErrorMessage } from "@/components/ui/form/ErrorMessage";
-import { fieldControlClassName } from "@/components/ui/form/Field";
+import {
+  Field,
+  fieldControlClassName,
+} from "@/components/ui/form/Field";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import {
@@ -371,84 +368,6 @@ function FormSection({
   );
 }
 
-function FormField({
-  label,
-  error,
-  hint,
-  children,
-  optional = false,
-}: {
-  label: string;
-  error?: string;
-  hint?: string;
-  children: React.ReactNode;
-  optional?: boolean;
-}) {
-  const id = useId();
-  const messageId = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
-  return (
-    <div className="space-y-1.5">
-      <label
-        htmlFor={id}
-        className={cn(
-          "text-sm font-medium flex items-center gap-2",
-          error ? "text-[var(--vms-danger)]" : "text-[var(--vms-ink)]",
-        )}
-      >
-        {label}
-        {optional && (
-          <span className="text-xs text-[var(--vms-ink-muted)] font-normal">
-            (Optional)
-          </span>
-        )}
-      </label>
-      {linkFieldControl(children, {
-        id,
-        describedBy: messageId,
-        invalid: Boolean(error),
-      })}
-      <ErrorMessage id={messageId} error={error} />
-      {hint && !error && (
-        <p id={messageId} className="text-xs text-[var(--vms-ink-muted)]">
-          {hint}
-        </p>
-      )}
-    </div>
-  );
-}
-
-function linkFieldControl(
-  node: ReactNode,
-  attributes: { id: string; describedBy?: string; invalid: boolean },
-): ReactNode {
-  if (Array.isArray(node)) {
-    return node.map((child) => linkFieldControl(child, attributes));
-  }
-  if (!isValidElement(node)) return node;
-  const element = node as ReactElement<Record<string, any> & { children?: ReactNode }>;
-  const isControl =
-    element.type === Input ||
-    element.type === "input" ||
-    element.type === "select" ||
-    element.type === "textarea";
-  if (isControl) {
-    return cloneElement(element, {
-      id: attributes.id,
-      "aria-invalid": attributes.invalid || undefined,
-      "aria-describedby": attributes.describedBy,
-      "aria-errormessage": attributes.invalid ? attributes.describedBy : undefined,
-    });
-  }
-  if (element.props.children) {
-    return cloneElement(
-      element,
-      {},
-      linkFieldControl(element.props.children, attributes),
-    );
-  }
-  return element;
-}
-
 export function BillingSettingsSection() {
   const {
     data: billingSettings,
@@ -692,35 +611,43 @@ export function BillingSettingsSection() {
               icon={Mail}
             >
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <FormField
+                <Field
+                  id="billing-email"
                   label="Billing Email"
                   error={fieldErrors.billing_email}
                   hint="Invoices will be sent to this address"
                 >
-                  <Input
-                    type="email"
-                    placeholder="billing@company.com"
-                    value={formState.billing_email}
-                    onChange={(e) =>
-                      handleInputChange("billing_email", e.target.value)
-                    }
-                    className="h-11"
-                  />
-                </FormField>
-                <FormField
+                  {(control) => (
+                    <Input
+                      {...control}
+                      type="email"
+                      placeholder="billing@company.com"
+                      value={formState.billing_email}
+                      onChange={(e) =>
+                        handleInputChange("billing_email", e.target.value)
+                      }
+                      className="h-11"
+                    />
+                  )}
+                </Field>
+                <Field
+                  id="billing-name"
                   label="Company / Full Name"
                   error={fieldErrors.billing_name}
                 >
-                  <Input
-                    type="text"
-                    placeholder="Acme Corporation"
-                    value={formState.billing_name}
-                    onChange={(e) =>
-                      handleInputChange("billing_name", e.target.value)
-                    }
-                    className="h-11"
-                  />
-                </FormField>
+                  {(control) => (
+                    <Input
+                      {...control}
+                      type="text"
+                      placeholder="Acme Corporation"
+                      value={formState.billing_name}
+                      onChange={(e) =>
+                        handleInputChange("billing_name", e.target.value)
+                      }
+                      className="h-11"
+                    />
+                  )}
+                </Field>
               </div>
             </FormSection>
 
@@ -734,81 +661,108 @@ export function BillingSettingsSection() {
             >
               <div className="space-y-4">
                 {/* Street Address */}
-                <FormField
+                <Field
+                  id="billing-address-line1"
                   label="Street Address"
                   error={fieldErrors.address_line1}
                 >
-                  <Input
-                    type="text"
-                    placeholder="123 Business Avenue"
-                    value={formState.address_line1}
-                    onChange={(e) =>
-                      handleInputChange("address_line1", e.target.value)
-                    }
-                    className="h-11"
-                  />
-                </FormField>
+                  {(control) => (
+                    <Input
+                      {...control}
+                      type="text"
+                      placeholder="123 Business Avenue"
+                      value={formState.address_line1}
+                      onChange={(e) =>
+                        handleInputChange("address_line1", e.target.value)
+                      }
+                      className="h-11"
+                    />
+                  )}
+                </Field>
 
-                <FormField label="Apartment, suite, unit, etc." optional>
-                  <Input
-                    type="text"
-                    placeholder="Suite 400"
-                    value={formState.address_line2}
-                    onChange={(e) =>
-                      handleInputChange("address_line2", e.target.value)
-                    }
-                    className="h-11"
-                  />
-                </FormField>
+                <Field
+                  id="billing-address-line2"
+                  label="Apartment, suite, unit, etc. (optional)"
+                >
+                  {(control) => (
+                    <Input
+                      {...control}
+                      type="text"
+                      placeholder="Suite 400"
+                      value={formState.address_line2}
+                      onChange={(e) =>
+                        handleInputChange("address_line2", e.target.value)
+                      }
+                      className="h-11"
+                    />
+                  )}
+                </Field>
 
                 {/* City and State/Province */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <FormField label="City" error={fieldErrors.city}>
-                    <Input
-                      type="text"
-                      placeholder="San Francisco"
-                      value={formState.city}
-                      onChange={(e) =>
-                        handleInputChange("city", e.target.value)
-                      }
-                      className="h-11"
-                    />
-                  </FormField>
-                  <FormField
+                  <Field id="billing-city" label="City" error={fieldErrors.city}>
+                    {(control) => (
+                      <Input
+                        {...control}
+                        type="text"
+                        placeholder="San Francisco"
+                        value={formState.city}
+                        onChange={(e) =>
+                          handleInputChange("city", e.target.value)
+                        }
+                        className="h-11"
+                      />
+                    )}
+                  </Field>
+                  <Field
+                    id="billing-state"
                     label="State / Province / Region"
                     error={fieldErrors.state}
                   >
-                    <Input
-                      type="text"
-                      placeholder="California"
-                      value={formState.state}
-                      onChange={(e) =>
-                        handleInputChange("state", e.target.value)
-                      }
-                      className="h-11"
-                    />
-                  </FormField>
+                    {(control) => (
+                      <Input
+                        {...control}
+                        type="text"
+                        placeholder="California"
+                        value={formState.state}
+                        onChange={(e) =>
+                          handleInputChange("state", e.target.value)
+                        }
+                        className="h-11"
+                      />
+                    )}
+                  </Field>
                 </div>
 
                 {/* Postal Code and Country */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <FormField
+                  <Field
+                    id="billing-postal-code"
                     label="Postal / ZIP Code"
                     error={fieldErrors.postal_code}
                   >
-                    <Input
-                      type="text"
-                      placeholder="94102"
-                      value={formState.postal_code}
-                      onChange={(e) =>
-                        handleInputChange("postal_code", e.target.value)
-                      }
-                      className="h-11"
-                    />
-                  </FormField>
-                  <FormField label="Country" error={fieldErrors.country}>
+                    {(control) => (
+                      <Input
+                        {...control}
+                        type="text"
+                        placeholder="94102"
+                        value={formState.postal_code}
+                        onChange={(e) =>
+                          handleInputChange("postal_code", e.target.value)
+                        }
+                        className="h-11"
+                      />
+                    )}
+                  </Field>
+                  <Field
+                    id="billing-country"
+                    label="Country"
+                    error={fieldErrors.country}
+                  >
+                    {(control) => (
                     <div className="relative">
                       <select
+                        {...control}
                         value={formState.country}
                         onChange={(e) =>
                           handleInputChange("country", e.target.value)
@@ -842,7 +796,8 @@ export function BillingSettingsSection() {
                         </svg>
                       </div>
                     </div>
-                  </FormField>
+                    )}
+                  </Field>
                 </div>
               </div>
             </FormSection>
@@ -856,22 +811,25 @@ export function BillingSettingsSection() {
               icon={Hash}
             >
               <div className="max-w-md">
-                <FormField
-                  label="Tax ID / VAT Number"
+                <Field
+                  id="billing-tax-id"
+                  label="Tax ID / VAT Number (optional)"
                   error={fieldErrors.tax_id}
                   hint="Enter your business tax identification number for invoice compliance"
-                  optional
                 >
-                  <Input
-                    type="text"
-                    placeholder="US 12-3456789 or GB 123456789"
-                    value={formState.tax_id}
-                    onChange={(e) =>
-                      handleInputChange("tax_id", e.target.value)
-                    }
-                    className="h-11 font-mono"
-                  />
-                </FormField>
+                  {(control) => (
+                    <Input
+                      {...control}
+                      type="text"
+                      placeholder="US 12-3456789 or GB 123456789"
+                      value={formState.tax_id}
+                      onChange={(e) =>
+                        handleInputChange("tax_id", e.target.value)
+                      }
+                      className="h-11 font-mono"
+                    />
+                  )}
+                </Field>
               </div>
             </FormSection>
           </div>
