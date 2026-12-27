@@ -3,7 +3,7 @@ import { expect, test } from "../fixtures/test";
 import { installCanonicalApi, seedSession } from "../fixtures/canonical-api";
 
 test.describe("@canonical Site configuration", () => {
-  test("uses top tabs and saves Site notification preferences", async ({
+  test("uses the labelled section selector and saves Site notification preferences", async ({
     context,
     page,
     scenario,
@@ -16,24 +16,20 @@ test.describe("@canonical Site configuration", () => {
     await expect(
       page.getByRole("heading", { name: "Harbour Court" }),
     ).toBeVisible();
-    const settingsNav = page.getByRole("tablist", {
-      name: "Site configuration sections",
-    });
+    const section = page.getByRole("combobox", { name: "Site section" });
+    await expect(section).toHaveValue("general");
     await expect(
-      settingsNav.getByRole("tab", { name: "Gates & checkpoints" }),
-    ).toBeVisible();
-    await expect(
-      settingsNav.getByRole("tab", { name: "Policies" }),
-    ).toBeVisible();
-    await expect(
-      settingsNav.getByRole("tab", { name: "General" }),
-    ).toHaveAttribute("aria-selected", "true");
+      section.locator("option", { hasText: "Gates & checkpoints" }),
+    ).toHaveCount(1);
+    await expect(section.locator("option", { hasText: "Policies" })).toHaveCount(
+      1,
+    );
     await expect(
       page.getByRole("link", { name: "Edit property details" }),
     ).toHaveCount(0);
 
     await scenario.step("review credential formats", async () => {
-      await settingsNav.getByRole("tab", { name: "Credential prefixes" }).click();
+      await section.selectOption("credentials");
       await expect(
         page.getByRole("textbox", { name: "Visitor invitation prefix" }),
       ).toBeVisible();
@@ -41,7 +37,7 @@ test.describe("@canonical Site configuration", () => {
     });
 
     await scenario.step("open notification settings", async () => {
-      await settingsNav.getByRole("tab", { name: "Notifications" }).click();
+      await section.selectOption("notifications");
       await expect(
         page.getByRole("heading", { name: "Notification preferences" }),
       ).toBeVisible();
@@ -61,7 +57,7 @@ test.describe("@canonical Site configuration", () => {
     });
   });
 
-  test("keeps the compact section navigation within a mobile viewport", async ({
+  test("keeps the compact section selector within a mobile viewport", async ({
     context,
     page,
   }) => {
@@ -74,9 +70,8 @@ test.describe("@canonical Site configuration", () => {
       page.getByRole("heading", { name: "Harbour Court" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("tablist", { name: "Site configuration sections" })
-        .getByRole("tab", { name: "General" }),
-    ).toBeVisible();
+      page.getByRole("combobox", { name: "Site section" }),
+    ).toHaveValue("general");
     await expect
       .poll(() =>
         page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
