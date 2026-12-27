@@ -1,3 +1,5 @@
+import { titleCase } from "@/lib/strings";
+
 export type CommercialSection =
   "overview" | "inventory" | "tenants" | "finance" | "access" | "maintenance";
 
@@ -47,8 +49,3 @@ export function commercialSpaceTypeLabel(value: string | null | undefined) {
 
 export const tenantRoles = ["tenant", "member", "employee"] as const;
 export const accessRoles = ["employee"] as const;
-export function titleCase(value: string) {
-  return value
-    .replaceAll("_", " ")
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
-}

@@ -33,7 +33,8 @@ import { PanelState } from "@/features/dashboard/DashboardPrimitives";
 import { ResidentialShell, useResidentialAccess } from "./ResidentialShell";
 import { PendingHouseholdsPanel } from "./PendingHouseholdsPanel";
 import { descendantIds, flattenPlaces, residentialApi } from "./api";
-import { occupancyRoles, titleCase, type Announcement } from "./contracts";
+import { occupancyRoles, type Announcement } from "./contracts";
+import { titleCase } from "@/lib/strings";
 import { ResidentialRecentActivity, type ResidentialActivityEntry } from "./ResidentialRecentActivity";
 import { ResidentialUnitActivity, type ResidentialUnitActivityRow } from "./ResidentialUnitActivity";
 

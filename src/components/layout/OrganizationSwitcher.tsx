@@ -9,6 +9,7 @@ import {
   useMyOrganizations,
 } from "@/hooks/use-organization";
 import { buildSubdomainUrl } from "@/lib/subdomain-utils";
+import { initials } from "@/lib/strings";
 import { cn } from "@/lib/utils";
 
 export function OrganizationSwitcher({
@@ -222,18 +223,7 @@ function OrganizationMark({
 
   return (
     <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-[#E85D3F] text-[10px] font-bold text-white">
-      {initials(name || "Organization")}
+      {initials(name || "Organization", "O")}
     </span>
-  );
-}
-
-function initials(value: string) {
-  return (
-    value
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase())
-      .join("") || "O"
   );
 }

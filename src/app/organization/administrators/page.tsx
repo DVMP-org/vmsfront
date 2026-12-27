@@ -28,6 +28,7 @@ import { SlideOver } from "@/components/ui/SlideOver";
 import { useAdminRoles, useAdmins, useCreateAdmin, useDeleteAdmin, useUpdateAdminRole } from "@/hooks/use-admin-access";
 import { parseApiError } from "@/lib/error-utils";
 import { hasAdminPermission } from "@/lib/permissions";
+import { initials } from "@/lib/strings";
 import { adminService } from "@/services/admin-service";
 import type { Admin, AdminRole, CreateAdminRequest } from "@/types";
 import { OrganizationAdminHeader } from "@/features/organization-admin/OrganizationAdminHeader";
@@ -53,14 +54,6 @@ function displayName(admin: Admin) {
     .join(" ")
     .trim();
   return name || admin.name || admin.user?.email || "Administrator";
-}
-
-function initials(admin: Admin) {
-  return displayName(admin)
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
 }
 
 function roleLabel(admin: Admin) {
@@ -717,7 +710,7 @@ export default function OrganizationAdministratorsPage() {
 function Avatar({ admin }: { admin: Admin }) {
   return (
     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] text-xs font-semibold text-[var(--vms-ink)]">
-      {initials(admin) || <UserCog className="h-4 w-4" aria-hidden="true" />}
+      {initials(displayName(admin))}
     </span>
   );
 }

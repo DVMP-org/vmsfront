@@ -49,9 +49,3 @@ export const occupancyRoles = [
   "tenant",
   "household_member",
 ] as const;
-
-export function titleCase(value: string) {
-  return value
-    .replaceAll("_", " ")
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
-}

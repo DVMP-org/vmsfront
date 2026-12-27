@@ -13,12 +13,11 @@ import { useSiteEmployees } from "@/features/employees/queries";
 import { formatDateTime as formatTimestamp, toDateTimeInputValue as toDateTimeInput } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
 import { mapApiFieldErrors } from "@/lib/form-errors";
-import { humanize } from "@/lib/strings";
+import { humanize, initials } from "@/lib/strings";
 import { MaintenanceAttachments } from "./MaintenanceAttachments";
 import { type MaintenanceRequest, type MaintenanceUpdateInput } from "./api";
 import { useMaintenanceDetail } from "./queries";
 import {
-  initials,
   statusRank,
   statusTone,
   ticketReference,

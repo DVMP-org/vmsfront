@@ -32,7 +32,7 @@ import type { Assignment } from "@/features/charges/api";
 import { CommercialShell, useCommercialAccess } from "./CommercialShell";
 import { descendantIds, flattenPlaces, isCommercialInventory } from "./api";
 import { RentRollSection } from "./components/RentRollSection";
-import { titleCase } from "./contracts";
+import { titleCase } from "@/lib/strings";
 import { buildRentRoll } from "./lib";
 import {
   useCommercialChargeAssignments,

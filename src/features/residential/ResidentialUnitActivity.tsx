@@ -5,7 +5,7 @@ import { ArrowRight, Building2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { DataTable, type Column } from "@/components/ui/DataTable";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { titleCase } from "./contracts";
+import { titleCase } from "@/lib/strings";
 import { formatOverviewRelativeTime as relativeTime } from "./overview-time";
 
 export interface ResidentialUnitActivityRow {
