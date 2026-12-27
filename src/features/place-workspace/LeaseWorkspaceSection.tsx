@@ -47,8 +47,8 @@ export function LeaseWorkspaceSection({
   if (agreements.isPending && !agreements.data) {
     return (
       <div className="space-y-4" role="status" aria-label="Loading lease">
-        <div className="h-44 animate-pulse rounded-2xl border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)]" />
-        <div className="h-32 animate-pulse rounded-2xl border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)]" />
+        <div className="h-44 animate-pulse motion-reduce:animate-none rounded-2xl border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)]" />
+        <div className="h-32 animate-pulse motion-reduce:animate-none rounded-2xl border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)]" />
       </div>
     );
   }

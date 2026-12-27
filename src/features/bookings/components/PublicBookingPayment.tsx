@@ -75,7 +75,7 @@ export function PublicBookingPayment({
         aria-busy={pay.isPending}
       >
         {pay.isPending ? (
-          <Loader2 aria-hidden className="mr-2 size-4 animate-spin" />
+          <Loader2 aria-hidden className="mr-2 size-4 animate-spin motion-reduce:animate-none" />
         ) : (
           <CreditCard aria-hidden className="mr-2 size-4" />
         )}

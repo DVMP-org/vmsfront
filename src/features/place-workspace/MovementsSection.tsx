@@ -345,23 +345,23 @@ export function MovementsSection() {
             tabIndex={0}
             className="overflow-x-auto px-4 pb-2 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--vms-focus)]"
           >
-            <table className="w-full min-w-[44rem] border-collapse text-left">
+            <table className="w-full border-collapse text-left sm:min-w-[44rem]">
               <thead>
                 <tr className="border-b border-[var(--vms-line)] text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--vms-ink-muted)]">
                   <th scope="col" className="w-8 py-2.5" />
                   <th scope="col" className="py-2.5 pr-3 font-semibold">
                     Visitor
                   </th>
-                  <th scope="col" className="py-2.5 pr-3 font-semibold">
+                  <th scope="col" className="hidden py-2.5 pr-3 font-semibold md:table-cell">
                     Journey
                   </th>
-                  <th scope="col" className="py-2.5 pr-3 font-semibold">
+                  <th scope="col" className="hidden py-2.5 pr-3 font-semibold md:table-cell">
                     Scans
                   </th>
                   <th scope="col" className="py-2.5 pr-3 font-semibold">
                     Latest
                   </th>
-                  <th scope="col" className="py-2.5 font-semibold">
+                  <th scope="col" className="hidden py-2.5 font-semibold md:table-cell">
                     Last scan
                   </th>
                 </tr>
@@ -424,7 +424,7 @@ export function MovementsSection() {
                           </div>
                         </div>
                       </td>
-                      <td className="py-3 pr-3">
+                      <td className="hidden py-3 pr-3 md:table-cell">
                         <span className="flex items-center gap-1.5 text-xs text-[var(--vms-ink)]">
                           <Route
                             aria-hidden
@@ -435,7 +435,7 @@ export function MovementsSection() {
                           </span>
                         </span>
                       </td>
-                      <td className="py-3 pr-3 text-sm tabular-nums text-[var(--vms-ink)]">
+                      <td className="hidden py-3 pr-3 text-sm tabular-nums text-[var(--vms-ink)] md:table-cell">
                         {row.scans}
                       </td>
                       <td className="py-3 pr-3">
@@ -448,7 +448,7 @@ export function MovementsSection() {
                           </span>
                         </div>
                       </td>
-                      <td className="whitespace-nowrap py-3 text-xs text-[var(--vms-ink-muted)]">
+                      <td className="hidden whitespace-nowrap py-3 text-xs text-[var(--vms-ink-muted)] md:table-cell">
                         {dayTime(row.lastAt)}
                       </td>
                     </tr>,

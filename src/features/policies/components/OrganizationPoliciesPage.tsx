@@ -306,13 +306,13 @@ export function OrganizationPoliciesPage() {
                         tabIndex={0}
                         className="overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--vms-focus)]"
                     >
-                        <table className="w-full min-w-[640px] text-sm">
+                        <table className="w-full text-sm sm:min-w-[640px]">
                             <thead>
                                 <tr className="border-b border-[var(--vms-line)] text-left text-[11px] uppercase tracking-[0.08em] text-[var(--vms-ink-muted)]">
                                     <th className="px-4 py-2 font-semibold sm:px-5">Site</th>
-                                    <th className="px-4 py-2 font-semibold">Context</th>
+                                    <th className="hidden px-4 py-2 font-semibold md:table-cell">Context</th>
                                     <th className="px-4 py-2 font-semibold">Standard</th>
-                                    <th className="px-4 py-2 font-semibold">Overrides</th>
+                                    <th className="hidden px-4 py-2 font-semibold md:table-cell">Overrides</th>
                                     <th className="px-4 py-2" />
                                 </tr>
                             </thead>
@@ -330,13 +330,13 @@ export function OrganizationPoliciesPage() {
                                                 </span>
                                             ) : null}
                                         </td>
-                                        <td className="px-4 py-3 capitalize text-[var(--vms-ink-muted)]">
+                                        <td className="hidden px-4 py-3 capitalize text-[var(--vms-ink-muted)] md:table-cell">
                                             {contextLabel(site.use_case)}
                                         </td>
                                         <td className="px-4 py-3 text-[var(--vms-ink-muted)]">
                                             {site.template_name ?? "Platform defaults"}
                                         </td>
-                                        <td className="px-4 py-3 text-[var(--vms-ink-muted)]">
+                                        <td className="hidden px-4 py-3 text-[var(--vms-ink-muted)] md:table-cell">
                                             {site.override_count === 0
                                                 ? "None"
                                                 : `${site.override_count} policy${site.override_count === 1 ? "" : "s"

@@ -27,7 +27,7 @@ function LoadingWidget() {
       role="status"
       className="flex min-h-24 items-center justify-center gap-2 text-sm text-[var(--vms-ink-muted)]"
     >
-      <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden />
+      <LoaderCircle className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />
       Loading plugin widgets
     </div>
   );

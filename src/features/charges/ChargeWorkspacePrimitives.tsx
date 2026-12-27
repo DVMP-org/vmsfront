@@ -196,16 +196,16 @@ export function PageSkeleton({ label }: { label: string }) {
   return (
     <div className="space-y-4" role="status">
       <span className="sr-only">{label}</span>
-      <div className="h-24 animate-pulse rounded-lg bg-[var(--vms-surface-subtle)]" />
+      <div className="h-24 animate-pulse motion-reduce:animate-none rounded-lg bg-[var(--vms-surface-subtle)]" />
       <div className="grid gap-3 sm:grid-cols-3">
         {[0, 1, 2].map((item) => (
           <div
             key={item}
-            className="h-24 animate-pulse rounded-lg bg-[var(--vms-surface-subtle)]"
+            className="h-24 animate-pulse motion-reduce:animate-none rounded-lg bg-[var(--vms-surface-subtle)]"
           />
         ))}
       </div>
-      <div className="h-72 animate-pulse rounded-lg bg-[var(--vms-surface-subtle)]" />
+      <div className="h-72 animate-pulse motion-reduce:animate-none rounded-lg bg-[var(--vms-surface-subtle)]" />
     </div>
   );
 }
@@ -215,7 +215,7 @@ export function TableSkeleton({ rows = 4 }: { rows?: number }) {
     <div className="divide-y divide-[var(--vms-line)] px-4" role="status">
       <span className="sr-only">Loading charge rows</span>
       {Array.from({ length: rows }, (_, index) => (
-        <div key={index} className="h-14 animate-pulse py-3">
+        <div key={index} className="h-14 animate-pulse motion-reduce:animate-none py-3">
           <div className="h-full rounded bg-[var(--vms-surface-subtle)]" />
         </div>
       ))}

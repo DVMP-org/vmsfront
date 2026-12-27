@@ -16,7 +16,8 @@ import { OrganizationActivationPanel } from "@/features/organization-workspace/c
 import { OrganizationHeader } from "@/features/organization-workspace/components/OrganizationHeader";
 import type { OrganizationActivation } from "@/features/organization-workspace/api";
 import { SiteHierarchyCard } from "@/features/organization-onboarding/components/SiteHierarchyCard";
-import { PageHeading, SectionCard, Tabs, IconTile, NoticeBanner } from "@/features/place-workspace/ui";
+import { SectionCard, Tabs, IconTile, NoticeBanner } from "@/features/place-workspace/ui";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { PendingHouseholdsPanel } from "@/features/residential/PendingHouseholdsPanel";
 import type { WorkspaceRelationship } from "@/types";
 
@@ -177,7 +178,7 @@ export const PlaceWorkspaceLayoutParts: Story = {
   name: "Place workspace · headings, sections, tabs, and notices",
   render: () => (
     <div className="w-full max-w-4xl space-y-4">
-      <PageHeading eyebrow="Lakeside Court · Apartment 4B" title="My place" description="Your household details, visitors, charges and service requests." />
+      <PageHeader eyebrow="Lakeside Court · Apartment 4B" title="My place" description="Your household details, visitors, charges and service requests." />
       <Tabs tabs={[{ value: "overview", label: "Overview" }, { value: "visitors", label: "Visitors" }, { value: "documents", label: "Documents" }]} label="Place workspace sections" value="overview" onChange={() => undefined} />
       <NoticeBanner icon={AlertCircle} title="Visitor approval is on">Site policy requires a household member to approve new visitor requests.</NoticeBanner>
       <SectionCard title="Household contacts" description="People connected to this Place.">

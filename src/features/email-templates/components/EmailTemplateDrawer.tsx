@@ -133,8 +133,8 @@ export function EmailTemplateDrawer({
       {detail.isPending ? (
         <div role="status" className="space-y-3">
           <span className="sr-only">Loading email template</span>
-          <div className="h-10 animate-pulse rounded bg-[var(--vms-surface-subtle)]" />
-          <div className="h-64 animate-pulse rounded bg-[var(--vms-surface-subtle)]" />
+          <div className="h-10 animate-pulse motion-reduce:animate-none rounded bg-[var(--vms-surface-subtle)]" />
+          <div className="h-64 animate-pulse motion-reduce:animate-none rounded bg-[var(--vms-surface-subtle)]" />
         </div>
       ) : detail.isError ? (
         <p role="alert" className="text-sm text-[var(--vms-danger)]">

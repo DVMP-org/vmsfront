@@ -380,22 +380,22 @@ export function VisitorsSection() {
             tabIndex={0}
             className="overflow-x-auto px-4 pb-2 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--vms-focus)]"
           >
-            <table className="w-full min-w-[40rem] border-collapse text-left">
+            <table className="w-full border-collapse text-left sm:min-w-[40rem]">
               <thead>
                 <tr className="border-b border-[var(--vms-line)] text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--vms-ink-muted)]">
                   <th scope="col" className="py-2.5 pr-3 font-semibold">
                     Visitor
                   </th>
-                  <th scope="col" className="py-2.5 pr-3 font-semibold">
+                  <th scope="col" className="hidden py-2.5 pr-3 font-semibold md:table-cell">
                     Most recent visit
                   </th>
-                  <th scope="col" className="py-2.5 pr-3 font-semibold">
+                  <th scope="col" className="hidden py-2.5 pr-3 font-semibold md:table-cell">
                     Invitations
                   </th>
                   <th scope="col" className="py-2.5 pr-3 font-semibold">
                     Access status
                   </th>
-                  <th scope="col" className="py-2.5 font-semibold">
+                  <th scope="col" className="hidden py-2.5 font-semibold md:table-cell">
                     Host
                   </th>
                 </tr>
@@ -452,13 +452,13 @@ export function VisitorsSection() {
                           </div>
                         </div>
                       </td>
-                      <td className="whitespace-nowrap py-3 pr-3 text-sm text-[var(--vms-ink)]">
+                      <td className="hidden whitespace-nowrap py-3 pr-3 text-sm text-[var(--vms-ink)] md:table-cell">
                         {formatDate(record.lastVisitAt)}
                         <span className="block text-xs text-[var(--vms-ink-muted)]">
                           {formatTime(record.lastVisitAt)}
                         </span>
                       </td>
-                      <td className="py-3 pr-3 text-sm tabular-nums text-[var(--vms-ink)]">
+                      <td className="hidden py-3 pr-3 text-sm tabular-nums text-[var(--vms-ink)] md:table-cell">
                         {record.invitationCount}
                       </td>
                       <td className="py-3 pr-3">
@@ -466,7 +466,7 @@ export function VisitorsSection() {
                           {status.label}
                         </StatusBadge>
                       </td>
-                      <td className="py-3 text-sm text-[var(--vms-ink)]">
+                      <td className="hidden py-3 text-sm text-[var(--vms-ink)] md:table-cell">
                         {record.host || party.display_name}
                       </td>
                     </tr>

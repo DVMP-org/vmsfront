@@ -59,8 +59,8 @@ export function WorkspaceNotifications({ userId }: { userId: string }) {
       {notifications.isPending ? (
         <div role="status" className="space-y-3 px-5 py-5">
           <span className="sr-only">Loading account activity</span>
-          <div className="h-9 animate-pulse rounded-md bg-slate-100" />
-          <div className="h-9 animate-pulse rounded-md bg-slate-100" />
+          <div className="h-9 animate-pulse motion-reduce:animate-none rounded-md bg-slate-100" />
+          <div className="h-9 animate-pulse motion-reduce:animate-none rounded-md bg-slate-100" />
         </div>
       ) : notifications.isError ? (
         <div

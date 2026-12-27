@@ -38,10 +38,10 @@ export function LeaseSummaryCard({
           role="status"
           aria-label="Loading lease summary"
         >
-          <div className="size-10 animate-pulse rounded-lg bg-[var(--vms-surface-subtle)]" />
+          <div className="size-10 animate-pulse motion-reduce:animate-none rounded-lg bg-[var(--vms-surface-subtle)]" />
           <div className="min-w-0 flex-1 space-y-2">
-            <div className="h-3 w-24 animate-pulse rounded bg-[var(--vms-surface-subtle)]" />
-            <div className="h-4 w-2/3 animate-pulse rounded bg-[var(--vms-surface-subtle)]" />
+            <div className="h-3 w-24 animate-pulse motion-reduce:animate-none rounded bg-[var(--vms-surface-subtle)]" />
+            <div className="h-4 w-2/3 animate-pulse motion-reduce:animate-none rounded bg-[var(--vms-surface-subtle)]" />
           </div>
         </div>
       </section>

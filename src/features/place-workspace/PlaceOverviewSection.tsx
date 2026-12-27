@@ -339,10 +339,10 @@ export function PlaceOverviewSection() {
         className="grid overflow-hidden rounded-2xl border border-[var(--vms-line)] bg-white shadow-sm lg:grid-cols-[minmax(0,1.55fr)_minmax(250px,0.9fr)]"
       >
         <div className="min-w-0 px-5 py-6 sm:px-7 lg:my-6 lg:py-0">
-          <h2 className="break-words text-[27px] font-semibold leading-tight tracking-[-0.035em] text-[var(--vms-ink)] sm:text-[30px]">
+          <p className="break-words text-[27px] font-semibold leading-tight tracking-[-0.035em] text-[var(--vms-ink)] sm:text-[30px]">
             {context.place.name}
             {context.place.site_name ? ` — ${context.place.site_name}` : ""}
-          </h2>
+          </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             {roleNames.map((role) => (
               <Badge key={role} variant="neutral">

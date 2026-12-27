@@ -121,7 +121,7 @@ function InvoiceRow({ invoice }: { invoice: Invoice }) {
           disabled={isPending}
         >
           {isPending ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />
           ) : (
             <>
               <Download className="h-4 w-4 mr-1" />
@@ -185,7 +185,7 @@ function InvoiceCard({ invoice }: { invoice: Invoice }) {
         disabled={isPending}
       >
         {isPending ? (
-          <Loader2 className="h-4 w-4 animate-spin mr-2" />
+          <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none mr-2" />
         ) : (
           <Download className="h-4 w-4 mr-2" />
         )}

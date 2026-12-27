@@ -82,7 +82,7 @@ export default function VerifyEmailPage() {
           >
             <div className="relative">
               <div className="relative rounded-[var(--vms-radius-overlay)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-8 shadow-[var(--vms-shadow-overlay)]">
-                <Loader size={48} colour="action" className="animate-spin" />
+                <Loader size={48} colour="action" className="animate-spin motion-reduce:animate-none" />
               </div>
             </div>
             <motion.div
@@ -202,7 +202,7 @@ export default function VerifyEmailPage() {
             >
               {countdown > 0 ? (
                 <span className="flex items-center gap-2">
-                  <RefreshCw className="w-4 h-4 animate-spin" />
+                  <RefreshCw className="w-4 h-4 animate-spin motion-reduce:animate-none" />
                   Resend in {countdown}s
                 </span>
               ) : (

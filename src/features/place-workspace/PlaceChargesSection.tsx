@@ -454,7 +454,7 @@ export function PlaceChargesSection() {
           <div
             role="status"
             aria-label="Loading charge activity"
-            className="h-72 animate-pulse rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)]"
+            className="h-72 animate-pulse motion-reduce:animate-none rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)]"
           />
         ) : history.isError && !history.data ? (
           <p

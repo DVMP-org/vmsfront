@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Building2 } from "lucide-react";
 
 import { Badge } from "@/components/ui/Badge";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { cn } from "@/lib/utils";
 import { initials } from "@/lib/strings";
 
@@ -120,17 +121,12 @@ export function EmptyPanel({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-start gap-3 px-4 py-8 sm:items-center sm:px-6 sm:text-center">
-      <span className="grid h-10 w-10 place-items-center rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] text-[var(--vms-ink-muted)]">
-        <Building2 className="h-5 w-5" aria-hidden="true" />
-      </span>
-      <div className="max-w-md">
-        <p className="text-sm font-semibold text-[var(--vms-ink)]">{title}</p>
-        <p className="mt-1 text-xs leading-5 text-[var(--vms-ink-muted)]">
-          {description}
-        </p>
-      </div>
-      {action}
-    </div>
+    <EmptyState
+      icon={Building2}
+      illustration="property"
+      title={title}
+      description={description}
+      action={action}
+    />
   );
 }

@@ -648,7 +648,7 @@ export function BillingSettingsSection() {
                   <div className="w-24 h-2 bg-[var(--vms-line-strong)] rounded-full overflow-hidden">
                     <div
                       className={cn(
-                        "h-full rounded-full transition-all duration-500",
+                        "h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none",
                         completionPercentage === 100
                           ? "bg-green-500"
                           : "bg-[var(--vms-action)]",

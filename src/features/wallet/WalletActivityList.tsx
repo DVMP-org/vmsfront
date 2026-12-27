@@ -19,16 +19,16 @@ function WalletActivitySkeleton() {
   return (
     <div className="mt-4 overflow-hidden rounded-md border border-[var(--vms-line)]" role="status" aria-label="Loading transactions" aria-busy="true">
       <div className="hidden grid-cols-[19%_15%_13%_1fr_15%] gap-3 bg-[var(--vms-surface-subtle)] px-3 py-3 md:grid">
-        {[0, 1, 2, 3, 4].map((item) => <span key={item} className="h-3 w-16 animate-pulse rounded bg-[var(--vms-line)]" />)}
+        {[0, 1, 2, 3, 4].map((item) => <span key={item} className="h-3 w-16 animate-pulse motion-reduce:animate-none rounded bg-[var(--vms-line)]" />)}
       </div>
       <div className="divide-y divide-[var(--vms-line)]">
         {[0, 1, 2, 3, 4, 5].map((item) => (
           <div key={item} className="grid gap-2 px-3 py-3 md:grid-cols-[19%_15%_13%_1fr_15%] md:items-center md:gap-3">
-            <div className="h-3 w-28 animate-pulse rounded bg-[var(--vms-surface-subtle)]" />
-            <div className="h-3 w-24 animate-pulse rounded bg-[var(--vms-surface-subtle)]" />
-            <div className="h-5 w-20 animate-pulse rounded-full bg-[var(--vms-surface-subtle)]" />
-            <div className="h-3 w-4/5 animate-pulse rounded bg-[var(--vms-surface-subtle)]" />
-            <div className="ml-auto h-3 w-24 animate-pulse rounded bg-[var(--vms-surface-subtle)] md:ml-0 md:justify-self-end" />
+            <div className="h-3 w-28 animate-pulse motion-reduce:animate-none rounded bg-[var(--vms-surface-subtle)]" />
+            <div className="h-3 w-24 animate-pulse motion-reduce:animate-none rounded bg-[var(--vms-surface-subtle)]" />
+            <div className="h-5 w-20 animate-pulse motion-reduce:animate-none rounded-full bg-[var(--vms-surface-subtle)]" />
+            <div className="h-3 w-4/5 animate-pulse motion-reduce:animate-none rounded bg-[var(--vms-surface-subtle)]" />
+            <div className="ml-auto h-3 w-24 animate-pulse motion-reduce:animate-none rounded bg-[var(--vms-surface-subtle)] md:ml-0 md:justify-self-end" />
           </div>
         ))}
       </div>

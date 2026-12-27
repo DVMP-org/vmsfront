@@ -100,43 +100,6 @@ export function StatusPill({ status }: { status?: string | null }) {
   );
 }
 
-export function PageHeading({
-  eyebrow,
-  title,
-  description,
-  action,
-}: {
-  eyebrow?: ReactNode;
-  title: ReactNode;
-  description?: ReactNode;
-  action?: ReactNode;
-}) {
-  return (
-    <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-      <div className="min-w-0">
-        {eyebrow ? (
-          <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--vms-ink-muted)]">
-            {eyebrow}
-          </p>
-        ) : null}
-        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-[var(--vms-ink)] sm:text-[30px]">
-          {title}
-        </h1>
-        {description ? (
-          <p className="mt-1.5 max-w-2xl text-sm leading-6 text-[var(--vms-ink-muted)]">
-            {description}
-          </p>
-        ) : null}
-      </div>
-      {action ? (
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {action}
-        </div>
-      ) : null}
-    </header>
-  );
-}
-
 export function SectionCard({
   title,
   description,

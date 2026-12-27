@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import Link from "next/link";
 import { Building2, PlugZap } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { AccessWorkspace } from "@/features/access-journey/AccessWorkspace";
 import { GuestStayBill } from "@/features/guest-stay/GuestStayBill";
 import { HospitalityGuestOverview } from "./HospitalityGuestOverview";
@@ -27,7 +28,7 @@ import {
   pluginWorkspaceSection,
   workspaceSectionAllowed,
 } from "./navigation";
-import { EmptyRow, PageHeading, surfaceClass, surfacePad } from "./ui";
+import { EmptyRow, surfaceClass, surfacePad } from "./ui";
 
 const sectionDescription: Record<string, (placeName: string) => string> = {
   overview: (placeName) =>
@@ -121,7 +122,7 @@ export function PlaceWorkspacePage({ section }: { section: string }) {
   const relationship = context.relationships[0];
   return (
     <div className="space-y-5">
-      <PageHeading
+      <PageHeader
         eyebrow={
           isHospitalityGuest
             ? `Your stay · ${stayPlaceName}`

@@ -71,9 +71,11 @@ export function NotificationDropdown() {
       >
         <Bell className="h-5 w-5 text-muted-foreground" />
         {hasUnread && (
-          <span className="absolute top-2 right-2 flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
+          <span
+            aria-hidden="true"
+            className="absolute right-2 top-2 flex h-2 w-2"
+          >
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--vms-danger)]" />
           </span>
         )}
       </Button>
@@ -123,7 +125,7 @@ export function NotificationDropdown() {
             <div className="max-h-[400px] overflow-y-auto custom-scrollbar space-y-1">
               {isLoading ? (
                 <div className="py-8 text-center">
-                  <div className="h-5 w-5 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+                  <div className="h-5 w-5 border-2 border-primary border-t-transparent rounded-full animate-spin motion-reduce:animate-none mx-auto mb-2" />
                   <p className="text-xs text-muted-foreground">Loading...</p>
                 </div>
               ) : notifications.length === 0 ? (

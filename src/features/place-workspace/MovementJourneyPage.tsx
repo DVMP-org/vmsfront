@@ -114,8 +114,8 @@ export function MovementJourneyPage({ visitorKey }: { visitorKey: string }) {
         </div>
       ) : query.isPending ? (
         <div className="space-y-3" role="status" aria-label="Loading journey">
-          <div className="h-24 w-full animate-pulse rounded-xl bg-[var(--vms-surface-subtle)]" />
-          <div className="h-64 w-full animate-pulse rounded-xl bg-[var(--vms-surface-subtle)]" />
+          <div className="h-24 w-full animate-pulse motion-reduce:animate-none rounded-xl bg-[var(--vms-surface-subtle)]" />
+          <div className="h-64 w-full animate-pulse motion-reduce:animate-none rounded-xl bg-[var(--vms-surface-subtle)]" />
         </div>
       ) : movements.length === 0 ? (
         <div className="rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4">
