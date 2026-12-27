@@ -160,7 +160,6 @@ export function PlaceDetailsPage({ placeId }: { placeId: string }) {
         description={`${placeKinds[currentPlace.kind]} · ${site.name}`}
         breadcrumbs={
           <Breadcrumbs
-            className="mb-4"
             items={[
               { label: "Overview", href: "/admin" },
               { label: "Places", href: "/admin/places" },

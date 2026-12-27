@@ -171,7 +171,7 @@ export function WalletActivityChart({
                   y={lineY + 4}
                   textAnchor="end"
                   fill="var(--vms-ink-muted)"
-                  fontSize="11"
+                  fontSize="12"
                 >
                   {formatCompactAmount(value)}
                 </text>
@@ -181,7 +181,7 @@ export function WalletActivityChart({
                     y={lineY + 4}
                     textAnchor="start"
                     fill="var(--vms-ink-muted)"
-                    fontSize="11"
+                    fontSize="12"
                   >
                     {formatCompactAmount(flowMax - fraction * flowSpan)}
                   </text>
@@ -223,7 +223,7 @@ export function WalletActivityChart({
                       : "middle"
                 }
                 fill="var(--vms-ink-muted)"
-                fontSize="11"
+                fontSize="12"
               >
                 {formatDay(points[index].date)}
               </text>

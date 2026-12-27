@@ -80,7 +80,7 @@ test.describe("@canonical @assistant Site assistant panel", () => {
 
     await scenario.step("Load the dedicated assistant page", async () => {
       await expect(
-        page.getByRole("heading", { name: "VMS assistant" }),
+        page.getByRole("heading", { name: "Enfold assistant" }),
       ).toBeVisible();
       await expect(page.getByRole("textbox", { name: "Message" })).toBeVisible();
       await expect(
@@ -132,8 +132,8 @@ test.describe("@canonical @assistant Site assistant panel", () => {
       'button[aria-controls="workspace-assistant-panel"]',
     );
     const assistantPanel = mobile
-      ? page.getByRole("dialog", { name: "VMS assistant" })
-      : page.getByRole("complementary", { name: "VMS assistant" });
+      ? page.getByRole("dialog", { name: "Enfold assistant" })
+      : page.getByRole("complementary", { name: "Enfold assistant" });
     await expect(assistantButton).toBeVisible();
 
     await scenario.step("Open the assistant panel", async () => {
@@ -186,7 +186,7 @@ test.describe("@canonical @assistant Site assistant panel", () => {
     await scenario.step("Open the mobile assistant dialog", async () => {
       await assistantButton.click();
       await expect(
-        page.getByRole("dialog", { name: "VMS assistant" }),
+        page.getByRole("dialog", { name: "Enfold assistant" }),
       ).toBeVisible();
       await expect(
         page.getByRole("textbox", { name: "Message" }),
@@ -203,7 +203,7 @@ test.describe("@canonical @assistant Site assistant panel", () => {
     await scenario.step("Close the mobile conversation", async () => {
       await page.getByRole("button", { name: "Close panel" }).click();
       await expect(
-        page.getByRole("dialog", { name: "VMS assistant" }),
+        page.getByRole("dialog", { name: "Enfold assistant" }),
       ).toHaveCount(0);
       await expect(assistantButton).toHaveAttribute("aria-expanded", "false");
     });
@@ -331,7 +331,7 @@ test.describe("@canonical @assistant Party Place assistant panel", () => {
       await assistantButton.click();
       await expect(assistantButton).toHaveAttribute("aria-expanded", "true");
       await expect(
-        page.getByRole("dialog", { name: "VMS assistant" }),
+        page.getByRole("dialog", { name: "Enfold assistant" }),
       ).toBeVisible();
       await expect(
         page.getByText("296 of 300 requests", { exact: false }),
@@ -354,7 +354,7 @@ test.describe("@canonical @assistant Party Place assistant panel", () => {
       await page.getByRole("button", { name: "Close panel" }).click();
       await expect(assistantButton).toHaveAttribute("aria-expanded", "false");
       await expect(
-        page.getByRole("dialog", { name: "VMS assistant" }),
+        page.getByRole("dialog", { name: "Enfold assistant" }),
       ).toHaveCount(0);
     });
   });

@@ -30,7 +30,7 @@ export function PageHeader({
         className,
       )}
     >
-      {breadcrumbs}
+      {breadcrumbs ? <div className="mb-4">{breadcrumbs}</div> : null}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
           {eyebrow ? (
