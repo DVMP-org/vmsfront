@@ -70,6 +70,7 @@ export function FundWalletDialog({
                     id="wallet-top-up-amount"
                     label="Amount"
                     required
+                    error={!valid ? "Enter an amount greater than zero." : undefined}
                     hint="You are sent to the payment gateway. Your wallet is credited only after the payment is verified."
                 >
                     {({ id, ...control }) => (
@@ -85,20 +86,13 @@ export function FundWalletDialog({
                     )}
                 </Field>
 
-                {!valid ? (
-                    <p
-                        className="text-xs text-[var(--vms-danger)]"
-                        role="alert"
-                    >
-                        Enter an amount greater than zero.
-                    </p>
-                ) : (
+                {valid ? (
                     <p className="text-xs text-[var(--vms-ink-muted)]">
                         You will be charged {formatMoney(numeric)}. If you close
                         the gateway page, the top-up stays pending until it is
                         verified or expires.
                     </p>
-                )}
+                ) : null}
 
                 <div className="flex justify-end gap-2">
                     <Button

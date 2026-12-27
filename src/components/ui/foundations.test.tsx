@@ -54,6 +54,9 @@ describe("Operations Hub foundations", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "That URL is already used.",
     );
+    expect(
+      screen.getByText(/workspace url/i).closest("label"),
+    ).toHaveClass("text-[var(--vms-danger)]");
   });
 
   it("renders semantic status text inside a non-interactive badge", () => {

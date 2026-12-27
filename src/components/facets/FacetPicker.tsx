@@ -3,6 +3,8 @@ import type { QueryContext } from "@/lib/query-keys";
 import { useEffect, useId, useRef, useState } from "react";
 import { ChevronDown, Search, X } from "lucide-react";
 import { Input } from "@/components/ui/Input";
+import { ErrorMessage } from "@/components/ui/form/ErrorMessage";
+import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { parseApiError } from "@/lib/error-utils";
 import { loadFacets, FacetItem } from "./client";
@@ -111,7 +113,10 @@ export function FacetPicker({
       <label
         id={`${inputId}-label`}
         htmlFor={inputId}
-        className="block text-[13px] font-semibold leading-[18px] text-[var(--vms-ink)]"
+        className={cn(
+          "block text-[13px] font-semibold leading-[18px]",
+          error ? "text-[var(--vms-danger)]" : "text-[var(--vms-ink)]",
+        )}
       >
         {label}
       </label>
@@ -123,7 +128,14 @@ export function FacetPicker({
           {description}
         </p>
       )}
-      <div className="flex min-h-11 items-center rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] focus-within:ring-2 focus-within:ring-[var(--vms-focus)]">
+      <div
+        className={cn(
+          "flex min-h-11 items-center rounded-[var(--vms-radius-control)] border focus-within:ring-2",
+          error
+            ? "border-[var(--vms-danger)] bg-[var(--vms-danger-subtle)] focus-within:ring-[var(--vms-danger)]"
+            : "border-[var(--vms-line-strong)] bg-[var(--vms-surface)] focus-within:ring-[var(--vms-focus)]",
+        )}
+      >
         <button
           id={inputId}
           data-facet-trigger
@@ -266,15 +278,7 @@ export function FacetPicker({
           )}
         </div>
       )}
-      {error && (
-        <p
-          id={errorId}
-          role="alert"
-          className="text-xs font-semibold text-[var(--vms-danger)]"
-        >
-          {error}
-        </p>
-      )}
+      <ErrorMessage id={errorId} error={error} />
     </div>
   );
 }

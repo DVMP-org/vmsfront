@@ -47,6 +47,10 @@ export function SearchableSelect<IsMulti extends boolean = false>({
   ...props
 }: SearchableSelectProps<IsMulti>) {
   const generatedId = React.useId();
+  const isInvalid =
+    props["aria-invalid"] !== undefined &&
+    props["aria-invalid"] !== false &&
+    props["aria-invalid"] !== "false";
   const selectedOption = useMemo(() => {
     if (isMulti && Array.isArray(value)) {
       return options.filter((opt) => value.includes(opt.value));
@@ -61,17 +65,25 @@ export function SearchableSelect<IsMulti extends boolean = false>({
   > = {
     control: (base, state) => ({
       ...base,
-      backgroundColor: "var(--vms-surface)",
-      borderColor: state.isFocused
-        ? "var(--vms-focus)"
-        : "var(--vms-line-strong)",
-      boxShadow: state.isFocused
-        ? "0 0 0 2px color-mix(in srgb, var(--vms-focus) 20%, transparent)"
-        : "none",
-      "&:hover": {
-        borderColor: state.isFocused
+      backgroundColor: isInvalid
+        ? "var(--vms-danger-subtle)"
+        : "var(--vms-surface)",
+      borderColor: isInvalid
+        ? "var(--vms-danger)"
+        : state.isFocused
           ? "var(--vms-focus)"
-          : "var(--vms-ink-muted)",
+          : "var(--vms-line-strong)",
+      boxShadow: isInvalid
+        ? "0 0 0 2px color-mix(in srgb, var(--vms-danger) 20%, transparent)"
+        : state.isFocused
+          ? "0 0 0 2px color-mix(in srgb, var(--vms-focus) 20%, transparent)"
+          : "none",
+      "&:hover": {
+        borderColor: isInvalid
+          ? "var(--vms-danger)"
+          : state.isFocused
+            ? "var(--vms-focus)"
+            : "var(--vms-ink-muted)",
       },
       minHeight: "var(--vms-control-height)",
       borderRadius: "var(--vms-radius-control)",

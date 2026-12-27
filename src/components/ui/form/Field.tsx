@@ -2,10 +2,11 @@
 
 import type { ReactNode } from "react";
 import type { SelectHTMLAttributes } from "react";
-import { ChevronDown, CircleAlert, type LucideIcon } from "lucide-react";
+import { ChevronDown, type LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { InfoHint } from "../Tooltip";
+import { ErrorMessage } from "./ErrorMessage";
 
 export interface FieldControlProps {
   id: string;
@@ -52,7 +53,10 @@ export function Field({
       <div className="flex items-center gap-1.5">
         <label
           htmlFor={id}
-          className="block text-[13px] font-semibold leading-[18px] text-[var(--vms-ink)]"
+          className={cn(
+            "block text-[13px] font-semibold leading-[18px]",
+            error ? "text-[var(--vms-danger)]" : "text-[var(--vms-ink)]",
+          )}
         >
           {label}
           {required ? (
@@ -78,7 +82,12 @@ export function Field({
         {Icon ? (
           <Icon
             aria-hidden="true"
-            className="pointer-events-none absolute left-3.5 top-3.5 z-[1] h-4 w-4 text-[var(--vms-ink-muted)]"
+            className={cn(
+              "pointer-events-none absolute left-3.5 top-3.5 z-[1] h-4 w-4",
+              error
+                ? "text-[var(--vms-danger)]"
+                : "text-[var(--vms-ink-muted)]",
+            )}
           />
         ) : null}
         {children({
@@ -97,25 +106,13 @@ export function Field({
           {description}
         </p>
       ) : null}
-      {error ? (
-        <p
-          id={errorId}
-          role="alert"
-          className="flex items-start gap-1.5 text-xs font-medium leading-[18px] text-[var(--vms-danger)]"
-        >
-          <CircleAlert
-            aria-hidden="true"
-            className="mt-0.5 h-3.5 w-3.5 shrink-0"
-          />
-          <span>{error}</span>
-        </p>
-      ) : null}
+      <ErrorMessage id={errorId} error={error} />
     </div>
   );
 }
 
 export const fieldControlClassName =
-  "min-h-11 w-full rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 py-2.5 text-base leading-5 text-[var(--vms-ink)] shadow-[0_1px_2px_rgb(0_0_0_/_0.025)] outline-none transition-[border-color,box-shadow,background-color] duration-[var(--vms-motion)] placeholder:text-[var(--vms-ink-muted)] enabled:hover:border-[var(--vms-ink-muted)] focus-visible:border-[var(--vms-ink)] focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:bg-[var(--vms-surface-subtle)] disabled:opacity-60 [&[readonly]]:bg-[var(--vms-surface-subtle)] aria-[invalid=true]:border-[var(--vms-danger)] aria-[invalid=true]:bg-[var(--vms-danger-subtle)] sm:text-sm";
+  "min-h-11 w-full rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 py-2.5 text-base leading-5 text-[var(--vms-ink)] shadow-[0_1px_2px_rgb(0_0_0_/_0.025)] outline-none transition-[border-color,box-shadow,background-color] duration-[var(--vms-motion)] placeholder:text-[var(--vms-ink-muted)] enabled:hover:border-[var(--vms-ink-muted)] focus-visible:border-[var(--vms-ink)] focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:bg-[var(--vms-surface-subtle)] disabled:opacity-60 [&[readonly]]:bg-[var(--vms-surface-subtle)] aria-[invalid=true]:border-[var(--vms-danger)] aria-[invalid=true]:bg-[var(--vms-danger-subtle)] aria-[invalid=true]:enabled:hover:border-[var(--vms-danger)] aria-[invalid=true]:focus-visible:border-[var(--vms-danger)] aria-[invalid=true]:focus-visible:ring-[var(--vms-danger)] sm:text-sm";
 
 /** Native select with a consistently positioned, decorative chevron. */
 export function SelectControl({

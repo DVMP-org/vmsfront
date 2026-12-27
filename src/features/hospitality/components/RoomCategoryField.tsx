@@ -111,6 +111,7 @@ export function RoomCategoryField({
             label="New category name"
             name="new_category"
             autoFocus
+            error={error ?? undefined}
             value={name}
             onChange={(event) => setName(event.currentTarget.value)}
             onKeyDown={(event) => {
@@ -121,14 +122,6 @@ export function RoomCategoryField({
             }}
             placeholder="Deluxe Super"
           />
-          {error ? (
-            <p
-              role="alert"
-              className="text-xs font-medium text-[var(--vms-danger)]"
-            >
-              {error}
-            </p>
-          ) : null}
           <div className="flex justify-end gap-2">
             <Button
               type="button"
