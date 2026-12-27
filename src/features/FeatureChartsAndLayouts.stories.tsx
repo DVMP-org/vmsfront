@@ -286,6 +286,33 @@ export const HotelArrivals: Story = {
   ),
 };
 
+export const HospitalityQueueStates: Story = {
+  name: "Hospitality · reserved stay loading, error and empty states",
+  render: () => (
+    <div className="grid w-full max-w-6xl gap-4 lg:grid-cols-3">
+      <HotelArrivalsPanel
+        stays={[]}
+        isLoading
+        error={null}
+        onOpenStay={() => undefined}
+      />
+      <HotelArrivalsPanel
+        stays={[]}
+        isLoading={false}
+        error="The reserved stays service is temporarily unavailable."
+        onRetry={() => undefined}
+        onOpenStay={() => undefined}
+      />
+      <HotelArrivalsPanel
+        stays={[]}
+        isLoading={false}
+        error={null}
+        onOpenStay={() => undefined}
+      />
+    </div>
+  ),
+};
+
 const query: AnalyticsQuery = {
   metrics: ["places", "parties"],
   range: 30,

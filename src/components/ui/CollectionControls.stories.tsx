@@ -146,3 +146,33 @@ export const TablePrimitives: Story = {
     </div>
   ),
 };
+
+export const ScrollableTableRegion: Story = {
+  render: () => (
+    <div className="w-full max-w-sm rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4">
+      <Table
+        aria-label="Branding themes comparison"
+        scrollLabel="Branding themes"
+        scrollHint="Scroll horizontally to compare theme colours, status and dates."
+        className="min-w-[640px]"
+      >
+        <TableHeader>
+          <TableRow>
+            <TableHead>Theme</TableHead>
+            <TableHead>Primary colour</TableHead>
+            <TableHead>Accent colour</TableHead>
+            <TableHead>Status</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          <TableRow>
+            <TableCell className="font-medium">Harbour palette</TableCell>
+            <TableCell>#1F2937</TableCell>
+            <TableCell>#C2410C</TableCell>
+            <TableCell><Badge variant="success">Active</Badge></TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>
+    </div>
+  ),
+};
