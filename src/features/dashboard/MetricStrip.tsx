@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { LucideIcon } from "lucide-react";
+import { ChevronDown, type LucideIcon } from "lucide-react";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { InfoHint } from "@/components/ui/Tooltip";
 import { cn } from "@/lib/utils";
@@ -115,24 +115,24 @@ function Sparkline({
   );
 }
 
-export function MetricStrip({
+function MetricGrid({
   metrics,
-  label = "Property operating metrics",
+  label,
   mobileColumns = 1,
+  className,
 }: {
   metrics: MetricDefinition[];
-  label?: string;
-  /** Use a two-column summary once mobile cards have enough room to breathe. */
+  label: string;
   mobileColumns?: 1 | 2;
+  className?: string;
 }) {
-  if (!metrics.length) return null;
-
   return (
     <section
       aria-label={label}
       className={cn(
         "grid gap-px overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-line)]",
         columns[Math.min(metrics.length, 6)][mobileColumns],
+        className,
       )}
     >
       {metrics.map((metric, index) => {
@@ -257,10 +257,13 @@ export function MetricStrip({
             ) : null}
           </dl>
         );
+        const lastOdd =
+          mobileColumns === 2 && metrics.length > 1 && index === metrics.length - 1 && metrics.length % 2 === 1;
         const classes = cn(
           "min-w-0 bg-[var(--vms-surface)] p-4 sm:p-5",
           compactMobile && "min-[360px]:max-sm:p-3",
           metrics.length === 5 && index === 4 && "sm:col-span-2 xl:col-span-1",
+          lastOdd && "min-[360px]:max-sm:col-span-2",
         );
         return (
           <div
@@ -287,5 +290,58 @@ export function MetricStrip({
         );
       })}
     </section>
+  );
+}
+
+export function MetricStrip({
+  metrics,
+  label = "Property operating metrics",
+  mobileColumns = 1,
+  collapsibleAfter,
+  moreLabel = "More metrics",
+}: {
+  metrics: MetricDefinition[];
+  label?: string;
+  /** Use a two-column summary once mobile cards have enough room to breathe. */
+  mobileColumns?: 1 | 2;
+  /** Keep the first N metrics visible and fold the rest into a disclosure. */
+  collapsibleAfter?: number;
+  /** Label for the disclosure that reveals the remaining metrics. */
+  moreLabel?: string;
+}) {
+  if (!metrics.length) return null;
+  const splitAt =
+    collapsibleAfter && collapsibleAfter > 0 && collapsibleAfter < metrics.length
+      ? collapsibleAfter
+      : metrics.length;
+  const primary = metrics.slice(0, splitAt);
+  const secondary = metrics.slice(splitAt);
+
+  if (!secondary.length) {
+    return <MetricGrid metrics={metrics} label={label} mobileColumns={mobileColumns} />;
+  }
+
+  return (
+    <div className="space-y-3">
+      <MetricGrid metrics={primary} label={label} mobileColumns={mobileColumns} />
+      <details className="group overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-sm font-semibold text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--vms-focus)] [&::-webkit-details-marker]:hidden">
+          <span>{moreLabel}</span>
+          <span className="flex shrink-0 items-center gap-1.5 text-xs font-medium text-[var(--vms-ink-muted)]">
+            {secondary.length} more
+            <ChevronDown
+              className="h-4 w-4 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+              aria-hidden="true"
+            />
+          </span>
+        </summary>
+        <MetricGrid
+          metrics={secondary}
+          label={`${label} additional metrics`}
+          mobileColumns={mobileColumns}
+          className="rounded-none border-x-0 border-b-0 border-t"
+        />
+      </details>
+    </div>
   );
 }

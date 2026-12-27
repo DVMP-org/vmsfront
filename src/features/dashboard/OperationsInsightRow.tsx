@@ -13,9 +13,10 @@ import type { DashboardRange } from "./domain-resources";
  * The default operations dashboard receives every section's data as props so
  * it can be rendered in a test without a network and keeps its period in the
  * page filter row. Domain dashboards (residential, commercial, hospitality,
- * mixed-use) fetch their own data, so they get this wrapper: one wide,
- * domain-aware resource chart at ~70% beside the attention queue at ~30%, with
- * the reporting period owned here.
+ * mixed-use) fetch their own data, so they get this wrapper: the attention
+ * queue is first in reading order, and on wide screens sits beside the
+ * domain-aware resource chart at ~30% beside ~70%, with the reporting period
+ * owned here.
  */
 export function OperationsInsightRow({
   useCase,
@@ -29,7 +30,13 @@ export function OperationsInsightRow({
 
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,7fr)_minmax(320px,3fr)]">
+      <AttentionQueueSection
+        className="xl:order-2"
+        useCase={useCase}
+        propertyName={propertyName}
+      />
       <OperationsPulsePanel
+        className="xl:order-1"
         analytics={analytics.data}
         range={range}
         onRangeChange={setRange}
@@ -38,10 +45,6 @@ export function OperationsInsightRow({
         isError={analytics.isError}
         isFetching={analytics.isFetching}
         onRetry={() => analytics.refetch()}
-      />
-      <AttentionQueueSection
-        useCase={useCase}
-        propertyName={propertyName}
       />
     </div>
   );
