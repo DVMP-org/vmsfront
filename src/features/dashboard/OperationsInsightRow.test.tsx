@@ -31,7 +31,7 @@ const analytics: AnalyticsSummary = {
     },
 };
 
-vi.mock("@/hooks/use-admin", () => ({
+vi.mock("@/hooks/use-admin-analytics", () => ({
     useAdminAnalyticsSummary: () => ({
         data: analytics,
         isPending: false,

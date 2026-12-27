@@ -26,7 +26,7 @@ vi.mock("@/store/app-store", () => ({
     }),
 }));
 
-vi.mock("@/features/checkpoints/CheckpointPages", () => ({
+vi.mock("@/features/checkpoints/CheckpointConsolePage", () => ({
   CheckpointConsole: ({ staffMode }: { staffMode?: boolean }) => (
     <div data-testid="checkpoint-console" data-staff={String(staffMode)} />
   ),

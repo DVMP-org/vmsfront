@@ -165,6 +165,37 @@ describe("PwaInstallPrompt", () => {
     );
   });
 
+  it("hides the install prompt while a dialog or drawer is open", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    render(<PwaInstallPrompt />);
+
+    const installPrompt = createInstallPrompt();
+    act(() => window.dispatchEvent(installPrompt.event));
+    expect(
+      screen.getByRole("complementary", { name: "Install Enfold" }),
+    ).toBeVisible();
+
+    const overlay = document.createElement("div");
+    overlay.setAttribute("data-overlay-root", "");
+    await act(async () => {
+      document.body.appendChild(overlay);
+    });
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("complementary", { name: "Install Enfold" }),
+      ).not.toBeInTheDocument(),
+    );
+
+    await act(async () => {
+      overlay.remove();
+    });
+    await waitFor(() =>
+      expect(
+        screen.getByRole("complementary", { name: "Install Enfold" }),
+      ).toBeVisible(),
+    );
+  });
+
   it("keeps the install prompt hidden until authentication is restored", () => {
     harness.auth.isAuthenticated = false;
     vi.stubGlobal("matchMedia", () => ({ matches: false }));

@@ -7,12 +7,10 @@ import {
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, it, expect, vi } from "vitest";
-import {
-  CheckpointConsole,
-  CheckpointDirectory,
-  CheckpointRecord,
-  createIdempotencyKey,
-} from "./CheckpointPages";
+import { CheckpointConsole } from "./CheckpointConsolePage";
+import { CheckpointDirectory } from "./CheckpointDirectoryPage";
+import { CheckpointRecord } from "./CheckpointRecordPage";
+import { createIdempotencyKey } from "./checkpointUtils";
 const m = vi.hoisted(() => ({
   profile: vi.fn(),
   permissions: ["*"] as string[],

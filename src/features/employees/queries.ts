@@ -155,9 +155,7 @@ export function useStartSiteEmployeeImport(siteId: string | undefined) {
     },
     onSuccess: async () => {
       await client.invalidateQueries({ queryKey: employeeKeys.imports(siteId) });
-      toast.success("Employee import started");
     },
-    onError: (error) => toast.error(parseApiError(error).message),
   });
 }
 
@@ -225,7 +223,6 @@ export function useAddSiteEmployee(siteId: string | undefined) {
       await invalidate();
       toast.success("Employee added");
     },
-    onError: (error) => toast.error(parseApiError(error).message),
   });
 }
 
@@ -243,7 +240,6 @@ export function useUpdateSiteEmployee(siteId: string | undefined) {
       await invalidate();
       toast.success("Employee updated");
     },
-    onError: (error) => toast.error(parseApiError(error).message),
   });
 }
 
@@ -261,7 +257,6 @@ export function useReplaceSiteEmployeeRoles(siteId: string | undefined) {
       await invalidate();
       toast.success("Employee roles updated");
     },
-    onError: (error) => toast.error(parseApiError(error).message),
   });
 }
 
@@ -330,7 +325,6 @@ export function useIssueEmployeeBadge(
     mutationFn: (body: EmployeeBadgeIssueInput) =>
       employeesApi.issueBadge(siteId!, employeeId!, body),
     onSuccess: invalidate,
-    onError: (error) => toast.error(parseApiError(error).message),
   });
 }
 
@@ -348,6 +342,5 @@ export function useUpdateEmployeeBadge(
       action: "suspend" | "revoke" | "replace";
     }) => employeesApi.updateBadge(siteId!, employeeId!, credentialId, action),
     onSuccess: invalidate,
-    onError: (error) => toast.error(parseApiError(error).message),
   });
 }

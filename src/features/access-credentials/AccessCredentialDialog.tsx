@@ -3,11 +3,11 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy, KeyRound, QrCode, ShieldAlert } from "lucide-react";
-import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Modal } from "@/components/ui/Modal";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useConfirmAction } from "@/components/ui/useConfirmAction";
@@ -38,6 +38,10 @@ export function AccessCredentialDialog({
     useState<AccessCredentialType>("permanent_code");
   const [label, setLabel] = useState("");
   const [issuedSecret, setIssuedSecret] = useState("");
+  const [feedback, setFeedback] = useState<{
+    tone: "success" | "danger";
+    message: string;
+  } | null>(null);
   const query = useQuery({
     queryKey: ["access-credentials", person?.party.id],
     queryFn: () => accessCredentialsApi.list(person!.party.id),
@@ -57,9 +61,10 @@ export function AccessCredentialDialog({
       await queryClient.invalidateQueries({
         queryKey: ["access-credentials", person?.party.id],
       });
-      toast.success("Access credential issued");
+      setFeedback({ tone: "success", message: "Access credential issued." });
     },
-    onError: (error) => toast.error(parseApiError(error).message),
+    onError: (error) =>
+      setFeedback({ tone: "danger", message: parseApiError(error).message }),
   });
   const lifecycle = useMutation({
     mutationFn: ({
@@ -76,8 +81,13 @@ export function AccessCredentialDialog({
       await queryClient.invalidateQueries({
         queryKey: ["access-credentials", person?.party.id],
       });
-      toast.success(`Credential ${variables.action}d`);
+      setFeedback({
+        tone: "success",
+        message: `Credential ${variables.action}d.`,
+      });
     },
+    onError: (error) =>
+      setFeedback({ tone: "danger", message: parseApiError(error).message }),
   });
 
   function requestLifecycleAction(
@@ -101,8 +111,8 @@ export function AccessCredentialDialog({
   async function suspendCredential(credential: AccessCredential) {
     try {
       await lifecycle.mutateAsync({ credential, action: "suspend" });
-    } catch (error) {
-      toast.error(parseApiError(error).message);
+    } catch {
+      // The lifecycle mutation reports the error inline above.
     }
   }
 
@@ -111,6 +121,7 @@ export function AccessCredentialDialog({
       setIssuedSecret("");
       setLabel("");
       setCredentialType("permanent_code");
+      setFeedback(null);
     }
   }, [person]);
 
@@ -126,6 +137,9 @@ export function AccessCredentialDialog({
         size="lg"
       >
       <div className="space-y-5">
+        {feedback ? (
+          <InlineAlert tone={feedback.tone}>{feedback.message}</InlineAlert>
+        ) : null}
         {issuedSecret ? (
           <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-success)] bg-[var(--vms-success-subtle)] p-4 text-sm text-[var(--vms-success)]">
             <strong>New credential shown once</strong>
@@ -137,8 +151,15 @@ export function AccessCredentialDialog({
               size="sm"
               className="mt-3 min-h-11"
               onClick={async () => {
-                await navigator.clipboard.writeText(issuedSecret);
-                toast.success("Credential copied");
+                try {
+                  await navigator.clipboard.writeText(issuedSecret);
+                  setFeedback({ tone: "success", message: "Credential copied." });
+                } catch (error) {
+                  setFeedback({
+                    tone: "danger",
+                    message: parseApiError(error).message,
+                  });
+                }
               }}
             >
               <Copy className="h-4 w-4" />

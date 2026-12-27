@@ -13,6 +13,11 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
+import {
+    Field,
+    fieldControlClassName,
+    SelectControl,
+} from "@/components/ui/form/Field";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { PanelState } from "@/features/dashboard/DashboardPrimitives";
 import {
@@ -371,70 +376,75 @@ export function HousekeepingDrawer({
                     <section aria-label="Housekeeping details" className="space-y-3">
                         <h3 className="text-sm font-semibold">Details &amp; assignment</h3>
                         <div className="grid gap-3 sm:grid-cols-2">
-                            <label className="flex flex-col gap-1 text-xs font-medium">
-                                Housekeeper
-                                <select
-                                    value={assignee}
-                                    disabled={!canEdit || update.isPending}
-                                    onChange={(event) => setAssignee(event.currentTarget.value)}
-                                    className="h-10 rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-2 text-sm"
-                                >
-                                    <option value="">Unassigned</option>
-                                    {assignees.map((person) => (
-                                        <option key={person.value} value={person.value}>
-                                            {person.label}
-                                        </option>
-                                    ))}
-                                </select>
-                            </label>
-                            <label className="flex flex-col gap-1 text-xs font-medium">
-                                Priority
-                                <select
-                                    value={priority}
-                                    disabled={!canEdit || update.isPending}
-                                    onChange={(event) =>
-                                        setPriority(
-                                            event.currentTarget.value as "normal" | "high" | "urgent",
-                                        )
-                                    }
-                                    className="h-10 rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-2 text-sm"
-                                >
-                                    {PRIORITY_OPTIONS.map((option) => (
-                                        <option key={option.value} value={option.value}>
-                                            {option.label}
-                                        </option>
-                                    ))}
-                                </select>
-                            </label>
-                            <label className="flex flex-col gap-1 text-xs font-medium">
-                                Due {siteTimezone ? `(${siteTimezone})` : ""}
-                                <input
-                                    type="datetime-local"
-                                    value={dueAt}
-                                    disabled={!canEdit || update.isPending || !siteTimezone}
-                                    onChange={(event) => {
-                                        setDueAt(event.currentTarget.value);
-                                        setDueAtError(null);
-                                    }}
-                                    className="h-10 rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-2 text-sm"
-                                />
-                                {dueAtError ? (
-                                    <span role="alert" className="text-xs font-normal text-[var(--vms-danger)]">
-                                        {dueAtError}
-                                    </span>
-                                ) : null}
-                            </label>
-                            <label className="flex flex-col gap-1 text-xs font-medium sm:col-span-2">
-                                Notes
-                                <textarea
-                                    value={notes}
-                                    disabled={!canEdit || update.isPending}
-                                    onChange={(event) => setNotes(event.currentTarget.value)}
-                                    rows={3}
-                                    placeholder="Anything the next person needs to know."
-                                    className="rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 py-2 text-sm"
-                                />
-                            </label>
+                            <Field id="housekeeping-assignee" label="Housekeeper">
+                                {(control) => (
+                                    <SelectControl
+                                        {...control}
+                                        value={assignee}
+                                        disabled={!canEdit || update.isPending}
+                                        onChange={(event) => setAssignee(event.currentTarget.value)}
+                                    >
+                                        <option value="">Unassigned</option>
+                                        {assignees.map((person) => (
+                                            <option key={person.value} value={person.value}>
+                                                {person.label}
+                                            </option>
+                                        ))}
+                                    </SelectControl>
+                                )}
+                            </Field>
+                            <Field id="housekeeping-priority" label="Priority">
+                                {(control) => (
+                                    <SelectControl
+                                        {...control}
+                                        value={priority}
+                                        disabled={!canEdit || update.isPending}
+                                        onChange={(event) =>
+                                            setPriority(
+                                                event.currentTarget.value as "normal" | "high" | "urgent",
+                                            )
+                                        }
+                                    >
+                                        {PRIORITY_OPTIONS.map((option) => (
+                                            <option key={option.value} value={option.value}>
+                                                {option.label}
+                                            </option>
+                                        ))}
+                                    </SelectControl>
+                                )}
+                            </Field>
+                            <Field
+                                id="housekeeping-due-at"
+                                label={`Due ${siteTimezone ? `(${siteTimezone})` : ""}`.trim()}
+                                error={dueAtError ?? undefined}
+                            >
+                                {(control) => (
+                                    <input
+                                        {...control}
+                                        type="datetime-local"
+                                        value={dueAt}
+                                        disabled={!canEdit || update.isPending || !siteTimezone}
+                                        onChange={(event) => {
+                                            setDueAt(event.currentTarget.value);
+                                            setDueAtError(null);
+                                        }}
+                                        className={fieldControlClassName}
+                                    />
+                                )}
+                            </Field>
+                            <Field id="housekeeping-notes" label="Notes" className="sm:col-span-2">
+                                {(control) => (
+                                    <textarea
+                                        {...control}
+                                        value={notes}
+                                        disabled={!canEdit || update.isPending}
+                                        onChange={(event) => setNotes(event.currentTarget.value)}
+                                        rows={3}
+                                        placeholder="Anything the next person needs to know."
+                                        className={fieldControlClassName}
+                                    />
+                                )}
+                            </Field>
                         </div>
                         <div className="flex justify-end">
                             <Button

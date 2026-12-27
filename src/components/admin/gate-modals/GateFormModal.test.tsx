@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   listPlaces: vi.fn(),
 }));
 
-vi.mock("@/hooks/use-admin", () => ({
+vi.mock("@/hooks/use-admin-gates", () => ({
   useCreateGate: () => ({ mutateAsync: mocks.createGate, isPending: false }),
   useUpdateGate: () => ({ mutateAsync: mocks.updateGate, isPending: false }),
 }));

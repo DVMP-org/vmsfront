@@ -15,7 +15,7 @@ import type { UseCase } from "@/features/context/api";
 import { useCurrentOrganization } from "@/hooks/use-organization";
 import { parseApiError } from "@/lib/error-utils";
 import { cn } from "@/lib/utils";
-import { useAdminProfile } from "@/hooks/use-admin";
+import { useAdminProfile } from "@/hooks/use-admin-profile";
 import { hasAdminPermission } from "@/lib/permissions";
 
 import type {

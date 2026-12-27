@@ -173,6 +173,7 @@ describe("charge routes", () => {
     mocks.definitionActivity.mockResolvedValue(definitionActivity);
     mocks.assignments.mockResolvedValue({
       items: [assignment],
+      total: 1,
       total_pages: 1,
     });
     mocks.assignment.mockResolvedValue(assignment);
@@ -411,7 +412,10 @@ describe("charge routes", () => {
       await screen.findByRole("heading", { name: "Billing activity" }),
     ).toBeVisible();
     expect(screen.queryByRole("heading", { name: /by due month/i })).toBeNull();
-    expect(await screen.findByText(/part-paid/)).toBeVisible();
+    expect(await screen.findByText("1 settled · 1 part-paid")).toBeVisible();
+    expect(
+      await screen.findByText("2 scheduled (1 part-paid) · 1 paid · 1 void"),
+    ).toBeVisible();
     expect(await screen.findByText(/18,000/)).toBeVisible();
     expect(await screen.findByText(/37,000/)).toBeVisible();
     expect(screen.getByRole("columnheader", { name: "Status" })).toBeVisible();
@@ -421,6 +425,12 @@ describe("charge routes", () => {
 
   it("filters definition assignments by their server status", async () => {
     mount("definition");
+    expect(await screen.findByText("1 Place")).toBeVisible();
+    mocks.assignments.mockResolvedValue({
+      items: [assignment],
+      total: 1,
+      total_pages: 1,
+    });
     const statusFilter = await screen.findByLabelText("Filter by Status");
     fireEvent.change(statusFilter, { target: { value: "ended" } });
 
@@ -432,6 +442,7 @@ describe("charge routes", () => {
         undefined,
       );
     });
+    expect(await screen.findByText("1 of 2 Places")).toBeVisible();
   });
 
   it("searches definition assignments through the shared table rail", async () => {

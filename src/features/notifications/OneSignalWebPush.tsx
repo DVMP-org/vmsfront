@@ -160,8 +160,6 @@ export function OneSignalWebPush({ children }: { children: ReactNode }) {
           return;
         }
 
-        console.log("Initializing OneSignal for organization:", organizationSlug);
-
         const sdk = await initializeOneSignal(config.app_id);
         sdkRef.current = sdk;
         const isBrowserPermissionDenied = () =>

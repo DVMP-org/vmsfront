@@ -32,6 +32,8 @@ import {
 } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { ErrorMessage } from "@/components/ui/form/ErrorMessage";
+import { fieldControlClassName } from "@/components/ui/form/Field";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import {
@@ -388,7 +390,10 @@ function FormField({
     <div className="space-y-1.5">
       <label
         htmlFor={id}
-        className="text-sm font-medium text-[var(--vms-ink)] flex items-center gap-2"
+        className={cn(
+          "text-sm font-medium flex items-center gap-2",
+          error ? "text-[var(--vms-danger)]" : "text-[var(--vms-ink)]",
+        )}
       >
         {label}
         {optional && (
@@ -402,15 +407,7 @@ function FormField({
         describedBy: messageId,
         invalid: Boolean(error),
       })}
-      {error && (
-        <p
-          id={messageId}
-          className="text-xs text-red-500 flex items-center gap-1"
-        >
-          <AlertCircle className="h-3 w-3" />
-          {error}
-        </p>
-      )}
+      <ErrorMessage id={messageId} error={error} />
       {hint && !error && (
         <p id={messageId} className="text-xs text-[var(--vms-ink-muted)]">
           {hint}
@@ -707,11 +704,7 @@ export function BillingSettingsSection() {
                     onChange={(e) =>
                       handleInputChange("billing_email", e.target.value)
                     }
-                    className={cn(
-                      "h-11",
-                      fieldErrors.billing_email &&
-                        "border-red-500 focus:ring-red-500",
-                    )}
+                    className="h-11"
                   />
                 </FormField>
                 <FormField
@@ -725,11 +718,7 @@ export function BillingSettingsSection() {
                     onChange={(e) =>
                       handleInputChange("billing_name", e.target.value)
                     }
-                    className={cn(
-                      "h-11",
-                      fieldErrors.billing_name &&
-                        "border-red-500 focus:ring-red-500",
-                    )}
+                    className="h-11"
                   />
                 </FormField>
               </div>
@@ -756,11 +745,7 @@ export function BillingSettingsSection() {
                     onChange={(e) =>
                       handleInputChange("address_line1", e.target.value)
                     }
-                    className={cn(
-                      "h-11",
-                      fieldErrors.address_line1 &&
-                        "border-red-500 focus:ring-red-500",
-                    )}
+                    className="h-11"
                   />
                 </FormField>
 
@@ -786,10 +771,7 @@ export function BillingSettingsSection() {
                       onChange={(e) =>
                         handleInputChange("city", e.target.value)
                       }
-                      className={cn(
-                        "h-11",
-                        fieldErrors.city && "border-red-500 focus:ring-red-500",
-                      )}
+                      className="h-11"
                     />
                   </FormField>
                   <FormField
@@ -803,11 +785,7 @@ export function BillingSettingsSection() {
                       onChange={(e) =>
                         handleInputChange("state", e.target.value)
                       }
-                      className={cn(
-                        "h-11",
-                        fieldErrors.state &&
-                          "border-red-500 focus:ring-red-500",
-                      )}
+                      className="h-11"
                     />
                   </FormField>
                 </div>
@@ -825,11 +803,7 @@ export function BillingSettingsSection() {
                       onChange={(e) =>
                         handleInputChange("postal_code", e.target.value)
                       }
-                      className={cn(
-                        "h-11",
-                        fieldErrors.postal_code &&
-                          "border-red-500 focus:ring-red-500",
-                      )}
+                      className="h-11"
                     />
                   </FormField>
                   <FormField label="Country" error={fieldErrors.country}>
@@ -840,12 +814,8 @@ export function BillingSettingsSection() {
                           handleInputChange("country", e.target.value)
                         }
                         className={cn(
-                          "w-full h-11 pl-10 pr-4 rounded-md border border-[var(--vms-line)] ",
-                          "bg-[var(--vms-surface)] text-[var(--vms-ink)] ",
-                          "focus:outline-none focus:ring-2 focus:ring-[var(--vms-focus)] focus:border-transparent",
-                          "appearance-none cursor-pointer",
-                          fieldErrors.country &&
-                            "border-red-500 focus:ring-red-500",
+                          fieldControlClassName,
+                          "h-11 pl-10 pr-10 appearance-none cursor-pointer",
                         )}
                       >
                         <option value="">Select country...</option>
@@ -899,10 +869,7 @@ export function BillingSettingsSection() {
                     onChange={(e) =>
                       handleInputChange("tax_id", e.target.value)
                     }
-                    className={cn(
-                      "h-11 font-mono",
-                      fieldErrors.tax_id && "border-red-500 focus:ring-red-500",
-                    )}
+                    className="h-11 font-mono"
                   />
                 </FormField>
               </div>

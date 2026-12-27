@@ -57,7 +57,9 @@ export function parseApiError(error: unknown): ParsedApiError {
         }
       }
     }
-  } else if (error instanceof Error && error.message) {
+  } else if (error instanceof Error && error.name === "Error" && error.message) {
+    // Client-authored errors carry actionable copy. Runtime errors such as a
+    // TypeError from malformed data stay behind the generic fallback.
     message = error.message;
   }
 

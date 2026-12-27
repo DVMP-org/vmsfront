@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   relationships: vi.fn(),
   assignment: vi.fn(),
   maintenance: vi.fn(),
+  attention: vi.fn(),
   contractors: vi.fn(),
   createRelationship: vi.fn(),
   createMaintenance: vi.fn(),
@@ -109,6 +110,16 @@ vi.mock("sonner", () => ({
 }));
 vi.mock("@/features/invitation-register/api", () => ({
   invitationRegisterApi: { list: mocks.invitations },
+}));
+vi.mock("@/hooks/use-admin-analytics", () => ({
+  useAdminAnalyticsSummary: () => ({
+    data: undefined,
+    isPending: false,
+    isError: false,
+    isFetching: false,
+    refetch: vi.fn(),
+  }),
+  useOperationsAttention: () => mocks.attention(),
 }));
 vi.mock("@/features/maintenance/api", () => ({
   maintenanceApi: { list: mocks.maintenance },
@@ -268,6 +279,19 @@ describe("commercial operations", () => {
     mocks.relationships.mockResolvedValue({ items: [tenant], total: 1 });
     mocks.assignment.mockResolvedValue([]);
     mocks.maintenance.mockResolvedValue({ items: [], total: 0 });
+    mocks.attention.mockReturnValue({
+      data: {
+        site_id: "site",
+        site_name: "Harbour Offices",
+        generated_at: "2026-12-26T10:00:00Z",
+        total: 2,
+        categories: [{ kind: "maintenance", count: 2, items: [] }],
+      },
+      isPending: false,
+      isError: false,
+      isFetching: false,
+      refetch: vi.fn(),
+    });
     mocks.contractors.mockResolvedValue({ items: [], total: 0 });
     mocks.invitations.mockResolvedValue({ items: [], total: 0 });
     mocks.createProperty.mockResolvedValue(space());
@@ -367,6 +391,9 @@ describe("commercial operations", () => {
 
     expect(await screen.findByText("Repair lift")).toBeVisible();
     expect(screen.queryByText("Repair roof")).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Maintenance items in the site attention queue"),
+    ).toBeVisible();
     expect(
       screen.getByText("Active registrations").parentElement,
     ).toHaveTextContent("1");

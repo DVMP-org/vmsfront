@@ -9,7 +9,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { PaginationBar } from "@/components/ui/PaginationBar";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { OrganizationAdminHeader } from "@/features/organization-admin/OrganizationAdminHeader";
-import { useAdminProfile } from "@/hooks/use-admin";
+import { useAdminProfile } from "@/hooks/use-admin-profile";
 import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 import { parseApiError } from "@/lib/error-utils";
 import { hasAdminPermission } from "@/lib/permissions";

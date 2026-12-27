@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
     syncToUrl: vi.fn(),
 }));
 
-vi.mock("@/hooks/use-admin", () => ({
+vi.mock("@/hooks/use-admin-analytics", () => ({
     useAdminAnalyticsQuery: mocks.query,
     useAdminAnalyticsInsights: mocks.insights,
     useAdminAnalyticsDrilldown: mocks.drilldown,

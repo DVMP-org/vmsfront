@@ -12,11 +12,7 @@ import {
 } from "@/features/dashboard/DashboardPrimitives";
 import { OperationsDashboard } from "@/features/dashboard/OperationsDashboard";
 import { useWorkspaceContext } from "@/features/context/use-workspace-context";
-import {
-  useAdminAnalyticsSummary,
-  useAdminDashboard,
-  useOperationsAttention,
-} from "@/hooks/use-admin";
+import { useAdminAnalyticsSummary, useAdminDashboard, useOperationsAttention } from "@/hooks/use-admin-analytics";
 import { parseApiError } from "@/lib/error-utils";
 import { humanize } from "@/lib/strings";
 import { useAppStore } from "@/store/app-store";

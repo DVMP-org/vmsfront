@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { PageSkeleton } from "@/components/ui/Skeleton";
 import { RequestErrorState } from "@/components/ui/RequestErrorState";
-import { useAdminProfile } from "@/hooks/use-admin";
+import { useAdminProfile } from "@/hooks/use-admin-profile";
 import { useCurrentOrganization } from "@/hooks/use-organization";
 import { getApiErrorStatus } from "@/lib/error-utils";
 import { hasAdminPermission } from "@/lib/permissions";

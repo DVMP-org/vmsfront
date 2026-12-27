@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useAdminTransaction } from "@/hooks/use-admin";
+import { useAdminTransaction } from "@/hooks/use-admin-transactions";
 import { formatMoney } from "@/lib/currency";
 import { formatDateTime } from "@/lib/datetime";
 import { titleCase } from "@/lib/strings";

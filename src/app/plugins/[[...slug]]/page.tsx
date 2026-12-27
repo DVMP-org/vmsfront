@@ -36,7 +36,6 @@ function PluginContent() {
     loadPlugins(true)
       .then((loadedPlugins) => {
         if (isMounted) {
-          console.log("PluginPage: Loaded plugins (cached):", loadedPlugins);
           setPlugins(loadedPlugins);
           setIsLoading(false);
         }

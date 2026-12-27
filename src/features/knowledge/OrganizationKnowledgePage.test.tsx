@@ -4,7 +4,7 @@ import { OrganizationKnowledgePage } from "./OrganizationKnowledgePage";
 
 const mocks = vi.hoisted(() => ({ upload: vi.fn(), retry: vi.fn(), refetch: vi.fn(), docs: [] as unknown[] }));
 
-vi.mock("@/hooks/use-admin", () => ({
+vi.mock("@/hooks/use-admin-profile", () => ({
   useAdminProfile: () => ({ data: { effective_permissions: ["organizations.update"] }, isLoading: false }),
 }));
 vi.mock("@/lib/permissions", () => ({

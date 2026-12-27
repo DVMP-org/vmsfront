@@ -41,6 +41,9 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
+      - name: Use an empty plugin registry for pull request verification
+        if: github.event_name == 'pull_request'
+        run: node scripts/prepare-empty-plugin-registry.mjs
       - name: Checkout Core plugin release tooling
         if: github.event_name != 'pull_request'
         uses: useblacksmith/checkout@v1

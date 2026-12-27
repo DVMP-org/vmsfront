@@ -27,7 +27,7 @@ vi.mock("@/store/app-store", () => ({
     selector({ organization: { id: "org-synthetic-1" } }),
 }));
 
-vi.mock("@/hooks/use-admin", () => ({
+vi.mock("@/hooks/use-admin-profile", () => ({
   useAdminProfile: () => ({ data: {}, isLoading: false, isError: false }),
 }));
 

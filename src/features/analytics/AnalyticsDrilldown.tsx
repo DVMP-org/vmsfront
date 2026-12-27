@@ -7,7 +7,7 @@ import { ArrowUpRight, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatDateTime } from "@/lib/datetime";
 import { PanelState, ReportPanel } from "@/features/dashboard/DashboardPrimitives";
-import { useAdminAnalyticsDrilldown } from "@/hooks/use-admin";
+import { useAdminAnalyticsDrilldown } from "@/hooks/use-admin-analytics";
 import {
     drilldownRegisterHref,
     formatCount,

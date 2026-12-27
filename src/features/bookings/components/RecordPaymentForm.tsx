@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { Field } from "@/components/ui/form/Field";
 import { DEFAULT_CURRENCY, formatMoney, toAmount } from "@/lib/currency";
 import { toDateInputValue } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
@@ -98,26 +99,24 @@ export function RecordPaymentForm({
                 </div>
             </dl>
 
-            <div className="flex flex-col gap-1">
-                <label
-                    htmlFor="record-payment-amount"
-                    className="text-xs font-medium text-[var(--vms-ink)]"
-                >
-                    Amount received ({code})
-                </label>
-                <Input
-                    id="record-payment-amount"
-                    inputMode="decimal"
-                    value={amount}
-                    onChange={(event) => setAmount(event.target.value)}
-                    aria-invalid={!valid}
-                />
-                {!valid && amount.trim() ? (
-                    <p className="text-xs text-[var(--vms-danger)]">
-                        Enter an amount greater than zero.
-                    </p>
-                ) : null}
-            </div>
+            <Field
+                id="record-payment-amount"
+                label={`Amount received (${code})`}
+                error={
+                    !valid && amount.trim()
+                        ? "Enter an amount greater than zero."
+                        : undefined
+                }
+            >
+                {(control) => (
+                    <Input
+                        {...control}
+                        inputMode="decimal"
+                        value={amount}
+                        onChange={(event) => setAmount(event.target.value)}
+                    />
+                )}
+            </Field>
 
             <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1">

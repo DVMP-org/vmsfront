@@ -213,7 +213,6 @@ export function useCreateLease(siteId?: string | null) {
       await invalidate();
       toast.success(`Draft lease for ${lease.party_name ?? "the party"} saved`);
     },
-    onError: (error) => toast.error(parseApiError(error).message),
   });
 }
 
@@ -239,7 +238,6 @@ export function useUpdateLease(siteId?: string | null) {
       await invalidate();
       toast.success("Lease updated");
     },
-    onError: (error) => toast.error(parseApiError(error).message),
   });
 }
 
@@ -289,6 +287,5 @@ export function useTerminateLease(siteId?: string | null) {
             : "Lease terminated; arrears remain collectable",
       );
     },
-    onError: (error) => toast.error(parseApiError(error).message),
   });
 }

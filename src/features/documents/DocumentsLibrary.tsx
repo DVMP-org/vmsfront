@@ -1,89 +1,34 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
-import {
-  CheckCircle2,
-  Download,
-  FileText,
-  FileSpreadsheet,
-  FileType2,
-  Presentation,
-  File,
-  MoreHorizontal,
-  Plus,
-  X,
-  Folder,
-  ChevronRight,
-  Search,
-  Pencil,
-  Trash2,
-  FolderPlus,
-  HardDrive,
-} from "lucide-react";
-
+import { useEffect, useState } from "react";
+import { CheckCircle2, Download, FileText, File, MoreHorizontal, Plus, Folder, ChevronRight, Search, Pencil, Trash2, FolderPlus, HardDrive } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useSiteAccess } from "@/features/context/use-site-access";
-import { FileUploader } from "@/features/files/components/FileUploader";
 import { attachmentUrl } from "@/features/files/api";
-import type { Attachment } from "@/features/files/types";
 import { useAppStore } from "@/store/app-store";
 import { formatCalendarDate, formatDate } from "@/lib/datetime";
 import { titleCase } from "@/lib/strings";
 import { formatFileSize } from "@/features/files/lib";
 import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
-import { apiClient } from "@/lib/api-client";
 import { toast } from "sonner";
 import { validateFile } from "@/features/files/lib";
-
-import {
-  useCreateDocument,
-  useCreateDocumentFolder,
-  useDocumentAcknowledgements,
-  useDocumentPlaceOptions,
-  useDocumentTemplates,
-  useSiteDocuments,
-  useSiteDocumentFolders,
-  useUploadDocument,
-  useUpdateDocument,
-  useUpdateDocuments,
-  useDeleteDocument,
-  useDeleteDocuments,
-  useUpdateDocumentFolder,
-  useDeleteDocumentFolder,
-} from "./queries";
-import {
-  DOCUMENT_CATEGORIES,
-  type DocumentCategory,
-  type DocumentPage,
-  type LibraryDocument,
-} from "./types";
+import { useCreateDocument, useDocumentPlaceOptions, useSiteDocuments, useSiteDocumentFolders, useUploadDocument, useUpdateDocument, useUpdateDocuments, useDeleteDocument, useDeleteDocuments, useUpdateDocumentFolder, useDeleteDocumentFolder } from "./queries";
+import { type DocumentPage, type LibraryDocument } from "./types";
 import { DocumentDropTarget } from "./DocumentDropTarget";
 import { DocumentEditDialog } from "./DocumentEditDialog";
 import { BulkDocumentEditDialog } from "./BulkDocumentEditDialog";
 import { BulkDocumentDeleteDialog } from "./BulkDocumentDeleteDialog";
+import { PAGE_QUERY_CONFIG } from "./documentPageConfig";
 import {
-  DocumentFormField as Field,
-  documentControlClass as controlClass,
-} from "./DocumentFormField";
-
-const PAGE_QUERY_CONFIG = {
-  documents_page: {
-    defaultValue: 1,
-    deserialize: (value: string | null) => {
-      const page = Number(value);
-      return Number.isSafeInteger(page) && page > 0 ? page : 1;
-    },
-  },
-  document_acknowledgements_page: {
-    defaultValue: 1,
-    deserialize: (value: string | null) => {
-      const page = Number(value);
-      return Number.isSafeInteger(page) && page > 0 ? page : 1;
-    },
-  },
-};
+  AcknowledgementsPanel,
+  DocumentPreview,
+  DocumentTypeIcon,
+  StateCard,
+} from "./DocumentPanels";
+import { NewFolderDialog } from "./NewFolderDialog";
+import { AddDocumentDialog } from "./AddDocumentDialog";
 
 export function DocumentsLibrary() {
   const selectedSite = useAppStore((state) => state.selectedSite);
@@ -113,17 +58,6 @@ function SiteDocumentLibrary({
   const [newFolderOpen, setNewFolderOpen] = useState(false);
   const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
   const [librarySearch, setLibrarySearch] = useState("");
-  const [uploaded, setUploaded] = useState<Attachment | null>(null);
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [category, setCategory] = useState<DocumentCategory>("other");
-  const [placeId, setPlaceId] = useState("");
-  const [folderId, setFolderId] = useState("");
-  const [folderName, setFolderName] = useState("");
-  const [expiresOn, setExpiresOn] = useState("");
-  const [requiresAcknowledgement, setRequiresAcknowledgement] = useState(false);
-  const [isTemplate, setIsTemplate] = useState(false);
-  const [templateId, setTemplateId] = useState("");
   const [acknowledgementDocument, setAcknowledgementDocument] = useState<
     string | null
   >(null);
@@ -170,14 +104,9 @@ function SiteDocumentLibrary({
     visibleDocumentIds.length > 0 &&
     visibleDocumentIds.every((id) => selectedDocumentIds.includes(id));
   const folders = useSiteDocumentFolders(siteId, canRead);
-  const templates = useDocumentTemplates(
-    siteId,
-    canRead && canCreate && addDocumentOpen && !isTemplate,
-  );
   const places = useDocumentPlaceOptions(canRead ? siteId : undefined);
   const upload = useUploadDocument(siteId ?? "");
   const create = useCreateDocument(siteId ?? "");
-  const createFolder = useCreateDocumentFolder(siteId ?? "");
   const updateDocument = useUpdateDocument(siteId ?? "");
   const deleteDocument = useDeleteDocument(siteId ?? "");
   const updateDocuments = useUpdateDocuments(siteId ?? "");
@@ -201,13 +130,6 @@ function SiteDocumentLibrary({
   useEffect(() => {
     setSelectedDocumentIds([]);
   }, [activeFolderId, librarySearch, page]);
-
-  async function uploadFile(file: File, onProgress: (percent: number) => void) {
-    if (!siteId) return;
-    const attachment = await upload.mutateAsync({ file, onProgress });
-    setUploaded(attachment);
-    setTitle(file.name.replace(/\.[^.]+$/, ""));
-  }
 
   async function uploadDroppedFiles(
     files: File[],
@@ -235,43 +157,6 @@ function SiteDocumentLibrary({
         toast.error(`Could not add ${file.name} to the document library.`);
       }
     }
-  }
-
-  function resetDocumentDraft() {
-    setAddDocumentOpen(false);
-    setUploaded(null);
-    setTitle("");
-    setDescription("");
-    setCategory("other");
-    setPlaceId("");
-    setFolderId("");
-    setExpiresOn("");
-    setRequiresAcknowledgement(false);
-    setIsTemplate(false);
-    setTemplateId("");
-  }
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!siteId || !uploaded || !title.trim()) return;
-    await create.mutateAsync({
-      file_id: uploaded.file_id,
-      title: title.trim(),
-      description: description.trim() || null,
-      category,
-      place_id: isTemplate ? null : placeId || null,
-      folder_id: isTemplate
-        ? null
-        : folderId === "root"
-          ? null
-          : folderId || activeFolderId || null,
-      template_document_id: isTemplate ? null : templateId || null,
-      is_template: isTemplate,
-      requires_acknowledgement: isTemplate ? false : requiresAcknowledgement,
-      expires_on: isTemplate ? null : expiresOn || null,
-    });
-    setPage(1);
-    resetDocumentDraft();
   }
 
   async function deleteSelectedDocuments() {
@@ -328,348 +213,25 @@ function SiteDocumentLibrary({
       ) : (
         <>
           {newFolderOpen && canCreate ? (
-            <Modal
-              isOpen={newFolderOpen}
+            <NewFolderDialog
+              siteId={siteId}
+              activeFolder={activeFolder}
+              folders={folders.data ?? []}
               onClose={() => setNewFolderOpen(false)}
-              title="Create folder"
-              description={
-                activeFolder
-                  ? `Create a subfolder in ${activeFolder.name}.`
-                  : "Create a folder at the Site root."
-              }
-              size="sm"
-              footer={
-                <div className="flex justify-end gap-2">
-                  <Button
-                    variant="outline"
-                    onClick={() => setNewFolderOpen(false)}
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="submit"
-                    form="new-document-folder"
-                    isLoading={createFolder.isPending}
-                    disabled={
-                      !folderName.trim() ||
-                      Boolean(activeFolder?.parent_folder_id)
-                    }
-                  >
-                    Create folder
-                  </Button>
-                </div>
-              }
-            >
-              <form
-                id="new-document-folder"
-                className="space-y-4"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  if (!folderName.trim()) return;
-                  createFolder.mutate(
-                    {
-                      name: folderName.trim(),
-                      parent_folder_id: activeFolderId,
-                    },
-                    {
-                      onSuccess: () => {
-                        setFolderName("");
-                        setNewFolderOpen(false);
-                      },
-                    },
-                  );
-                }}
-              >
-                <div className="rounded-lg bg-[var(--vms-surface-subtle)] px-3 py-2 text-sm text-[var(--vms-ink-muted)]">
-                  Location:{" "}
-                  {activeFolder
-                    ? `${activeFolder.parent_folder_id ? `${folders.data?.find((folder) => folder.id === activeFolder.parent_folder_id)?.name} / ` : ""}${activeFolder.name}`
-                    : "Site root"}
-                </div>
-                <Field label="Folder name">
-                  <input
-                    autoFocus
-                    className={controlClass}
-                    value={folderName}
-                    onChange={(event) => setFolderName(event.target.value)}
-                    maxLength={120}
-                    placeholder="e.g. Lease agreements"
-                  />
-                </Field>
-                {activeFolder?.parent_folder_id ? (
-                  <p className="text-xs text-[var(--vms-danger)]">
-                    Folders can be nested one level. Create new folders at the
-                    root.
-                  </p>
-                ) : null}
-              </form>
-            </Modal>
+            />
           ) : null}
           {canCreate && addDocumentOpen ? (
-            <Modal
-              isOpen={addDocumentOpen}
-              onClose={resetDocumentDraft}
-              title={uploaded ? "Document details" : "Add a document"}
-              description={
-                uploaded
-                  ? "Choose how this file is named, filed and tracked."
-                  : "Add a private file to this Site’s document library."
-              }
-              size="lg"
-              bodyClassName="min-h-0 p-4 sm:p-5"
-              footer={
-                <div className="flex items-center justify-between gap-3">
-                  <p className="hidden text-xs text-[var(--vms-ink-muted)] sm:block">
-                    {uploaded
-                      ? "Changes are saved to the document library."
-                      : "Files remain private to this Site."}
-                  </p>
-                  <div className="ml-auto flex gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={create.isPending}
-                      onClick={resetDocumentDraft}
-                    >
-                      Cancel
-                    </Button>
-                    {uploaded ? (
-                      <Button
-                        type="submit"
-                        form="site-document-create-form"
-                        isLoading={create.isPending}
-                        disabled={!title.trim()}
-                      >
-                        Add to library
-                      </Button>
-                    ) : null}
-                  </div>
-                </div>
-              }
-            >
-              {!uploaded ? (
-                <div className="space-y-3">
-                  <div className="rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] p-3 sm:p-4">
-                    <FileUploader
-                      kind="document"
-                      multiple={false}
-                      label="Drop a document here or browse"
-                      helper="PDF, Word, Excel, PowerPoint, CSV or text. Files are stored privately."
-                      buttonLabel="Browse documents"
-                      onUpload={uploadFile}
-                    />
-                  </div>
-                  <p className="text-center text-xs text-[var(--vms-ink-muted)]">
-                    After upload, set the document title, category and library
-                    location.
-                  </p>
-                </div>
-              ) : (
-                <form
-                  id="site-document-create-form"
-                  onSubmit={submit}
-                  className="grid gap-3 lg:grid-cols-2"
-                >
-                  <div className="lg:col-span-2 flex items-center justify-between gap-3 rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] p-2.5">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <FileText
-                        aria-hidden
-                        className="size-5 shrink-0 text-[var(--vms-ink-muted)]"
-                      />
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium">
-                          {uploaded.original_name}
-                        </p>
-                        <p className="text-xs text-[var(--vms-ink-muted)]">
-                          {formatFileSize(uploaded.size_bytes)}
-                        </p>
-                      </div>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      aria-label="Remove selected file"
-                      onClick={() => setUploaded(null)}
-                    >
-                      <X aria-hidden className="size-4" />
-                    </Button>
-                  </div>
-                  <div className="lg:col-span-2 border-b border-[var(--vms-line)] pb-1 pt-1">
-                    <h3 className="text-sm font-semibold">Document details</h3>
-                    <p className="text-xs text-[var(--vms-ink-muted)]">
-                      Set a recognizable title and classification.
-                    </p>
-                  </div>
-                  <Field label="Title">
-                    <input
-                      autoFocus
-                      className={controlClass}
-                      value={title}
-                      onChange={(event) => setTitle(event.target.value)}
-                      maxLength={255}
-                      required
-                    />
-                  </Field>
-                  <Field label="Category">
-                    <select
-                      className={controlClass}
-                      value={category}
-                      onChange={(event) =>
-                        setCategory(event.target.value as DocumentCategory)
-                      }
-                    >
-                      {DOCUMENT_CATEGORIES.map((item) => (
-                        <option key={item} value={item}>
-                          {titleCase(item)}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
-                  {!isTemplate ? (
-                    <Field label="Based on template">
-                      <select
-                        className={controlClass}
-                        value={templateId}
-                        disabled={
-                          templates.isPending ||
-                          templates.isError ||
-                          !templates.data?.length
-                        }
-                        onChange={(event) => setTemplateId(event.target.value)}
-                      >
-                        <option value="">
-                          {templates.isPending
-                            ? "Loading templates…"
-                            : templates.isError
-                              ? "Templates unavailable"
-                              : "No template"}
-                        </option>
-                        {templates.data?.map((template) => (
-                          <option key={template.id} value={template.id}>
-                            {template.title}
-                          </option>
-                        ))}
-                      </select>
-                    </Field>
-                  ) : null}
-                  {!isTemplate && templates.isError ? (
-                    <div className="flex items-center gap-2">
-                      <span
-                        role="alert"
-                        className="text-sm text-[var(--vms-danger)]"
-                      >
-                        Could not load templates.
-                      </span>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() => void templates.refetch()}
-                      >
-                        Retry templates
-                      </Button>
-                    </div>
-                  ) : null}
-                  <div className="lg:col-span-2 border-b border-[var(--vms-line)] pb-1 pt-1">
-                    <h3 className="text-sm font-semibold">Library location</h3>
-                    <p className="text-xs text-[var(--vms-ink-muted)]">
-                      Place this file at the Site root or inside a folder.
-                    </p>
-                  </div>
-                  <Field label="Place">
-                    <select
-                      className={controlClass}
-                      value={isTemplate ? "" : placeId}
-                      disabled={isTemplate || uploaded.entity_type === "place"}
-                      onChange={(event) => setPlaceId(event.target.value)}
-                    >
-                      <option value="">Site-wide document</option>
-                      {(places.data ?? []).map((place) => (
-                        <option key={place.id} value={place.id}>
-                          {place.name}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
-                  <Field label="Folder">
-                    <select
-                      className={controlClass}
-                      value={
-                        isTemplate
-                          ? "root"
-                          : folderId || activeFolderId || "root"
-                      }
-                      disabled={isTemplate || folders.isPending}
-                      onChange={(event) => setFolderId(event.target.value)}
-                    >
-                      <option value="root">Root (no folder)</option>
-                      {(folders.data ?? []).map((folder) => (
-                        <option key={folder.id} value={folder.id}>
-                          {folder.parent_folder_id
-                            ? `${folders.data?.find((parent) => parent.id === folder.parent_folder_id)?.name ?? ""} / `
-                            : ""}
-                          {folder.name}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
-                  <div className="lg:col-span-2 border-b border-[var(--vms-line)] pb-1 pt-1">
-                    <h3 className="text-sm font-semibold">
-                      Tracking and notes
-                    </h3>
-                    <p className="text-xs text-[var(--vms-ink-muted)]">
-                      Add optional expiry, description and acknowledgement
-                      settings.
-                    </p>
-                  </div>
-                  <Field label="Expiry date">
-                    <input
-                      type="date"
-                      className={controlClass}
-                      value={expiresOn}
-                      disabled={isTemplate}
-                      onChange={(event) => setExpiresOn(event.target.value)}
-                    />
-                  </Field>
-                  <Field label="Description">
-                    <textarea
-                      className={`${controlClass} min-h-20 resize-y`}
-                      value={description}
-                      onChange={(event) => setDescription(event.target.value)}
-                      maxLength={10000}
-                    />
-                  </Field>
-                  <div className="flex flex-col gap-3 self-end pb-2">
-                    <label className="flex min-h-11 items-center gap-2 text-sm">
-                      <input
-                        type="checkbox"
-                        checked={isTemplate}
-                        onChange={(event) => {
-                          setIsTemplate(event.target.checked);
-                          if (event.target.checked)
-                            setRequiresAcknowledgement(false);
-                        }}
-                      />
-                      Save as a reusable template
-                    </label>
-                    <label className="flex min-h-11 items-center gap-2 text-sm">
-                      <input
-                        type="checkbox"
-                        checked={requiresAcknowledgement}
-                        disabled={isTemplate}
-                        onChange={(event) =>
-                          setRequiresAcknowledgement(event.target.checked)
-                        }
-                      />
-                      Require Place members to acknowledge
-                    </label>
-                  </div>
-                </form>
-              )}
-            </Modal>
+            <AddDocumentDialog
+              siteId={siteId}
+              activeFolderId={activeFolderId}
+              folders={folders.data ?? []}
+              foldersLoading={folders.isPending}
+              upload={upload}
+              create={create}
+              onClose={() => setAddDocumentOpen(false)}
+              onCreated={() => setPage(1)}
+            />
           ) : null}
-
           <section
             aria-label="Document library"
             className="flex min-h-0 flex-1 flex-col"
@@ -1457,282 +1019,5 @@ function SiteDocumentLibrary({
         </>
       )}
     </main>
-  );
-}
-
-function DocumentTypeIcon({
-  mimeType,
-  className,
-}: {
-  mimeType: string;
-  className?: string;
-}) {
-  if (
-    mimeType.includes("spreadsheet") ||
-    mimeType.includes("excel") ||
-    mimeType === "text/csv"
-  ) {
-    return <FileSpreadsheet aria-hidden className={className} />;
-  }
-  if (mimeType.includes("presentation") || mimeType.includes("powerpoint")) {
-    return <Presentation aria-hidden className={className} />;
-  }
-  if (mimeType.includes("word") || mimeType.includes("document")) {
-    return <FileType2 aria-hidden className={className} />;
-  }
-  if (mimeType === "application/pdf") {
-    return <FileText aria-hidden className={className} />;
-  }
-  return <File aria-hidden className={className} />;
-}
-
-function DocumentPreview({ document }: { document: LibraryDocument }) {
-  const url = attachmentUrl(document.url);
-  const isImage = document.mime_type.startsWith("image/");
-  const isPdf = document.mime_type === "application/pdf";
-  const isText =
-    document.mime_type === "text/plain" || document.mime_type === "text/csv";
-  const canPreview = isImage || isPdf || isText;
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [previewError, setPreviewError] = useState(false);
-  const [previewLoading, setPreviewLoading] = useState(canPreview);
-
-  useEffect(() => {
-    let cancelled = false;
-    let objectUrl: string | null = null;
-    if (!canPreview) {
-      setPreviewLoading(false);
-      return;
-    }
-    setPreviewLoading(true);
-    setPreviewError(false);
-    void apiClient
-      .get<Blob>(document.url, { responseType: "blob" })
-      .then((response) => {
-        objectUrl = URL.createObjectURL(
-          new Blob([response], { type: document.mime_type }),
-        );
-        if (cancelled) URL.revokeObjectURL(objectUrl);
-        else setPreviewUrl(objectUrl);
-      })
-      .catch(() => {
-        if (!cancelled) setPreviewError(true);
-      })
-      .finally(() => {
-        if (!cancelled) setPreviewLoading(false);
-      });
-    return () => {
-      cancelled = true;
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-    };
-  }, [canPreview, document.id, document.mime_type, document.url]);
-
-  return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] px-3 py-2 text-sm">
-        <span className="min-w-0 truncate text-[var(--vms-ink-muted)]">
-          {document.original_name} · {formatFileSize(document.size_bytes)}
-        </span>
-        {url ? (
-          <a
-            href={url}
-            target="_blank"
-            rel="noreferrer"
-            className="shrink-0 font-medium text-[var(--vms-active-accent)] underline"
-          >
-            Open original
-          </a>
-        ) : null}
-      </div>
-      {previewLoading ? (
-        <div
-          className="grid min-h-[45vh] place-items-center rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] text-sm text-[var(--vms-ink-muted)]"
-          role="status"
-        >
-          Loading preview…
-        </div>
-      ) : previewUrl && !previewError ? (
-        isImage ? (
-          <div className="grid min-h-0 flex-1 place-items-center overflow-auto rounded-lg bg-[var(--vms-surface-subtle)] p-4">
-            {/* Private files are served through the authenticated attachment URL. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={previewUrl}
-              alt={document.title}
-              className="max-h-[65vh] max-w-full object-contain"
-            />
-          </div>
-        ) : (
-          <iframe
-            src={previewUrl}
-            title={`Preview of ${document.title}`}
-            sandbox={isPdf ? undefined : ""}
-            className="min-h-[55vh] flex-1 rounded-lg border border-[var(--vms-line)] bg-white"
-          />
-        )
-      ) : (
-        <div className="grid min-h-[45vh] place-items-center rounded-lg border border-dashed border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] p-8 text-center">
-          <div className="max-w-md">
-            <DocumentTypeIcon
-              mimeType={document.mime_type}
-              className="mx-auto size-12 text-[var(--vms-active-accent)]"
-            />
-            <h3 className="mt-4 font-semibold">Preview unavailable</h3>
-            <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
-              This file type cannot be displayed in the browser. Open the
-              original file to view it.
-            </p>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function AcknowledgementsPanel({
-  siteId,
-  documentId,
-  onClose,
-}: {
-  siteId: string;
-  documentId: string;
-  onClose: () => void;
-}) {
-  const { initializeFromUrl, syncToUrl } = useUrlQuerySync({
-    config: PAGE_QUERY_CONFIG,
-    skipInitialSync: true,
-  });
-  const [page, setPage] = useState(() =>
-    initializeFromUrl("document_acknowledgements_page"),
-  );
-  useEffect(() => {
-    syncToUrl({ document_acknowledgements_page: page });
-  }, [page, syncToUrl]);
-  const acknowledgements = useDocumentAcknowledgements(
-    siteId,
-    documentId,
-    page,
-  );
-  const result = acknowledgements.data;
-
-  return (
-    <section
-      className="rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4"
-      aria-label="Document acknowledgements"
-    >
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="font-semibold">Acknowledgements</h2>
-        <Button variant="ghost" size="sm" onClick={onClose}>
-          Close
-        </Button>
-      </div>
-      {acknowledgements.isPending ? (
-        <p role="status" className="mt-3 text-sm text-[var(--vms-ink-muted)]">
-          Loading acknowledgements…
-        </p>
-      ) : acknowledgements.isError ? (
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-          <p role="alert" className="text-[var(--vms-danger)]">
-            Could not load acknowledgements.
-          </p>
-          {page > 1 ? (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPage(page - 1)}
-            >
-              Previous
-            </Button>
-          ) : null}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => void acknowledgements.refetch()}
-          >
-            Retry
-          </Button>
-        </div>
-      ) : result ? (
-        <>
-          {result.items.length ? (
-            <ul className="mt-3 divide-y divide-[var(--vms-line)]">
-              {result.items.map((item) => (
-                <li
-                  key={item.id}
-                  className="flex flex-wrap justify-between gap-2 py-3 text-sm"
-                >
-                  <span>{item.party_name}</span>
-                  <time
-                    dateTime={item.acknowledged_at}
-                    className="text-[var(--vms-ink-muted)]"
-                  >
-                    {formatDate(item.acknowledged_at)}
-                  </time>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-3 text-sm text-[var(--vms-ink-muted)]">
-              {result.total
-                ? "No acknowledgements on this page."
-                : "No acknowledgements yet."}
-            </p>
-          )}
-          {page > 1 || result.total_pages > 1 ? (
-            <nav
-              aria-label="Acknowledgement pages"
-              className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--vms-line)] pt-3 text-sm"
-            >
-              <span className="text-[var(--vms-ink-muted)]">
-                {result.total} acknowledgements · page {page} of{" "}
-                {Math.max(page, result.total_pages)}
-              </span>
-              <div className="flex gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={page <= 1}
-                  onClick={() => setPage(page - 1)}
-                >
-                  Previous
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={page >= result.total_pages}
-                  onClick={() => setPage(page + 1)}
-                >
-                  Next
-                </Button>
-              </div>
-            </nav>
-          ) : null}
-        </>
-      ) : null}
-    </section>
-  );
-}
-
-function StateCard({
-  title,
-  detail,
-  action,
-}: {
-  title: string;
-  detail: string;
-  action?: React.ReactNode;
-}) {
-  return (
-    <div className="rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] px-5 py-8 text-center">
-      <FileText
-        aria-hidden
-        className="mx-auto size-6 text-[var(--vms-ink-muted)]"
-      />
-      <h2 className="mt-3 font-semibold">{title}</h2>
-      <p className="mx-auto mt-1 max-w-xl text-sm text-[var(--vms-ink-muted)]">
-        {detail}
-      </p>
-      {action ? <div className="mt-4">{action}</div> : null}
-    </div>
   );
 }

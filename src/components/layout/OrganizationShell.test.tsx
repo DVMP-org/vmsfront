@@ -21,7 +21,7 @@ vi.mock("@/store/app-store", () => ({
 vi.mock("./Header", () => ({
   Header: () => <header>Organization header</header>,
 }));
-vi.mock("@/hooks/use-admin", () => ({
+vi.mock("@/hooks/use-admin-profile", () => ({
   useAdminProfile: () => ({
     data: { effective_permissions: navigation.permissions },
     isPending: false,

@@ -245,9 +245,6 @@ export default function ResidentOnboardingPage() {
         },
         {
           onSuccess: () => {
-            toast.success(
-              "Onboarding complete! Redirecting to your dashboard.",
-            );
             router.refresh();
             router.replace("/");
           },

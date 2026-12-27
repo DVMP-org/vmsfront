@@ -10,6 +10,7 @@ import {
   CredentialFormValues,
 } from "@/types/integration";
 import { fieldControlClassName } from "@/components/ui/form/Field";
+import { ErrorMessage } from "@/components/ui/form/ErrorMessage";
 import { cn } from "@/lib/utils";
 
 interface CredentialFormRendererProps {
@@ -43,16 +44,21 @@ function FieldLabel({
   label,
   isRequired,
   saved,
+  error,
 }: {
   htmlFor: string;
   label: string;
   isRequired: boolean;
   saved: boolean;
+  error?: string;
 }) {
   return (
     <label
       htmlFor={htmlFor}
-      className="flex flex-wrap items-center gap-2 text-sm font-semibold"
+      className={cn(
+        "flex flex-wrap items-center gap-2 text-sm font-semibold",
+        error && "text-[var(--vms-danger)]",
+      )}
     >
       <span>
         {label}
@@ -64,19 +70,6 @@ function FieldLabel({
       </span>
       {saved ? <SavedBadge /> : null}
     </label>
-  );
-}
-
-function FieldError({ id, error }: { id: string; error?: string }) {
-  if (!error) return null;
-  return (
-    <p
-      id={id}
-      role="alert"
-      className="text-xs font-medium text-[var(--vms-danger)]"
-    >
-      {error}
-    </p>
   );
 }
 
@@ -133,6 +126,7 @@ function renderField(
             label={label}
             isRequired={isRequired}
             saved={saved}
+            error={error}
           />
           <PasswordInput
             id={inputId}
@@ -159,13 +153,17 @@ function renderField(
               checked={!!currentValue}
               onChange={(e) => onChange(e.target.checked)}
               disabled={disabled}
+              aria-invalid={error ? true : undefined}
               aria-describedby={describedBy}
             />
             <div className="flex flex-col gap-1">
               <div className="flex flex-wrap items-center gap-2">
                 <label
                   htmlFor={inputId}
-                  className="cursor-pointer text-sm font-medium leading-5"
+                  className={cn(
+                    "cursor-pointer text-sm font-medium leading-5",
+                    error && "text-[var(--vms-danger)]",
+                  )}
                 >
                   {label}
                 </label>
@@ -176,7 +174,7 @@ function renderField(
               </FieldDescription>
             </div>
           </div>
-          <FieldError id={`${inputId}-error`} error={error} />
+          <ErrorMessage id={`${inputId}-error`} error={error} />
         </div>
       );
 
@@ -188,6 +186,7 @@ function renderField(
             label={label}
             isRequired={isRequired}
             saved={saved}
+            error={error}
           />
           <Input
             id={inputId}
@@ -215,6 +214,7 @@ function renderField(
             label={label}
             isRequired={isRequired}
             saved={saved}
+            error={error}
           />
           <select
             id={inputId}
@@ -223,11 +223,7 @@ function renderField(
             disabled={disabled}
             aria-invalid={error ? true : undefined}
             aria-describedby={describedBy}
-            className={cn(
-              fieldControlClassName,
-              error &&
-                "border-[var(--vms-danger)] bg-[var(--vms-danger-subtle)]",
-            )}
+            className={fieldControlClassName}
           >
             <option value="">
               {field.placeholder || `Select ${label.toLowerCase()}`}
@@ -241,7 +237,7 @@ function renderField(
           <FieldDescription id={descriptionId} saved={saved}>
             {field.description}
           </FieldDescription>
-          <FieldError id={`${inputId}-error`} error={error} />
+          <ErrorMessage id={`${inputId}-error`} error={error} />
         </div>
       );
 
@@ -253,6 +249,7 @@ function renderField(
             label={label}
             isRequired={isRequired}
             saved={saved}
+            error={error}
           />
           <textarea
             id={inputId}
@@ -263,17 +260,12 @@ function renderField(
             rows={3}
             aria-invalid={error ? true : undefined}
             aria-describedby={describedBy}
-            className={cn(
-              fieldControlClassName,
-              "resize-none",
-              error &&
-                "border-[var(--vms-danger)] bg-[var(--vms-danger-subtle)]",
-            )}
+            className={cn(fieldControlClassName, "resize-none")}
           />
           <FieldDescription id={descriptionId} saved={saved}>
             {field.description}
           </FieldDescription>
-          <FieldError id={`${inputId}-error`} error={error} />
+          <ErrorMessage id={`${inputId}-error`} error={error} />
         </div>
       );
 
@@ -288,6 +280,7 @@ function renderField(
             label={label}
             isRequired={isRequired}
             saved={saved}
+            error={error}
           />
           <Input
             id={inputId}

@@ -330,10 +330,6 @@ export function useConfigurePlugin(
             if (!pluginId) throw new Error("No plugin selected");
             return adminService.updatePluginSettings(pluginId, values);
         },
-        onSuccess: () => {
-            toast.success("Plugin settings saved");
-        },
-        onError: (error) => toast.error(parseApiError(error).message),
         onSettled: () => {
             if (!pluginId) return;
             queryClient.invalidateQueries({

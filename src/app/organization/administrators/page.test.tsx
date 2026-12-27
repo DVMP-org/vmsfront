@@ -30,7 +30,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-vi.mock("@/hooks/use-admin", () => ({
+vi.mock("@/hooks/use-admin-access", () => ({
   useAdmins: mocks.admins,
   useAdminRoles: mocks.roles,
   useCreateAdmin: () => ({

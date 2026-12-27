@@ -51,7 +51,19 @@ export function Providers({ children }: { children: React.ReactNode }) {
           <OneSignalWebPush>
             {children}
             <PwaInstallPrompt />
-            <Toaster position="bottom-right" richColors />
+            <Toaster
+              position="bottom-right"
+              richColors
+              closeButton
+              containerAriaLabel="Notifications"
+              offset={{ bottom: "calc(1rem + env(safe-area-inset-bottom))", right: 16 }}
+              mobileOffset={{
+                bottom: "calc(0.75rem + env(safe-area-inset-bottom))",
+                left: 12,
+                right: 12,
+              }}
+              style={{ zIndex: 120 }}
+            />
           </OneSignalWebPush>
         </ThemeProvider>
       </ErrorBoundary>

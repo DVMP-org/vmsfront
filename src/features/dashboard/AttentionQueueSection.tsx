@@ -1,6 +1,6 @@
 "use client";
 
-import { useOperationsAttention } from "@/hooks/use-admin";
+import { useOperationsAttention } from "@/hooks/use-admin-analytics";
 
 import { AttentionQueue } from "./AttentionQueue";
 

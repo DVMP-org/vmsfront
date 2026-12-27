@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useAdminTransactions } from "@/hooks/use-admin";
+import { useAdminTransactions } from "@/hooks/use-admin-transactions";
 import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 import { TableSkeleton } from "@/components/ui/Skeleton";
 import {

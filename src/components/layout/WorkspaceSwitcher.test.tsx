@@ -12,7 +12,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 
-vi.mock("@/hooks/use-admin", () => ({
+vi.mock("@/hooks/use-admin-profile", () => ({
   useAdminProfile: () => ({
     data: { id: "admin", role: { name: "Administrator" } },
     isError: false,

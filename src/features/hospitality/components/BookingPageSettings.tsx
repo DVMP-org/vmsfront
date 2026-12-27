@@ -597,27 +597,25 @@ function ColorField({
         ? value
         : label === "Primary" ? EMPTY.primary_color : EMPTY.secondary_color;
     return (
-        <div className="space-y-1.5">
-            <label htmlFor={id} className="block text-[13px] font-semibold leading-[18px] text-[var(--vms-ink)]">{label} colour</label>
-            <span className="flex items-center gap-2">
-                <input
-                    type="color"
-                    value={swatchValue}
-                    onChange={(event) => onChange(event.target.value)}
-                    className="size-11 cursor-pointer rounded-lg border border-[var(--vms-line)] bg-transparent p-1"
-                    aria-label={`Choose ${label.toLowerCase()} colour`}
-                />
-                <input
-                    id={id}
-                    value={value}
-                    onChange={(event) => onChange(event.target.value)}
-                    className={`${fieldControlClassName} font-mono uppercase`}
-                    maxLength={7}
-                    aria-invalid={Boolean(error) || undefined}
-                    aria-describedby={error ? `${id}-error` : undefined}
-                />
-            </span>
-            {error ? <p id={`${id}-error`} role="alert" className="text-xs font-medium text-[var(--vms-danger)]">{error}</p> : null}
-        </div>
+        <Field id={id} label={`${label} colour`} error={error}>
+            {(control) => (
+                <span className="flex items-center gap-2">
+                    <input
+                        type="color"
+                        value={swatchValue}
+                        onChange={(event) => onChange(event.target.value)}
+                        className="size-11 cursor-pointer rounded-lg border border-[var(--vms-line)] bg-transparent p-1"
+                        aria-label={`Choose ${label.toLowerCase()} colour`}
+                    />
+                    <input
+                        {...control}
+                        value={value}
+                        onChange={(event) => onChange(event.target.value)}
+                        className={`${fieldControlClassName} font-mono uppercase`}
+                        maxLength={7}
+                    />
+                </span>
+            )}
+        </Field>
     );
 }

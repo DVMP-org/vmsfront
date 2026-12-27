@@ -2,9 +2,9 @@
 
 Generated from `src/app/**/page.tsx` by `node playwright/scripts/generate-route-manifest.mjs`.
 
-Every route stays `Pending` until a named Playwright case asserts the loaded page and its supported actions, states, facets and contextual panels. Link the test case in the Coverage column when its assertions pass. Dynamic parameters use `:name`; catch-all parameters use `*name`. This inventory does not claim workflow completion.
+Every route stays `Pending` until a named Playwright case asserts the loaded page and its supported actions, states, facets and contextual panels. Link the test case in the Coverage column when its assertions pass. Dynamic parameters use `:name`; catch-all parameters use `*name`; optional catch-all parameters use `*name?`. This inventory does not claim workflow completion.
 
-Routes: **138**
+Routes: **139**
 
 | Route | Audience | Coverage | Playwright case(s) | Source |
 | --- | --- | --- | --- | --- |
@@ -99,7 +99,7 @@ Routes: **138**
 | `/community/:siteId/topic/:topicId/` | Public / shared | Pending | — | `src/app/community/[siteId]/topic/[topicId]/page.tsx` |
 | `/contact/` | Public / shared | Pending | — | `src/app/contact/page.tsx` |
 | `/contractor/documents/` | Contractor | Pending | — | `src/app/contractor/documents/page.tsx` |
-| `/design-system/` | Public / shared | Pending | — | `src/app/design-system/page.tsx` |
+| `/design-system/` | Public / shared | Covered | `form-atoms.spec.ts` | `src/app/design-system/page.tsx` |
 | `/features/` | Public / shared | Pending | — | `src/app/features/page.tsx` |
 | `/features/:slug/` | Public / shared | Pending | — | `src/app/features/[slug]/page.tsx` |
 | `/gate/pass/` | Public / shared | Pending | — | `src/app/gate/pass/page.tsx` |

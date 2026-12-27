@@ -73,6 +73,10 @@ export function PluginConfigurationForm({
                         ? mutation.error.message
                         : "Settings could not be saved."}
                 </p>
+            ) : mutation.isSuccess ? (
+                <p role="status" className="text-sm text-[var(--vms-success)]">
+                    Settings saved.
+                </p>
             ) : null}
 
             {fields.map((field) => {

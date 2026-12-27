@@ -18,7 +18,7 @@ const mocks = vi.hoisted(() => ({
   managementIsAdministrator: true,
 }));
 
-vi.mock("@/hooks/use-admin", () => ({
+vi.mock("@/hooks/use-admin-analytics", () => ({
   useAdminDashboard: mocks.query,
   useAdminAnalyticsSummary: mocks.analyticsQuery,
   useOperationsAttention: mocks.attentionQuery,

@@ -4,6 +4,7 @@ import { AlertTriangle, Clock3 } from "lucide-react";
 import { FormEvent, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import {
   formatDateTime,
   fromZonedDateTimeInputValue,
@@ -206,30 +207,31 @@ function DepartureItem({
           onSubmit={submit}
           className="mt-4 grid gap-3 rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"
         >
-          <label className="grid gap-1.5 text-xs font-semibold text-[var(--vms-ink)]">
-            Requested new hotel departure
-            <input
-              required
-              type="datetime-local"
-              min={siteTimezone
-                ? toZonedDateTimeInputValue(new Date(now + 60_000), siteTimezone)
-                : toDateTimeInputValue(new Date(now + 60_000))}
-              value={requestedDeparture}
-              onChange={(event) => setRequestedDeparture(event.target.value)}
-              disabled={!siteTimezone || request.isPending}
-              className="min-h-11 rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-sm font-normal"
-            />
-            <span className="font-normal text-[var(--vms-ink-muted)]">
-              {siteTimezone
+          <Field
+            id="guest-stay-requested-departure"
+            label="Requested new hotel departure"
+            description={
+              siteTimezone
                 ? `Times use the hotel's time zone (${siteTimezone}). Hotel staff will confirm room availability before approving.`
-                : "The hotel's time zone is unavailable. Reload this page or contact reception."}
-            </span>
-            {dateError ? (
-              <span role="alert" className="font-normal text-[var(--vms-danger)]">
-                {dateError}
-              </span>
-            ) : null}
-          </label>
+                : "The hotel's time zone is unavailable. Reload this page or contact reception."
+            }
+            error={dateError || undefined}
+          >
+            {(control) => (
+              <input
+                {...control}
+                required
+                type="datetime-local"
+                min={siteTimezone
+                  ? toZonedDateTimeInputValue(new Date(now + 60_000), siteTimezone)
+                  : toDateTimeInputValue(new Date(now + 60_000))}
+                value={requestedDeparture}
+                onChange={(event) => setRequestedDeparture(event.target.value)}
+                disabled={!siteTimezone || request.isPending}
+                className={fieldControlClassName}
+              />
+            )}
+          </Field>
           <div className="flex gap-2">
             <Button
               type="submit"

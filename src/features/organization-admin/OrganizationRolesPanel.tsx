@@ -11,13 +11,7 @@ import { DataTable, type Column } from "@/components/ui/DataTable";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { Modal } from "@/components/ui/Modal";
 import { SlideOver } from "@/components/ui/SlideOver";
-import {
-  useAdminDeleteRole,
-  useAdminPermissions,
-  useAdminRoles,
-  useCreateRole,
-  useUpdateRole,
-} from "@/hooks/use-admin";
+import { useAdminDeleteRole, useAdminPermissions, useAdminRoles, useCreateRole, useUpdateRole } from "@/hooks/use-admin-access";
 import { parseApiError } from "@/lib/error-utils";
 import type { AdminRole } from "@/types";
 

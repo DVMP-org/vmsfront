@@ -159,7 +159,6 @@ export function useCreateMaintenanceRequest(successLabel: string) {
       await client.invalidateQueries({ queryKey: maintenanceKeys.all });
       toast.success(`${successLabel} created`);
     },
-    onError: (error) => toast.error(parseApiError(error).message),
   });
 }
 
@@ -172,6 +171,5 @@ export function useUpdateMaintenanceRequest() {
       await client.invalidateQueries({ queryKey: maintenanceKeys.all });
       toast.success("Maintenance request updated");
     },
-    onError: (error) => toast.error(parseApiError(error).message),
   });
 }

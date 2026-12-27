@@ -9,6 +9,7 @@ import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormDrawer, FormRecordSummary } from "@/components/ui/form/FormDrawer";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { useConfirmAction } from "@/components/ui/useConfirmAction";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { formatDateTime } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
 import { cn } from "@/lib/utils";
@@ -120,6 +121,15 @@ export function EmailTemplateDrawer({
         ) : null
       }
     >
+      {save.isSuccess ? (
+        <InlineAlert tone="success" className="mb-4">
+          Template saved.
+        </InlineAlert>
+      ) : reset.isSuccess ? (
+        <InlineAlert tone="success" className="mb-4">
+          Template reset to the packaged default.
+        </InlineAlert>
+      ) : null}
       {detail.isPending ? (
         <div role="status" className="space-y-3">
           <span className="sr-only">Loading email template</span>

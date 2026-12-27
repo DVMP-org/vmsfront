@@ -24,7 +24,7 @@ vi.mock("@/store/app-store", () => ({
       selectedSite: { id: "site-1", name: "Harbour Campus" },
     }),
 }));
-vi.mock("@/hooks/use-admin", () => ({
+vi.mock("@/hooks/use-admin-gates", () => ({
   useAdminGates: () => ({
     data: {
       items: [{ id: "gate-1", name: "Main entrance", place_id: "site-1" }],

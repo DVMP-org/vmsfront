@@ -52,7 +52,7 @@ export default defineConfig({
 
   timeout: 90_000,
   expect: {
-    timeout: 10_000,
+    timeout: Number(process.env.PLAYWRIGHT_EXPECT_TIMEOUT) || 10_000,
   },
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
@@ -63,6 +63,11 @@ export default defineConfig({
     launchOptions: {
       args: [
         "--disable-features=SameSiteByDefaultCookies,CookiesWithoutSameSiteMustBeSecure",
+        ...(process.env.PLAYWRIGHT_HOST_RESOLVER_RULES
+          ? [
+            `--host-resolver-rules=${process.env.PLAYWRIGHT_HOST_RESOLVER_RULES}`,
+          ]
+          : []),
       ],
     },
     video: {

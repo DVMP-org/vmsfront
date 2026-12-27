@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
     refetch: vi.fn(),
 }));
 
-vi.mock("@/hooks/use-admin", () => ({
+vi.mock("@/hooks/use-admin-analytics", () => ({
     useOperationsAttention: mocks.attention,
 }));
 vi.mock("@/hooks/use-url-query-sync", () => ({

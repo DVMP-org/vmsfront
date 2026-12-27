@@ -24,7 +24,7 @@ import { MetricStrip } from "@/features/dashboard/MetricStrip";
 import { placeKinds } from "@/features/places/api";
 import { OrganizationSitePolicyDrawer } from "@/features/policies/components/OrganizationSitePolicyDrawer";
 import { useOrganizationSitePolicies } from "@/features/policies/queries";
-import { useAdminProfile } from "@/hooks/use-admin";
+import { useAdminProfile } from "@/hooks/use-admin-profile";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useCurrentOrganization } from "@/hooks/use-organization";
 import { formatDate } from "@/lib/datetime";

@@ -4,8 +4,10 @@ import { useState } from "react";
 import { FileText } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
+import { ErrorMessage } from "@/components/ui/form/ErrorMessage";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { SiteMediaPicker } from "@/features/media/SiteMediaPicker";
+import { cn } from "@/lib/utils";
 import type { SiteMedia } from "@/features/media/types";
 
 const supportedDomains = new Set(["residential", "commercial", "mixed_use"]);
@@ -77,7 +79,12 @@ export function PlaceLeaseOfferFields({
       <div>
         <label
           htmlFor={placeLeaseFieldControlIds.leaseable}
-          className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold text-[var(--vms-ink)]"
+          className={cn(
+            "flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold",
+            errors[placeLeaseFieldControlIds.leaseable]
+              ? "text-[var(--vms-danger)]"
+              : "text-[var(--vms-ink)]",
+          )}
         >
           <input
             id={placeLeaseFieldControlIds.leaseable}
@@ -99,19 +106,14 @@ export function PlaceLeaseOfferFields({
               );
               onLeaseableChange(event.target.checked);
             }}
-            className="size-4 rounded border-[var(--vms-line-strong)] accent-[var(--vms-ink)]"
+            className="size-4 rounded border-[var(--vms-line-strong)] accent-[var(--vms-ink)] aria-[invalid=true]:accent-[var(--vms-danger)]"
           />
           This Place can be leased
         </label>
-        {errors[placeLeaseFieldControlIds.leaseable] ? (
-          <p
-            id={`${placeLeaseFieldControlIds.leaseable}-error`}
-            role="alert"
-            className="text-xs font-medium text-[var(--vms-danger)]"
-          >
-            {errors[placeLeaseFieldControlIds.leaseable]}
-          </p>
-        ) : null}
+        <ErrorMessage
+          id={`${placeLeaseFieldControlIds.leaseable}-error`}
+          error={errors[placeLeaseFieldControlIds.leaseable]}
+        />
         <p className="pl-7 text-xs leading-5 text-[var(--vms-ink-muted)]">
           Set the offer terms residents or commercial tenants will review when
           joining this Place. Contract dates are set on each lease.
@@ -294,15 +296,11 @@ export function PlaceLeaseOfferFields({
                 Choose documents
               </Button>
             </div>
-            {errors[placeLeaseFieldControlIds.lease_document_ids] ? (
-              <p
-                id={`${placeLeaseFieldControlIds.lease_document_ids}-error`}
-                role="alert"
-                className="mt-2 text-xs font-medium text-[var(--vms-danger)]"
-              >
-                {errors[placeLeaseFieldControlIds.lease_document_ids]}
-              </p>
-            ) : null}
+            <ErrorMessage
+              id={`${placeLeaseFieldControlIds.lease_document_ids}-error`}
+              error={errors[placeLeaseFieldControlIds.lease_document_ids]}
+              className="mt-2"
+            />
           </div>
         </div>
       ) : null}

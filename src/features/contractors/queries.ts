@@ -66,7 +66,6 @@ export function useCreateContractor(siteId?: string | null) {
       await client.invalidateQueries({ queryKey: contractorKeys.site(siteId) });
       toast.success(`${contractor.contact_name} was invited as a contractor`);
     },
-    onError: (error) => toast.error(parseApiError(error).message),
   });
 }
 
@@ -79,7 +78,6 @@ export function useUpdateContractor(siteId?: string | null) {
       await client.invalidateQueries({ queryKey: contractorKeys.site(siteId) });
       toast.success(`${contractor.contact_name} updated`);
     },
-    onError: (error) => toast.error(parseApiError(error).message),
   });
 }
 

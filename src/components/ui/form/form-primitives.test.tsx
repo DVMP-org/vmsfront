@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 
+import { Input } from "../Input";
 import { Field } from "./Field";
 import { FormErrorSummary } from "./FormErrorSummary";
 
@@ -26,6 +27,41 @@ describe("form primitives", () => {
     expect(input).toHaveAttribute("aria-invalid", "true");
     expect(input).toHaveAccessibleDescription(
       "Shown across the workspace. Enter a property name.",
+    );
+    expect(screen.getByText(/Property name/)).toHaveClass(
+      "text-[var(--vms-danger)]",
+    );
+  });
+
+  it("renders one field error state on an Input controlled by Field", () => {
+    render(
+      <Field
+        id="contact-email"
+        label="Contact email"
+        error="Enter a valid email address."
+      >
+        {(control) => <Input {...control} type="email" />}
+      </Field>,
+    );
+
+    const input = screen.getByLabelText("Contact email");
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveAccessibleDescription("Enter a valid email address.");
+    expect(input.parentElement).toHaveClass("border-[var(--vms-danger)]");
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Enter a valid email address.",
+    );
+  });
+
+  it("treats aria-invalid alone as an Input error state", () => {
+    render(<Input label="Contact email" aria-invalid />);
+
+    expect(screen.getByLabelText("Contact email").parentElement).toHaveClass(
+      "border-[var(--vms-danger)]",
+    );
+    expect(screen.getByText("Contact email")).toHaveClass(
+      "text-[var(--vms-danger)]",
     );
   });
 

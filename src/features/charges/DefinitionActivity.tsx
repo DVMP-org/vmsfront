@@ -11,19 +11,15 @@ import {
   type ChargeSeriesKey,
 } from "@/features/charges/my-charges/chart";
 import { formatMoneyWithCode } from "@/lib/currency";
-import type { QueryContext } from "@/lib/query-keys";
 import { parseApiError } from "@/lib/error-utils";
 
-import { useChargeDefinitionActivity } from "./queries";
+import type { useChargeDefinitionActivity } from "./queries";
 
 export function DefinitionActivity({
-  context,
-  definitionId,
+  query,
 }: {
-  context: QueryContext;
-  definitionId: string;
+  query: ReturnType<typeof useChargeDefinitionActivity>;
 }) {
-  const query = useChargeDefinitionActivity(context, definitionId, true);
   const [visibleSeries, setVisibleSeries] = useState<Set<ChargeSeriesKey>>(
     () => new Set(ALL_CHARGE_SERIES_KEYS),
   );
@@ -107,7 +103,11 @@ export function DefinitionActivity({
               {
                 label: "Schedules",
                 value: query.data.schedule_count,
-                detail: `${query.data.scheduled_schedule_count} scheduled · ${query.data.void_schedule_count} void`,
+                detail: `${query.data.scheduled_schedule_count} scheduled${
+                  query.data.partial_schedule_count
+                    ? ` (${query.data.partial_schedule_count} part-paid)`
+                    : ""
+                } · ${query.data.paid_schedule_count} paid · ${query.data.void_schedule_count} void`,
               },
               {
                 label: "Paid",

@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { fieldControlClassName } from "@/components/ui/form/Field";
 import { OrganizationAdminHeader } from "@/features/organization-admin/OrganizationAdminHeader";
-import { useAdminProfile } from "@/hooks/use-admin";
+import { useAdminProfile } from "@/hooks/use-admin-profile";
 import { useCurrentOrganization } from "@/hooks/use-organization";
 import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 import { hasAdminPermission } from "@/lib/permissions";

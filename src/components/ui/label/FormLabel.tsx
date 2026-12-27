@@ -8,14 +8,14 @@ const FormLabel = React.forwardRef<
   React.ElementRef<typeof LabelPrimitive.Root>,
   React.ComponentPropsWithoutRef<typeof LabelPrimitive.Root> & {
     showAsterisk?: boolean;
-    error?: string;
+    error?: boolean | string;
     formItemId?: string;
   }
 >(({ className, children, showAsterisk, error, ...props }, ref) => {
   return (
     <Label
       ref={ref}
-      className={cn(error && "text-red-500", className)}
+      className={cn(error && "text-[var(--vms-danger)]", className)}
       {...props}
     >
       {showAsterisk ? (

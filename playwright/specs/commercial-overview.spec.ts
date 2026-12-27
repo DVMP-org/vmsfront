@@ -47,6 +47,24 @@ async function installCommercialOverviewApi(
       }),
     }),
   );
+  await page.route(`${vmsConfig.apiOrigin}/admin/contractors**`, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        success: true,
+        data: {
+          items: [],
+          page: 1,
+          page_size: 100,
+          total: 0,
+          total_pages: 0,
+          has_next: false,
+          has_previous: false,
+        },
+      }),
+    }),
+  );
 }
 
 async function expectCommercialOverviewPanels(

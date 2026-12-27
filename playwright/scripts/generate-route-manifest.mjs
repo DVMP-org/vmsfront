@@ -1,11 +1,13 @@
-import { readdir, readFile, writeFile } from "node:fs/promises";
+import { access, readdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const projectRoot = resolve(scriptDir, "../..");
 const appRoot = resolve(projectRoot, "src/app");
+const specRoot = resolve(scriptDir, "../specs");
 const output = resolve(scriptDir, "../ROUTE_MANIFEST.md");
+const checkOnly = process.argv.includes("--check");
 const previousManifest = await readFile(output, "utf8").catch(() => "");
 const existingCoverage = new Map(
   [...previousManifest.matchAll(/^\| `([^`]+)` \| [^|]+ \| ([^|]+) \| ([^|]+) \|/gm)]
@@ -70,7 +72,7 @@ const contents = [
   "",
   "Generated from `src/app/**/page.tsx` by `node playwright/scripts/generate-route-manifest.mjs`.",
   "",
-  "Every route stays `Pending` until a named Playwright case asserts the loaded page and its supported actions, states, facets and contextual panels. Link the test case in the Coverage column when its assertions pass. Dynamic parameters use `:name`; catch-all parameters use `*name`. This inventory does not claim workflow completion.",
+  "Every route stays `Pending` until a named Playwright case asserts the loaded page and its supported actions, states, facets and contextual panels. Link the test case in the Coverage column when its assertions pass. Dynamic parameters use `:name`; catch-all parameters use `*name`; optional catch-all parameters use `*name?`. This inventory does not claim workflow completion.",
   "",
   `Routes: **${pages.length}**`,
   "",
@@ -80,5 +82,32 @@ const contents = [
   "",
 ].join("\n");
 
-await writeFile(output, contents);
-console.log(`Wrote ${pages.length} routes to ${relative(projectRoot, output)}`);
+const missingSpecs = [];
+for (const name of new Set(
+  [...contents.matchAll(/`([^`]+\.spec\.ts)`/g)].map((match) => match[1]),
+)) {
+  try {
+    await access(resolve(specRoot, name));
+  } catch {
+    missingSpecs.push(name);
+  }
+}
+if (missingSpecs.length) {
+  console.error(
+    `ROUTE_MANIFEST.md references missing Playwright specs: ${missingSpecs.sort().join(", ")}`,
+  );
+  process.exit(1);
+}
+
+if (checkOnly) {
+  if (contents !== previousManifest) {
+    console.error(
+      "ROUTE_MANIFEST.md is out of date. Run node playwright/scripts/generate-route-manifest.mjs and commit the result.",
+    );
+    process.exit(1);
+  }
+  console.log(`ROUTE_MANIFEST.md matches ${pages.length} routes.`);
+} else {
+  await writeFile(output, contents);
+  console.log(`Wrote ${pages.length} routes to ${relative(projectRoot, output)}`);
+}

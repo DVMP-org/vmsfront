@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   router: { push: vi.fn() },
 }));
 
-vi.mock("@/hooks/use-admin", () => ({
+vi.mock("@/hooks/use-admin-transactions", () => ({
   useAdminTransaction: mocks.transaction,
 }));
 

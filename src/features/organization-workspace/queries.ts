@@ -8,7 +8,7 @@ import { parseApiError } from "@/lib/error-utils";
 import { hasAdminPermission } from "@/lib/permissions";
 import { useCurrentOrganization } from "@/hooks/use-organization";
 import { useIntegrations } from "@/hooks/use-integrations";
-import { useAdminProfile } from "@/hooks/use-admin";
+import { useAdminProfile } from "@/hooks/use-admin-profile";
 
 import {
   organizationWorkspaceApi,
@@ -99,9 +99,6 @@ export function useCreateOrganizationSite(slug?: string | null) {
         });
       }
       toast.success(`${site.name} created`);
-    },
-    onError: (error) => {
-      toast.error(parseApiError(error).message);
     },
   });
 }
@@ -242,12 +239,6 @@ export function useImportOrganizationModels(slug?: string | null) {
       queryClient.invalidateQueries({ queryKey: ["organization"] });
       queryClient.invalidateQueries({ queryKey: ["sites"] });
       queryClient.invalidateQueries({ queryKey: ["places"] });
-      toast.success(
-        `Imported ${result.successful} of ${result.total} row${result.total === 1 ? "" : "s"}`,
-      );
-    },
-    onError: (error) => {
-      toast.error(parseApiError(error).message);
     },
   });
 }
@@ -273,12 +264,6 @@ export function useImportSiteModels(siteId?: string | null) {
       queryClient.invalidateQueries({ queryKey: ["places"] });
       queryClient.invalidateQueries({ queryKey: ["site-configuration-site"] });
       queryClient.invalidateQueries({ queryKey: ["site-people"] });
-      toast.success(
-        `Imported ${result.successful} of ${result.total} row${result.total === 1 ? "" : "s"}`,
-      );
-    },
-    onError: (error) => {
-      toast.error(parseApiError(error).message);
     },
   });
 }

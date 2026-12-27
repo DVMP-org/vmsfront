@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/form/Field";
 import { Modal } from "@/components/ui/Modal";
 import { SearchableSelect } from "@/components/ui/SearchableSelect";
-import { useUpdateGate } from "@/hooks/use-admin";
+import { useUpdateGate } from "@/hooks/use-admin-gates";
 import type { Gate } from "@/types";
 
 export function GateDependencyEditorModal({

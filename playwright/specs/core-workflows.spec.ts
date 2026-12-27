@@ -264,6 +264,9 @@ test.describe("@canonical @workflows persisted domain workflows", () => {
         page.getByRole("heading", { name: "Billing activity" }),
       ).toBeVisible();
       await expect(page.getByText("1 settled · 1 part-paid")).toBeVisible();
+      await expect(
+        page.getByText("3 scheduled (1 part-paid) · 1 paid · 1 void"),
+      ).toBeVisible();
       await expect(page.getByText("NGN 35,000")).toBeVisible();
       await expect(page.getByText("NGN 52,000")).toBeVisible();
       await expect(page.getByRole("columnheader", { name: "Status" })).toBeVisible();
@@ -272,7 +275,7 @@ test.describe("@canonical @workflows persisted domain workflows", () => {
       await expect(page.getByText("Marina House").first()).toBeVisible();
       await expect(page.getByText("2 Places")).toBeVisible();
       await page.getByLabel("Filter by Status").selectOption("active");
-      await expect(page.getByText("1 Place")).toBeVisible();
+      await expect(page.getByText("1 of 2 Places")).toBeVisible();
       await expect(page.getByText("Marina House")).toHaveCount(0);
     });
 

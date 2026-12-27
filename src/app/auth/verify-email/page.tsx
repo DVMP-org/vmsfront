@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { Header } from "@/components/layout/Header";
 import { motion, AnimatePresence } from "framer-motion";
 import { Loader } from "@/components/ui/loader";
+import { parseApiError } from "@/lib/error-utils";
 
 export default function VerifyEmailPage() {
   const { user, logout } = useAuth();
@@ -28,6 +29,7 @@ export default function VerifyEmailPage() {
   const tokenFromParams = searchParams?.get("token");
   const [countdown, setCountdown] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [resendNotice, setResendNotice] = useState<string | null>(null);
   const verificationAttempted = useRef(false);
 
   useEffect(() => {
@@ -46,9 +48,11 @@ export default function VerifyEmailPage() {
 
   const handleResend = async () => {
     if (countdown > 0) return;
+    setResendNotice(null);
 
     resendMutation.mutate(undefined, {
-      onSuccess: () => {
+      onSuccess: (response) => {
+        setResendNotice(response.message || "Verification email sent.");
         setCountdown(60);
         const timer = setInterval(() => {
           setCountdown((prev) => {
@@ -59,6 +63,9 @@ export default function VerifyEmailPage() {
             return prev - 1;
           });
         }, 1000);
+      },
+      onError: (error: unknown) => {
+        setResendNotice(parseApiError(error).message);
       },
     });
   };
@@ -202,6 +209,20 @@ export default function VerifyEmailPage() {
                 "Resend verification link"
               )}
             </Button>
+
+            {resendNotice ? (
+              <p
+                role={resendMutation.isError ? "alert" : "status"}
+                className={cn(
+                  "text-center text-sm leading-5",
+                  resendMutation.isError
+                    ? "text-[var(--vms-danger)]"
+                    : "text-[var(--vms-success)]",
+                )}
+              >
+                {resendNotice}
+              </p>
+            ) : null}
 
             <Button
               variant="outline"
