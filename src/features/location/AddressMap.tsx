@@ -52,11 +52,14 @@ export function AddressMap({
     onPickRef.current = onPick;
     const [ready, setReady] = useState(false);
     const [failed, setFailed] = useState(false);
+    const [tilesFailed, setTilesFailed] = useState(false);
 
     useEffect(() => {
         let cancelled = false;
         let map: Leaflet.Map | null = null;
         let tileLayer: Leaflet.TileLayer | null = null;
+        let resizeObserver: ResizeObserver | null = null;
+        let sawTile = false;
 
         import("leaflet")
             .then((leaflet) => {
@@ -71,12 +74,25 @@ export function AddressMap({
                     maxZoom: 19,
                     attribution: ATTRIBUTION,
                 }).addTo(map);
+                tileLayer.on("tileload", () => {
+                    sawTile = true;
+                    if (!cancelled) setTilesFailed(false);
+                });
+                tileLayer.on("tileerror", () => {
+                    if (!cancelled && !sawTile) setTilesFailed(true);
+                });
                 map.on("click", (event: Leaflet.LeafletMouseEvent) => {
                     onPickRef.current(event.latlng.lat, event.latlng.lng);
                 });
                 mapRef.current = map;
                 setReady(true);
                 window.setTimeout(() => map?.invalidateSize(), 0);
+                if (typeof ResizeObserver !== "undefined") {
+                    resizeObserver = new ResizeObserver(() => {
+                        map?.invalidateSize();
+                    });
+                    resizeObserver.observe(containerRef.current);
+                }
             })
             .catch(() => {
                 if (!cancelled) setFailed(true);
@@ -84,8 +100,10 @@ export function AddressMap({
 
         return () => {
             cancelled = true;
+            resizeObserver?.disconnect();
             tileLayer?.remove();
             map?.remove();
+            map = null;
             mapRef.current = null;
             markerRef.current = null;
         };
@@ -142,15 +160,23 @@ export function AddressMap({
 
     return (
         <div className="space-y-2">
-            <div
-                ref={containerRef}
-                role="application"
-                aria-label={label}
-                className="relative z-0 h-56 w-full overflow-hidden rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] sm:h-64"
-            />
+            <div className="relative">
+                <div
+                    ref={containerRef}
+                    role="application"
+                    aria-label={label}
+                    className="relative z-0 h-56 w-full overflow-hidden rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] sm:h-64"
+                />
+                {tilesFailed && !failed ? (
+                    <p className="pointer-events-none absolute inset-x-3 bottom-8 z-10 rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface)] px-3 py-2 text-center text-xs text-[var(--vms-ink-muted)] shadow-sm">
+                        Map tiles could not load. Click the map to place the pin,
+                        or enter coordinates under More address details.
+                    </p>
+                ) : null}
+            </div>
             {failed ? (
                 <p className="text-xs text-[var(--vms-ink-muted)]" role="status">
-                    The map could not load. Enter coordinates under optional details.
+                    The map could not load. Enter coordinates under More address details.
                 </p>
             ) : (
                 <p className="text-xs text-[var(--vms-ink-muted)]">

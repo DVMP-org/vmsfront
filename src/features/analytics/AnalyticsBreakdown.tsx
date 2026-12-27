@@ -78,7 +78,6 @@ export function AnalyticsBreakdown({
                     {recordedDays}/{lookbackDays} days with data
                 </span>
             }
-            bodyClassName="overflow-x-auto"
         >
             {!summaries.length ? (
                 <PanelState
@@ -88,6 +87,12 @@ export function AnalyticsBreakdown({
                     description="Add a signal above to see its window total and baseline movement."
                 />
             ) : (
+                <div
+                    role="region"
+                    aria-label="Signal breakdown table"
+                    tabIndex={0}
+                    className="overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--vms-focus)]"
+                >
                 <table className="w-full min-w-[520px] text-left text-sm">
                     <caption className="sr-only">
                         Selected signals with totals, baseline movement and findings
@@ -186,6 +191,7 @@ export function AnalyticsBreakdown({
                         })}
                     </tbody>
                 </table>
+                </div>
             )}
         </ReportPanel>
     );

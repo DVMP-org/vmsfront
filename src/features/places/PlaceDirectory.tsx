@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -279,6 +279,17 @@ export function PlaceDirectory() {
       header: "Address",
       responsiveHide: "lg",
       minWidth: 190,
+      accessor: (place) =>
+        place.address ? (
+          <span
+            className="block max-w-56 truncate"
+            title={place.address}
+          >
+            {place.address}
+          </span>
+        ) : (
+          <span className="text-[var(--vms-ink-muted)]">Not set</span>
+        ),
     },
   ];
   if (workspace.isPending) return <p role="status">Loading workspace…</p>;
@@ -527,6 +538,7 @@ function CreatePlaceModal({
   const [leaseDocumentIds, setLeaseDocumentIds] = useState<string[]>([]);
   const [leaseFolderIds, setLeaseFolderIds] = useState<string[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const formId = useId().replace(/:/g, "");
   function clearFieldErrors(...fields: string[]) {
     setErrors((current) => {
       const next = { ...current };
@@ -589,8 +601,23 @@ function CreatePlaceModal({
       title="Add a Place"
       description={`This Place will belong to ${siteName}.`}
       size="md"
+      footer={
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button type="button" variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            form={formId}
+            disabled={create.isPending || !name.trim()}
+          >
+            {create.isPending ? "Adding…" : "Add Place"}
+          </Button>
+        </div>
+      }
     >
       <form
+        id={formId}
         className="space-y-4"
         onSubmit={(event) => {
           event.preventDefault();
@@ -667,7 +694,7 @@ function CreatePlaceModal({
           id="directory-place-parent"
           label="Within a building"
           error={errors["directory-place-parent"]}
-          description="Optional. Only buildings can contain other Places; leave this blank for a Site-level Place."
+          description="Optional. Only buildings can contain other Places. Leave it as No building for a top-level Place in this Site."
         >
           {(control) => (
             <select
@@ -680,7 +707,7 @@ function CreatePlaceModal({
               }}
               disabled={hierarchyLoading || hierarchyError}
             >
-              <option value="">Site level</option>
+              <option value="">No building — top level of this Site</option>
               {buildings.map((building) => (
                 <option key={building.id} value={building.id}>
                   {building.label}
@@ -811,14 +838,6 @@ function CreatePlaceModal({
           errors={errors}
           onClearErrors={clearFieldErrors}
         />
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button type="submit" disabled={create.isPending || !name.trim()}>
-            {create.isPending ? "Adding…" : "Add Place"}
-          </Button>
-        </div>
       </form>
     </Modal>
   );

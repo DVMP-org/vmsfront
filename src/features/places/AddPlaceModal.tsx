@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/Button";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
@@ -54,6 +54,7 @@ export function AddPlaceModal({
   const [leaseDocumentIds, setLeaseDocumentIds] = useState<string[]>([]);
   const [leaseFolderIds, setLeaseFolderIds] = useState<string[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const formId = useId().replace(/:/g, "");
   function clearFieldErrors(...fields: string[]) {
     setErrors((current) => {
       const next = { ...current };
@@ -108,8 +109,23 @@ export function AddPlaceModal({
       title="Add a Place"
       description={`This Place will belong to ${site.name}.`}
       size="lg"
+      footer={
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button type="button" variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            form={formId}
+            disabled={mutation.isPending || !name.trim()}
+          >
+            {mutation.isPending ? "Adding…" : "Add Place"}
+          </Button>
+        </div>
+      }
     >
       <form
+        id={formId}
         className="space-y-4"
         onSubmit={(event) => {
           event.preventDefault();
@@ -259,14 +275,6 @@ export function AddPlaceModal({
           errors={errors}
           onClearErrors={clearFieldErrors}
         />
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button type="submit" disabled={mutation.isPending || !name.trim()}>
-            {mutation.isPending ? "Adding…" : "Add Place"}
-          </Button>
-        </div>
       </form>
     </Modal>
   );

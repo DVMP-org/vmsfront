@@ -190,7 +190,7 @@ function BarTable({
       </table>
       <div
         aria-hidden="true"
-        className="ml-28 mr-10 flex justify-between text-[10px] tabular-nums text-[var(--vms-ink-muted)]"
+        className="ml-28 mr-10 flex justify-between text-xs tabular-nums text-[var(--vms-ink-muted)]"
       >
         <span>0%</span>
         <span>50%</span>

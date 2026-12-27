@@ -39,7 +39,7 @@ export default function PricingPage() {
         </section>
         <section className="mk-pricing-body">
           <article>
-            <span className="mk-plan-mark">VMS</span>
+            <span className="mk-plan-mark">Enfold</span>
             <h2>Start with your organization</h2>
             <p>
               Create an account, set up your organization, then review the

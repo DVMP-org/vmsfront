@@ -241,7 +241,10 @@ export function BrandingSection() {
             appearance.
           </div>
         ) : (
-          <Table>
+          <Table
+            scrollLabel="Branding themes"
+            scrollHint="Scroll horizontally to compare theme colours, status and dates."
+          >
             <TableHeader>
               <TableRow>
                 <TableHead>Theme</TableHead>

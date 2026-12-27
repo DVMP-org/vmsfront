@@ -624,7 +624,14 @@ export function Places({
       key: "address",
       header: "Location",
       minWidth: 220,
-      accessor: (place) => place.address || "No address",
+      accessor: (place) =>
+        place.address ? (
+          <span className="block max-w-56 truncate" title={place.address}>
+            {place.address}
+          </span>
+        ) : (
+          <span className="text-[var(--vms-ink-muted)]">Not set</span>
+        ),
     },
   ];
   return (

@@ -108,6 +108,9 @@ describe("AttentionBoard", () => {
             screen.getByRole("region", { name: "Billing" }),
         ).toHaveTextContent("Ada Payer");
         expect(
+            screen.getByRole("region", { name: "Billing" }),
+        ).toHaveTextContent("Showing 1 of 3");
+        expect(
             screen.getByRole("link", { name: /Maintenance past due/ }),
         ).toHaveAttribute("href", "/admin/mixed-use/maintenance");
     });

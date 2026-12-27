@@ -303,7 +303,7 @@ export function InvoicesSection() {
             <>
               {/* Desktop Table */}
               <div className="hidden md:block">
-                <Table>
+                <Table scrollLabel="Invoices">
                   <TableHeader>
                     <TableRow>
                       <TableHead>Invoice</TableHead>

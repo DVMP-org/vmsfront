@@ -333,7 +333,7 @@ function HospitalityWorkspace({
         description={
           propertyName
             ? `Manage ${propertyName}, its people, room assignments, stays and guest arrivals.`
-            : "Manage the selected site, its people, room assignments, stays and guest arrivals."
+            : "Manage the selected Site, its people, room assignments, stays and guest arrivals."
         }
       />
 
@@ -385,6 +385,7 @@ function HospitalityWorkspace({
             workspaceContext.data?.management?.authoritative_site?.name
           }
           stays={canListStays ? (reserved.data?.items ?? []) : []}
+          totalCount={canListStays ? (reserved.data?.total ?? 0) : 0}
           isLoading={canListStays && reserved.isPending}
           error={
             !canListStays

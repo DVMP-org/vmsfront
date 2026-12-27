@@ -308,7 +308,12 @@ export function AccessWorkspace({
               onInvite={() => setShowComposer(true)}
             />
           ) : (
-            <div className="overflow-x-auto">
+            <div
+              role="region"
+              aria-label="Invitations"
+              tabIndex={0}
+              className="overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--vms-focus)]"
+            >
               <table className="w-full min-w-[46rem] border-collapse text-left">
                 <thead>
                   <tr className="border-b border-[var(--vms-line)] text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--vms-ink-muted)]">

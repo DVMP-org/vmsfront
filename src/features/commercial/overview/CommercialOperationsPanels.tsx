@@ -7,6 +7,7 @@ import type { Assignment } from "@/features/charges/api";
 import type { Contractor } from "@/features/contractors/api";
 import type { MaintenanceRequest } from "@/features/maintenance/api";
 import { formatMoneyWithCode } from "@/lib/currency";
+import { formatCalendarDate, relativeTime } from "@/lib/datetime";
 import { titleCase } from "@/lib/strings";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import {
@@ -29,6 +30,7 @@ export function OutstandingChargesPanel({
   errorMessage: string;
   onRetry: () => void;
 }) {
+  const visibleAssignments = assignments.slice(0, 5);
   return (
     <ReportPanel
       title="Outstanding charges"
@@ -37,6 +39,11 @@ export function OutstandingChargesPanel({
         <SeeAllLink href="/admin/commercial/finance">Collections</SeeAllLink>
       }
       bodyClassName="p-4 sm:p-5"
+      footer={
+        !isPending && !isError && assignments.length
+          ? `Showing ${visibleAssignments.length} of ${assignments.length} outstanding assignments.`
+          : undefined
+      }
     >
       {isPending ? (
         <PanelSkeleton rows={3} />
@@ -48,9 +55,9 @@ export function OutstandingChargesPanel({
           description={errorMessage}
           onRetry={onRetry}
         />
-      ) : assignments.length ? (
+      ) : visibleAssignments.length ? (
         <ul className="divide-y divide-[var(--vms-line)]">
-          {assignments.slice(0, 5).map((assignment) => (
+          {visibleAssignments.map((assignment) => (
             <li
               key={assignment.id}
               className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
@@ -65,8 +72,11 @@ export function OutstandingChargesPanel({
                 <p className="truncate text-xs text-[var(--vms-ink-muted)]">
                   {assignment.target_place.name}
                   {assignment.current_responsibility?.responsible_party
-                    ?.display_name
-                    ? ` · ${assignment.current_responsibility.responsible_party.display_name}`
+                    .display_name
+                    ? ` · Responsible: ${assignment.current_responsibility.responsible_party.display_name}`
+                    : ""}
+                  {assignment.next_due_date
+                    ? ` · Due ${formatCalendarDate(assignment.next_due_date)}`
                     : ""}
                 </p>
               </div>
@@ -101,6 +111,7 @@ export function MaintenancePanel({
   errorMessage: string;
   onRetry: () => void;
 }) {
+  const visibleRequests = requests.slice(0, 5);
   return (
     <ReportPanel
       title="Maintenance"
@@ -111,6 +122,11 @@ export function MaintenancePanel({
         </SeeAllLink>
       }
       bodyClassName="p-4 sm:p-5"
+      footer={
+        !isPending && !isError && requests.length
+          ? `Showing ${visibleRequests.length} of ${requests.length} open work orders${complete ? "" : " from the loaded result"}.`
+          : undefined
+      }
     >
       {isPending ? (
         <PanelSkeleton rows={3} />
@@ -122,32 +138,43 @@ export function MaintenancePanel({
           description={errorMessage}
           onRetry={onRetry}
         />
-      ) : requests.length ? (
+      ) : visibleRequests.length ? (
         <ul className="divide-y divide-[var(--vms-line)]">
-          {requests.slice(0, 5).map((request) => (
-            <li
-              key={request.id}
-              className="flex items-start justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
-            >
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold">
-                  {request.title}
-                </p>
-                <p className="truncate text-xs text-[var(--vms-ink-muted)]">
-                  {request.place.name} · {titleCase(request.priority)}
-                </p>
-              </div>
-              <StatusBadge
-                tone={
-                  request.due_at && new Date(request.due_at) < new Date()
-                    ? "danger"
-                    : "neutral"
-                }
+          {visibleRequests.map((request) => {
+            const owner =
+              request.assigned_to_employee?.display_name || "Unassigned";
+            const opened = request.created_at
+              ? relativeTime(request.created_at)
+              : null;
+            return (
+              <li
+                key={request.id}
+                className="flex items-start justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
               >
-                {titleCase(request.status)}
-              </StatusBadge>
-            </li>
-          ))}
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold">
+                    {request.title}
+                  </p>
+                  <p className="truncate text-xs text-[var(--vms-ink-muted)]">
+                    {request.place.name} · {titleCase(request.priority)}
+                  </p>
+                  <p className="truncate text-xs text-[var(--vms-ink-muted)]">
+                    Owner: {owner}
+                    {opened ? ` · Opened ${opened}` : ""}
+                  </p>
+                </div>
+                <StatusBadge
+                  tone={
+                    request.due_at && new Date(request.due_at) < new Date()
+                      ? "danger"
+                      : "neutral"
+                  }
+                >
+                  {titleCase(request.status)}
+                </StatusBadge>
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <EmptyRow

@@ -37,6 +37,7 @@ describe("ResidentialUnitActivity", () => {
     });
     expect(within(table).getByText("Flat 2B")).toBeVisible();
     expect(within(table).getByText("Maya Okafor")).toBeVisible();
+    expect(screen.getByText("Showing 1 of 1 units.")).toBeVisible();
     expect(screen.getByRole("link", { name: "Open Flat 2B" })).toHaveAttribute(
       "href",
       "/admin/residential/units?unit=unit-2b",

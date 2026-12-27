@@ -40,6 +40,41 @@ export const PageHeading: Story = {
   ),
 };
 
+export const CompactBreadcrumbs: Story = {
+  render: () => (
+    <div className="w-full max-w-6xl space-y-4 p-6">
+      <div className="max-w-[320px] rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-3">
+        <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--vms-ink-muted)]">
+          Narrow width · first, ellipsis and current page
+        </p>
+        <Breadcrumbs
+          items={[
+            { label: "Overview", href: "/admin" },
+            { label: "Harbour Group", href: "/organization" },
+            { label: "Lakeside Court", href: "/organization/sites/lakeside" },
+            { label: "Places", href: "/admin/places" },
+            { label: "Anchor House" },
+          ]}
+        />
+      </div>
+      <div className="rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-3">
+        <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--vms-ink-muted)]">
+          Desktop · full trail
+        </p>
+        <Breadcrumbs
+          items={[
+            { label: "Overview", href: "/admin" },
+            { label: "Harbour Group", href: "/organization" },
+            { label: "Lakeside Court", href: "/organization/sites/lakeside" },
+            { label: "Places", href: "/admin/places" },
+            { label: "Anchor House" },
+          ]}
+        />
+      </div>
+    </div>
+  ),
+};
+
 export const ActionCards: Story = {
   render: () => (
     <div className="grid w-full max-w-5xl gap-3 p-4 sm:grid-cols-2">

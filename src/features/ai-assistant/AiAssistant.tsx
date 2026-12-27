@@ -93,10 +93,10 @@ export function AiAssistant({
               Read only preview
             </p>
             <h1 className="mt-2 text-2xl font-semibold text-slate-950">
-              VMS assistant
+              Enfold assistant
             </h1>
             <p className="mt-1 max-w-2xl text-sm text-slate-600">
-              Ask about VMS workflows or records available in your selected
+              Ask about Enfold workflows or records available in your selected
               Site and permissions.
             </p>
           </div>
@@ -241,7 +241,7 @@ export function AiAssistant({
       </form>
       {!hideHeader && (
         <p className="shrink-0 text-xs text-slate-500">
-          The assistant can read records only. Use VMS to take actions or make
+          The assistant can read records only. Use Enfold to take actions or make
           decisions.
         </p>
       )}

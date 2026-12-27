@@ -1036,7 +1036,12 @@ function Console({
             </Button>
           </div>
         </header>
-        <div className="checkpoint-recent-scroll">
+        <div
+          className="checkpoint-recent-scroll outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--vms-focus)]"
+          role="region"
+          aria-label="Recent checkpoint scans"
+          tabIndex={0}
+        >
           <table>
             <thead>
               <tr>

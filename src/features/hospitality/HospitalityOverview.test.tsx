@@ -225,6 +225,12 @@ it("prioritizes stays and room readiness over generic administration", async () 
     screen.getByRole("heading", { name: "Room readiness" }),
   ).toBeInTheDocument();
   expect(await screen.findByText("Needs cleaning")).toBeInTheDocument();
+  expect(
+    screen.getByText("Showing 1 of 1 reserved stays."),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByText("Showing 1 of 1 rooms needing attention."),
+  ).toBeInTheDocument();
   expect(screen.getAllByText("Ada Guest").length).toBeGreaterThan(0);
   expect(screen.queryByText("Administration and occupancy")).toBeNull();
 });
