@@ -385,6 +385,7 @@ function HospitalityWorkspace({
             workspaceContext.data?.management?.authoritative_site?.name
           }
           stays={canListStays ? (reserved.data?.items ?? []) : []}
+          totalCount={canListStays ? (reserved.data?.total ?? 0) : 0}
           isLoading={canListStays && reserved.isPending}
           error={
             !canListStays

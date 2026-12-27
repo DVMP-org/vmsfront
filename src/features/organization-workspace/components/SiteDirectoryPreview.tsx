@@ -38,8 +38,9 @@ export function SiteDirectoryPreview({
           description="Create the first Site to open an operating boundary for Places, staff and access control."
         />
       ) : (
-        <ul className="divide-y divide-[var(--vms-line)]">
-          {preview.map((site) => (
+        <>
+          <ul className="divide-y divide-[var(--vms-line)]">
+            {preview.map((site) => (
             <li
               key={site.id}
               className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5"
@@ -83,8 +84,12 @@ export function SiteDirectoryPreview({
                 </Link>
               </div>
             </li>
-          ))}
-        </ul>
+            ))}
+          </ul>
+          <p className="border-t border-[var(--vms-line)] px-4 py-2.5 text-[11px] text-[var(--vms-ink-muted)] sm:px-5">
+            Showing {preview.length} of {sites.length} Sites.
+          </p>
+        </>
       )}
     </SurfaceCard>
   );

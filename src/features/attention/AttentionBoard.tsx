@@ -298,6 +298,12 @@ export function AttentionBoard() {
                                         </div>
                                     </div>
                                     <div className="flex shrink-0 items-center gap-3">
+                                        {category.items.length < category.count ? (
+                                            <span className="text-[11px] font-medium text-[var(--vms-ink-muted)]">
+                                                Showing {category.items.length} of{" "}
+                                                {category.count}
+                                            </span>
+                                        ) : null}
                                         <span
                                             className={cn(
                                                 "rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums",

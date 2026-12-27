@@ -328,6 +328,11 @@ export function OperationsDashboard({
         <ReportPanel
           title="Place scope"
           description="Current root Places in this Site workspace."
+          footer={
+            data.root_places.length
+              ? `Showing ${Math.min(data.root_places.length, 5)} of ${data.root_places.length} root Places.`
+              : undefined
+          }
         >
           {data.root_places.length ? (
             <div className="divide-y divide-[var(--vms-line)]">

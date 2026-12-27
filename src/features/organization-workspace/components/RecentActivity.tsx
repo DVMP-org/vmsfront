@@ -14,7 +14,13 @@ const icons = {
   integration: Plug,
 } as const;
 
-export function RecentActivity({ events }: { events: ActivityEvent[] }) {
+export function RecentActivity({
+  events,
+  totalCount = events.length,
+}: {
+  events: ActivityEvent[];
+  totalCount?: number;
+}) {
   return (
     <SurfaceCard>
       <SectionHeading
@@ -71,6 +77,11 @@ export function RecentActivity({ events }: { events: ActivityEvent[] }) {
           })}
         </ol>
       )}
+      {events.length > 0 ? (
+        <p className="border-t border-[var(--vms-line)] px-4 py-2.5 text-[11px] text-[var(--vms-ink-muted)] sm:px-5">
+          Showing {events.length} of {totalCount} recent updates.
+        </p>
+      ) : null}
     </SurfaceCard>
   );
 }
