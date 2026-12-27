@@ -798,6 +798,7 @@ export async function installCanonicalApi(
         return fulfill(route, {
           authenticated: true,
           user: invitedEmployeeProfile,
+          organization: state.organization,
           party: null,
           admin: null,
           organizations: [state.organization],
@@ -828,6 +829,7 @@ export async function installCanonicalApi(
       return fulfill(route, {
         authenticated: true,
         user,
+        organization: state.organization,
         party,
         admin: state.role === "admin" ? admin : null,
         organizations: [state.organization],
