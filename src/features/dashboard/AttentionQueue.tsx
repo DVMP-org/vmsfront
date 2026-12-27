@@ -218,7 +218,7 @@ export function AttentionQueue({
         <PanelState
           kind="loading"
           title="Loading the work queue"
-          description="Checking approvals, charges, maintenance and leases for this property."
+          description="Checking approvals, charges, maintenance and leases for this Site."
           compact
         />
       ) : isError || !queue ? (

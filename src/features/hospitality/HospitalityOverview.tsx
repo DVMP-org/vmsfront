@@ -363,7 +363,7 @@ function HospitalityWorkspace({
       <div className="mt-4">
         <OperationsInsightRow
           useCase="hospitality"
-          propertyName={propertyName || "this property"}
+          propertyName={propertyName || "this Site"}
         />
       </div>
       <div className="mt-4">

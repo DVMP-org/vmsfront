@@ -14,7 +14,12 @@ test.describe("@canonical Site configuration", () => {
     await page.goto(`${tenant}/admin/site/configuration`);
 
     await expect(
-      page.getByRole("heading", { name: "Harbour Court" }),
+      page.getByRole("heading", { name: "Site configuration" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText(
+        "Configure the operating capabilities and site-wide defaults used across Harbour Court.",
+      ),
     ).toBeVisible();
     const section = page.getByRole("combobox", { name: "Site section" });
     await expect(section).toHaveValue("general");
@@ -67,7 +72,12 @@ test.describe("@canonical Site configuration", () => {
     await page.goto(`${tenant}/admin/site/configuration`);
 
     await expect(
-      page.getByRole("heading", { name: "Harbour Court" }),
+      page.getByRole("heading", { name: "Site configuration" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText(
+        "Configure the operating capabilities and site-wide defaults used across Harbour Court.",
+      ),
     ).toBeVisible();
     await expect(
       page.getByRole("combobox", { name: "Site section" }),

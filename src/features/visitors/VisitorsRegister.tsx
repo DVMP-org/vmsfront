@@ -26,7 +26,7 @@ import {
 import { useVisitors } from "./queries";
 
 /**
- * Every visitor at the selected property, one row each.
+ * Every visitor at the selected Site, one row each.
  *
  * Visitors are a Site concern, not a residential one: a commercial tenant
  * receives guests at its suite and a hotel receives them at a room, so all four
@@ -182,7 +182,7 @@ export function VisitorsRegister({
             : null
         }
         onRetry={() => visitors.refetch()}
-        emptyMessage="No visitors have been invited to this property."
+        emptyMessage="No visitors have been invited to this Site."
         mobileSummary={(row) => (
           <button
             type="button"

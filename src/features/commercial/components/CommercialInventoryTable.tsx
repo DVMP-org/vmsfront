@@ -355,7 +355,7 @@ export function CommercialInventoryTable({
         errorMessage={errorMessage}
         isStale={isStale}
         onRetry={onRetry}
-        emptyMessage="No commercial spaces match this property."
+        emptyMessage="No commercial spaces match this Site."
         tableLabel="Commercial space inventory"
         hierarchy={{
           parentId: (row) => row.parent_id,

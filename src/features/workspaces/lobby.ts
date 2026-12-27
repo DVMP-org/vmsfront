@@ -75,8 +75,8 @@ function siteCard(
     id: `site_admin:${siteWorkspace.assignment_id}:${siteWorkspace.site.id}`,
     type: "site_admin",
     category: experience
-      ? `${experience.label.toUpperCase()} PROPERTY`
-      : "PROPERTY",
+      ? `${experience.label.toUpperCase()} SITE`
+      : "SITE",
     title: siteWorkspace.site.name,
     roleLabel: "Site administrator",
     destination: `${managementDestination(useCase)}${

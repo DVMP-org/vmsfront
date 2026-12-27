@@ -198,7 +198,7 @@ export function buildWorkspaceCards(
       key: `management:${managementPlace.id}`,
       area: "management",
       title: `${managementPlace.name} management`,
-      subtitle: "Property people, finance, access and operating workflows.",
+      subtitle: "Site people, finance, access and operating workflows.",
       roleLabel:
         managementRole === "Super Admin"
           ? "Super administrator"
@@ -229,7 +229,7 @@ export function buildWorkspaceCards(
           ? "Guest access, stay information and arrival details."
           : area === "staff"
             ? "Operational access without organization-wide administration."
-            : "Your permitted occupancy and property access.",
+            : "Your permitted occupancy and Place access.",
       roleLabel: roleLabel(relationship.role),
       href: `/workspace/${relationship.place.id}`,
       relationship,
@@ -306,7 +306,7 @@ export function buildPropertyWorkspaces({
     area: "management",
     title: "Management console",
     description:
-      "Properties, people, billing, access control and organization operations.",
+      "Sites, people, billing, access control and organization operations.",
     roleLabel:
       label === "Super Admin" ? "Super administrator" : roleLabel(label),
     href: "/admin",

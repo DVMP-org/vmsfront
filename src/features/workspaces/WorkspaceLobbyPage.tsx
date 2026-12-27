@@ -158,7 +158,7 @@ export function WorkspaceLobbyPage() {
     },
     {
       id: "site-workspaces",
-      title: "Properties you manage",
+      title: "Sites you manage",
       icon: Building2,
       items: workspaces.filter((workspace) => workspace.type === "site_admin"),
     },

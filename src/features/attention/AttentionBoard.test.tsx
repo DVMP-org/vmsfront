@@ -145,7 +145,7 @@ describe("AttentionBoard", () => {
         ).toBeNull();
     });
 
-    it("says so when the property has nothing waiting", () => {
+    it("says so when the Site has nothing waiting", () => {
         setAttention({ ...queue, total: 0, categories: [] });
         render(<AttentionBoard />);
 

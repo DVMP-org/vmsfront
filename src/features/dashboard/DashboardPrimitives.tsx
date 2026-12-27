@@ -174,7 +174,7 @@ export function SeeAllLink({
 export function DashboardSkeleton() {
   return (
     <div className="space-y-4" role="status" aria-live="polite">
-      <span className="sr-only">Loading property operations dashboard</span>
+      <span className="sr-only">Loading Site operations dashboard</span>
       <div className="h-28 animate-pulse rounded-[var(--vms-radius-surface)] bg-[var(--vms-surface-subtle)] motion-reduce:animate-none" />
       <div className="h-24 animate-pulse rounded-[var(--vms-radius-surface)] bg-[var(--vms-surface-subtle)] motion-reduce:animate-none" />
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.75fr)]">

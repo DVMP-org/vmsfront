@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import OnboardingPage from "./page";
@@ -132,5 +132,19 @@ describe("employee invitation onboarding", () => {
     await waitFor(() =>
       expect(mocks.verifyToken).toHaveBeenCalledTimes(1),
     );
+  });
+
+  it("labels the control for returning to the profile step", async () => {
+    render(<OnboardingPage />);
+
+    await screen.findByRole("heading", { name: "Your Profile" });
+    fireEvent.click(
+      screen.getByRole("button", { name: /Continue to Security/ }),
+    );
+    expect(
+      await screen.findByRole("button", {
+        name: "Previous activation step",
+      }),
+    ).toBeVisible();
   });
 });

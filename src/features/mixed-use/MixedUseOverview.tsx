@@ -64,7 +64,7 @@ const modules = [
   {
     href: "/admin/mixed-use/facilities",
     label: "Shared facilities",
-    description: "Amenities and capacity shared across property domains.",
+    description: "Amenities and capacity shared across operating domains.",
     icon: Share2,
   },
   {
@@ -231,7 +231,7 @@ export function MixedUseOverview() {
       <PluginDashboardSlot slot="site.dashboard.after_metrics" domain="mixed_use" />
       <OperationsInsightRow
         useCase="mixed_use"
-        propertyName={selectedSite?.name || "this property"}
+        propertyName={selectedSite?.name || "this Site"}
       />
       <PluginDashboardSlot slot="site.dashboard.after_insights" domain="mixed_use" />
       {tree.data?.length ? (

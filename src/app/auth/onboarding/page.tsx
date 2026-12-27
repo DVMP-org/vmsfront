@@ -571,9 +571,10 @@ export default function OnboardingPage() {
                     type="button"
                     variant="outline"
                     onClick={prevStep}
+                    aria-label="Previous activation step"
                     className="h-14 px-6 border-muted-foreground/20 hover:bg-muted"
                   >
-                    <ChevronLeft className="h-5 w-5" />
+                    <ChevronLeft className="h-5 w-5" aria-hidden="true" />
                   </Button>
                   <Button
                     type="submit"

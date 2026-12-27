@@ -25,7 +25,7 @@ import type { HospitalityPublicPage } from "../api";
 
 const SECTIONS: Array<{ key: string; label: string; hint: string }> = [
     { key: "description", label: "Description", hint: "A short introduction." },
-    { key: "gallery", label: "Gallery", hint: "Public photos of the property." },
+    { key: "gallery", label: "Gallery", hint: "Public photos of the Site." },
     { key: "rooms", label: "Rooms", hint: "Bookable room categories." },
     { key: "amenities", label: "Amenities", hint: "What each category includes." },
     { key: "contact", label: "Contact", hint: "Phone, email and address." },
@@ -488,7 +488,7 @@ function BookingPageSettingsForm({
                         allowSiteMediaPicker
                         aspect="wide"
                         title="Cover image"
-                        description="The banner behind the property name."
+                        description="The banner behind the Site name."
                     />
                     <AttachmentManager
                         entityType="site"
@@ -497,7 +497,7 @@ function BookingPageSettingsForm({
                         variant="gallery"
                         isPublic
                         allowSiteMediaPicker
-                        title="Property gallery"
+                        title="Site gallery"
                         description="Photos shown in the gallery section."
                     />
                 </section>

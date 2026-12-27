@@ -97,7 +97,7 @@ export default function CommercialInventory() {
             icon: Building2,
             label: "Spaces",
             value: rows.filter((row) => !row.is_container).length,
-            detail: "Across this property hierarchy",
+            detail: "Across this Site hierarchy",
           },
           {
             icon: BriefcaseBusiness,

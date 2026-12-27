@@ -199,7 +199,7 @@ describe("operating dashboard", () => {
     });
     render(<AdminDashboardPage />);
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Property management access required",
+      "Site management access required",
     );
   });
 
@@ -275,7 +275,7 @@ describe("operating dashboard", () => {
     ).toBeTruthy();
 
     const primary = screen.getByRole("region", {
-      name: "Property operating metrics",
+      name: "Site operating metrics",
     });
     expect(within(primary).getAllByText("On site").length).toBeGreaterThan(0);
     expect(within(primary).queryByText("People in directory")).toBeNull();

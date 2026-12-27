@@ -34,7 +34,7 @@ export function OutstandingChargesPanel({
   return (
     <ReportPanel
       title="Outstanding charges"
-      description="Positive assignment balances at this property, due dates first."
+      description="Positive assignment balances at this Site, due dates first."
       action={
         <SeeAllLink href="/admin/commercial/finance">Collections</SeeAllLink>
       }

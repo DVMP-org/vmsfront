@@ -201,7 +201,7 @@ export function ExpenseAllocations() {
 
   const create = useMutation({
     mutationFn: (input: ExpenseAllocationInput) => {
-      if (!selectedSite) throw new Error("Select a property first");
+      if (!selectedSite) throw new Error("Select a Site first");
       return mixedUseApi.createAllocation(selectedSite.id, input);
     },
     onSuccess: () => {
@@ -218,7 +218,7 @@ export function ExpenseAllocations() {
 
   const archive = useMutation({
     mutationFn: async (allocation: ExpenseAllocation) => {
-      if (!selectedSite) throw new Error("Select a property first");
+      if (!selectedSite) throw new Error("Select a Site first");
       return mixedUseApi.archiveAllocation(selectedSite.id, allocation.id);
     },
     onSuccess: () => {
@@ -235,7 +235,7 @@ export function ExpenseAllocations() {
 
   const approve = useMutation({
     mutationFn: async (allocations: ExpenseAllocation[]) => {
-      if (!selectedSite) throw new Error("Select a property first");
+      if (!selectedSite) throw new Error("Select a Site first");
       const results = await Promise.allSettled(
         allocations.map((allocation) =>
           mixedUseApi.approveAllocation(selectedSite.id, allocation.id),
@@ -475,7 +475,7 @@ export function ExpenseAllocations() {
   return (
     <MixedUseShell
       title="Expense allocation"
-      description="Allocate shared operating costs across residential, commercial, hospitality and common areas before consolidation into property charges."
+      description="Allocate shared operating costs across residential, commercial, hospitality and common areas before consolidation into Site charges."
       primaryAction={
         context.canManageExpenses ? (
           <Button onClick={openForm}>
@@ -639,7 +639,7 @@ export function ExpenseAllocations() {
           if (!create.isPending) setFormOpen(false);
         }}
         title="New shared expense allocation"
-        description="Create a draft allocation, review domain shares, then approve it for the property."
+        description="Create a draft allocation, review domain shares, then approve it for the Site."
         size="lg"
         className="sm:max-w-[880px]"
         footer={
@@ -986,7 +986,7 @@ export function ExpenseAllocations() {
             ? "Review expense allocation"
             : `Review ${reviewAllocations.length} expense allocations`
         }
-        description="Check each expense, period, currency, target scope and domain share before approval. Approval makes the allocation available for property charges."
+        description="Check each expense, period, currency, target scope and domain share before approval. Approval makes the allocation available for Site charges."
         size="lg"
         footer={
           <div className="flex flex-wrap justify-end gap-2">

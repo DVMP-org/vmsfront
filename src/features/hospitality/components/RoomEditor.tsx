@@ -276,7 +276,7 @@ export function RoomEditor({
             label="Floor"
             name="floor"
             placeholder="Optional"
-            description="Blank for a single-storey property."
+            description="Blank for a single-storey Site."
             value={values.floor}
             onChange={onField}
           />

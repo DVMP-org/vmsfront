@@ -258,7 +258,7 @@ export default function TransactionsPage() {
           </span>
         }
         title="Transactions"
-        description="Monitor payment attempts, settlement outcomes and ledger references for the selected property context."
+        description="Monitor payment attempts, settlement outcomes and ledger references for the selected Site context."
         metadata={
           <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--vms-ink-muted)]">
             <Badge variant="neutral">{formatNumber(total)} records</Badge>

@@ -181,7 +181,7 @@ export function attentionContext(item: AttentionItem) {
   const parts = [item.place_name, item.party_name].filter(
     (part): part is string => Boolean(part),
   );
-  return parts.length ? parts.join(" · ") : "Property-wide";
+  return parts.length ? parts.join(" · ") : "Site-wide";
 }
 
 function maintenanceSegment(

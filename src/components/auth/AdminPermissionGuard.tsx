@@ -189,7 +189,7 @@ export function AdminPermissionGuard({ children }: AdminPermissionGuardProps) {
         variant="blocking"
         tone="warning"
         title="Workspace access could not be verified"
-        description="We couldn’t confirm your access to this property. Check your connection and try again, or switch to a workspace you can access."
+        description="We couldn’t confirm your access to this Site. Check your connection and try again, or switch to a workspace you can access."
         onRetry={() => void workspace.refetch()}
         isRetrying={workspace.isFetching}
         secondaryAction={
@@ -204,7 +204,7 @@ export function AdminPermissionGuard({ children }: AdminPermissionGuardProps) {
     return (
       <p role="status" className="sr-only">
         Opening the organization dashboard. Management requires authority for
-        the selected property.
+        the selected Site.
       </p>
     );
   }

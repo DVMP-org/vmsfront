@@ -77,7 +77,7 @@ export default function RegisterPage() {
   return (
     <AuthLayout
       title="Create your account."
-      description="Start with your identity. Organization and property context comes next."
+      description="Start with your identity. Organization and Site context comes next."
     >
       <form onSubmit={handleSubmit} className="space-y-5">
         {registerError && (

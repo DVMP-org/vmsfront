@@ -164,7 +164,7 @@ export function ResidentialUnitActivity({
           showPagination={false}
           enableViewControls={false}
           isLoading={loading}
-          emptyMessage="No units have been created at this property."
+          emptyMessage="No units have been created at this Site."
           mobileSummary={(row) => (
             <div className="space-y-3">
               <div className="flex items-start justify-between gap-3">

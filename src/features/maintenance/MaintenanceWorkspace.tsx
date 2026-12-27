@@ -237,7 +237,7 @@ export function MaintenanceWorkspace({ domain }: { domain: DomainUseCase }) {
   if (!selectedSite) {
     return (
       <main className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] p-6">
-        Select a property workspace to manage maintenance.
+        Select a Site to manage maintenance.
       </main>
     );
   }

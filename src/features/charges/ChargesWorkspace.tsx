@@ -268,7 +268,7 @@ function Directory({
             </h2>
             <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
               Reusable amounts and schedules. Assignments connect a definition
-              to a property and payer.
+              to a Place and payer.
             </p>
           </div>
           {allow("create") ? (
