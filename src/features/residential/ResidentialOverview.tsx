@@ -176,7 +176,7 @@ export default function ResidentialOverview() {
   return (
     <ResidentialShell
       title="Overview"
-      description={`Units, occupancy, finance and operations for ${selectedSite?.name || "the selected property"}.`}
+      description={`Units, occupancy, finance and operations for ${selectedSite?.name || "the selected Site"}.`}
       primaryAction={
         canManageUnits ? (
           <Link
@@ -263,7 +263,7 @@ export default function ResidentialOverview() {
 
       <OperationsInsightRow
         useCase="residential"
-        propertyName={selectedSite?.name || "this property"}
+        propertyName={selectedSite?.name || "this Site"}
       />
 
       <PluginDashboardSlot slot="site.dashboard.after_insights" domain="residential" />
@@ -331,7 +331,7 @@ export default function ResidentialOverview() {
               </h2>
               <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
                 Current unit occupancy at{" "}
-                {selectedSite?.name || "this property"}.
+                {selectedSite?.name || "this Site"}.
               </p>
             </div>
           </div>

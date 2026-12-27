@@ -37,7 +37,7 @@ vi.mock("@/components/layout/Header", () => ({
 }));
 vi.mock("@/features/ai-assistant/AiAssistant", () => ({
   AiAssistant: ({ placeId }: { placeId?: string }) => (
-    <section>VMS assistant conversation {placeId}</section>
+    <section>Enfold assistant conversation {placeId}</section>
   ),
 }));
 vi.mock("@/hooks/use-auth", () => ({
@@ -237,7 +237,7 @@ it("shows the assistant entry when Place availability is enabled", async () => {
 
   fireEvent.click(await screen.findByRole("button", { name: "Ask" }));
   expect(
-    await screen.findByText("VMS assistant conversation home"),
+    await screen.findByText("Enfold assistant conversation home"),
   ).toBeVisible();
 });
 it("shows the assistant entry when the Site module is enabled but setup is incomplete", async () => {

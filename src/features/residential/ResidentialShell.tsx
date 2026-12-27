@@ -63,7 +63,6 @@ export function ResidentialShell({
         breadcrumbs={
           selectedSite ? (
             <Breadcrumbs
-              className="mb-5"
               items={[
                 {
                   label: "Property workspace",

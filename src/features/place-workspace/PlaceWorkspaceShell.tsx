@@ -140,9 +140,9 @@ export function PlaceWorkspaceShell({
         <SlideOver
           isOpen={assistantOpen}
           onClose={() => setAssistantOpen(false)}
-          title="VMS assistant"
-          description="Ask about VMS workflows or records available in your current Place and permissions."
-          ariaLabel="VMS assistant"
+          title="Enfold assistant"
+          description="Ask about Enfold workflows or records available in your current Place and permissions."
+          ariaLabel="Enfold assistant"
           size="md"
           bodyClassName="px-4 py-3 sm:px-5 sm:py-4"
         >

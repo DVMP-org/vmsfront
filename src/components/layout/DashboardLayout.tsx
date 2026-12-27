@@ -261,7 +261,7 @@ export function DashboardLayout({ children, type }: DashboardLayoutProps) {
         </div>
         {assistantEnabled && assistantOpen && !isMobile ? (
           <aside
-            aria-label="VMS assistant"
+            aria-label="Enfold assistant"
             className="hidden h-full w-[min(28rem,40vw)] shrink-0 border-l border-[var(--vms-line)] bg-[var(--vms-surface)] p-4 lg:block"
           >
             <AiAssistant
@@ -276,9 +276,9 @@ export function DashboardLayout({ children, type }: DashboardLayoutProps) {
         <SlideOver
           isOpen={assistantOpen && isMobile}
           onClose={handleAssistantClose}
-          title="VMS assistant"
-          description="Ask about VMS workflows or records available in your current Site and permissions."
-          ariaLabel="VMS assistant"
+          title="Enfold assistant"
+          description="Ask about Enfold workflows or records available in your current Site and permissions."
+          ariaLabel="Enfold assistant"
           size="full"
           bodyClassName="px-4 py-3 sm:px-5 sm:py-4"
         >

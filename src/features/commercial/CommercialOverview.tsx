@@ -162,7 +162,7 @@ export default function CommercialOverview() {
   return (
     <CommercialShell
       title="Overview"
-      description="Occupancy, lease expiry, collections, maintenance and contractor access for the selected property."
+      description="Occupancy, lease expiry, collections, maintenance and contractor access for the selected Site."
       primaryAction={
         <Button asChild>
           <Link href="/admin/commercial/inventory">
@@ -289,7 +289,7 @@ export default function CommercialOverview() {
 
       <OperationsInsightRow
         useCase="commercial"
-        propertyName={selectedSite?.name || "this property"}
+        propertyName={selectedSite?.name || "this Site"}
       />
 
       <PluginDashboardSlot

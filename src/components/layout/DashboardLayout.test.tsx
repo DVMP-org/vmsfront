@@ -42,7 +42,7 @@ vi.mock("./Header", () => ({
 vi.mock("@/features/ai-assistant/AiAssistant", () => ({
   AiAssistant: ({ onClose }: { onClose?: () => void }) => (
     <section>
-      VMS assistant conversation
+      Enfold assistant conversation
       {onClose ? (
         <button type="button" onClick={onClose}>
           Close assistant
@@ -65,7 +65,7 @@ vi.mock("@/components/ui/SlideOver", () => ({
     children: ReactNode;
   }) =>
     isOpen ? (
-      <div role="dialog" aria-label="VMS assistant">
+      <div role="dialog" aria-label="Enfold assistant">
         {children}
       </div>
     ) : null,
@@ -144,8 +144,8 @@ describe("DashboardLayout AI assistant entry", () => {
 
     expect(trigger).toHaveAttribute("aria-expanded", "true");
     expect(
-      screen.getByRole("complementary", { name: "VMS assistant" }),
-    ).toHaveTextContent("VMS assistant conversation");
+      screen.getByRole("complementary", { name: "Enfold assistant" }),
+    ).toHaveTextContent("Enfold assistant conversation");
     expect(
       screen.queryByRole("navigation", { name: "Workspace navigation" }),
     ).toBeNull();
@@ -172,7 +172,7 @@ describe("DashboardLayout AI assistant entry", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Ask" }));
     expect(
-      screen.getByRole("dialog", { name: "VMS assistant" }),
+      screen.getByRole("dialog", { name: "Enfold assistant" }),
     ).toBeVisible();
     admin.unmount();
 
