@@ -122,40 +122,43 @@ describe("SiteConfiguration", () => {
     expect(
       await screen.findByRole("heading", { name: "Harbour Campus" }),
     ).toBeVisible();
-    expect(
-      screen.getByRole("tablist", { name: "Site configuration sections" }),
-    ).toBeVisible();
-    expect(screen.getByRole("tablist")).toBeVisible();
-    fireEvent.click(screen.getByRole("tab", { name: "Operations" }));
+    const section = screen.getByRole("combobox", { name: "Site section" });
+    expect(section).toBeVisible();
+    expect(section).toHaveValue("general");
+    expect(section).toHaveDisplayValue("General");
+    expect(screen.queryByRole("tablist")).toBeNull();
+    fireEvent.change(section, { target: { value: "operations" } });
     expect(screen.getByTestId("site-modules")).toHaveTextContent("site-1:true");
-    expect(
-      screen.getByRole("tab", { name: "Operations" }),
-    ).toHaveAttribute("aria-selected", "true");
+    expect(section).toHaveValue("operations");
     expect(mocks.syncToUrl).toHaveBeenCalledWith({ tab: "operations" });
     expect(sitesApi.get).toHaveBeenCalledWith("site-1");
   });
 
-  it("keeps each configuration area inside the top tab panel", async () => {
+  it("keeps each configuration area inside the labelled section panel", async () => {
     mount();
-    const panel = await screen.findByRole("tabpanel");
+    const section = await screen.findByRole("combobox", {
+      name: "Site section",
+    });
+    const panel = screen.getByRole("region", { name: "General settings" });
+    const choose = (value: string) =>
+      fireEvent.change(section, { target: { value } });
 
     expect(screen.getByRole("heading", { name: "Site details" })).toBeVisible();
-    expect(panel).toHaveAttribute("aria-labelledby", "site-config-tab-general");
 
-    fireEvent.click(screen.getByRole("tab", { name: "Gates & checkpoints" }));
+    choose("gates");
     expect(
       screen.getByRole("link", { name: /open gates/i }),
     ).toHaveAttribute("href", "/admin/gates");
 
-    fireEvent.click(screen.getByRole("tab", { name: "Checkpoint rules" }));
+    choose("access");
     expect(
       screen.getByRole("link", { name: /open checkpoints/i }),
     ).toHaveAttribute("href", "/admin/gates");
 
-    fireEvent.click(screen.getByRole("tab", { name: "Roles & permissions" }));
+    choose("roles");
     expect(screen.getAllByTestId("site-roles").length).toBeGreaterThan(0);
 
-    fireEvent.click(screen.getByRole("tab", { name: "Credential prefixes" }));
+    choose("credentials");
     expect(
       screen.getByRole("textbox", { name: "Visitor invitation prefix" }),
     ).toBeVisible();
@@ -163,14 +166,15 @@ describe("SiteConfiguration", () => {
       screen.getByRole("textbox", { name: "Employee badge prefix" }),
     ).toBeVisible();
 
-    fireEvent.click(screen.getByRole("tab", { name: "Policies" }));
+    choose("policies");
     expect(await screen.findByTestId("site-policies")).toBeVisible();
 
-    fireEvent.click(screen.getByRole("tab", { name: "Notifications" }));
+    choose("notifications");
     expect(
       screen.getByRole("heading", { name: "Notification preferences" }),
     ).toBeVisible();
     expect(screen.getByRole("checkbox", { name: /maintenance updates/i })).toBeVisible();
+    expect(panel).toBeInTheDocument();
   });
 
   it("asks the user to select a site instead of guessing a workspace", () => {
@@ -190,15 +194,18 @@ describe("SiteConfiguration", () => {
   it("persists Site-level notification preferences", async () => {
     mount();
 
-    fireEvent.click(
-      await screen.findByRole("tab", { name: "Notifications" }),
+    fireEvent.change(
+      await screen.findByRole("combobox", { name: "Site section" }),
+      { target: { value: "notifications" } },
     );
     fireEvent.click(
       screen.getByRole("checkbox", { name: /Weekly operations summary/ }),
     );
-    fireEvent.click(
-      screen.getByRole("button", { name: "Save notification preferences" }),
-    );
+    const save = screen.getByRole("button", {
+      name: "Save notification preferences",
+    });
+    expect(save.parentElement).toHaveClass("sticky");
+    fireEvent.click(save);
 
     await waitFor(() =>
       expect(mocks.update).toHaveBeenCalledWith("site-1", {
