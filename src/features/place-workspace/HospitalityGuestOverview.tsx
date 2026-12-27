@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -127,9 +129,24 @@ export function HospitalityGuestOverview() {
                     actionHref={`/workspace/${place.id}/announcements`}
                     actionLabel="All notices"
                 >
+                    {announcements.isError && announcements.data ? (
+                        <div className="mb-3">
+                            <InlineAlert
+                                tone="warning"
+                                title="Showing the latest available notices"
+                                action={
+                                    <Button size="sm" variant="outline" onClick={() => void announcements.refetch()}>
+                                        Retry
+                                    </Button>
+                                }
+                            >
+                                {parseApiError(announcements.error).message}
+                            </InlineAlert>
+                        </div>
+                    ) : null}
                     {announcements.isPending ? (
                         <PlaceRowSkeleton rows={2} />
-                    ) : announcements.isError ? (
+                    ) : announcements.isError && !announcements.data ? (
                         <p role="alert" className="text-sm text-[var(--vms-danger)]">
                             {parseApiError(announcements.error).message}
                         </p>
@@ -165,9 +182,24 @@ export function HospitalityGuestOverview() {
                     actionHref={`/workspace/${place.id}/invitations`}
                     actionLabel="All invitations"
                 >
+                    {invitations.isError && invitations.data ? (
+                        <div className="mb-3">
+                            <InlineAlert
+                                tone="warning"
+                                title="Showing the latest available invitations"
+                                action={
+                                    <Button size="sm" variant="outline" onClick={() => void invitations.refetch()}>
+                                        Retry
+                                    </Button>
+                                }
+                            >
+                                {parseApiError(invitations.error).message}
+                            </InlineAlert>
+                        </div>
+                    ) : null}
                     {invitations.isPending ? (
                         <PlaceRowSkeleton rows={2} />
-                    ) : invitations.isError ? (
+                    ) : invitations.isError && !invitations.data ? (
                         <p role="alert" className="text-sm text-[var(--vms-danger)]">
                             {parseApiError(invitations.error).message}
                         </p>

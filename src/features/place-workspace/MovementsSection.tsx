@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { Avatar } from "@/components/ui/Avatar";
+import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
 import { StatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
 import { parseApiError } from "@/lib/error-utils";
@@ -293,7 +295,21 @@ export function MovementsSection() {
           </label>
         </div>
 
-        {query.isError ? (
+        {query.isError && query.data ? (
+          <div className="p-4 pb-0">
+            <InlineAlert
+              tone="warning"
+              title="Showing the latest available movements"
+              action={
+                <Button size="sm" variant="outline" onClick={() => void query.refetch()}>
+                  Retry
+                </Button>
+              }
+            >
+              {parseApiError(query.error).message}
+            </InlineAlert>
+          </div>
+        ) : query.isError && !query.data ? (
           <div
             role="alert"
             className="m-4 rounded-lg border border-[var(--vms-danger)] bg-[var(--vms-danger-subtle)] px-3 py-2.5 text-sm text-[var(--vms-danger)]"

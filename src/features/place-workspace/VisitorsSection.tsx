@@ -18,6 +18,7 @@ import {
 
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Drawer } from "@/components/ui/Drawer";
 import { Modal } from "@/components/ui/Modal";
 import { StatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
@@ -327,7 +328,21 @@ export function VisitorsSection() {
           />
         </div>
 
-        {query.isError ? (
+        {query.isError && query.data ? (
+          <div className="p-4 pb-0">
+            <InlineAlert
+              tone="warning"
+              title="Showing the latest available visitors"
+              action={
+                <Button size="sm" variant="outline" onClick={() => void query.refetch()}>
+                  Retry
+                </Button>
+              }
+            >
+              {parseApiError(query.error).message}
+            </InlineAlert>
+          </div>
+        ) : query.isError && !query.data ? (
           <div
             role="alert"
             className="m-4 rounded-lg border border-[var(--vms-danger)] bg-[var(--vms-danger-subtle)] px-3 py-2.5 text-sm text-[var(--vms-danger)]"

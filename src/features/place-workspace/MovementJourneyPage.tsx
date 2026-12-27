@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -91,7 +93,19 @@ export function MovementJourneyPage({ visitorKey }: { visitorKey: string }) {
         }
       />
 
-      {query.isError ? (
+      {query.isError && query.data ? (
+        <InlineAlert
+          tone="warning"
+          title="Showing the latest available journey"
+          action={
+            <Button size="sm" variant="outline" onClick={() => void query.refetch()}>
+              Retry
+            </Button>
+          }
+        >
+          {parseApiError(query.error).message}
+        </InlineAlert>
+      ) : query.isError && !query.data ? (
         <div
           role="alert"
           className="rounded-xl border border-[var(--vms-danger)] bg-[var(--vms-danger-subtle)] p-4 text-sm text-[var(--vms-danger)]"

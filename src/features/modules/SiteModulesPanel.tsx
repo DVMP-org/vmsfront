@@ -238,7 +238,7 @@ export function SiteModulesPanel({
     );
   }
 
-  if (query.isError) {
+  if (query.isError && !query.data) {
     return (
       <InlineAlert
         tone="danger"
@@ -259,6 +259,21 @@ export function SiteModulesPanel({
       aria-labelledby="site-modules-heading"
       className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]"
     >
+      {query.isError ? (
+        <div className="p-4 pb-0">
+          <InlineAlert
+            tone="warning"
+            title="Showing saved Site modules"
+            action={
+              <Button variant="outline" size="sm" onClick={() => void query.refetch()}>
+                Retry
+              </Button>
+            }
+          >
+            {parseApiError(query.error).message}
+          </InlineAlert>
+        </div>
+      ) : null}
       <header className="flex flex-col gap-3 border-b border-[var(--vms-line)] p-5 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--vms-ink-muted)]">

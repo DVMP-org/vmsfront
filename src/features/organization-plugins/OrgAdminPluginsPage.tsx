@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Puzzle, RefreshCw } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PaginationBar } from "@/components/ui/PaginationBar";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -219,12 +220,9 @@ function OrgAdminPlugins({ organizationId }: { organizationId: string }) {
           />
 
           {action.isError ? (
-            <p
-              role="alert"
-              className="rounded-[var(--vms-radius-control)] bg-[var(--vms-danger-subtle)] p-4 text-sm text-[var(--vms-danger)]"
-            >
+            <InlineAlert tone="danger" title="Plugin action failed">
               {parseApiError(action.error).message}
-            </p>
+            </InlineAlert>
           ) : null}
 
           <section
@@ -234,7 +232,24 @@ function OrgAdminPlugins({ organizationId }: { organizationId: string }) {
             aria-busy={active.isLoading}
             className="space-y-4"
           >
-            {active.isError ? (
+            {active.isError && active.data ? (
+              <div className="space-y-4">
+                <InlineAlert
+                  tone="warning"
+                  title="Showing saved plugins"
+                  action={
+                    <Button variant="outline" size="sm" onClick={() => active.refetch()}>
+                      <RefreshCw aria-hidden="true" className="h-4 w-4" />
+                      Retry
+                    </Button>
+                  }
+                >
+                  {parseApiError(active.error).message}
+                </InlineAlert>
+                {null}
+              </div>
+            ) : null}
+            {active.isError && !active.data ? (
               <div
                 role="alert"
                 className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-5"
