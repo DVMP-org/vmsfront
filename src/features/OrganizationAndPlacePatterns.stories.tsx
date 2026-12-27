@@ -155,13 +155,22 @@ export const PlaceVisitorPreferences: Story = {
 };
 
 const pendingRelationships = [
-  { id: "relationship-1", party: { display_name: "Zara Bello" }, place: { name: "Apartment 9A" } },
-  { id: "relationship-2", party: { display_name: "Musa Danladi" }, place: { name: "Suite 12" } },
+  { id: "relationship-1", created_at: "2026-12-20T09:00:00Z", updated_at: "2026-12-20T09:00:00Z", party: { display_name: "Zara Bello" }, place: { name: "Apartment 9A" } },
+  { id: "relationship-2", created_at: "2026-12-19T09:00:00Z", updated_at: "2026-12-19T09:00:00Z", party: { display_name: "Musa Danladi" }, place: { name: "Suite 12" } },
+  { id: "relationship-3", created_at: "2026-12-18T09:00:00Z", updated_at: "2026-12-18T09:00:00Z", party: { display_name: "Ada Okafor" }, place: { name: "Apartment 2B" } },
+  { id: "relationship-4", created_at: "2026-12-17T09:00:00Z", updated_at: "2026-12-17T09:00:00Z", party: { display_name: "Tunde Okafor" }, place: { name: "Apartment 4C" } },
+  { id: "relationship-5", created_at: "2026-12-16T09:00:00Z", updated_at: "2026-12-16T09:00:00Z", party: { display_name: "Ifeoma Nwosu" }, place: { name: "Garden Flat 1" } },
+  { id: "relationship-6", created_at: "2026-12-15T09:00:00Z", updated_at: "2026-12-15T09:00:00Z", party: { display_name: "Chuka Eze" }, place: { name: "Garden Flat 2" } },
 ] as WorkspaceRelationship[];
 
 export const PendingHouseholds: Story = {
   name: "Residential · pending household review",
   render: () => <div className="w-full max-w-2xl"><PendingHouseholdsPanel relationships={pendingRelationships} isLoading={false} error={null} isComplete onRetry={() => undefined} /></div>,
+};
+
+export const PendingHouseholdsIncomplete: Story = {
+  name: "Residential · pending households from a capped page",
+  render: () => <div className="w-full max-w-2xl"><PendingHouseholdsPanel relationships={pendingRelationships.slice(0, 2)} isLoading={false} error={null} isComplete={false} onRetry={() => undefined} /></div>,
 };
 
 export const PlaceWorkspaceLayoutParts: Story = {
