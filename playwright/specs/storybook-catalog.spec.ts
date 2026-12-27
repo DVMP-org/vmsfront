@@ -15,7 +15,7 @@ test.describe("@storybook component and feature catalog", () => {
       preview.getByRole("heading", { name: "Outstanding balance trend" }),
     ).toBeVisible();
     await expect(preview.getByText("Collected", { exact: true }).first()).toBeVisible();
-    await expect(preview.getByText("View chart data", { exact: true })).toBeVisible();
+    await expect(preview.getByText("View chart data", { exact: true })).toHaveCount(0);
   });
 
   test("registers a play function on every story", async ({ page }) => {
