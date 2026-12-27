@@ -207,7 +207,41 @@ export function OperationsDashboard({
       </section>
 
       <MetricStrip
+        mobileColumns={2}
+        collapsibleAfter={3}
+        moreLabel="More Site metrics"
         metrics={[
+          {
+            label: "On site",
+            value: metrics.active_checkpoint_presences,
+            detail: `${metrics.active_visit_sessions} active visit sessions`,
+            icon: UsersRound,
+            href: "/admin/passages",
+            tone: "success",
+            progress: {
+              value: metrics.active_checkpoint_presences,
+              max: Math.max(
+                metrics.active_visit_sessions,
+                metrics.active_checkpoint_presences,
+                1,
+              ),
+              label: `${metrics.active_checkpoint_presences} people on site across ${metrics.active_visit_sessions} visit sessions`,
+            },
+          },
+          {
+            label: "Active invitations",
+            value: metrics.active_visit_authorizations,
+            detail: "Valid right now",
+            icon: ShieldAlert,
+            tone: "warning",
+            sparkline:
+              invitationTrend.length > 1
+                ? {
+                  values: invitationTrend,
+                  label: "Invitations issued per day, last 7 recorded days",
+                }
+                : undefined,
+          },
           {
             label: "Active Places",
             value: activeProperties.length,
@@ -226,37 +260,6 @@ export function OperationsDashboard({
             detail: `${metrics.active_relationships} active place relationships`,
             icon: Users,
             tone: "info",
-          },
-          {
-            label: "Active invitations",
-            value: metrics.active_visit_authorizations,
-            detail: "Valid right now",
-            icon: ShieldAlert,
-            tone: "warning",
-            sparkline:
-              invitationTrend.length > 1
-                ? {
-                  values: invitationTrend,
-                  label: "Invitations issued per day, last 7 recorded days",
-                }
-                : undefined,
-          },
-          {
-            label: "On site",
-            value: metrics.active_checkpoint_presences,
-            detail: `${metrics.active_visit_sessions} active visit sessions`,
-            icon: UsersRound,
-            href: "/admin/passages",
-            tone: "success",
-            progress: {
-              value: metrics.active_checkpoint_presences,
-              max: Math.max(
-                metrics.active_visit_sessions,
-                metrics.active_checkpoint_presences,
-                1,
-              ),
-              label: `${metrics.active_checkpoint_presences} people on site across ${metrics.active_visit_sessions} visit sessions`,
-            },
           },
           {
             label: "Recent entries",
@@ -290,17 +293,7 @@ export function OperationsDashboard({
       />
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,7fr)_minmax(320px,3fr)]">
-        <OperationsPulsePanel
-          analytics={analytics}
-          range={range}
-          useCase={useCase}
-          isLoading={analyticsPending}
-          isError={analyticsError}
-          isFetching={analyticsFetching}
-          onRetry={onRetryAnalytics}
-        />
-
-        <div className="space-y-4">
+        <div className="space-y-4 xl:order-2">
           <PluginWidgetSlot
             slot="site.dashboard.attention"
             context={pluginWidgetContext}
@@ -316,6 +309,17 @@ export function OperationsDashboard({
             onRetry={onRetryAttention}
           />
         </div>
+
+        <OperationsPulsePanel
+          className="xl:order-1"
+          analytics={analytics}
+          range={range}
+          useCase={useCase}
+          isLoading={analyticsPending}
+          isError={analyticsError}
+          isFetching={analyticsFetching}
+          onRetry={onRetryAnalytics}
+        />
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,7fr)_minmax(320px,3fr)]">

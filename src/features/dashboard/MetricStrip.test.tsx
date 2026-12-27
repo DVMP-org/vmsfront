@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Building2 } from "lucide-react";
 
@@ -22,6 +22,36 @@ describe("MetricStrip", () => {
     expect(strip.className).toContain("grid-cols-1");
     expect(strip.className).toContain("min-[360px]:grid-cols-2");
     expect(screen.getByText("People in directory")).toBeInTheDocument();
+  });
+
+  it("folds extra metrics into a labelled disclosure", () => {
+    render(
+      <MetricStrip
+        label="Site operations summary"
+        collapsibleAfter={2}
+        moreLabel="More Site metrics"
+        metrics={[
+          { label: "On site", value: 4, detail: "Currently present" },
+          { label: "Active invitations", value: 2, detail: "Valid now" },
+          { label: "People in directory", value: 28, detail: "Directory count" },
+          { label: "Checkpoint events", value: 12, detail: "Recorded today" },
+        ]}
+      />,
+    );
+
+    const primary = screen.getByRole("region", {
+      name: "Site operations summary",
+    });
+    expect(within(primary).getByText("On site")).toBeInTheDocument();
+    expect(within(primary).queryByText("People in directory")).toBeNull();
+
+    const disclosure = screen
+      .getByText("More Site metrics")
+      .closest("details") as HTMLDetailsElement;
+    expect(disclosure).not.toHaveAttribute("open");
+    expect(within(disclosure).getByText("2 more")).toBeInTheDocument();
+    expect(within(disclosure).getByText("People in directory")).toBeInTheDocument();
+    expect(within(disclosure).getByText("Checkpoint events")).toBeInTheDocument();
   });
 
     it("draws a sparkline and a progress rail with accessible names", () => {

@@ -167,6 +167,17 @@ test.describe("@canonical @residential Site Admin overview", () => {
         getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).length,
     );
     expect(metricColumns).toBe(1);
+
+    const attention = page.getByRole("region", { name: "Attention required" });
+    const pulse = page.getByRole("region", { name: "Resource pulse" });
+    const [attentionBox, pulseBox] = await Promise.all([
+      attention.boundingBox(),
+      pulse.boundingBox(),
+    ]);
+    expect(attentionBox).not.toBeNull();
+    expect(pulseBox).not.toBeNull();
+    expect(attentionBox!.y).toBeLessThan(pulseBox!.y);
+
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,
