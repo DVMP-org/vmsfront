@@ -88,8 +88,7 @@ function axisTickIndices(count: number) {
 /**
  * Coral area chart for a month-by-month money series, with an optional second
  * series drawn as a reference line. Values are display summaries of canonical
- * records supplied by the owning feature; the data table repeats every figure
- * for keyboard and assistive-technology users.
+ * records supplied by the owning feature.
  */
 export function FinancialAreaChart({
   title,
@@ -393,52 +392,6 @@ export function FinancialAreaChart({
           </span>
         ) : null}
       </div>
-
-      <details className="mt-2 text-xs">
-        <summary className="min-h-9 cursor-pointer content-center font-medium text-[var(--vms-ink-muted)] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]">
-          View chart data
-        </summary>
-        <div className="mt-2 overflow-x-auto">
-          <table className="w-full text-left">
-            <caption className="sr-only">{title} values</caption>
-            <thead>
-              <tr className="border-b border-[var(--vms-line)] text-[var(--vms-ink-muted)]">
-                <th scope="col" className="py-1 pr-3 font-medium">
-                  Period
-                </th>
-                <th scope="col" className="py-1 pr-3 text-right font-medium">
-                  {primaryLabel}
-                </th>
-                {hasSecondary ? (
-                  <th scope="col" className="py-1 text-right font-medium">
-                    {secondaryLabel}
-                  </th>
-                ) : null}
-              </tr>
-            </thead>
-            <tbody>
-              {points.map((point) => (
-                <tr
-                  key={`row-${point.label}`}
-                  className="border-b border-[var(--vms-line)] last:border-0"
-                >
-                  <th scope="row" className="py-1 pr-3 font-medium">
-                    {point.label}
-                  </th>
-                  <td className="py-1 pr-3 text-right tabular-nums">
-                    {formatMoney(point.primary, point.currency)}
-                  </td>
-                  {hasSecondary ? (
-                    <td className="py-1 text-right tabular-nums">
-                      {formatMoney(point.secondary ?? 0, point.currency)}
-                    </td>
-                  ) : null}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </details>
     </figure>
   );
 }

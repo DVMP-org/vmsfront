@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { FinancialAreaChart } from "./FinancialAreaChart";
@@ -40,7 +40,7 @@ describe("FinancialAreaChart", () => {
     expect(screen.getAllByText("Billed").length).toBeGreaterThan(0);
   });
 
-  it("repeats every value in a keyboard-accessible data table", () => {
+  it("does not render an inline chart data table", () => {
     render(
       <FinancialAreaChart
         title="Remaining balance by due month"
@@ -51,18 +51,8 @@ describe("FinancialAreaChart", () => {
       />,
     );
 
-    const details = screen.getByText("View chart data").closest("details");
-    expect(details).not.toBeNull();
-    details!.open = true;
-
-    const table = within(details!).getByRole("table", {
-      name: "Remaining balance by due month values",
-    });
-    expect(
-      within(table).getByRole("rowheader", { name: "November 2026" }),
-    ).toBeInTheDocument();
-    expect(within(table).getByText(/15,000/)).toBeInTheDocument();
-    expect(within(table).getByText(/20,000/)).toBeInTheDocument();
+    expect(screen.queryByText("View chart data")).toBeNull();
+    expect(screen.queryByRole("table")).toBeNull();
   });
 
   it("explains an empty series instead of drawing a flat area", () => {
