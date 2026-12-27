@@ -1,10 +1,10 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { FinancialBarChart } from "./FinancialBarChart";
 
 describe("FinancialBarChart", () => {
-  it("renders each chart value in a keyboard-accessible data table", async () => {
+  it("renders the chart without an inline data table", () => {
     render(
       <FinancialBarChart
         title="Recent wallet flow"
@@ -26,15 +26,7 @@ describe("FinancialBarChart", () => {
       screen.getByRole("heading", { name: "Recent wallet flow" }),
     ).toBeVisible();
     expect(screen.getByRole("img", { name: /Credits: NGN/ })).toBeInTheDocument();
-
-    const details = screen.getByText("View chart data").closest("details");
-    expect(details).not.toBeNull();
-    details!.open = true;
-    expect(
-      within(details!).getByRole("table", {
-        name: "Recent wallet flow values",
-      }),
-    ).toBeInTheDocument();
-    expect(within(details!).getByText(/NGN.*250/)).toBeInTheDocument();
+    expect(screen.queryByText("View chart data")).toBeNull();
+    expect(screen.queryByRole("table")).toBeNull();
   });
 });

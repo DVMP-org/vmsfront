@@ -700,14 +700,8 @@ describe("charge routes", () => {
     expect(
       screen.getByRole("tab", { name: "Cumulative" }),
     ).toHaveAttribute("aria-selected", "true");
-
-    const details = screen.getByText("View chart data").closest("details");
-    expect(details).not.toBeNull();
-    details!.open = true;
-    const table = within(details!).getByRole("table", {
-      name: "Cumulative remaining across the term values",
-    });
-    expect(within(table).getAllByText(/20,000/).length).toBeGreaterThan(0);
+    expect(screen.queryByText("View chart data")).toBeNull();
+    expect(screen.queryByRole("table", { name: /remaining across the term values/i })).toBeNull();
   });
 
   it("reviews and transfers an unpaid responsibility", async () => {

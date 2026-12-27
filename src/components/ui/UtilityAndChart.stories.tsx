@@ -108,7 +108,7 @@ export const FinancialBars: Story = {
     <div className="w-full max-w-3xl">
       <FinancialBarChart
         title="Collections by Site"
-        description="Fictional monthly charge totals with an equivalent accessible data table."
+        description="Fictional monthly charge totals with chart labels and exact values."
         primaryLabel="Collected"
         secondaryLabel="Outstanding"
         points={[

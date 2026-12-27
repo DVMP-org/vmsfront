@@ -8,8 +8,8 @@ export interface FinancialBarPoint {
 }
 
 /**
- * Lightweight financial chart with an equivalent data table. Values are
- * display summaries of canonical records supplied by the owning feature.
+ * Lightweight financial chart for display summaries of canonical records
+ * supplied by the owning feature.
  */
 export function FinancialBarChart({
   title,
@@ -106,54 +106,6 @@ export function FinancialBarChart({
               </span>
             ) : null}
           </div>
-          <details className="mt-2 text-xs">
-            <summary className="min-h-9 cursor-pointer content-center font-medium text-[var(--vms-ink-muted)] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]">
-              View chart data
-            </summary>
-            <div className="mt-2 overflow-x-auto">
-              <table className="w-full text-left">
-                <caption className="sr-only">{title} values</caption>
-                <thead>
-                  <tr className="border-b border-[var(--vms-line)] text-[var(--vms-ink-muted)]">
-                    <th scope="col" className="py-1 pr-3 font-medium">
-                      Period
-                    </th>
-                    <th
-                      scope="col"
-                      className="py-1 pr-3 text-right font-medium"
-                    >
-                      {primaryLabel}
-                    </th>
-                    {secondaryLabel ? (
-                      <th scope="col" className="py-1 text-right font-medium">
-                        {secondaryLabel}
-                      </th>
-                    ) : null}
-                  </tr>
-                </thead>
-                <tbody>
-                  {points.map((point, index) => (
-                    <tr
-                      key={`${point.label}-${point.currency}-${index}`}
-                      className="border-b border-[var(--vms-line)] last:border-0"
-                    >
-                      <th scope="row" className="py-1 pr-3 font-medium">
-                        {point.label}
-                      </th>
-                      <td className="py-1 pr-3 text-right tabular-nums">
-                        {formatMoney(point.primary, point.currency)}
-                      </td>
-                      {secondaryLabel ? (
-                        <td className="py-1 text-right tabular-nums">
-                          {formatMoney(point.secondary ?? 0, point.currency)}
-                        </td>
-                      ) : null}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </details>
         </>
       ) : (
         <p className="rounded-md bg-[var(--vms-surface-subtle)] px-3 py-2 text-xs text-[var(--vms-ink-muted)]">
