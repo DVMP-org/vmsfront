@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight, Building2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { DataTable, type Column } from "@/components/ui/DataTable";
+import { ReportPanel } from "@/features/dashboard/DashboardPrimitives";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { titleCase } from "@/lib/strings";
 import { formatOverviewRelativeTime as relativeTime } from "./overview-time";
@@ -129,21 +130,21 @@ export function ResidentialUnitActivity({
   ];
 
   return (
-    <section className="overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]">
-      <div className="flex items-center justify-between gap-3 border-b border-[var(--vms-line)] px-4 py-4">
-        <div>
-          <h2 className="flex items-center gap-2 text-base font-semibold">
-            <Building2 className="h-4 w-4" aria-hidden="true" />
-            Unit activity
-          </h2>
-          <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
-            Current status, balances and requests by unit.
-          </p>
-        </div>
+    <ReportPanel
+      title="Unit activity"
+      description="Current status, balances and requests by unit."
+      action={
         <Button asChild size="sm" variant="ghost">
           <Link href="/admin/residential/units">View all</Link>
         </Button>
-      </div>
+      }
+      bodyClassName="p-3 sm:p-4"
+      footer={
+        rows.length > 0
+          ? `Showing ${visibleRows.length} of ${rows.length} units.`
+          : undefined
+      }
+    >
       {maintenanceError ? (
         <div
           role="alert"
@@ -155,7 +156,6 @@ export function ResidentialUnitActivity({
           </Button>
         </div>
       ) : null}
-      <div className="p-3 sm:p-4">
         <DataTable
           data={visibleRows}
           columns={columns}
@@ -213,12 +213,6 @@ export function ResidentialUnitActivity({
             </div>
           )}
         />
-        {rows.length > 0 ? (
-          <p className="mt-3 text-xs text-[var(--vms-ink-muted)]">
-            Showing {visibleRows.length} of {rows.length} units.
-          </p>
-        ) : null}
-      </div>
-    </section>
+    </ReportPanel>
   );
 }

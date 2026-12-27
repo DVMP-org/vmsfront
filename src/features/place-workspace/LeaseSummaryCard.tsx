@@ -93,7 +93,7 @@ export function LeaseSummaryCard({
     <section className="rounded-2xl border border-[var(--vms-line)] bg-white px-5 py-4 shadow-sm sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <div className="flex min-w-0 flex-1 items-center gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-[var(--vms-coral-soft)] text-[#f05235]">
+          <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-[var(--vms-coral-soft)] text-[var(--vms-coral)]">
             <FileSignature aria-hidden className="size-4" />
           </span>
           <div className="min-w-0">

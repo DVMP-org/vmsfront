@@ -20,10 +20,13 @@ import {
     SectionCard,
     StatusPill,
     WorkspaceActionList,
+    type WorkspaceActionItem,
     listRowClass,
     surfaceClass,
 } from "./ui";
+import { domainExperience } from "@/config/domains";
 import { GuestStayDashboard } from "@/features/guest-stay/GuestStayDashboard";
+import { workspaceSectionAllowed } from "./navigation";
 import { accessJourneyApi } from "@/features/access-journey/api";
 import { parseApiError } from "@/lib/error-utils";
 import { relativeTime } from "@/lib/datetime";
@@ -38,17 +41,26 @@ import { cn } from "@/lib/utils";
  * saying — below it. Nothing here offers an action the guest cannot finish.
  */
 export function HospitalityGuestOverview() {
-    const { place, party, guest_access_expired, site_timezone } = usePlaceWorkspace();
+    const context = usePlaceWorkspace();
+    const { place, party, guest_access_expired, site_timezone } = context;
+    const dashboardSections = new Set(
+        (domainExperience(context.effective_use_case)?.workspace_dashboard ?? [])
+            .filter(({ module }) => context.modules.includes(module))
+            .map(({ section }) => section),
+    );
+    const hasStay = dashboardSections.has("stay");
+    const hasAnnouncements = dashboardSections.has("announcements");
+    const hasInvitations = dashboardSections.has("invitations");
     const announcements = useQuery({
         queryKey: ["place-announcements", place.id, party.id],
         queryFn: () => placeWorkspaceApi.announcements(place.id),
-        enabled: !guest_access_expired,
+        enabled: !guest_access_expired && hasAnnouncements,
         retry: false,
     });
     const invitations = useQuery({
         queryKey: ["workspace", "visit-authorizations", place.id, party.id],
         queryFn: () => accessJourneyApi.list(place.id),
-        enabled: !guest_access_expired,
+        enabled: !guest_access_expired && hasInvitations,
         retry: false,
     });
 
@@ -72,60 +84,79 @@ export function HospitalityGuestOverview() {
         )
         .slice(0, 3);
 
+    const stayActions: WorkspaceActionItem[] = [];
+    if (workspaceSectionAllowed(context, "invitations")) {
+        stayActions.push({
+            href: `/workspace/${place.id}/invitations`,
+            icon: Plus,
+            title: "Invite a guest",
+            detail: "Give someone access to visit you",
+            primary: true,
+        });
+    }
+    if (workspaceSectionAllowed(context, "charges")) {
+        stayActions.push({
+            href: `/workspace/${place.id}/charges`,
+            icon: ReceiptText,
+            title: "View your bill",
+            detail: "Charges, payments and balance",
+        });
+    }
+    if (workspaceSectionAllowed(context, "maintenance")) {
+        stayActions.push({
+            href: `/workspace/${place.id}/maintenance`,
+            icon: Wrench,
+            title: "Report a room issue",
+            detail: "Tell the hotel what needs fixing",
+        });
+    }
+    if (workspaceSectionAllowed(context, "announcements")) {
+        stayActions.push({
+            href: `/workspace/${place.id}/announcements`,
+            icon: BellRing,
+            title: "Hotel announcements",
+            detail: "Notices for guests",
+        });
+    }
+
     if (guest_access_expired) {
         return (
             <div className="space-y-4">
-                <GuestStayDashboard placeId={place.id} siteTimezone={site_timezone} />
+                {hasStay ? (
+                    <GuestStayDashboard placeId={place.id} siteTimezone={site_timezone} />
+                ) : null}
             </div>
         );
     }
 
     return (
         <div className="space-y-4">
-            <GuestStayDashboard placeId={place.id} siteTimezone={site_timezone} />
+            {hasStay ? (
+                <GuestStayDashboard placeId={place.id} siteTimezone={site_timezone} />
+            ) : null}
 
-            <SectionCard
-                title="During your stay"
-                description="The things a guest does most, without leaving the workspace."
-            >
-                <WorkspaceActionList
-                    label="Guest stay tasks"
-                    items={[
-                        {
-                            href: `/workspace/${place.id}/invitations`,
-                            icon: Plus,
-                            title: "Invite a guest",
-                            detail: "Give someone access to visit you",
-                            primary: true,
-                        },
-                        {
-                            href: `/workspace/${place.id}/charges`,
-                            icon: ReceiptText,
-                            title: "View your bill",
-                            detail: "Charges, payments and balance",
-                            primary: false,
-                        },
-                        {
-                            href: `/workspace/${place.id}/maintenance`,
-                            icon: Wrench,
-                            title: "Report a room issue",
-                            detail: "Tell the hotel what needs fixing",
-                            primary: false,
-                        },
-                        {
-                            href: `/workspace/${place.id}/announcements`,
-                            icon: BellRing,
-                            title: "Hotel announcements",
-                            detail: "Notices for guests",
-                            primary: false,
-                        },
-                    ]}
-                />
-            </SectionCard>
-
-            <div className="grid gap-4 lg:grid-cols-2">
+            {stayActions.length ? (
                 <SectionCard
-                    title="Hotel announcements"
+                    title="During your stay"
+                    description="The things a guest does most, without leaving the workspace."
+                >
+                    <WorkspaceActionList
+                        label="Guest stay tasks"
+                        items={stayActions}
+                    />
+                </SectionCard>
+            ) : null}
+
+            <div
+                className={
+                    hasAnnouncements && hasInvitations
+                        ? "grid gap-4 lg:grid-cols-2"
+                        : "grid gap-4"
+                }
+            >
+                {hasAnnouncements ? (
+                    <SectionCard
+                        title="Hotel announcements"
                     actionHref={`/workspace/${place.id}/announcements`}
                     actionLabel="All notices"
                 >
@@ -176,7 +207,9 @@ export function HospitalityGuestOverview() {
                         />
                     )}
                 </SectionCard>
+                ) : null}
 
+                {hasInvitations ? (
                 <SectionCard
                     title="Your guest invitations"
                     actionHref={`/workspace/${place.id}/invitations`}
@@ -246,6 +279,7 @@ export function HospitalityGuestOverview() {
                         />
                     )}
                 </SectionCard>
+                ) : null}
             </div>
 
             <section className={cn(surfaceClass, "px-4 py-3 text-xs text-[var(--vms-ink-muted)]")}>

@@ -381,7 +381,7 @@ export function MovementsSection() {
                       className={cn(
                         "cursor-pointer border-b border-[var(--vms-line)] align-middle transition",
                         active
-                          ? "bg-[var(--coral-soft,rgba(255,107,74,0.08))]"
+                          ? "bg-[var(--vms-coral-soft)]"
                           : "hover:bg-[var(--vms-surface-subtle)]",
                       )}
                     >
