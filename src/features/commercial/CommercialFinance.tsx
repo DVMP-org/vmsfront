@@ -369,7 +369,7 @@ function CommercialFinanceView({ view }: { view: "register" | "arrears" }) {
                 value: String(rows.length),
                 detail: summaryStale
                   ? "Last loaded; refresh failed"
-                  : "For the selected property hierarchy",
+                  : "For the selected Site hierarchy",
                 state: summaryState,
               },
               {
@@ -400,7 +400,7 @@ function CommercialFinanceView({ view }: { view: "register" | "arrears" }) {
                 <h2 className="text-base font-semibold">Assignments</h2>
                 <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
                   Review each assigned charge, responsible Party, balance and
-                  collection status for this commercial property.
+                  collection status for this commercial Site.
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -441,7 +441,7 @@ function CommercialFinanceView({ view }: { view: "register" | "arrears" }) {
                 void tree.refetch();
                 void assignments.refetch();
               }}
-              emptyMessage="No commercial charge assignments match this property."
+              emptyMessage="No commercial charge assignments match this Site."
               tableLabel="Commercial charge assignments"
               mobileSummary={(row) => (
                 <div className="space-y-3">

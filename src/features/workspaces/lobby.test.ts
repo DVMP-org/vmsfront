@@ -156,7 +156,7 @@ describe("buildLobbyWorkspaces", () => {
 
     expect(siteCard).toMatchObject({
       title: "Pebble Court",
-      category: "RESIDENTIAL PROPERTY",
+      category: "RESIDENTIAL SITE",
       destination: "/admin?site_id=site-1",
       roleLabel: "Site administrator",
       selection: { id: "site-1", name: "Pebble Court" },
@@ -270,7 +270,7 @@ it("uses the Site operating type independently of legacy organization and Place 
   });
   expect(workspaces.find((item) => item.type === "site_admin")).toMatchObject({
     useCase: "hospitality",
-    category: "HOSPITALITY PROPERTY",
+    category: "HOSPITALITY SITE",
     destination: "/admin?site_id=site-1",
   });
   expect(workspaces.find((item) => item.type === "party")).toMatchObject({
@@ -280,10 +280,10 @@ it("uses the Site operating type independently of legacy organization and Place 
 });
 
 it.each([
-  ["residential", "RESIDENTIAL PROPERTY", "RESIDENTIAL HOME"],
-  ["commercial", "COMMERCIAL PROPERTY", "COMMERCIAL SPACE"],
-  ["hospitality", "HOSPITALITY PROPERTY", "HOSPITALITY STAY"],
-  ["mixed_use", "MIXED-USE PROPERTY", "MIXED-USE SPACE"],
+  ["residential", "RESIDENTIAL SITE", "RESIDENTIAL HOME"],
+  ["commercial", "COMMERCIAL SITE", "COMMERCIAL SPACE"],
+  ["hospitality", "HOSPITALITY SITE", "HOSPITALITY STAY"],
+  ["mixed_use", "MIXED-USE SITE", "MIXED-USE SPACE"],
 ] as const)(
   "uses the authoritative %s domain in both workspace cards",
   (useCase, siteCategory, personalCategory) => {

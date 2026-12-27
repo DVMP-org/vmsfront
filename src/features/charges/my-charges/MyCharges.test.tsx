@@ -63,7 +63,7 @@ describe("personal charges", () => {
     ]);
   });
 
-  it("shows only balances for the selected property", async () => {
+  it("shows only balances for the selected Place", async () => {
     mount();
 
     expect(

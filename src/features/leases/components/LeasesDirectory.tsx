@@ -365,19 +365,19 @@ export function LeasesDirectory() {
 
       {!siteId ? (
         <EmptyState
-          title="Select a property"
-          description="Leases belong to a property. Choose one to see its agreements."
+          title="Select a Site"
+          description="Leases belong to a Site. Choose one to see its agreements."
         />
       ) : query.isError && !query.data ? (
         <EmptyState
           title="Leases could not be loaded"
-          description="Try again, or check that the leases module is enabled for this property."
+          description="Try again, or check that the leases module is enabled for this Site."
           action={{ label: "Retry", onClick: () => void query.refetch() }}
         />
       ) : !query.isLoading && allRows.length === 0 ? (
         <EmptyState
           title="No leases yet"
-          description="Draft the first agreement for this property. Nothing is billed until you confirm it."
+          description="Draft the first agreement for this Site. Nothing is billed until you confirm it."
           action={
             canManage
               ? { label: "Draft a lease", onClick: openCreate }

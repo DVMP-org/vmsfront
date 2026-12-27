@@ -152,7 +152,7 @@ function ResidentialFinanceView({ view }: { view: "register" | "arrears" }) {
     },
     {
       key: "target",
-      header: "Property / unit",
+      header: "Site / unit",
       sortable: true,
       minWidth: 175,
       accessor: (row) => (
@@ -245,7 +245,7 @@ function ResidentialFinanceView({ view }: { view: "register" | "arrears" }) {
   const filters: FilterDefinition[] = [
     {
       field: "target_place_id",
-      label: "Unit or property",
+      label: "Unit or Site",
       type: "select",
       isSearchable: true,
       options: places

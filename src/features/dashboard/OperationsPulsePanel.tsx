@@ -82,7 +82,7 @@ function ResourceTooltip({
 /**
  * The dashboard's wide resource chart.
  *
- * One composition answers "how are the property's resources moving?" for the
+ * One composition answers "how are the Site's resources moving?" for the
  * active domain: Places, relationships, invitations, visitors and checkpoints share a period,
  * a legend and a tooltip, and the operator can switch any lens off. Vocabulary
  * uses domain terminology for relationships while the underlying records stay
@@ -190,7 +190,7 @@ export function OperationsPulsePanel({
                 <PanelState
                     kind="loading"
                     title="Loading resource pulse"
-                    description="Preparing occupancy, invitation, visitor and checkpoint activity for this property."
+                    description="Preparing occupancy, invitation, visitor and checkpoint activity for this Site."
                 />
             ) : isError ? (
                 <PanelState
@@ -269,14 +269,14 @@ export function OperationsPulsePanel({
                                     axisLine={false}
                                     interval="preserveStartEnd"
                                     minTickGap={24}
-                                    tick={{ fontSize: 11, fill: "var(--vms-ink-muted)" }}
+                                    tick={{ fontSize: 12, fill: "var(--vms-ink-muted)" }}
                                 />
                                 <YAxis
                                     allowDecimals={false}
                                     tickLine={false}
                                     axisLine={false}
                                     width={46}
-                                    tick={{ fontSize: 11, fill: "var(--vms-ink-muted)" }}
+                                    tick={{ fontSize: 12, fill: "var(--vms-ink-muted)" }}
                                 />
                                 <Tooltip
                                     content={<ResourceTooltip />}

@@ -115,7 +115,7 @@ export function SharedFacilities() {
 
   const save = useMutation({
     mutationFn: async (input: SharedFacilityInput) => {
-      if (!selectedSite) throw new Error("Select a property first");
+      if (!selectedSite) throw new Error("Select a Site first");
       if (editing) {
         return mixedUseApi.updateFacility(selectedSite.id, editing.id, input);
       }
@@ -140,7 +140,7 @@ export function SharedFacilities() {
       facility: SharedFacility;
       active: boolean;
     }) => {
-      if (!selectedSite) throw new Error("Select a property first");
+      if (!selectedSite) throw new Error("Select a Site first");
       return mixedUseApi.updateFacility(selectedSite.id, facility.id, {
         is_active: active,
       });
@@ -395,7 +395,7 @@ export function SharedFacilities() {
           emptyMessage={
             query.isError && !query.data
               ? "Shared facilities could not be loaded. Retry to retrieve the register."
-              : "No shared facilities have been added for this property."
+              : "No shared facilities have been added for this Site."
           }
           errorMessage={
             query.isError && !query.data
@@ -455,7 +455,7 @@ export function SharedFacilities() {
           if (!save.isPending) setFormOpen(false);
         }}
         title={editing ? "Edit shared facility" : "Add shared facility"}
-        description="Facilities are available only inside the selected mixed-use property."
+        description="Facilities are available only inside the selected mixed-use Site."
         size="lg"
       >
         <form className="space-y-4" onSubmit={submit} noValidate>

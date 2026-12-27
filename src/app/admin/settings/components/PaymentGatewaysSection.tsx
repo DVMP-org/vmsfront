@@ -351,9 +351,10 @@ export function PaymentGatewaysSection() {
                       variant="outline"
                       size="sm"
                       onClick={() => handleOpenEditModal(gateway)}
+                      aria-label={`Edit ${gateway.name}`}
                       className="h-7 px-2"
                     >
-                      <Edit className="h-3.5 w-3.5" />
+                      <Edit className="h-3.5 w-3.5" aria-hidden="true" />
                     </Button>
                   </TableCell>
                 </TableRow>

@@ -133,7 +133,7 @@ export function AccessCredentialDialog({
         isOpen
         onClose={onClose}
         title={`Access credentials for ${person.party.display_name}`}
-        description="Permanent codes and badge QR credentials are revocable. Authorization is still evaluated against active property membership and checkpoint policy."
+        description="Permanent codes and badge QR credentials are revocable. Authorization is still evaluated against active Place membership and checkpoint policy."
         size="lg"
       >
       <div className="space-y-5">

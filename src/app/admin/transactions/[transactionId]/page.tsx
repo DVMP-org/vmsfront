@@ -86,7 +86,7 @@ export default function TransactionDetailPage() {
             description={
               isError
                 ? "The transaction service did not return this record. Retry before treating it as missing."
-                : "The requested transaction does not exist in the current property context."
+                : "The requested transaction does not exist in the current Site context."
             }
             action={
               isError ? (

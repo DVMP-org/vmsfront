@@ -100,7 +100,7 @@ export function DefinitionDetail({
   const assignmentColumns: Column<Assignment>[] = [
     {
       key: "place",
-      header: "Property",
+      header: "Place",
       accessor: (assignment) => (
         <Link
           href={`/admin/charges/assignments/${assignment.id}`}
@@ -254,7 +254,7 @@ export function DefinitionDetail({
           </div>
         </div>
         {!allow("list") ? (
-          <RestrictedState detail="You can view the definition, but not its property assignments." />
+          <RestrictedState detail="You can view the definition, but not its Place assignments." />
         ) : assignments.isPending ? (
           <TableSkeleton rows={3} />
         ) : assignments.isError && !assignments.data ? (
@@ -307,7 +307,7 @@ export function DefinitionDetail({
                 ? "No assignments match this search."
                 : assignmentStatus
                 ? `No ${humanize(assignmentStatus).toLowerCase()} assignments match this filter.`
-                : "No assignments yet. Assign this charge to a property and responsible Party."
+                : "No assignments yet. Assign this charge to a Place and responsible Party."
             }
             emptyAction={
               !assignmentFiltered && allow("create") && definition.is_active ? (
@@ -317,7 +317,7 @@ export function DefinitionDetail({
                 </Button>
               ) : undefined
             }
-            tableLabel="Charge property assignments"
+            tableLabel="Charge Place assignments"
             scrollHint="Scroll horizontally to compare assignment details."
             isStale={assignments.isError && !!assignments.data}
             onRetry={() => assignments.refetch()}

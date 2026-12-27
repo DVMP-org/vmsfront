@@ -385,7 +385,7 @@ export default function ResidentialUnits() {
   return (
     <ResidentialShell
       title="Units"
-      description={`Unit directory for ${selectedSite?.name || "the selected"} residential property.`}
+      description={`Unit directory for ${selectedSite?.name || "the selected"} residential Site.`}
       primaryAction={primaryAction}
     >
       <div>
@@ -750,7 +750,7 @@ function UnitFormModal({
       }
       description={
         mode === "create"
-          ? "Add a home to your property, including optional lease terms."
+          ? "Add a home to your Site, including optional lease terms."
           : "Update the unit details and lease terms for your team."
       }
       icon={DoorOpen}

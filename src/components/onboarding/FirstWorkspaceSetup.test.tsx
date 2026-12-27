@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { FirstWorkspaceSetup } from "./FirstWorkspaceSetup";
 
 describe("FirstWorkspaceSetup", () => {
-  it("shows completion context and opens the property hierarchy", () => {
+  it("shows completion context and opens the Site hierarchy", () => {
     const openProperties = vi.fn();
     render(
       <FirstWorkspaceSetup

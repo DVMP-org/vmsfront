@@ -90,7 +90,7 @@ export function Outcome({
         <div>
           <dt className="text-xs text-[var(--vms-ink-muted)]">Destination</dt>
           <dd className="mt-1 font-semibold">
-            {event.place_name || "Current property"}
+            {event.place_name || "Current Place"}
           </dd>
         </div>
         <div>

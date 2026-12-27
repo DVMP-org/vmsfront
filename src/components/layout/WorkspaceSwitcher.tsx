@@ -174,7 +174,7 @@ export function WorkspaceSwitcher({
           <span className="min-w-0 flex-1">
 
             <span className="mt-0.5 block line-clamp-2 break-words text-sm font-semibold leading-5 text-[#1F2933]">
-              {activeSiteName || "Choose a property"}
+              {activeSiteName || "Choose a Site"}
             </span>
           </span>
           <ChevronDown

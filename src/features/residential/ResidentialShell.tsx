@@ -65,7 +65,7 @@ export function ResidentialShell({
             <Breadcrumbs
               items={[
                 {
-                  label: "Property workspace",
+                  label: "Site workspace",
                   href: "/?lobby=1",
                 },
                 { label: selectedSite.name },
@@ -114,14 +114,14 @@ function PropertyContext({
   const setSelectedSite = useAppStore((state) => state.setSelectedSite);
   return (
     <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-5 sm:p-7">
-      <h2 className="text-lg font-semibold">Choose a residential property</h2>
+      <h2 className="text-lg font-semibold">Choose a residential Site</h2>
       <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--vms-ink-muted)]">
         Units, households, leases, charges, requests and announcements are
-        scoped to the property selected in the workspace.
+        scoped to the Site selected in the workspace.
       </p>
       <div className="mt-5 max-w-xl">
         <SitePicker
-          label="Residential property"
+          label="Residential Site"
           value={selectedSite}
           onChange={setSelectedSite}
         />

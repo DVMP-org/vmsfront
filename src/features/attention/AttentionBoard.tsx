@@ -82,12 +82,12 @@ export function AttentionBoard() {
                     </span>
                 }
                 title="Attention board"
-                description="Every payment, job, stay, lease and document that is waiting on a decision at this property, ordered by what it costs to ignore."
+                description="Every payment, job, stay, lease and document that is waiting on a decision at this Site, ordered by what it costs to ignore."
                 metadata={
                     <p className="text-xs text-[var(--vms-ink-muted)]">
                         {queue?.generated_at
                             ? `Read at ${formatDateTime(queue.generated_at)} · ${queue.site_name}`
-                            : "Reading the current exceptions for this property."}
+                            : "Reading the current exceptions for this Site."}
                     </p>
                 }
                 secondaryActions={
@@ -230,7 +230,7 @@ export function AttentionBoard() {
                     <PanelState
                         kind="loading"
                         title="Loading the attention board"
-                        description="Reading every open decision for this property."
+                        description="Reading every open decision for this Site."
                     />
                 ) : attention.isError ? (
                     <PanelState

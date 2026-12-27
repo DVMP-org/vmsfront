@@ -180,8 +180,8 @@ export function SiteConfiguration() {
     <main className="space-y-5 pb-10 text-[var(--vms-ink)]">
       <PageHeader
         eyebrow="Site administration"
-        title={property.data.name}
-        description="Configure the operating capabilities and site-wide defaults used throughout this workspace."
+        title="Site configuration"
+        description={`Configure the operating capabilities and site-wide defaults used across ${property.data.name}.`}
         secondaryActions={
           importableModels.length > 0 ? (
             <Button variant="outline" onClick={() => setImportOpen(true)}>

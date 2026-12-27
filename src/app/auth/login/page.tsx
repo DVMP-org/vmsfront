@@ -43,7 +43,7 @@ export default function LoginPage() {
   return (
     <AuthLayout
       title="Welcome back."
-      description="Sign in to continue to the property workspace that belongs to you."
+      description="Sign in to continue to the workspace that belongs to you."
     >
       <form onSubmit={handleSubmit} className="space-y-5">
         {loginError ? (

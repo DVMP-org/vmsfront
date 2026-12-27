@@ -78,7 +78,7 @@ describe("SiteModulesPanel", () => {
     vi.mocked(siteModulesApi.update).mockResolvedValue(initial);
   });
 
-  it("stages module changes and saves the property configuration", async () => {
+  it("stages module changes and saves the Site configuration", async () => {
     renderPanel();
 
     expect(

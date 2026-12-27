@@ -83,7 +83,7 @@ export function AuthLayout({ children, title, description }: AuthLayoutProps) {
               The calm control room for every property.
             </h1>
             <p className="mt-6 max-w-lg text-base leading-7 text-[var(--vms-ink-muted)]">
-              Move from organization administration into the property workspace
+              Move from organization administration into the Site workspace
               that belongs to your real role, with the next decision already in
               view.
             </p>

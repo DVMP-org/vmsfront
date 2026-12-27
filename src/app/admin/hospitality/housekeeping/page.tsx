@@ -331,7 +331,7 @@ export default function HospitalityHousekeepingPage() {
                 : null
             }
             onRetry={() => tasks.refetch()}
-            emptyMessage="No housekeeping tasks are queued for this property."
+            emptyMessage="No housekeeping tasks are queued for this Site."
             mobileSummary={(task) => (
               <div className="space-y-2">
                 <div className="flex items-start justify-between gap-3">

@@ -184,7 +184,7 @@ export function InvitationRegister() {
       <EmptyState
         icon={ShieldCheck}
         title="Invitation access is restricted"
-        description="You do not have permission to review visitor invitations for this property."
+        description="You do not have permission to review visitor invitations for this Site."
       />
     );
   }

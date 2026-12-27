@@ -63,7 +63,7 @@ export function FirstWorkspaceSetup({
         />
         <SetupState
           icon={Building2}
-          label="Property hierarchy"
+          label="Site hierarchy"
           detail={
             propertyReady
               ? `${rootPlaceCount} root ${rootPlaceCount === 1 ? "site" : "sites"}`
@@ -82,7 +82,7 @@ export function FirstWorkspaceSetup({
 
       <div className="flex flex-wrap items-center justify-between gap-3 p-4 sm:px-6">
         <p className="text-xs text-[var(--vms-ink-muted)]">
-          You can return to this checklist from the Properties page.
+          You can return to this checklist from the Places page.
         </p>
         <Button type="button" onClick={onOpenProperties}>
           {propertyReady ? "Review first site" : "Create your first site"}

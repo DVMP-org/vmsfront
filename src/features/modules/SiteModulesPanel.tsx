@@ -256,7 +256,7 @@ export function SiteModulesPanel({
 
   return (
     <section
-      aria-labelledby="property-modules-heading"
+      aria-labelledby="site-modules-heading"
       className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]"
     >
       <header className="flex flex-col gap-3 border-b border-[var(--vms-line)] p-5 sm:flex-row sm:items-start sm:justify-between">
@@ -265,13 +265,13 @@ export function SiteModulesPanel({
             Operating configuration
           </p>
           <h3
-            id="property-modules-heading"
+            id="site-modules-heading"
             className="mt-1 text-lg font-semibold tracking-[-0.02em]"
           >
             Modules for {siteName}
           </h3>
           <p className="mt-1 max-w-2xl text-sm leading-5 text-[var(--vms-ink-muted)]">
-            Choose the workflows this property offers. The organization&apos;s{" "}
+            Choose the workflows this Site offers. The organization&apos;s{" "}
             {humanize(query.data.effective_use_case)} context still
             controls which modules are available.
           </p>

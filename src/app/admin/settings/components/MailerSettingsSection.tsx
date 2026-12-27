@@ -245,12 +245,13 @@ function SmtpCredentialsTab({
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? "Hide SMTP password" : "Show SMTP password"}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--vms-ink-muted)] hover:text-[var(--vms-ink-muted)]"
             >
               {showPassword ? (
-                <EyeOff className="h-4 w-4" />
+                <EyeOff className="h-4 w-4" aria-hidden="true" />
               ) : (
-                <Eye className="h-4 w-4" />
+                <Eye className="h-4 w-4" aria-hidden="true" />
               )}
             </button>
           </div>
