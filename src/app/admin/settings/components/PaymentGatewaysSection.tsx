@@ -272,7 +272,10 @@ export function PaymentGatewaysSection() {
             Manage payment gateway credentials and settings
           </p>
         </div>
-        <Table>
+        <Table
+          scrollLabel="Payment gateways"
+          scrollHint="Scroll horizontally to compare gateway configuration and status."
+        >
           <TableHeader>
             <TableRow>
               <TableHead className="w-[180px]">Gateway</TableHead>

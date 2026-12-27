@@ -240,7 +240,15 @@ export function PlaceMaintenanceSection() {
           </div>
         ) : (
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] xl:items-start">
-            <div className={cn(surfaceClass, "min-w-0 overflow-x-auto")}>
+            <div
+              role="region"
+              aria-label={`Maintenance requests for ${place.name}`}
+              tabIndex={0}
+              className={cn(
+                surfaceClass,
+                "min-w-0 overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--vms-focus)]",
+              )}
+            >
               <table className="w-full min-w-[34rem] border-collapse text-sm">
                 <caption className="sr-only">
                   Maintenance requests for {place.name}
