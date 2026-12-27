@@ -32,10 +32,11 @@ test.describe("@canonical @workflows persisted domain workflows", () => {
       await modal.getByLabel("Address", { exact: true }).fill("12 Riverside Way");
       await modal.getByRole("button", { name: "Add Place" }).click();
       await expect(modal).toHaveCount(0);
+      const inventory = page.getByRole("region", {
+        name: "Site place inventory",
+      });
       await expect(
-        page
-          .getByRole("table", { name: "Site place inventory" })
-          .getByText("Riverside Warehouse", { exact: true }),
+        inventory.getByRole("link", { name: "Riverside Warehouse" }),
       ).toBeVisible();
     });
 

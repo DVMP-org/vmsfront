@@ -323,7 +323,12 @@ export function MovementsSection() {
             />
           </div>
         ) : (
-          <div className="overflow-x-auto px-4 pb-2">
+          <div
+            role="region"
+            aria-label="Movement records"
+            tabIndex={0}
+            className="overflow-x-auto px-4 pb-2 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--vms-focus)]"
+          >
             <table className="w-full min-w-[44rem] border-collapse text-left">
               <thead>
                 <tr className="border-b border-[var(--vms-line)] text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--vms-ink-muted)]">

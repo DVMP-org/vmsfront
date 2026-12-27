@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -222,6 +222,20 @@ describe("organization Site register", () => {
     expect(
       screen.queryByRole("button", { name: /open workspace/i }),
     ).not.toBeInTheDocument();
+  });
+
+  it("pins Add Place actions in the modal footer", async () => {
+    mount({ id: "site-1" });
+    fireEvent.click(await screen.findByRole("button", { name: "Add Place" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Add a Place" });
+    const submit = within(dialog).getByRole("button", { name: "Add Place" });
+    const form = dialog.querySelector("form");
+
+    expect(form).not.toBeNull();
+    expect(submit.getAttribute("form")).toBe(form?.id);
+    expect(submit.closest("form")).toBeNull();
+    expect(submit.closest("footer")).not.toBeNull();
   });
 
   it("creates a Site from the organization route and opens its detail", async () => {

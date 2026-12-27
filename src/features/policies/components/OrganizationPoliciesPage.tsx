@@ -299,7 +299,12 @@ export function OrganizationPoliciesPage() {
                         description="Create a site first, then assign a policy standard to it."
                     />
                 ) : (
-                    <div className="overflow-x-auto">
+                    <div
+                        role="region"
+                        aria-label="Site policy assignments"
+                        tabIndex={0}
+                        className="overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--vms-focus)]"
+                    >
                         <table className="w-full min-w-[640px] text-sm">
                             <thead>
                                 <tr className="border-b border-[var(--vms-line)] text-left text-[11px] uppercase tracking-[0.08em] text-[var(--vms-ink-muted)]">
