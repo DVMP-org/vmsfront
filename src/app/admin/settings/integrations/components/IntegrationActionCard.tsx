@@ -5,6 +5,7 @@ import { ListRestart, WandSparkles } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
+import { Field, SelectControl, fieldControlClassName } from "@/components/ui/form/Field";
 import { Input } from "@/components/ui/Input";
 import { parseApiError } from "@/lib/error-utils";
 import { useRunIntegrationAdminAction } from "@/hooks/use-integrations";
@@ -44,6 +45,7 @@ export function IntegrationActionCard({
   >({});
   const [result, setResult] = useState<IntegrationAdminActionResult | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const loadOptions = async (field: IntegrationAdminActionField) => {
     if (!field.options_action) return;
@@ -83,6 +85,7 @@ export function IntegrationActionCard({
 
   const execute = async () => {
     setFormError(null);
+    setFieldErrors({});
     setResult(null);
     try {
       const response = await runAction.mutateAsync({
@@ -101,7 +104,9 @@ export function IntegrationActionCard({
         }
       }
     } catch (error) {
-      setFormError(parseApiError(error).message);
+      const parsed = parseApiError(error);
+      setFieldErrors(parsed.fieldErrors);
+      setFormError(parsed.message);
     }
   };
 
@@ -142,79 +147,85 @@ export function IntegrationActionCard({
               field.type === "remote_select"
                 ? fieldOptions[field.key] ?? []
                 : field.options;
+            const fieldId = `integration-${action.key.replace(/[^a-zA-Z0-9_-]/g, "-")}-${field.key}`;
             return (
               <div key={field.key} className="space-y-1.5">
                 {field.type === "text" ? (
-                  <Input
+                  <Field
+                    id={fieldId}
                     label={field.label}
-                    value={value}
                     required={field.required}
                     description={field.description ?? undefined}
-                    onChange={(inputEvent) =>
-                      setValues((current) => ({
-                        ...current,
-                        [field.key]: inputEvent.target.value,
-                      }))
-                    }
-                    disabled={disabled || runAction.isPending}
-                  />
-                ) : (
-                  <label className="block space-y-1.5 text-sm font-medium text-[var(--vms-ink)]">
-                    <span>
-                      {field.label}
-                      {field.required ? (
-                        <span className="ml-1 text-[var(--vms-danger)]">*</span>
-                      ) : null}
-                    </span>
-                    {field.type === "textarea" ? (
-                      <textarea
+                    error={fieldErrors[field.key]}
+                  >
+                    {(control) => (
+                      <Input
+                        {...control}
                         value={value}
-                        required={field.required}
-                        rows={4}
+                        onChange={(inputEvent) =>
+                          setValues((current) => ({
+                            ...current,
+                            [field.key]: inputEvent.target.value,
+                          }))
+                        }
                         disabled={disabled || runAction.isPending}
-                        onChange={(inputEvent) =>
-                          setValues((current) => ({
-                            ...current,
-                            [field.key]: inputEvent.target.value,
-                          }))
-                        }
-                        className="min-h-28 w-full rounded-md border border-[var(--vms-line)] bg-[var(--vms-surface)] px-3 py-2 text-sm text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] disabled:opacity-60"
+                        error={fieldErrors[field.key]}
                       />
-                    ) : (
-                      <select
-                        value={value}
-                        required={field.required}
-                        disabled={
-                          disabled ||
-                          runAction.isPending ||
-                          (field.type === "remote_select" && options.length === 0)
-                        }
-                        onChange={(inputEvent) =>
-                          setValues((current) => ({
-                            ...current,
-                            [field.key]: inputEvent.target.value,
-                          }))
-                        }
-                        className="min-h-11 w-full rounded-md border border-[var(--vms-line)] bg-[var(--vms-surface)] px-3 text-sm text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] disabled:opacity-60"
-                      >
-                        <option value="">Select {field.label.toLowerCase()}</option>
-                        {options.map((option) => (
-                          <option
-                            key={option.value}
-                            value={option.value}
-                            disabled={Boolean("disabled" in option && option.disabled)}
-                          >
-                            {option.label}
-                          </option>
-                        ))}
-                      </select>
                     )}
-                    {field.description ? (
-                      <span className="block text-xs leading-5 text-[var(--vms-ink-muted)]">
-                        {field.description}
-                      </span>
-                    ) : null}
-                  </label>
+                  </Field>
+                ) : (
+                  <Field
+                    id={fieldId}
+                    label={field.label}
+                    required={field.required}
+                    description={field.description ?? undefined}
+                    error={fieldErrors[field.key]}
+                  >
+                    {(control) =>
+                      field.type === "textarea" ? (
+                        <textarea
+                          {...control}
+                          value={value}
+                          rows={4}
+                          disabled={disabled || runAction.isPending}
+                          onChange={(inputEvent) =>
+                            setValues((current) => ({
+                              ...current,
+                              [field.key]: inputEvent.target.value,
+                            }))
+                          }
+                          className={`${fieldControlClassName} min-h-28 resize-y`}
+                        />
+                      ) : (
+                        <SelectControl
+                          {...control}
+                          value={value}
+                          disabled={
+                            disabled ||
+                            runAction.isPending ||
+                            (field.type === "remote_select" && options.length === 0)
+                          }
+                          onChange={(inputEvent) =>
+                            setValues((current) => ({
+                              ...current,
+                              [field.key]: inputEvent.target.value,
+                            }))
+                          }
+                        >
+                          <option value="">Select {field.label.toLowerCase()}</option>
+                          {options.map((option) => (
+                            <option
+                              key={option.value}
+                              value={option.value}
+                              disabled={Boolean("disabled" in option && option.disabled)}
+                            >
+                              {option.label}
+                            </option>
+                          ))}
+                        </SelectControl>
+                      )
+                    }
+                  </Field>
                 )}
                 {field.type === "remote_select" ? (
                   <Button

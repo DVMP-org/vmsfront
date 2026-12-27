@@ -10,6 +10,7 @@ import { useAuthStore } from "@/store/auth-store";
 import { adminService } from "@/services/admin-service";
 import { hasAdminPermission } from "@/lib/permissions";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { Button } from "@/components/ui/Button";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
@@ -121,6 +122,18 @@ function OrganizationEditor({
     mutation.mutate();
   }
 
+  const parsedError = mutation.isError ? parseApiError(mutation.error) : null;
+  const mappedErrors = parsedError
+    ? mapApiFieldErrors(parsedError.fieldErrors, {
+        name: "organization-name",
+        description: "organization-description",
+      })
+    : null;
+  const fieldErrors = mappedErrors?.errors ?? {};
+  const showFormError =
+    Boolean(parsedError?.message) &&
+    (!mappedErrors || mappedErrors.hasUnmappedErrors || !Object.keys(fieldErrors).length);
+
   return (
     <form
       className="overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]"
@@ -136,7 +149,7 @@ function OrganizationEditor({
         className="grid gap-5 p-5 md:grid-cols-2"
         disabled={!editable || mutation.isPending}
       >
-        <Field id="organization-name" label="Name" required>
+        <Field id="organization-name" label="Name" required error={fieldErrors["organization-name"]}>
           {(control) => (
             <input
               {...control}
@@ -166,6 +179,7 @@ function OrganizationEditor({
         <Field
           id="organization-description"
           label="Description"
+          error={fieldErrors["organization-description"]}
           className="md:col-span-2"
         >
           {(control) => (
@@ -187,13 +201,16 @@ function OrganizationEditor({
           must make changes.
         </p>
       ) : null}
-      {mutation.isError ? (
-        <FormErrorSummary
-          errors={{
-            "organization-name": parseApiError(mutation.error).message,
-          }}
-          className="mx-5 mt-3"
-        />
+      {Object.keys(fieldErrors).length ? (
+        <FormErrorSummary errors={fieldErrors} className="mx-5 mt-3" />
+      ) : null}
+      {showFormError && parsedError ? (
+        <p
+          role="alert"
+          className="mx-5 mt-3 rounded-[var(--vms-radius-control)] border border-[var(--vms-danger)] bg-[var(--vms-danger-subtle)] px-3 py-2 text-sm text-[var(--vms-danger)]"
+        >
+          {parsedError.message}
+        </p>
       ) : null}
       {mutation.isSuccess ? (
         <p

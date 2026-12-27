@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Header } from "./Header";
+import { RouteAnnouncer } from "./RouteAnnouncer";
 import { Button } from "@/components/ui/Button";
 import { SlideOver } from "@/components/ui/SlideOver";
 import { cn } from "@/lib/utils";
@@ -213,6 +214,7 @@ export function OrganizationShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-[var(--vms-canvas)] text-[var(--vms-ink)]">
       <Header type="select" logoHref="/?lobby=1" />
+      <RouteAnnouncer />
       <div className="flex min-h-[calc(100vh-3.5rem)]">
         <aside className="hidden w-64 shrink-0 border-r border-[var(--vms-line)] bg-[var(--vms-surface)] lg:block">
           <div className="border-b border-[var(--vms-line)] px-4 py-5">
