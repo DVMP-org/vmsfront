@@ -151,6 +151,15 @@ describe("WorkspaceSwitcher", () => {
     expect(mocks.push).toHaveBeenCalledWith("/admin?site_id=office");
   });
 
+  it("closes the Site menu with Escape and restores focus", () => {
+    render(<WorkspaceSwitcher />);
+    const trigger = screen.getByRole("button", { name: "Harbour Offices" });
+    fireEvent.click(trigger);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByText("Harbour Offices management")).toBeNull();
+    expect(trigger).toHaveFocus();
+  });
+
   it("keeps the Site context when opening a place workspace", () => {
     render(<WorkspaceSwitcher />);
     fireEvent.click(

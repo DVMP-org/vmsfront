@@ -78,12 +78,14 @@ describe("OrganizationSwitcher", () => {
     expect(push).toHaveBeenCalledWith("/organization");
   });
 
-  it("closes the Organization menu with Escape", () => {
+  it("closes the Organization menu with Escape and restores focus", () => {
     render(<OrganizationSwitcher />);
-    fireEvent.click(
-      screen.getByRole("button", { name: /Current organization: Harbour Estate/i }),
-    );
+    const trigger = screen.getByRole("button", {
+      name: /Current organization: Harbour Estate/i,
+    });
+    fireEvent.click(trigger);
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByText("Current organization")).toBeNull();
+    expect(trigger).toHaveFocus();
   });
 });

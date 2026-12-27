@@ -19,6 +19,7 @@ export function OrganizationSwitcher({
 }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const router = useRouter();
   const { organization } = useCurrentOrganization();
   const { data: organizations = [], isLoading } = useMyOrganizations();
@@ -35,7 +36,10 @@ export function OrganizationSwitcher({
       }
     };
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
     };
 
     document.addEventListener("mousedown", closeOnOutsideClick);
@@ -64,13 +68,14 @@ export function OrganizationSwitcher({
   return (
     <div className="relative min-w-0" ref={containerRef}>
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-controls="global-organization-switcher"
         aria-label={`Current organization: ${organization?.name || "Choose organization"}. Open organization switcher`}
         className={cn(
-          "flex min-h-10 max-w-[260px] items-center gap-2 rounded-md px-2.5 py-1 text-left text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E85D3F] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1F2933]",
+          "flex min-h-11 max-w-[min(16rem,calc(100vw-9rem))] items-center gap-2 rounded-md px-2.5 py-1 text-left text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E85D3F] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1F2933]",
           compact
             ? "bg-white/[0.06]"
             : "border border-white/15 bg-white/[0.06]",

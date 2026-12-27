@@ -200,7 +200,7 @@ export const Header = memo(function Header({
             />
           </Link>
           {currentUser && !isOrganizationsIndex && !isOrganizationRoute ? (
-            <div className="hidden min-w-0 md:block">
+            <div className="min-w-0">
               <OrganizationSwitcher />
             </div>
           ) : null}
@@ -299,7 +299,7 @@ export const Header = memo(function Header({
                   className="mx-0.5 hidden h-6 w-px bg-white/15 md:block"
                   aria-hidden="true"
                 />
-                <div className="hidden md:block">
+                <div className="block">
                   <OrganizationSwitcher compact />
                 </div>
               </>
