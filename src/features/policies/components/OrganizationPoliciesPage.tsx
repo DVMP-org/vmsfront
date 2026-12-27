@@ -13,6 +13,7 @@ import { useAdminProfile } from "@/hooks/use-admin-profile";
 import { useCurrentOrganization } from "@/hooks/use-organization";
 import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 import { formatDateTime } from "@/lib/datetime";
+import { humanize } from "@/lib/strings";
 import { hasAdminPermission } from "@/lib/permissions";
 
 import type {
@@ -32,7 +33,7 @@ import { PolicySideTabs } from "./PolicySideTabs";
 import { PolicyTemplateDrawer } from "./PolicyTemplateDrawer";
 import { TemplateAssignDrawer } from "./TemplateAssignDrawer";
 
-const contextLabel = (value: string) => value.replaceAll("_", " ");
+const contextLabel = (value: string) => humanize(value);
 
 const policyTabs = [
     { id: "assignments", label: "Site assignments", icon: ShieldCheck },

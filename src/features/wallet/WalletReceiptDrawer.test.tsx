@@ -36,6 +36,8 @@ describe("WalletReceiptDrawer", () => {
     expect(screen.getByText(/\+\$125/)).toBeInTheDocument();
     expect(screen.getByText("Balanced")).toBeInTheDocument();
     expect(screen.getAllByText("$125")).toHaveLength(4);
+    expect(screen.getAllByText("Top-up").length).toBeGreaterThan(0);
+    expect(screen.getByText("Core")).toBeInTheDocument();
   });
 
   it("keeps the receipt closed when there is no selected journal", () => {

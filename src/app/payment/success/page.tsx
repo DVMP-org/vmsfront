@@ -17,7 +17,8 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
-import { formatCurrency, formatDateTime } from "@/lib/utils";
+import { formatMoney } from "@/lib/currency";
+import { formatDateTime } from "@/lib/datetime";
 import { toast } from "sonner";
 
 export default function PaymentSuccessPage() {
@@ -262,7 +263,7 @@ export default function PaymentSuccessPage() {
             <div className="text-center mb-6">
               <p className="text-sm text-muted-foreground mb-2">Amount Paid</p>
               <p className="text-4xl font-bold tabular-nums text-[var(--vms-success)]">
-                {formatCurrency(Math.abs(transaction.amount))}
+                {formatMoney(Math.abs(transaction.amount), transaction.currency)}
               </p>
             </div>
 
@@ -278,14 +279,16 @@ export default function PaymentSuccessPage() {
                       {transaction.reference}
                     </span>
                     <button
+                      type="button"
                       onClick={copyReference}
                       className="p-1.5 hover:bg-muted rounded transition-colors"
                       title="Copy reference"
+                      aria-label="Copy reference"
                     >
                       {copied ? (
-                        <Check className="h-4 w-4 text-[var(--vms-success)]" />
+                        <Check className="h-4 w-4 text-[var(--vms-success)]" aria-hidden="true" />
                       ) : (
-                        <Copy className="h-4 w-4 text-muted-foreground" />
+                        <Copy className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                       )}
                     </button>
                   </div>

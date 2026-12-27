@@ -14,10 +14,11 @@ import type {
     PolicySiteAssignment,
     PolicyTemplate,
 } from "../api";
+import { humanize } from "@/lib/strings";
 import { formatPolicyValue } from "../lib";
 import { useAssignPolicyTemplate } from "../queries";
 
-const contextLabel = (value: string) => value.replaceAll("_", " ");
+const contextLabel = (value: string) => humanize(value);
 
 export function TemplateAssignDrawer({
     slug,

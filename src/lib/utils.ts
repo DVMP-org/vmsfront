@@ -1,37 +1,7 @@
 import { type ClassValue, clsx } from "clsx";
-import { formatDistanceToNow } from "date-fns/formatDistanceToNow";
 import { twMerge } from "tailwind-merge";
 
-import { formatDateTime } from "./datetime";
 import { initials } from "./strings";
-
-// Formatting helpers live in focused modules and are re-exported here so
-// existing imports keep working while new code imports the specific module.
-export {
-  formatDate,
-  formatDateTime,
-  formatMonthYear,
-  formatTime,
-  formatDateRange,
-  fromDateInputValue,
-  isPast,
-  relativeTime,
-  toDate,
-  toDateInputValue,
-  toDateTimeInputValue,
-} from "./datetime";
-export {
-  humanize,
-  initials,
-  maskEmail,
-  normalizeCode,
-  normalizeKey,
-  pluralize,
-  slugify,
-  titleCase,
-  truncate,
-} from "./strings";
-export { DEFAULT_CURRENCY, formatAmount, formatMoney, sumAmounts } from "./currency";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -51,58 +21,6 @@ export function getFullName(
 ): string {
   const parts = [firstName, lastName].filter(Boolean);
   return parts.length > 0 ? parts.join(" ") : fallback;
-}
-
-export function formatCurrency(value: number): string {
-  return new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: "NGN",
-    minimumFractionDigits: 2,
-  }).format(value);
-}
-
-export function isPassValid(validFrom: string, validTo: string): boolean {
-  const now = new Date();
-  const from = new Date(validFrom);
-  const to = new Date(validTo);
-  return now >= from && now <= to;
-}
-
-export function getPassStatusColor(status: string): string {
-  switch (status.toLowerCase()) {
-    case "active":
-      return "text-blue-600 bg-blue-50 border border-blue-600";
-    case "expired":
-      return "text-red-600 bg-red-50 border border-red-600";
-    case "revoked":
-      return "text-slate-600 bg-slate-50 border border-slate-600";
-    case "checked_in":
-      return "text-green-600 bg-green-50 border border-green-600";
-    case "checked_out":
-      return "text-white bg-orange-500 border border-orange-500";
-    case "pending":
-      return "text-amber-600 bg-amber-50 border border-amber-600";
-    default:
-      return "text-gray-600 bg-gray-50 border border-gray-600";
-  }
-}
-
-export const getStatusStyles = (status: string) => {
-  switch (status) {
-    case "success":
-      return "border-green-500/50 text-green-600";
-    case "failed":
-      return "border-red-500/50 text-red-600";
-    case "pending":
-      return "border-amber-500/50 text-amber-600";
-    default:
-      return "border-border text-muted-foreground";
-  }
-};
-
-export function truncateText(text: string, length: number = 50): string {
-  if (text.length <= length) return text;
-  return text.substring(0, length) + "...";
 }
 
 /**
@@ -180,48 +98,6 @@ export function keysToSnakeCase<T = any>(obj: any): T {
   }
 
   return obj;
-}
-
-export function getTimeRemaining(validTo?: string | null): string | null {
-  if (!validTo) return null;
-  const target = new Date(validTo);
-  if (isNaN(target.getTime())) return null;
-
-  const now = new Date();
-  // Show countdown for all future passes
-  if (target > now) {
-    return `Expires ${formatDistanceToNow(target, { addSuffix: true })}`;
-  }
-  return null;
-}
-
-export function formatPassWindow(
-  validFrom?: string | null,
-  validTo?: string | null,
-): string {
-  const from = safeFormatDateTime(validFrom);
-  const to = safeFormatDateTime(validTo);
-
-  if (!from && !to) {
-    return "No time limit";
-  }
-
-  if (from && to) {
-    return `${from} – ${to}`;
-  }
-
-  if (from) {
-    return `Starts ${from}`;
-  }
-
-  return `Ends ${to}`;
-}
-
-export function safeFormatDateTime(value?: string | null): string | null {
-  if (!value) return null;
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return null;
-  return formatDateTime(parsed);
 }
 
 export const formatNumber = (num: number) => {

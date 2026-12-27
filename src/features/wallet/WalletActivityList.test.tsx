@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { formatDateTime } from "@/lib/datetime";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const entries = [
@@ -26,6 +27,7 @@ describe("WalletActivityList", () => {
     expect(within(table).getByRole("columnheader", { name: "Description" })).toBeInTheDocument();
     expect(within(table).getByRole("columnheader", { name: "Amount" })).toBeInTheDocument();
     expect(within(table).getAllByRole("row")).toHaveLength(3);
+    expect(within(table).getByText(formatDateTime(entries[0].created_at, "UTC"))).toBeInTheDocument();
     fireEvent.click(within(table).getByRole("button", { name: "WAL-002" }));
     expect(screen.getByRole("dialog", { name: "" })).toHaveTextContent("Receipt WAL-002");
   });

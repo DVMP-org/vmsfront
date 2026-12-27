@@ -10,7 +10,9 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useAdminProfile } from "@/hooks/use-admin-profile";
 import { hasAdminPermission } from "@/lib/permissions";
+import { formatDate } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
+import { humanize } from "@/lib/strings";
 import { AssistantUsageCard } from "@/features/ai-assistant/AssistantUsageCard";
 import { useKnowledgeDocuments, useRetryKnowledgeDocument, useUploadKnowledgeDocument } from "./queries";
 import type { KnowledgeStatus } from "./api";
@@ -20,7 +22,7 @@ const statusTone: Record<KnowledgeStatus, "info" | "warning" | "success" | "dang
 };
 
 function prettyStatus(status: KnowledgeStatus) {
-  return status === "indexed" ? "Available for search" : status[0].toUpperCase() + status.slice(1);
+  return status === "indexed" ? "Available for search" : humanize(status);
 }
 
 export function OrganizationKnowledgePage() {
@@ -80,7 +82,7 @@ export function OrganizationKnowledgePage() {
               const version = document.latest_version ?? document.versions?.[0];
               const status = version?.status;
               return <li key={document.id} className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-                <div className="min-w-0"><h3 className="truncate text-sm font-semibold">{document.title}</h3><p className="mt-0.5 text-xs text-[var(--vms-ink-muted)]">{version?.filename ?? "No file version"}{version ? ` · ${new Date(version.created_at).toLocaleDateString()}` : ""}</p>
+                <div className="min-w-0"><h3 className="truncate text-sm font-semibold">{document.title}</h3><p className="mt-0.5 text-xs text-[var(--vms-ink-muted)]">{version?.filename ?? "No file version"}{version ? ` · ${formatDate(version.created_at)}` : ""}</p>
                   {version?.tags.length ? <div className="mt-2 flex flex-wrap gap-1.5">{version.tags.map((tag) => <Badge key={tag} variant="secondary">{tag}</Badge>)}</div> : null}
                   {version?.error_code ? <p className="mt-1 text-xs text-[var(--vms-danger)]">Processing failed ({version.error_code})</p> : null}
                 </div>

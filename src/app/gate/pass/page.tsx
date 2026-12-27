@@ -16,6 +16,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { Modal } from "@/components/ui/Modal";
 import { Loader } from "@/components/ui/loader";
 import { formatDateTime } from "@/lib/datetime";
+import { humanize } from "@/lib/strings";
 import { generalService } from "@/services/general-service";
 import type { PublicVisitPass } from "@/types";
 
@@ -35,10 +36,6 @@ const passStatusStyles: Record<string, string> = {
   cancelled:
     "border-[var(--vms-danger)] bg-[var(--vms-danger-subtle)] text-[var(--vms-danger)]",
 };
-
-function humanizeStatus(status: string) {
-  return status.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
-}
 
 function statusStyle(status: string) {
   return (
@@ -154,7 +151,7 @@ export default function PublicGatePassPage() {
                 className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${statusStyle(pass.status)}`}
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                {humanizeStatus(pass.status)}
+                {humanize(pass.status)}
               </span>
             </div>
             <div className="mt-5 border-t border-white/20 pt-3">
