@@ -309,7 +309,8 @@ export function MovementsSection() {
               {parseApiError(query.error).message}
             </InlineAlert>
           </div>
-        ) : query.isError && !query.data ? (
+        ) : null}
+        {query.isError && !query.data ? (
           <div
             role="alert"
             className="m-4 rounded-lg border border-[var(--vms-danger)] bg-[var(--vms-danger-subtle)] px-3 py-2.5 text-sm text-[var(--vms-danger)]"
