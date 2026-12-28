@@ -105,7 +105,8 @@ export function MovementJourneyPage({ visitorKey }: { visitorKey: string }) {
         >
           {parseApiError(query.error).message}
         </InlineAlert>
-      ) : query.isError && !query.data ? (
+      ) : null}
+      {query.isError && !query.data ? (
         <div
           role="alert"
           className="rounded-xl border border-[var(--vms-danger)] bg-[var(--vms-danger-subtle)] p-4 text-sm text-[var(--vms-danger)]"
