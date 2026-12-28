@@ -1086,11 +1086,27 @@ export async function installCanonicalApi(
         ? grants.find((item) => item.id === requestedSiteId)
         : grants[0];
       const management = !!site;
+      const specialistModules: Record<string, string[]> = {
+        residential: ["residential", "leases"],
+        commercial: ["commercial", "leases"],
+        hospitality: ["hospitality", "reservations", "housekeeping"],
+        mixed_use: [
+          "residential",
+          "commercial",
+          "hospitality",
+          "leases",
+          "reservations",
+          "housekeeping",
+          "shared_facilities",
+          "expense_allocation",
+        ],
+      };
+      const effectiveUseCase = String(site?.use_case ?? useCase);
       return fulfill(route, {
         contract_version: "vmscore.context/v2",
         organization_id: state.organization.id,
         organization_use_case: state.organization.use_case,
-        effective_use_case: site?.use_case ?? useCase,
+        effective_use_case: effectiveUseCase,
         site_id: site?.id ?? null,
         site_slug: site?.slug ?? null,
         site_timezone: site?.timezone ?? null,
@@ -1098,15 +1114,17 @@ export async function installCanonicalApi(
         context_scope: management ? "administration" : "organization",
         modules: management
           ? [
-              "dashboard",
               "properties",
               "people",
-              "check_in_out",
-              "charges",
-              "forums",
-              "gates",
-              "plugins",
-              "integrations",
+              "billing",
+              "access_control",
+              "maintenance",
+              "service_requests",
+              "communication",
+              "forum",
+              "documents",
+              "contractors",
+              ...(specialistModules[effectiveUseCase] ?? []),
             ]
           : [],
         module_groups: [],
@@ -1516,6 +1534,7 @@ export async function installCanonicalApi(
       state.mutations.push("place.create");
       const created = {
         ...defaultPlace,
+        ...payload,
         id: `place-${state.places.length + 1}`,
         site_id: String(payload?.site_id || defaultSite.id),
         parent_id: payload?.parent_id || null,
