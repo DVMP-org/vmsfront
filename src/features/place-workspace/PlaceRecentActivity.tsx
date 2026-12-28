@@ -66,7 +66,7 @@ export function PlaceRecentActivity({
             >
               <span
                 aria-hidden
-                className="z-10 ml-[4px] mt-[7px] size-[9px] rounded-full bg-[#ff6247] sm:mt-0"
+                className="z-10 ml-[4px] mt-[7px] size-[9px] rounded-full bg-[var(--vms-coral)] sm:mt-0"
               />
               <time
                 dateTime={entry.when}

@@ -85,7 +85,7 @@ export default function ForgotPasswordPage() {
                 animate={{ opacity: 1, x: 0 }}
                 className="rounded-xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive flex items-center gap-2"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-destructive animate-pulse" />
+                <span className="w-1.5 h-1.5 rounded-full bg-destructive animate-pulse motion-reduce:animate-none" />
                 {error}
               </motion.div>
             )}

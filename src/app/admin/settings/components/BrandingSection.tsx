@@ -174,7 +174,7 @@ export function BrandingSection() {
   if (themesLoading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <Loader2 className="h-5 w-5 animate-spin text-[var(--vms-ink-muted)]" />
+        <Loader2 className="h-5 w-5 animate-spin motion-reduce:animate-none text-[var(--vms-ink-muted)]" />
       </div>
     );
   }

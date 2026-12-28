@@ -113,7 +113,7 @@ function ChangePlanModal({
               onClick={() => setBillingCycle("monthly")}
               aria-pressed={billingCycle === "monthly"}
               className={cn(
-                "min-h-11 rounded-md px-3 py-1.5 text-sm font-medium transition-all",
+                "min-h-11 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
                 billingCycle === "monthly"
                   ? "bg-[var(--vms-surface)] shadow-sm"
                   : "text-[var(--vms-ink-muted)] hover:text-[var(--vms-ink)]",
@@ -126,7 +126,7 @@ function ChangePlanModal({
               onClick={() => setBillingCycle("yearly")}
               aria-pressed={billingCycle === "yearly"}
               className={cn(
-                "min-h-11 rounded-md px-3 py-1.5 text-sm font-medium transition-all",
+                "min-h-11 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
                 billingCycle === "yearly"
                   ? "bg-[var(--vms-surface)] shadow-sm"
                   : "text-[var(--vms-ink-muted)] hover:text-[var(--vms-ink)]",
@@ -231,7 +231,7 @@ function ChangePlanModal({
                   disabled={isCurrentPlan}
                   aria-pressed={isSelected}
                   className={cn(
-                    "w-full p-4 rounded-lg border-2 text-left transition-all",
+                    "w-full p-4 rounded-lg border-2 text-left transition-colors",
                     isCurrentPlan
                       ? "border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] cursor-not-allowed opacity-60"
                       : isSelected

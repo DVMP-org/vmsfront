@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { Avatar } from "@/components/ui/Avatar";
+import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
 import { StatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
 import { parseApiError } from "@/lib/error-utils";
@@ -293,7 +295,21 @@ export function MovementsSection() {
           </label>
         </div>
 
-        {query.isError ? (
+        {query.isError && query.data ? (
+          <div className="p-4 pb-0">
+            <InlineAlert
+              tone="warning"
+              title="Showing the latest available movements"
+              action={
+                <Button size="sm" variant="outline" onClick={() => void query.refetch()}>
+                  Retry
+                </Button>
+              }
+            >
+              {parseApiError(query.error).message}
+            </InlineAlert>
+          </div>
+        ) : query.isError && !query.data ? (
           <div
             role="alert"
             className="m-4 rounded-lg border border-[var(--vms-danger)] bg-[var(--vms-danger-subtle)] px-3 py-2.5 text-sm text-[var(--vms-danger)]"
@@ -329,23 +345,23 @@ export function MovementsSection() {
             tabIndex={0}
             className="overflow-x-auto px-4 pb-2 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--vms-focus)]"
           >
-            <table className="w-full min-w-[44rem] border-collapse text-left">
+            <table className="w-full border-collapse text-left sm:min-w-[44rem]">
               <thead>
                 <tr className="border-b border-[var(--vms-line)] text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--vms-ink-muted)]">
                   <th scope="col" className="w-8 py-2.5" />
                   <th scope="col" className="py-2.5 pr-3 font-semibold">
                     Visitor
                   </th>
-                  <th scope="col" className="py-2.5 pr-3 font-semibold">
+                  <th scope="col" className="hidden py-2.5 pr-3 font-semibold md:table-cell">
                     Journey
                   </th>
-                  <th scope="col" className="py-2.5 pr-3 font-semibold">
+                  <th scope="col" className="hidden py-2.5 pr-3 font-semibold md:table-cell">
                     Scans
                   </th>
                   <th scope="col" className="py-2.5 pr-3 font-semibold">
                     Latest
                   </th>
-                  <th scope="col" className="py-2.5 font-semibold">
+                  <th scope="col" className="hidden py-2.5 font-semibold md:table-cell">
                     Last scan
                   </th>
                 </tr>
@@ -365,7 +381,7 @@ export function MovementsSection() {
                       className={cn(
                         "cursor-pointer border-b border-[var(--vms-line)] align-middle transition",
                         active
-                          ? "bg-[var(--coral-soft,rgba(255,107,74,0.08))]"
+                          ? "bg-[var(--vms-coral-soft)]"
                           : "hover:bg-[var(--vms-surface-subtle)]",
                       )}
                     >
@@ -408,7 +424,7 @@ export function MovementsSection() {
                           </div>
                         </div>
                       </td>
-                      <td className="py-3 pr-3">
+                      <td className="hidden py-3 pr-3 md:table-cell">
                         <span className="flex items-center gap-1.5 text-xs text-[var(--vms-ink)]">
                           <Route
                             aria-hidden
@@ -419,7 +435,7 @@ export function MovementsSection() {
                           </span>
                         </span>
                       </td>
-                      <td className="py-3 pr-3 text-sm tabular-nums text-[var(--vms-ink)]">
+                      <td className="hidden py-3 pr-3 text-sm tabular-nums text-[var(--vms-ink)] md:table-cell">
                         {row.scans}
                       </td>
                       <td className="py-3 pr-3">
@@ -432,7 +448,7 @@ export function MovementsSection() {
                           </span>
                         </div>
                       </td>
-                      <td className="whitespace-nowrap py-3 text-xs text-[var(--vms-ink-muted)]">
+                      <td className="hidden whitespace-nowrap py-3 text-xs text-[var(--vms-ink-muted)] md:table-cell">
                         {dayTime(row.lastAt)}
                       </td>
                     </tr>,

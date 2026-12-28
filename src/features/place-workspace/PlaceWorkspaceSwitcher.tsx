@@ -78,6 +78,7 @@ export function PlaceWorkspaceSwitcher({
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const setSelectedSite = useAppStore((state) => state.setSelectedSite);
   const memberships = useVerifyToken();
 
@@ -135,7 +136,10 @@ export function PlaceWorkspaceSwitcher({
       if (!containerRef.current?.contains(event.target as Node)) setOpen(false);
     };
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
     };
     document.addEventListener("mousedown", closeOnOutside);
     document.addEventListener("keydown", closeOnEscape);
@@ -156,6 +160,7 @@ export function PlaceWorkspaceSwitcher({
     <div className="relative" ref={containerRef}>
 
       <button
+        ref={triggerRef}
         type="button"
         id="place-workspace-switcher-trigger"
         aria-expanded={open}
@@ -262,7 +267,7 @@ export function PlaceWorkspaceSwitcher({
               setOpen(false);
               onNavigate?.();
             }}
-            className="flex min-h-10 items-center gap-2.5 rounded-lg px-2 text-xs font-semibold text-[var(--vms-ink)] transition hover:bg-[var(--vms-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+            className="flex min-h-11 items-center gap-2.5 rounded-lg px-2 text-xs font-semibold text-[var(--vms-ink)] transition hover:bg-[var(--vms-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
           >
             <LayoutGrid aria-hidden className="h-4 w-4" />
             View all workspaces

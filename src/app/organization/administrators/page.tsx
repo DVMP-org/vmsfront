@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -28,6 +28,7 @@ import { SlideOver } from "@/components/ui/SlideOver";
 import { useAdminRoles, useAdmins, useCreateAdmin, useDeleteAdmin, useUpdateAdminRole } from "@/hooks/use-admin-access";
 import { parseApiError } from "@/lib/error-utils";
 import { hasAdminPermission } from "@/lib/permissions";
+import { initials } from "@/lib/strings";
 import { adminService } from "@/services/admin-service";
 import type { Admin, AdminRole, CreateAdminRequest } from "@/types";
 import { OrganizationAdminHeader } from "@/features/organization-admin/OrganizationAdminHeader";
@@ -53,14 +54,6 @@ function displayName(admin: Admin) {
     .join(" ")
     .trim();
   return name || admin.name || admin.user?.email || "Administrator";
-}
-
-function initials(admin: Admin) {
-  return displayName(admin)
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
 }
 
 function roleLabel(admin: Admin) {
@@ -90,6 +83,13 @@ export default function OrganizationAdministratorsPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState("");
   const [section, setSection] = useState<"members" | "roles">("members");
+  const membersTabRef = useRef<HTMLButtonElement>(null);
+  const rolesTabRef = useRef<HTMLButtonElement>(null);
+
+  function selectSection(next: "members" | "roles") {
+    setSection(next);
+    (next === "members" ? membersTabRef : rolesTabRef).current?.focus();
+  }
 
   const profile = useQuery({
     queryKey: ["organization-admin-profile"],
@@ -363,15 +363,47 @@ export default function OrganizationAdministratorsPage() {
       />
 
       <div role="tablist" aria-label="Members and roles" className="flex gap-1 border-b border-[var(--vms-line)]">
-        <button type="button" role="tab" aria-selected={section === "members"} onClick={() => setSection("members")} className={`px-4 py-3 text-sm font-medium transition-colors ${section === "members" ? "border-b-2 border-[var(--vms-ink)] text-[var(--vms-ink)]" : "text-[var(--vms-ink-muted)] hover:text-[var(--vms-ink)]"}`}>
+        <button
+          ref={membersTabRef}
+          id="organization-administrators-tab"
+          type="button"
+          role="tab"
+          aria-selected={section === "members"}
+          aria-controls="organization-administrators-panel"
+          tabIndex={section === "members" ? 0 : -1}
+          onClick={() => selectSection("members")}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowRight" && canListRoles) {
+              event.preventDefault();
+              selectSection("roles");
+            }
+          }}
+          className={`px-4 py-3 text-sm font-medium transition-colors ${section === "members" ? "border-b-2 border-[var(--vms-ink)] text-[var(--vms-ink)]" : "text-[var(--vms-ink-muted)] hover:text-[var(--vms-ink)]"}`}
+        >
           Administrators
         </button>
-        {canListRoles ? <button type="button" role="tab" aria-selected={section === "roles"} onClick={() => setSection("roles")} className={`px-4 py-3 text-sm font-medium transition-colors ${section === "roles" ? "border-b-2 border-[var(--vms-ink)] text-[var(--vms-ink)]" : "text-[var(--vms-ink-muted)] hover:text-[var(--vms-ink)]"}`}>
+        {canListRoles ? <button
+          ref={rolesTabRef}
+          id="organization-roles-tab"
+          type="button"
+          role="tab"
+          aria-selected={section === "roles"}
+          aria-controls="organization-roles-panel"
+          tabIndex={section === "roles" ? 0 : -1}
+          onClick={() => selectSection("roles")}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowLeft") {
+              event.preventDefault();
+              selectSection("members");
+            }
+          }}
+          className={`px-4 py-3 text-sm font-medium transition-colors ${section === "roles" ? "border-b-2 border-[var(--vms-ink)] text-[var(--vms-ink)]" : "text-[var(--vms-ink-muted)] hover:text-[var(--vms-ink)]"}`}
+        >
           Roles
         </button> : null}
       </div>
 
-      {section === "roles" ? <OrganizationRolesPanel canCreate={canCreateRole} canUpdate={canUpdateRole} canDelete={canDeleteRole} /> : <>
+      {section === "roles" ? <div role="tabpanel" id="organization-roles-panel" aria-labelledby="organization-roles-tab"><OrganizationRolesPanel canCreate={canCreateRole} canUpdate={canUpdateRole} canDelete={canDeleteRole} /></div> : <div role="tabpanel" id="organization-administrators-panel" aria-labelledby="organization-administrators-tab" className="space-y-5">
 
       {notice ? (
         <div
@@ -489,8 +521,23 @@ export default function OrganizationAdministratorsPage() {
         title="Add organization administrator"
         description="This grants tenant administration. It does not grant a Site workspace or occupancy relationship."
         size="lg"
+        footer={
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button type="button" variant="secondary" onClick={closeCreate}>
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              form="create-organization-administrator-form"
+              isLoading={createAdmin.isPending}
+              loadingLabel="Adding administrator"
+            >
+              Add administrator
+            </Button>
+          </div>
+        }
       >
-        <form className="space-y-5" onSubmit={submitCreate} noValidate>
+        <form id="create-organization-administrator-form" className="space-y-5" onSubmit={submitCreate} noValidate>
           <FormErrorSummary errors={errors} />
           <div className="grid gap-4 sm:grid-cols-2">
             <Field
@@ -611,7 +658,7 @@ export default function OrganizationAdministratorsPage() {
             )}
           </Field>
           {roles.isError ? (
-            <p className="text-sm text-[var(--vms-danger)]">
+            <p role="alert" className="text-sm text-[var(--vms-danger)]">
               Roles could not be loaded. Retry before adding an administrator.
             </p>
           ) : null}
@@ -623,18 +670,6 @@ export default function OrganizationAdministratorsPage() {
               {parseApiError(createAdmin.error).message}
             </p>
           ) : null}
-          <div className="flex flex-col-reverse gap-2 border-t border-[var(--vms-line)] pt-4 sm:flex-row sm:justify-end">
-            <Button type="button" variant="secondary" onClick={closeCreate}>
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              isLoading={createAdmin.isPending}
-              loadingLabel="Adding administrator"
-            >
-              Add administrator
-            </Button>
-          </div>
         </form>
       </Modal>
 
@@ -709,7 +744,7 @@ export default function OrganizationAdministratorsPage() {
           </Button>
         </div>
       </Modal>
-      </>}
+      </div>}
     </div>
   );
 }
@@ -717,7 +752,7 @@ export default function OrganizationAdministratorsPage() {
 function Avatar({ admin }: { admin: Admin }) {
   return (
     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] text-xs font-semibold text-[var(--vms-ink)]">
-      {initials(admin) || <UserCog className="h-4 w-4" aria-hidden="true" />}
+      {initials(displayName(admin))}
     </span>
   );
 }

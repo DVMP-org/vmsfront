@@ -509,7 +509,7 @@ export function PlaceOverviewSection() {
               ) : null}
               {hasMaintenance ? (
                 <li className="flex min-h-[70px] items-center gap-3 py-3">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-[#fff3df] text-[#bd6d13]">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-[var(--vms-warning-subtle)] text-[var(--vms-warning)]">
                     <Wrench aria-hidden className="size-5" />
                   </span>
                   {maintenance.isPending ? (
@@ -560,7 +560,7 @@ export function PlaceOverviewSection() {
               className="rounded-2xl border border-[var(--vms-line)] bg-white px-5 py-4 shadow-sm sm:px-6"
             >
               <div className="flex items-center gap-3">
-                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[var(--vms-coral-soft)] text-[#f05235]">
+                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[var(--vms-coral-soft)] text-[var(--vms-coral)]">
                   <Megaphone aria-hidden className="size-5" />
                 </span>
                 <div className="min-w-0 flex-1">

@@ -20,6 +20,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { formatDateTime } from "@/lib/datetime";
 import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 import { OperationsInsightRow } from "@/features/dashboard/OperationsInsightRow";
+import { ReportPanel } from "@/features/dashboard/DashboardPrimitives";
 import { PluginDashboardSlot } from "@/features/plugin-contributions/PluginDashboardSlot";
 import { contextApi } from "@/features/context/api";
 import { hospitalityApi } from "@/features/hospitality/api";
@@ -35,7 +36,6 @@ import {
   type StayStatus,
 } from "@/features/hospitality/contracts";
 import { titleCase } from "@/lib/strings";
-import "@/app/admin/hospitality/styles.css";
 import PageLoader from "@/components/ui/PageLoader";
 
 type StayStatusFilter = "" | StayStatus;
@@ -326,7 +326,7 @@ function HospitalityWorkspace({
     },
   ];
   return (
-    <main className="stay-workspace">
+    <main className="w-full pb-10 pt-3 text-[var(--vms-ink)]">
       <PageHeader
         eyebrow="Operations Hub / Hospitality"
         title="Hotel operations"
@@ -373,7 +373,7 @@ function HospitalityWorkspace({
         />
       </div>
       {notice && (
-        <p role="status" className="stay-notice">
+        <p role="status" className="mt-4 rounded-[var(--vms-radius-control)] border border-[color-mix(in_srgb,var(--vms-success)_28%,white)] bg-[var(--vms-success-subtle)] px-4 py-3 text-sm text-[var(--vms-success)]">
           {notice}
         </p>
       )}
@@ -414,16 +414,15 @@ function HospitalityWorkspace({
         error={rooms.isError ? parseApiError(rooms.error).message : null}
         onRetry={() => void rooms.refetch()}
       />
-      <div className="stay-layout">
-        <section
+      <div className="mt-4">
+        <ReportPanel
           id="stays"
           tabIndex={-1}
-          className="stay-panel"
-          aria-label="Stay list"
-        >
-          <div className="stay-list-heading">
-            <h2>Stays</h2>
-            <label>
+          title="Stay list"
+          description="Every reservation and stay recorded for this Site."
+          bodyClassName="p-3 sm:p-4"
+          action={
+            <label className="flex flex-col gap-1 text-xs font-semibold text-[var(--vms-ink)]">
               Status
               <select
                 aria-label="Filter stays by status"
@@ -437,6 +436,7 @@ function HospitalityWorkspace({
                     "list.hospitality-stays.page": 1,
                   });
                 }}
+                className="min-h-10 min-w-[9.5rem] rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface)] px-3 text-sm text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
               >
                 <option value="">All statuses</option>
                 {[
@@ -452,7 +452,8 @@ function HospitalityWorkspace({
                 ))}
               </select>
             </label>
-          </div>
+          }
+        >
           <DataTable
             data={canListStays ? (list.data?.items ?? []) : []}
             columns={stayColumns}
@@ -528,7 +529,7 @@ function HospitalityWorkspace({
               </div>
             )}
           />
-        </section>
+        </ReportPanel>
       </div>
       <StayReviewDrawer
         contextKey={context}

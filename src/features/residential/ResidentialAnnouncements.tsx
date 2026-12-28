@@ -22,11 +22,11 @@ import { ResidentialShell, useResidentialAccess } from "./ResidentialShell";
 import { residentialApi } from "./api";
 import {
   announcementPriorities,
-  titleCase,
   type Announcement,
   type AnnouncementAudience,
   type AnnouncementPriority,
 } from "./contracts";
+import { titleCase } from "@/lib/strings";
 
 const audiences: AnnouncementAudience[] = [
   "all_residents",

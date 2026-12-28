@@ -249,7 +249,7 @@ export function PlaceMaintenanceSection() {
                 "min-w-0 overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--vms-focus)]",
               )}
             >
-              <table className="w-full min-w-[34rem] border-collapse text-sm">
+              <table className="w-full border-collapse text-sm sm:min-w-[34rem]">
                 <caption className="sr-only">
                   Maintenance requests for {place.name}
                 </caption>

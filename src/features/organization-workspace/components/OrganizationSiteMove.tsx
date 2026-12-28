@@ -57,8 +57,8 @@ export function OrganizationSiteMove({ siteId }: { siteId: string }) {
     return (
       <div role="status" className="space-y-4">
         <span className="sr-only">Loading Site</span>
-        <div className="h-9 w-72 animate-pulse rounded bg-[var(--vms-surface-subtle)]" />
-        <div className="h-56 animate-pulse rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)]" />
+        <div className="h-9 w-72 animate-pulse motion-reduce:animate-none rounded bg-[var(--vms-surface-subtle)]" />
+        <div className="h-56 animate-pulse motion-reduce:animate-none rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)]" />
       </div>
     );
   }
@@ -263,7 +263,7 @@ export function OrganizationSiteMove({ siteId }: { siteId: string }) {
             }
           >
             {move.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
             ) : (
               <MoveRight className="h-4 w-4" aria-hidden="true" />
             )}

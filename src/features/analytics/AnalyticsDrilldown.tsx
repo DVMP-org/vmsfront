@@ -6,6 +6,7 @@ import { ArrowUpRight, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { formatDateTime } from "@/lib/datetime";
+import { humanize } from "@/lib/strings";
 import { PanelState, ReportPanel } from "@/features/dashboard/DashboardPrimitives";
 import { useAdminAnalyticsDrilldown } from "@/hooks/use-admin-analytics";
 import {
@@ -45,6 +46,7 @@ export function AnalyticsDrilldown({
     useCase,
     points,
     selectedDate,
+    siteTimezone,
     onSelect,
     onClear,
 }: {
@@ -52,6 +54,7 @@ export function AnalyticsDrilldown({
     useCase: string;
     points: AnalyticsChartPoint[];
     selectedDate: string | null;
+    siteTimezone?: string | null;
     onSelect: (date: string) => void;
     onClear: () => void;
 }) {
@@ -246,7 +249,7 @@ export function AnalyticsDrilldown({
                                                     dateTime={item.occurred_at}
                                                     className="shrink-0 text-[10px] tabular-nums text-[var(--vms-ink-muted)]"
                                                 >
-                                                    {formatDateTime(item.occurred_at)}
+                                                    {formatDateTime(item.occurred_at, siteTimezone)}
                                                 </time>
                                             </div>
                                             {item.subtitle ? (
@@ -264,7 +267,7 @@ export function AnalyticsDrilldown({
                                                     ) : null}
                                                     {item.status ? (
                                                         <span className="rounded-full border border-[var(--vms-line)] px-1.5 py-0.5 font-semibold text-[var(--vms-ink)]">
-                                                            {item.status}
+                                                            {humanize(item.status)}
                                                         </span>
                                                     ) : null}
                                                 </p>

@@ -18,6 +18,7 @@ import {
 
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Drawer } from "@/components/ui/Drawer";
 import { Modal } from "@/components/ui/Modal";
 import { StatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
@@ -327,7 +328,21 @@ export function VisitorsSection() {
           />
         </div>
 
-        {query.isError ? (
+        {query.isError && query.data ? (
+          <div className="p-4 pb-0">
+            <InlineAlert
+              tone="warning"
+              title="Showing the latest available visitors"
+              action={
+                <Button size="sm" variant="outline" onClick={() => void query.refetch()}>
+                  Retry
+                </Button>
+              }
+            >
+              {parseApiError(query.error).message}
+            </InlineAlert>
+          </div>
+        ) : query.isError && !query.data ? (
           <div
             role="alert"
             className="m-4 rounded-lg border border-[var(--vms-danger)] bg-[var(--vms-danger-subtle)] px-3 py-2.5 text-sm text-[var(--vms-danger)]"
@@ -365,22 +380,22 @@ export function VisitorsSection() {
             tabIndex={0}
             className="overflow-x-auto px-4 pb-2 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--vms-focus)]"
           >
-            <table className="w-full min-w-[40rem] border-collapse text-left">
+            <table className="w-full border-collapse text-left sm:min-w-[40rem]">
               <thead>
                 <tr className="border-b border-[var(--vms-line)] text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--vms-ink-muted)]">
                   <th scope="col" className="py-2.5 pr-3 font-semibold">
                     Visitor
                   </th>
-                  <th scope="col" className="py-2.5 pr-3 font-semibold">
+                  <th scope="col" className="hidden py-2.5 pr-3 font-semibold md:table-cell">
                     Most recent visit
                   </th>
-                  <th scope="col" className="py-2.5 pr-3 font-semibold">
+                  <th scope="col" className="hidden py-2.5 pr-3 font-semibold md:table-cell">
                     Invitations
                   </th>
                   <th scope="col" className="py-2.5 pr-3 font-semibold">
                     Access status
                   </th>
-                  <th scope="col" className="py-2.5 font-semibold">
+                  <th scope="col" className="hidden py-2.5 font-semibold md:table-cell">
                     Host
                   </th>
                 </tr>
@@ -398,7 +413,7 @@ export function VisitorsSection() {
                       className={cn(
                         "cursor-pointer border-b border-[var(--vms-line)] align-top transition last:border-b-0",
                         active
-                          ? "bg-[var(--coral-soft,rgba(255,107,74,0.08))]"
+                          ? "bg-[var(--vms-coral-soft)]"
                           : "hover:bg-[var(--vms-surface-subtle)]",
                       )}
                       onClick={() => {
@@ -437,13 +452,13 @@ export function VisitorsSection() {
                           </div>
                         </div>
                       </td>
-                      <td className="whitespace-nowrap py-3 pr-3 text-sm text-[var(--vms-ink)]">
+                      <td className="hidden whitespace-nowrap py-3 pr-3 text-sm text-[var(--vms-ink)] md:table-cell">
                         {formatDate(record.lastVisitAt)}
                         <span className="block text-xs text-[var(--vms-ink-muted)]">
                           {formatTime(record.lastVisitAt)}
                         </span>
                       </td>
-                      <td className="py-3 pr-3 text-sm tabular-nums text-[var(--vms-ink)]">
+                      <td className="hidden py-3 pr-3 text-sm tabular-nums text-[var(--vms-ink)] md:table-cell">
                         {record.invitationCount}
                       </td>
                       <td className="py-3 pr-3">
@@ -451,7 +466,7 @@ export function VisitorsSection() {
                           {status.label}
                         </StatusBadge>
                       </td>
-                      <td className="py-3 text-sm text-[var(--vms-ink)]">
+                      <td className="hidden py-3 text-sm text-[var(--vms-ink)] md:table-cell">
                         {record.host || party.display_name}
                       </td>
                     </tr>

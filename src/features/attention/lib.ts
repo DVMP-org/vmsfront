@@ -16,6 +16,7 @@ import type { LucideIcon } from "lucide-react";
 
 import { formatMoney } from "@/lib/currency";
 import { formatDateTime } from "@/lib/datetime";
+import { humanize } from "@/lib/strings";
 import type { ToneName } from "@/lib/tone";
 import type {
   AttentionCategory,
@@ -174,7 +175,7 @@ const TONE_RANK: Record<ToneName, number> = {
 };
 
 export function attentionTitle(item: AttentionItem) {
-  return item.label ?? CODE_COPY[item.code] ?? item.code.replaceAll("_", " ");
+  return item.label ?? CODE_COPY[item.code] ?? humanize(item.code);
 }
 
 export function attentionContext(item: AttentionItem) {

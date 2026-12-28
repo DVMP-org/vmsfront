@@ -8,6 +8,8 @@ import { RequestErrorState } from "@/components/ui/RequestErrorState";
 import { cn } from "@/lib/utils";
 
 export function ReportPanel({
+  id,
+  tabIndex,
   eyebrow,
   title,
   titleId,
@@ -19,6 +21,8 @@ export function ReportPanel({
   footer,
   dense = false,
 }: {
+  id?: string;
+  tabIndex?: number;
   eyebrow?: string;
   title: string;
   titleId?: string;
@@ -33,6 +37,8 @@ export function ReportPanel({
 }) {
   return (
     <section
+      id={id}
+      tabIndex={tabIndex}
       aria-label={title}
       className={cn(
         "min-w-0 overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]",

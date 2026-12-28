@@ -59,7 +59,7 @@ export function ProfileAvatar({
         )}
         {uploading ? (
           <span className="absolute inset-0 grid place-items-center bg-black/45 text-white">
-            <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+            <Loader2 className="h-5 w-5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
           </span>
         ) : null}
       </span>

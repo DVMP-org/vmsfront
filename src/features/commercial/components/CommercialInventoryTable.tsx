@@ -27,8 +27,8 @@ import { cn } from "@/lib/utils";
 import {
   commercialSpaceTypeLabel,
   commercialSpaceTypes,
-  titleCase,
 } from "../contracts";
+import { titleCase } from "@/lib/strings";
 import {
   defaultExpandedInventoryIds,
   flattenInventoryRows,

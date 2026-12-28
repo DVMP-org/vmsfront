@@ -704,7 +704,7 @@ export default function AccessControlSimulatorPage() {
                       </div>
                       <div className="absolute bottom-14 left-[18%] h-28 w-5 rounded-t-md bg-slate-600 shadow-lg" />
                       <div
-                        className={`absolute bottom-[6.3rem] left-[20%] h-3 w-[58%] origin-left rounded-full bg-white shadow-2xl transition-transform duration-700 ${
+                        className={`absolute bottom-[6.3rem] left-[20%] h-3 w-[58%] origin-left rounded-full bg-white shadow-2xl transition-transform duration-500 motion-reduce:transition-none ${
                           barrierOpen ? "-rotate-[52deg]" : "rotate-0"
                         }`}
                       >

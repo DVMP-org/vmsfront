@@ -22,7 +22,7 @@ export const Loader = ({
 }: LoaderProps) => {
   return (
     <svg
-      className={cn("animate-spin", className)}
+      className={cn("animate-spin motion-reduce:animate-none", className)}
       width={size}
       height={size}
       viewBox="0 0 20 20"

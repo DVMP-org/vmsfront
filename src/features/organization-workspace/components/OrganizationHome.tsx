@@ -180,9 +180,9 @@ function OrganizationHomeSkeleton() {
     <div role="status" className="space-y-5">
       <span className="sr-only">Loading organization home</span>
       <div className="space-y-2 border-b border-[var(--vms-line)] pb-5">
-        <div className="h-3 w-24 animate-pulse rounded bg-[var(--vms-surface-subtle)]" />
-        <div className="h-8 w-64 animate-pulse rounded bg-[var(--vms-surface-subtle)]" />
-        <div className="h-4 w-full max-w-xl animate-pulse rounded bg-[var(--vms-surface-subtle)]" />
+        <div className="h-3 w-24 animate-pulse motion-reduce:animate-none rounded bg-[var(--vms-surface-subtle)]" />
+        <div className="h-8 w-64 animate-pulse motion-reduce:animate-none rounded bg-[var(--vms-surface-subtle)]" />
+        <div className="h-4 w-full max-w-xl animate-pulse motion-reduce:animate-none rounded bg-[var(--vms-surface-subtle)]" />
       </div>
       <MetricStrip
         label="Portfolio summary"
@@ -199,8 +199,8 @@ function OrganizationHomeSkeleton() {
         }))}
       />
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(20rem,1fr)]">
-        <div className="h-72 animate-pulse rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)]" />
-        <div className="h-72 animate-pulse rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)]" />
+        <div className="h-72 animate-pulse motion-reduce:animate-none rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)]" />
+        <div className="h-72 animate-pulse motion-reduce:animate-none rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)]" />
       </div>
     </div>
   );

@@ -191,6 +191,7 @@ export function BillingDirectory() {
             data={stays.data?.items ?? []}
             columns={columns}
             tableLabel="Guest folios"
+            stickyFirstColumn
             searchable={false}
             serverSide
             pageSize={10}

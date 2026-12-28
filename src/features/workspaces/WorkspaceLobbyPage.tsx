@@ -28,15 +28,6 @@ import {
   type LobbyWorkspace,
 } from "./lobby";
 
-function initials(name: string | null | undefined): string {
-  const words = (name || "").trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return "VM";
-  return words
-    .slice(0, 2)
-    .map((word) => word[0]?.toUpperCase() || "")
-    .join("");
-}
-
 export function WorkspaceLobbyLoading() {
   return (
     <div

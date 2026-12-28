@@ -22,6 +22,7 @@ import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Modal } from "@/components/ui/Modal";
 import { useSiteAccess } from "@/features/context/use-site-access";
 import { parseApiError } from "@/lib/error-utils";
+import { humanize } from "@/lib/strings";
 import { useAppStore } from "@/store/app-store";
 import { AccessCredentialDialog } from "@/features/access-credentials/AccessCredentialDialog";
 import { type AddPlacePersonInput, peopleApi, type PlacePerson } from "./api";
@@ -104,7 +105,7 @@ export default function PeopleWorkspace() {
       header: "Party role",
       sortable: true,
       minWidth: 130,
-      accessor: (person) => <Badge variant="default">{person.role}</Badge>,
+      accessor: (person) => <Badge variant="default">{humanize(person.role)}</Badge>,
     },
     {
       key: "place",
@@ -113,8 +114,8 @@ export default function PeopleWorkspace() {
       accessor: (person) => (
         <span>
           <strong className="block text-sm">{person.place.name}</strong>
-          <span className="block text-xs capitalize text-[var(--vms-ink-muted)]">
-            {person.place.kind}
+          <span className="block text-xs text-[var(--vms-ink-muted)]">
+            {humanize(person.place.kind)}
           </span>
         </span>
       ),
@@ -240,7 +241,7 @@ export default function PeopleWorkspace() {
                 <span>
                   <strong className="block">{person.party.display_name}</strong>
                   <span className="text-xs text-[var(--vms-ink-muted)]">
-                    {person.role} at {person.place.name}
+                    {humanize(person.role)} at {person.place.name}
                   </span>
                 </span>
               </span>

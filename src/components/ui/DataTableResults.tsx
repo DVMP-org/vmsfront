@@ -145,6 +145,7 @@ export function DataTableResults<T extends Record<string, any>>({
   staleMessage,
   onRetry,
   tableLabel,
+  stickyFirstColumn,
   scrollHint,
   viewMode,
   selectable,
@@ -176,6 +177,7 @@ export function DataTableResults<T extends Record<string, any>>({
   staleMessage: string;
   onRetry?: () => void;
   tableLabel: string;
+  stickyFirstColumn?: boolean;
   scrollHint?: string;
   viewMode: "table" | "cards";
   selectable: boolean;
@@ -277,9 +279,13 @@ export function DataTableResults<T extends Record<string, any>>({
                       </button>
                     </TableHead>
                   ) : null}
-                  {visibleColumns.map((column) => (
+                  {visibleColumns.map((column, columnIndex) => (
                     <TableHead
                       key={column.key}
+                      sticky={Boolean(
+                        column.sticky ||
+                          (stickyFirstColumn && columnIndex === 0),
+                      )}
                       className={cn(
                         column.className,
                         column.responsiveHide === "sm" && "hidden sm:table-cell",
@@ -382,9 +388,13 @@ export function DataTableResults<T extends Record<string, any>>({
                             </button>
                           </TableCell>
                         ) : null}
-                        {visibleColumns.map((column) => (
+                        {visibleColumns.map((column, columnIndex) => (
                           <TableCell
                             key={column.key}
+                            sticky={Boolean(
+                              column.sticky ||
+                                (stickyFirstColumn && columnIndex === 0),
+                            )}
                             className={cn(
                               column.className,
                               density === "compact" && "py-1.5",

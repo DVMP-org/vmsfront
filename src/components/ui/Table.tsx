@@ -90,8 +90,9 @@ export function TableRow({
 
 export function TableHead({
   className,
+  sticky = false,
   ...props
-}: React.ThHTMLAttributes<HTMLTableCellElement>) {
+}: React.ThHTMLAttributes<HTMLTableCellElement> & { sticky?: boolean }) {
   return (
     <th
       className={cn(
@@ -100,6 +101,8 @@ export function TableHead({
         "bg-muted/50 whitespace-nowrap",
         "[&:has([role=checkbox])]:pr-0",
         "[&:has([role=checkbox])]:w-10 xs:w-12",
+        sticky &&
+          "sticky left-0 z-20 border-r border-[var(--vms-line)] bg-[var(--vms-surface)]",
         className,
       )}
       {...props}
@@ -109,8 +112,9 @@ export function TableHead({
 
 export function TableCell({
   className,
+  sticky = false,
   ...props
-}: React.TdHTMLAttributes<HTMLTableCellElement>) {
+}: React.TdHTMLAttributes<HTMLTableCellElement> & { sticky?: boolean }) {
   return (
     <td
       className={cn(
@@ -119,6 +123,8 @@ export function TableCell({
         "[&:has([role=checkbox])]:pr-0",
         "[&:has([role=checkbox])]:w-10 xs:w-12",
         "group-hover:text-foreground transition-colors",
+        sticky &&
+          "sticky left-0 z-10 border-r border-[var(--vms-line)] bg-[var(--vms-surface)]",
         className,
       )}
       {...props}

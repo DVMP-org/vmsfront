@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Check, FileSignature } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { formatMoney } from "@/lib/currency";
 import { formatDate, formatDateRange } from "@/lib/datetime";
 import { titleCase } from "@/lib/strings";
@@ -47,13 +48,13 @@ export function LeaseWorkspaceSection({
   if (agreements.isPending && !agreements.data) {
     return (
       <div className="space-y-4" role="status" aria-label="Loading lease">
-        <div className="h-44 animate-pulse rounded-2xl border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)]" />
-        <div className="h-32 animate-pulse rounded-2xl border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)]" />
+        <div className="h-44 animate-pulse motion-reduce:animate-none rounded-2xl border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)]" />
+        <div className="h-32 animate-pulse motion-reduce:animate-none rounded-2xl border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)]" />
       </div>
     );
   }
 
-  if (agreements.isError) {
+  if (agreements.isError && !agreements.data) {
     return (
       <div
         role="alert"
@@ -76,17 +77,36 @@ export function LeaseWorkspaceSection({
 
   if (!leases.length) {
     return (
-      <div className="rounded-2xl border border-[var(--vms-line)] bg-white p-2">
-        <EmptyRow
-          icon={FileSignature}
-          title="No lease on file"
-          description="When the office issues your lease, it will appear here for review and activation."
-          action={
-            <Button asChild variant="outline" size="sm">
-              <Link href={`/workspace/${placeId}`}>Back to home</Link>
-            </Button>
-          }
-        />
+      <div className="space-y-4">
+        {agreements.isError ? (
+          <InlineAlert
+            tone="warning"
+            title="Lease refresh failed"
+            action={
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void agreements.refetch()}
+              >
+                Retry
+              </Button>
+            }
+          >
+            {parseApiError(agreements.error).message}
+          </InlineAlert>
+        ) : null}
+        <div className="rounded-2xl border border-[var(--vms-line)] bg-white p-2">
+          <EmptyRow
+            icon={FileSignature}
+            title="No lease on file"
+            description="When the office issues your lease, it will appear here for review and activation."
+            action={
+              <Button asChild variant="outline" size="sm">
+                <Link href={`/workspace/${placeId}`}>Back to home</Link>
+              </Button>
+            }
+          />
+        </div>
       </div>
     );
   }
@@ -104,6 +124,23 @@ export function LeaseWorkspaceSection({
 
   return (
     <div className="space-y-5">
+      {agreements.isError ? (
+        <InlineAlert
+          tone="warning"
+          title="Showing the latest available lease"
+          action={
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => void agreements.refetch()}
+            >
+              Retry
+            </Button>
+          }
+        >
+          {parseApiError(agreements.error).message}
+        </InlineAlert>
+      ) : null}
       <section
         aria-labelledby="lease-workspace-summary-heading"
         className="overflow-hidden rounded-2xl border border-[var(--vms-line)] bg-white shadow-sm"

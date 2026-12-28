@@ -43,18 +43,6 @@ export function statusRank(status: MaintenanceRequest["status"]) {
   return 3;
 }
 
-export function initials(name: string) {
-  return (
-    name
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part.charAt(0))
-      .join("")
-      .toUpperCase() || "S"
-  );
-}
-
 export const allowedTransitions: Record<
   MaintenanceRequest["status"],
   MaintenanceRequest["status"][]

@@ -77,6 +77,27 @@ describe("DataTable register foundation", () => {
     ).toHaveTextContent("AdaResident");
   });
 
+  it("keeps the first data column sticky when requested", () => {
+    render(
+      <DataTable
+        data={[{ id: "one", name: "Ada", role: "Resident" }]}
+        columns={columns}
+        tableLabel="People register"
+        stickyFirstColumn
+      />,
+    );
+
+    const table = screen.getByRole("table", { name: "People register" });
+    const headers = within(table).getAllByRole("columnheader");
+    expect(headers[0]).toHaveClass("sticky", "left-0");
+    expect(headers[1]).not.toHaveClass("sticky");
+    const firstRow = within(table).getAllByRole("row")[1];
+    expect(within(firstRow).getAllByRole("cell")[0]).toHaveClass(
+      "sticky",
+      "left-0",
+    );
+  });
+
   it("keeps stale data visible with an explicit retry action", () => {
     const retry = vi.fn();
     render(

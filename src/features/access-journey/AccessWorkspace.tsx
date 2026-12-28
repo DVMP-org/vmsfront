@@ -314,7 +314,7 @@ export function AccessWorkspace({
               tabIndex={0}
               className="overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--vms-focus)]"
             >
-              <table className="w-full min-w-[46rem] border-collapse text-left">
+              <table className="w-full border-collapse text-left sm:min-w-[46rem]">
                 <thead>
                   <tr className="border-b border-[var(--vms-line)] text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--vms-ink-muted)]">
                     <th scope="col" className="py-2.5 pr-3 font-semibold">
@@ -323,10 +323,10 @@ export function AccessWorkspace({
                     <th scope="col" className="py-2.5 pr-3 font-semibold">
                       Visitor(s)
                     </th>
-                    <th scope="col" className="py-2.5 pr-3 font-semibold">
+                    <th scope="col" className="hidden py-2.5 pr-3 font-semibold md:table-cell">
                       Visit window
                     </th>
-                    <th scope="col" className="py-2.5 pr-3 font-semibold">
+                    <th scope="col" className="hidden py-2.5 pr-3 font-semibold md:table-cell">
                       Host
                     </th>
                     <th scope="col" className="py-2.5 pr-3 font-semibold">
@@ -383,14 +383,14 @@ export function AccessWorkspace({
                               guestPhone={primary?.phone_snapshot}
                             />
                           </td>
-                          <td className="py-3 pr-3">
+                          <td className="hidden py-3 pr-3 md:table-cell">
                             <VisitWindow
                               from={invitation.valid_from}
                               to={invitation.valid_to}
                               siteTimezone={siteTimezone}
                             />
                           </td>
-                          <td className="py-3 pr-3 text-sm text-[var(--vms-ink)]">
+                          <td className="hidden py-3 pr-3 text-sm text-[var(--vms-ink)] md:table-cell">
                             {invitation.host_party?.display_name || partyName}
                           </td>
                           <td className="py-3 pr-3">
@@ -443,14 +443,14 @@ export function AccessWorkspace({
                                     state={guest.state}
                                   />
                                 </td>
-                                <td className="py-2.5 pr-3">
+                                <td className="hidden py-2.5 pr-3 md:table-cell">
                                   <VisitWindow
                                     from={invitation.valid_from}
                                     to={invitation.valid_to}
                                     siteTimezone={siteTimezone}
                                   />
                                 </td>
-                                <td className="py-2.5 pr-3 text-sm text-[var(--vms-ink-muted)]">
+                                <td className="hidden py-2.5 pr-3 text-sm text-[var(--vms-ink-muted)] md:table-cell">
                                   {invitation.host_party?.display_name ||
                                     partyName}
                                 </td>

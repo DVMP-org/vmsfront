@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import {
-  ArrowRight,
   Building2,
   Home,
   Megaphone,
@@ -29,11 +28,16 @@ import { OperationsInsightRow } from "@/features/dashboard/OperationsInsightRow"
 import { useOperationsAttention } from "@/hooks/use-admin-analytics";
 import { attentionKindCount } from "@/features/attention/lib";
 import { PluginDashboardSlot } from "@/features/plugin-contributions/PluginDashboardSlot";
-import { PanelState } from "@/features/dashboard/DashboardPrimitives";
+import {
+  PanelState,
+  ReportPanel,
+  SeeAllLink,
+} from "@/features/dashboard/DashboardPrimitives";
 import { ResidentialShell, useResidentialAccess } from "./ResidentialShell";
 import { PendingHouseholdsPanel } from "./PendingHouseholdsPanel";
 import { descendantIds, flattenPlaces, residentialApi } from "./api";
-import { occupancyRoles, titleCase, type Announcement } from "./contracts";
+import { occupancyRoles, type Announcement } from "./contracts";
+import { titleCase } from "@/lib/strings";
 import { ResidentialRecentActivity, type ResidentialActivityEntry } from "./ResidentialRecentActivity";
 import { ResidentialUnitActivity, type ResidentialUnitActivityRow } from "./ResidentialUnitActivity";
 
@@ -322,19 +326,15 @@ export default function ResidentialOverview() {
           />
         ) : null}
 
-        <section className="flex h-full flex-col rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h2 className="flex items-center gap-2 text-base font-semibold">
-                <Building2 className="h-4 w-4" aria-hidden="true" />
-                Occupancy breakdown
-              </h2>
-              <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
-                Current unit occupancy at{" "}
-                {selectedSite?.name || "this Site"}.
-              </p>
-            </div>
-          </div>
+        <ReportPanel
+          title="Occupancy breakdown"
+          description={`Current unit occupancy at ${selectedSite?.name || "this Site"}.`}
+          action={
+            <SeeAllLink href="/admin/residential/units">View units</SeeAllLink>
+          }
+          className="flex h-full flex-col"
+          bodyClassName="flex flex-1 flex-col p-4"
+        >
           {tree.isPending ? (
             <PanelState
               compact
@@ -441,14 +441,7 @@ export default function ResidentialOverview() {
               </dl>
             </div>
           )}
-          <Link
-            href="/admin/residential/units"
-            className="inline-flex min-h-8 items-center gap-1.5 text-sm font-semibold underline-offset-4 hover:underline"
-          >
-            View units
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </Link>
-        </section>
+        </ReportPanel>
       </div>
 
       <div

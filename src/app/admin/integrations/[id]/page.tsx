@@ -678,7 +678,7 @@ export default function IntegrationDetailsPage() {
                   }
                   leftNode={
                     healthCheckMutation.isPending ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
                     ) : (
                       <RefreshCw className="h-3.5 w-3.5" />
                     )
@@ -788,7 +788,7 @@ export default function IntegrationDetailsPage() {
                     Retry before changing the selected provider.
                   </InlineAlert>
                 ) : paymentSelection.isLoading ? (
-                  <div className="h-8 animate-pulse rounded bg-[var(--vms-surface-subtle)]" />
+                  <div className="h-8 animate-pulse motion-reduce:animate-none rounded bg-[var(--vms-surface-subtle)]" />
                 ) : paymentSelection.data?.integration_id === integration.id ? (
                   <Badge variant="success">
                     <CheckCircle2 className="h-3.5 w-3.5" />
