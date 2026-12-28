@@ -186,7 +186,25 @@ export function GuestFolioSnapshot({
                     },
                   ]}
                   pageSize={10}
+                  stickyFirstColumn
                   enableCardView={false}
+                  mobileSummary={(line) => (
+                    <div className="space-y-1.5">
+                      <div className="flex items-start justify-between gap-3">
+                        <strong className="text-sm text-[var(--vms-ink)]">
+                          {line.description}
+                        </strong>
+                        <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--vms-ink)]">
+                          {line.category === "payment" ? "−" : ""}
+                          {formatMoneyWithCode(line.amount, line.currency)}
+                        </span>
+                      </div>
+                      <p className="text-xs text-[var(--vms-ink-muted)]">
+                        {humanize(line.category)} ·{" "}
+                        {formatDateTime(line.created_at, siteTimezone)}
+                      </p>
+                    </div>
+                  )}
                 />
               </div>
             ) : (

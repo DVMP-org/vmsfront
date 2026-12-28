@@ -29,7 +29,7 @@ import type { Place } from "@/features/places/api";
 import { useSiteAccess } from "@/features/context/use-site-access";
 import type { WorkspaceRelationship } from "@/types";
 import { residentialApi } from "./api";
-import { titleCase } from "./contracts";
+import { titleCase } from "@/lib/strings";
 import {
   PlaceLeaseDetails,
   placeLeaseSectionTitle,

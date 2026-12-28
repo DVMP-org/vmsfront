@@ -82,9 +82,9 @@ export function OrganizationActivationPanel({
         {heading}
         <div role="status" className="space-y-3 px-4 py-4 sm:px-5">
           <span className="sr-only">Loading activation</span>
-          <div className="h-2 w-full animate-pulse rounded-full bg-[var(--vms-surface-subtle)]" />
-          <div className="h-14 w-full animate-pulse rounded-[var(--vms-radius-control)] bg-[var(--vms-surface-subtle)]" />
-          <div className="h-24 w-full animate-pulse rounded-[var(--vms-radius-control)] bg-[var(--vms-surface-subtle)]" />
+          <div className="h-2 w-full animate-pulse motion-reduce:animate-none rounded-full bg-[var(--vms-surface-subtle)]" />
+          <div className="h-14 w-full animate-pulse motion-reduce:animate-none rounded-[var(--vms-radius-control)] bg-[var(--vms-surface-subtle)]" />
+          <div className="h-24 w-full animate-pulse motion-reduce:animate-none rounded-[var(--vms-radius-control)] bg-[var(--vms-surface-subtle)]" />
         </div>
       </SurfaceCard>
     );

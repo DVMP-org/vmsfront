@@ -35,7 +35,7 @@ import {
   type Passage,
 } from "@/features/checkpoints/api";
 import { formatDateTime, formatTime } from "@/lib/datetime";
-import { humanize } from "@/lib/strings";
+import { humanize, initials } from "@/lib/strings";
 import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 import { PassagesPresence } from "./PassagesPresence";
 import { useMovementQueries } from "./queries";
@@ -45,17 +45,6 @@ const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
 
 function readable(value?: string | null) {
   return humanize(value || "unknown");
-}
-
-function initials(value?: string | null) {
-  return (
-    (value || "Unknown credential")
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase())
-      .join("") || "?"
-  );
 }
 
 function journeyKey(event: Passage) {

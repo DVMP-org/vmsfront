@@ -344,6 +344,7 @@ export function GuestStaysTab({
         columns={columns}
         getRowId={(stay) => stay.id}
         tableLabel="Guest stay history"
+        stickyFirstColumn
         searchPlaceholder="Search rooms, guests or stay status"
         availableFilters={[
           {
@@ -357,6 +358,55 @@ export function GuestStaysTab({
         ]}
         pageSize={10}
         emptyMessage="No stays recorded at this Site yet."
+        mobileSummary={(stay) => (
+          <div className="space-y-2">
+            <div className="flex items-start justify-between gap-3">
+              {canView ? (
+                <Link
+                  href={`/admin/hospitality/billing/${stay.id}`}
+                  className="font-semibold text-[var(--vms-action)] underline-offset-2 hover:underline"
+                >
+                  {formatDate(stay.planned_check_in, siteTimezone)} →{" "}
+                  {formatDate(stay.planned_check_out, siteTimezone)}
+                </Link>
+              ) : (
+                <strong className="text-sm">
+                  {formatDate(stay.planned_check_in, siteTimezone)} →{" "}
+                  {formatDate(stay.planned_check_out, siteTimezone)}
+                </strong>
+              )}
+              <GuestStatusBadge status={stay.status} />
+            </div>
+            <p className="text-xs text-[var(--vms-ink-muted)]">
+              {stay.room_names}
+            </p>
+            <p className="text-xs text-[var(--vms-ink-muted)]">
+              {stay.actual_check_in
+                ? `Checked in ${formatDateTime(stay.actual_check_in, siteTimezone)}`
+                : "Not checked in"}
+              {stay.actual_check_out
+                ? ` · Checked out ${formatDateTime(stay.actual_check_out, siteTimezone)}`
+                : ""}
+            </p>
+            <p className="text-xs text-[var(--vms-ink-muted)]">
+              Guests: {stay.stay_guests}
+            </p>
+            {stay.notes ? (
+              <p className="line-clamp-2 text-xs text-[var(--vms-ink-muted)]">
+                Notes: {stay.notes}
+              </p>
+            ) : null}
+            {canView ? (
+              <Link
+                href={`/admin/hospitality/billing/${stay.id}`}
+                className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-[var(--vms-action)] underline-offset-2 hover:underline"
+              >
+                View folio
+                <ArrowUpRight aria-hidden className="size-3.5" />
+              </Link>
+            ) : null}
+          </div>
+        )}
         initialDensity="compact"
         enableCardView={false}
       />

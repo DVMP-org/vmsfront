@@ -62,11 +62,6 @@ function NavigationSkeleton({
       aria-busy="true"
       className="space-y-4"
     >
-      {/* {showLabels ? (
-        <p className="px-3 pt-2 text-xs font-medium text-[var(--vms-ink-muted)]">
-          Loading Site navigation…
-        </p>
-      ) : null} */}
       {groups.map((rowCount, groupIndex) => (
         <div key={groupIndex} className="space-y-1.5">
           {showLabels ? <Skeleton className="mb-2 ml-3 h-2.5 w-20" /> : null}
@@ -123,7 +118,7 @@ const SidebarLink = memo(function SidebarLink({
       onClick={onClick}
       aria-current={isActive ? "page" : undefined}
       className={cn(
-        "flex min-h-11 items-center rounded-[var(--vms-radius-control)] text-sm font-medium transition-colors duration-[var(--vms-motion)] lg:min-h-9",
+        "flex min-h-11 items-center rounded-[var(--vms-radius-control)] text-sm font-medium transition-colors duration-[var(--vms-motion)] lg:min-h-10",
         "group relative mt-0.5",
         isMobile || !collapsed
           ? "gap-3 px-3 py-2"
@@ -667,7 +662,7 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
                     )}
                   <div
                     className={cn(
-                      "flex min-h-11 w-full items-center rounded-[var(--vms-radius-control)] text-sm font-medium transition-colors duration-[var(--vms-motion)] lg:min-h-9",
+                      "flex min-h-11 w-full items-center rounded-[var(--vms-radius-control)] text-sm font-medium transition-colors duration-[var(--vms-motion)] lg:min-h-10",
                       "group relative",
                       isMobile || !collapsed ? "gap-1" : "justify-center",
                       isParentActive
@@ -689,7 +684,7 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
                       aria-current={isActive ? "page" : undefined}
                       title={collapsed && !isMobile ? link.label : undefined}
                       className={cn(
-                        "flex min-h-11 min-w-0 items-center gap-3 rounded-[var(--vms-radius-control)] py-2 lg:min-h-9",
+                        "flex min-h-11 min-w-0 items-center gap-3 rounded-[var(--vms-radius-control)] py-2 lg:min-h-10",
                         isMobile || !collapsed ? "flex-1 px-3" : "px-2",
                       )}
                     >
@@ -753,7 +748,7 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
                                 href={formatAdminHref(child.href)}
                                 onClick={handleLinkClick}
                                 className={cn(
-                                  "flex min-h-11 px-2 items-center text-[13px] font-medium transition-colors duration-[var(--vms-motion)] lg:min-h-9",
+                                  "flex min-h-11 px-2 items-center text-[13px] font-medium transition-colors duration-[var(--vms-motion)] lg:min-h-10",
                                   "gap-3",
                                   isChildActive
                                     ? actualType === "admin"
@@ -819,7 +814,7 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
                   aria-expanded={isExpanded}
                   aria-label={plugin.label}
                   className={cn(
-                    "flex min-h-11 w-full items-center rounded-[var(--vms-radius-control)] text-sm font-medium transition-colors duration-[var(--vms-motion)] lg:min-h-9",
+                    "flex min-h-11 w-full items-center rounded-[var(--vms-radius-control)] text-sm font-medium transition-colors duration-[var(--vms-motion)] lg:min-h-10",
                     "group relative",
                     isMobile || !collapsed
                       ? "gap-3 px-3 py-2.5 justify-between"

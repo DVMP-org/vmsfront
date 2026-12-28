@@ -92,7 +92,7 @@ export function GuestStayDashboard({
         >
           <RefreshCw
             className={
-              stays.isFetching ? "h-3.5 w-3.5 animate-spin" : "h-3.5 w-3.5"
+              stays.isFetching ? "h-3.5 w-3.5 animate-spin motion-reduce:animate-none" : "h-3.5 w-3.5"
             }
           />
           Refresh

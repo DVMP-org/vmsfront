@@ -353,6 +353,7 @@ export function BookingsRegister() {
         columns={columns}
         getRowId={(booking) => booking.id}
         tableLabel="Site bookings"
+        stickyFirstColumn
         searchPlaceholder="Search by guest name, email or phone"
         initialSearch={search}
         serverSide

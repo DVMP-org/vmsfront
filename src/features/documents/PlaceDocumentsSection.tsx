@@ -35,10 +35,10 @@ export function PlaceDocumentsSection({ placeId }: { placeId: string }) {
   const query = usePlaceDocuments(placeId, page);
   const acknowledge = useAcknowledgeDocument(placeId);
 
-  if (query.isPending) {
+  if (query.isPending && !query.data) {
     return <div role="status" className="rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-5 text-sm text-[var(--vms-ink-muted)]">Loading your documents…</div>;
   }
-  if (query.isError) {
+  if (query.isError && !query.data) {
     return (
       <div role="alert" className="rounded-xl border border-[var(--vms-danger)] bg-[var(--vms-surface)] p-5">
         <p className="text-sm">Documents could not be loaded.</p>
@@ -58,6 +58,12 @@ export function PlaceDocumentsSection({ placeId }: { placeId: string }) {
   }
   return (
     <section aria-label="Documents shared with you" className="space-y-3">
+      {query.isError ? (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--vms-warning-accent)] bg-[var(--vms-warning-subtle)] px-4 py-3 text-sm">
+          <span>Showing saved documents. The latest refresh failed.</span>
+          <Button size="sm" variant="outline" onClick={() => void query.refetch()}>Retry</Button>
+        </div>
+      ) : null}
       {documents.map((document) => (
         <article key={document.id} className="rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4 sm:p-5">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

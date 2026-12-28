@@ -80,7 +80,7 @@ export function NotificationPreferencesPanel() {
     );
   }
 
-  if (preferences.isPending) {
+  if (preferences.isPending && !preferences.data) {
     return (
       <div className="space-y-3" role="status" aria-label="Loading notification preferences">
         {[0, 1, 2].map((item) => (
@@ -90,7 +90,7 @@ export function NotificationPreferencesPanel() {
     );
   }
 
-  if (preferences.isError) {
+  if (preferences.isError && !preferences.data) {
     return (
       <InlineAlert
         tone="danger"
@@ -118,6 +118,24 @@ export function NotificationPreferencesPanel() {
 
   return (
     <div className="space-y-5">
+      {preferences.isError ? (
+        <InlineAlert
+          tone="warning"
+          title="Showing saved notification preferences"
+          action={
+            <button
+              type="button"
+              className="min-h-11 rounded-md border border-[var(--vms-line)] px-3 text-sm font-semibold"
+              onClick={() => void preferences.refetch()}
+              disabled={preferences.isFetching}
+            >
+              Retry
+            </button>
+          }
+        >
+          The latest refresh failed. Your saved preferences remain available.
+        </InlineAlert>
+      ) : null}
       <section className="flex flex-col gap-4 rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <h2 className="flex items-center gap-2 text-sm font-semibold text-[var(--vms-ink)]">

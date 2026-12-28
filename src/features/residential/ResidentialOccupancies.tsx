@@ -27,7 +27,8 @@ import { PlaceAssignmentModal } from "@/features/places/PlaceAssignmentModal";
 import { leasesApi } from "@/features/leases/api";
 import { ResidentialShell, useResidentialAccess } from "./ResidentialShell";
 import { descendantIds, flattenPlaces, residentialApi } from "./api";
-import { occupancyRoles, titleCase } from "./contracts";
+import { occupancyRoles } from "./contracts";
+import { titleCase } from "@/lib/strings";
 
 type OccupancyRow = {
   id: string;

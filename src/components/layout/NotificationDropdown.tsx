@@ -64,16 +64,18 @@ export function NotificationDropdown() {
         size="sm"
         onClick={() => setOpen(!open)}
         className={cn(
-          "h-9 w-9 p-0 relative rounded-full hover:bg-muted/50 transition-colors",
+          "relative h-11 w-11 rounded-full p-0 transition-colors hover:bg-muted/50 sm:h-9 sm:w-9",
           open && "bg-muted/50",
         )}
         aria-label="Notifications"
       >
         <Bell className="h-5 w-5 text-muted-foreground" />
         {hasUnread && (
-          <span className="absolute top-2 right-2 flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
+          <span
+            aria-hidden="true"
+            className="absolute right-2 top-2 flex h-2 w-2"
+          >
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--vms-danger)]" />
           </span>
         )}
       </Button>
@@ -85,7 +87,7 @@ export function NotificationDropdown() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.95 }}
             transition={{ duration: 0.2, ease: "easeOut" }}
-            className="absolute right-0 mt-3 w-80 sm:w-96 rounded-2xl border border-border/60 bg-background p-2 shadow-2xl z-50 ring-1 ring-black/5"
+            className="absolute right-0 mt-3 w-[min(20rem,calc(100vw-1.5rem))] rounded-2xl sm:w-96 border border-border/60 bg-background p-2 shadow-2xl z-50 ring-1 ring-black/5"
           >
             <div className="flex items-center justify-between px-3 py-2 border-b border-border/40 mb-1">
               <div className="flex items-center gap-2">
@@ -123,7 +125,7 @@ export function NotificationDropdown() {
             <div className="max-h-[400px] overflow-y-auto custom-scrollbar space-y-1">
               {isLoading ? (
                 <div className="py-8 text-center">
-                  <div className="h-5 w-5 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+                  <div className="h-5 w-5 border-2 border-primary border-t-transparent rounded-full animate-spin motion-reduce:animate-none mx-auto mb-2" />
                   <p className="text-xs text-muted-foreground">Loading...</p>
                 </div>
               ) : notifications.length === 0 ? (

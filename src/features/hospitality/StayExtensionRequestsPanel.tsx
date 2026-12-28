@@ -4,7 +4,7 @@ import { Check, Clock3, X } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { PanelState, ReportPanel } from "@/features/dashboard/DashboardPrimitives";
+import { PanelState, ReportPanel, StaleDataBanner } from "@/features/dashboard/DashboardPrimitives";
 import { formatDateTime } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
 import { humanize } from "@/lib/strings";
@@ -44,14 +44,21 @@ export function StayExtensionRequestsPanel({
       title={stayId ? "Stay extension request" : "Stay extension requests"}
       description="Approve only when the room is available. Hotel checkout still requires a balanced folio."
     >
-      {requests.isPending ? (
+      {requests.isError && requests.data ? (
+        <StaleDataBanner
+          message={parseApiError(requests.error).message}
+          onRetry={() => void requests.refetch()}
+          isRetrying={requests.isFetching}
+        />
+      ) : null}
+      {requests.isPending && !requests.data ? (
         <PanelState
           compact
           kind="loading"
           title="Loading extension requests"
           description="Fetching requests for this hotel."
         />
-      ) : requests.isError ? (
+      ) : requests.isError && !requests.data ? (
         <PanelState
           compact
           kind="error"

@@ -274,6 +274,7 @@ export function ChargeRegister() {
               ) : undefined
             }
             tableLabel="Charge schedules"
+            stickyFirstColumn
             scrollHint="Scroll horizontally to compare billed amounts, payments and balances."
             mobileSummary={(schedule) => (
               <div className="space-y-2">

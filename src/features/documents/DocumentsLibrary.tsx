@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, Download, FileText, File, MoreHorizontal, Plus, Folder, ChevronRight, Search, Pencil, Trash2, FolderPlus, HardDrive } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Modal } from "@/components/ui/Modal";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useSiteAccess } from "@/features/context/use-site-access";
@@ -236,12 +237,27 @@ function SiteDocumentLibrary({
             aria-label="Document library"
             className="flex min-h-0 flex-1 flex-col"
           >
+            {documents.isError && documents.data ? (
+              <div className="mb-3">
+                <InlineAlert
+                  tone="warning"
+                  title="Showing saved documents"
+                  action={
+                    <Button variant="outline" size="sm" onClick={() => void documents.refetch()}>
+                      Retry
+                    </Button>
+                  }
+                >
+                  The latest document refresh failed. Your currently loaded records remain available.
+                </InlineAlert>
+              </div>
+            ) : null}
             {documents.isPending ? (
               <StateCard
                 title="Loading documents"
                 detail="Fetching the Site library."
               />
-            ) : documents.isError ? (
+            ) : documents.isError && !documents.data ? (
               <StateCard
                 title="Could not load documents"
                 detail="Try loading the library again."
@@ -287,6 +303,22 @@ function SiteDocumentLibrary({
                       Folders
                     </p>
                     <nav className="space-y-0.5">
+                      {folders.isPending ? (
+                        <p className="px-3 py-2 text-xs text-[var(--vms-ink-muted)]">
+                          Loading folders…
+                        </p>
+                      ) : folders.isError ? (
+                        <div role="alert" className="px-3 py-2 text-xs text-[var(--vms-danger)]">
+                          Folders could not be loaded.{" "}
+                          <button
+                            type="button"
+                            className="font-semibold underline"
+                            onClick={() => void folders.refetch()}
+                          >
+                            Retry
+                          </button>
+                        </div>
+                      ) : null}
                       {(folders.data ?? [])
                         .filter((folder) => !folder.parent_folder_id)
                         .map((folder) => (
@@ -434,7 +466,7 @@ function SiteDocumentLibrary({
                               ))}
                           </div>
                         ))}
-                      {!folders.data?.length ? (
+                      {!folders.isPending && !folders.isError && !folders.data?.length ? (
                         <p className="px-3 py-2 text-xs text-[var(--vms-ink-muted)]">
                           No folders yet
                         </p>

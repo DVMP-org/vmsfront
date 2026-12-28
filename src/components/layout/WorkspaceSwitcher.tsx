@@ -41,6 +41,7 @@ export function WorkspaceSwitcher({
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const selectedSite = useAppStore((state) => state.selectedSite);
   const setSelectedSite = useAppStore((state) => state.setSelectedSite);
   const searchParams = useSearchParams();
@@ -93,7 +94,10 @@ export function WorkspaceSwitcher({
       }
     };
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
     };
     document.addEventListener("mousedown", closeOnOutsideClick);
     document.addEventListener("keydown", closeOnEscape);
@@ -136,7 +140,7 @@ export function WorkspaceSwitcher({
           href="/?lobby=1"
           prefetch={false}
           aria-label="Switch workspace"
-          className="grid h-10 w-10 place-items-center rounded-md border border-[#E5E7EB] bg-[#F5F7F8] text-[#1F2933] transition hover:bg-[#EEF1F3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8402A]"
+          className="grid h-11 w-11 place-items-center rounded-md border border-[#E5E7EB] bg-[#F5F7F8] text-[#1F2933] transition hover:bg-[#EEF1F3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8402A]"
         >
           <LayoutGrid className="h-4 w-4" />
         </Link>
@@ -144,7 +148,7 @@ export function WorkspaceSwitcher({
           <button
             type="button"
             onClick={onToggleCollapse}
-            className="grid h-8 w-8 place-items-center rounded-md text-[#667280] transition hover:bg-[#EEF1F3] hover:text-[#1F2933] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8402A]"
+            className="grid h-11 w-11 place-items-center rounded-md text-[#667280] transition hover:bg-[#EEF1F3] hover:text-[#1F2933] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8402A]"
             aria-label="Expand sidebar"
           >
             <ChevronRight className="h-4 w-4" />
@@ -158,6 +162,7 @@ export function WorkspaceSwitcher({
     <div className="relative p-3" ref={containerRef}>
       <div className="flex items-center gap-1.5">
         <button
+          ref={triggerRef}
           type="button"
           onClick={() => setOpen((value) => !value)}
           aria-expanded={open}
@@ -189,7 +194,7 @@ export function WorkspaceSwitcher({
           <button
             type="button"
             onClick={onToggleCollapse}
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-md text-[#667280] transition hover:bg-[#EEF1F3] hover:text-[#1F2933] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8402A]"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-md text-[#667280] transition hover:bg-[#EEF1F3] hover:text-[#1F2933] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8402A]"
             aria-label="Collapse sidebar"
           >
             <ChevronLeft className="h-4 w-4" />

@@ -36,7 +36,7 @@ export function LoadingRows() {
       {[0, 1].map((item) => (
         <div
           key={item}
-          className="h-24 animate-pulse rounded-lg bg-zinc-100 "
+          className="h-24 animate-pulse motion-reduce:animate-none rounded-lg bg-zinc-100 "
         />
       ))}
     </div>

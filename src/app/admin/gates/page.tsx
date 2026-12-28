@@ -203,6 +203,61 @@ export default function AdminGatesPage() {
     }
   };
 
+  const renderGateActions = (row: Gate) => {
+    const actions = [
+      canUpdateGates && (
+        <Button
+          key="configure"
+          variant="ghost"
+          size="icon-sm"
+          onClick={() => handleConfigure(row)}
+          aria-label={`Configure ${row.name}`}
+        >
+          <Settings className="h-4 w-4" />
+        </Button>
+      ),
+      canUpdateGates && (
+        <Button
+          key="operators"
+          variant="ghost"
+          size="icon-sm"
+          onClick={() => setAssigningGate(row)}
+          aria-label={`Assign checkpoint operators to ${row.name}`}
+        >
+          <UserPlus className="h-4 w-4" />
+        </Button>
+      ),
+      canUpdateGates && (
+        <Button
+          key="dependencies"
+          variant="ghost"
+          size="icon-sm"
+          onClick={() => handleDependency(row)}
+          aria-label={`Configure dependencies for ${row.name}`}
+        >
+          <GitBranch className="h-4 w-4" />
+        </Button>
+      ),
+      canDeleteGates && (
+        <Button
+          key="delete"
+          variant="ghost"
+          size="icon-sm"
+          onClick={() => setGatePendingDelete(row)}
+          className="text-[var(--vms-danger)] hover:bg-[var(--vms-danger-subtle)] hover:text-[var(--vms-danger)]"
+          aria-label={`Delete ${row.name}`}
+        >
+          <Trash2 className="h-4 w-4" />
+        </Button>
+      ),
+    ].filter(Boolean);
+    return actions.length ? (
+      <div className="flex flex-wrap items-center gap-2">{actions}</div>
+    ) : (
+      <span className="text-xs text-[var(--vms-ink-muted)]">View only</span>
+    );
+  };
+
   const columns: Column<Gate>[] = [
     {
       key: "name",
@@ -310,60 +365,7 @@ export default function AdminGatesPage() {
       header: "Actions",
       minWidth: 176,
       mobileHide: true,
-      accessor: (row) => {
-        const actions = [
-          canUpdateGates && (
-            <Button
-              key="configure"
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => handleConfigure(row)}
-              aria-label={`Configure ${row.name}`}
-            >
-              <Settings className="h-4 w-4" />
-            </Button>
-          ),
-          canUpdateGates && (
-            <Button
-              key="operators"
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => setAssigningGate(row)}
-              aria-label={`Assign checkpoint operators to ${row.name}`}
-            >
-              <UserPlus className="h-4 w-4" />
-            </Button>
-          ),
-          canUpdateGates && (
-            <Button
-              key="dependencies"
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => handleDependency(row)}
-              aria-label={`Configure dependencies for ${row.name}`}
-            >
-              <GitBranch className="h-4 w-4" />
-            </Button>
-          ),
-          canDeleteGates && (
-            <Button
-              key="delete"
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => setGatePendingDelete(row)}
-              className="text-[var(--vms-danger)] hover:bg-[var(--vms-danger-subtle)] hover:text-[var(--vms-danger)]"
-              aria-label={`Delete ${row.name}`}
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
-          ),
-        ].filter(Boolean);
-        return actions.length ? (
-          <div className="flex items-center gap-2">{actions}</div>
-        ) : (
-          <span className="text-xs text-[var(--vms-ink-muted)]">View only</span>
-        );
-      },
+      accessor: renderGateActions,
     },
   ];
 
@@ -402,6 +404,7 @@ export default function AdminGatesPage() {
         <DataTable
           data={gates}
           columns={columns}
+          stickyFirstColumn
           urlStateKey={false}
           tableLabel="Gates"
           searchable={true}
@@ -443,6 +446,79 @@ export default function AdminGatesPage() {
           onSortChange={(newSort) => {
             setPage(1);
             setSort(newSort);
+          }}
+          mobileSummary={(row) => {
+            const assigned = operatorsByGate.get(row.id) ?? [];
+            const operatorNames = assigned
+              .map(
+                (item) =>
+                  item.site_employee.user.name ||
+                  [
+                    item.site_employee.user.first_name,
+                    item.site_employee.user.last_name,
+                  ]
+                    .filter(Boolean)
+                    .join(" ") ||
+                  item.site_employee.user.email,
+              )
+              .join(", ");
+            return (
+              <div className="space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="break-words text-sm font-semibold text-[var(--vms-ink)]">
+                      {row.name}
+                    </p>
+                    <p className="text-xs text-[var(--vms-ink-muted)]">
+                      {row.slug}
+                    </p>
+                  </div>
+                  <Badge variant={row.is_default ? "success" : "secondary"}>
+                    {row.is_default ? "Default" : "Not default"}
+                  </Badge>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {row.allowed_entry ? (
+                    <Badge variant="info">Entry</Badge>
+                  ) : null}
+                  {row.allowed_exit ? (
+                    <Badge variant="info">Exit</Badge>
+                  ) : null}
+                  {!row.allowed_entry && !row.allowed_exit ? (
+                    <Badge variant="secondary">None enabled</Badge>
+                  ) : null}
+                </div>
+                <dl className="grid gap-2 border-t border-[var(--vms-line)] pt-3 text-xs">
+                  <div className="flex items-start justify-between gap-3">
+                    <dt className="text-[var(--vms-ink-muted)]">
+                      Checkpoint operator
+                    </dt>
+                    <dd
+                      className={
+                        assigned.length
+                          ? "text-right font-medium text-[var(--vms-ink)]"
+                          : "text-right italic text-[var(--vms-warning)]"
+                      }
+                    >
+                      {assigned.length ? operatorNames : "Unassigned"}
+                    </dd>
+                  </div>
+                  <div className="flex items-start justify-between gap-3">
+                    <dt className="text-[var(--vms-ink-muted)]">Dependency</dt>
+                    <dd className="text-right text-[var(--vms-ink)]">
+                      {row.dependency?.name || row.dependency_id || "—"}
+                    </dd>
+                  </div>
+                  <div className="flex items-start justify-between gap-3">
+                    <dt className="text-[var(--vms-ink-muted)]">Created</dt>
+                    <dd className="text-right text-[var(--vms-ink)]">
+                      {relativeTime(row.created_at)}
+                    </dd>
+                  </div>
+                </dl>
+                {renderGateActions(row)}
+              </div>
+            );
           }}
           isLoading={isLoading}
           isFetching={isFetching}

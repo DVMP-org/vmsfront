@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Clock3 } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { ReportPanel } from "@/features/dashboard/DashboardPrimitives";
 import { formatOverviewRelativeTime } from "./overview-time";
 
 export interface ResidentialActivityEntry {
@@ -26,16 +27,30 @@ export function ResidentialRecentActivity({
   canManageVisitors: boolean;
 }) {
   return (
-    <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]">
-      <div className="border-b border-[var(--vms-line)] px-4 py-4">
-        <h2 className="flex items-center gap-2 text-base font-semibold">
-          <Clock3 className="h-4 w-4" aria-hidden="true" />
-          Recent activity
-        </h2>
-        <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
-          Latest unit, household and operations updates.
-        </p>
-      </div>
+    <ReportPanel
+      title="Recent activity"
+      description="Latest unit, household and operations updates."
+      footer={
+        <div className="flex flex-wrap gap-4">
+        <Link
+          href="/admin/residential/maintenance"
+          className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold underline-offset-4 hover:underline"
+        >
+          Maintenance
+          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+        </Link>
+        {canManageVisitors ? (
+          <Link
+            href="/admin/invitations"
+            className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold underline-offset-4 hover:underline"
+          >
+            Visitor access
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        ) : null}
+        </div>
+      }
+    >
       {entries.length ? (
         <ol className="space-y-0 px-4">
           {entries.map((entry, index) => {
@@ -88,24 +103,6 @@ export function ResidentialRecentActivity({
             : "No recent residential activity has been recorded."}
         </div>
       )}
-      <div className="flex flex-wrap gap-4 border-t border-[var(--vms-line)] px-4 py-3">
-        <Link
-          href="/admin/residential/maintenance"
-          className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold underline-offset-4 hover:underline"
-        >
-          Maintenance
-          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-        </Link>
-        {canManageVisitors ? (
-          <Link
-            href="/admin/invitations"
-            className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold underline-offset-4 hover:underline"
-          >
-            Visitor access
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </Link>
-        ) : null}
-      </div>
-    </section>
+    </ReportPanel>
   );
 }

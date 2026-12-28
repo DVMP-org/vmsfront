@@ -172,9 +172,7 @@ export function roleLabel(role: string): string {
   };
   return (
     labels[role.toLowerCase()] ||
-    role
-      .replaceAll("_", " ")
-      .replace(/\b\w/g, (character) => character.toUpperCase())
+    titleCase(role)
   );
 }
 

@@ -184,11 +184,11 @@ export function AccessEventDetail({ eventId }: { eventId: string }) {
 
   if (query.isPending) {
     return <main className="mx-auto w-full max-w-6xl space-y-5 pb-10" aria-busy="true">
-      <div className="h-4 w-36 animate-pulse rounded bg-[var(--vms-surface-subtle)]" />
-      <div className="h-20 animate-pulse rounded-lg bg-[var(--vms-surface-subtle)]" />
+      <div className="h-4 w-36 animate-pulse motion-reduce:animate-none rounded bg-[var(--vms-surface-subtle)]" />
+      <div className="h-20 animate-pulse motion-reduce:animate-none rounded-lg bg-[var(--vms-surface-subtle)]" />
       <div className="grid gap-4 lg:grid-cols-2">
-        <div className="h-64 animate-pulse rounded-lg bg-[var(--vms-surface-subtle)]" />
-        <div className="h-64 animate-pulse rounded-lg bg-[var(--vms-surface-subtle)]" />
+        <div className="h-64 animate-pulse motion-reduce:animate-none rounded-lg bg-[var(--vms-surface-subtle)]" />
+        <div className="h-64 animate-pulse motion-reduce:animate-none rounded-lg bg-[var(--vms-surface-subtle)]" />
       </div>
       <span className="sr-only" role="status">Loading movement details</span>
     </main>;

@@ -3,6 +3,7 @@
 import { Suspense, useState, useEffect, useCallback, useRef } from "react";
 import dynamic from "next/dynamic";
 import { Header } from "./Header";
+import { RouteAnnouncer } from "./RouteAnnouncer";
 import { AiAssistant } from "@/features/ai-assistant/AiAssistant";
 import { useAssistantAvailability } from "@/features/ai-assistant/queries";
 import { SlideOver } from "@/components/ui/SlideOver";
@@ -241,6 +242,7 @@ export function DashboardLayout({ children, type }: DashboardLayoutProps) {
         </AnimatePresence>
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          <RouteAnnouncer />
           <main
             className={cn(
               "min-h-0 flex-1 overflow-y-auto",

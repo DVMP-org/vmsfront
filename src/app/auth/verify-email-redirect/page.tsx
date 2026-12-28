@@ -121,7 +121,7 @@ export default function VerifyEmailRedirectPage() {
             >
               <div className="relative">
                 <div className="relative rounded-[var(--vms-radius-overlay)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-8 shadow-[var(--vms-shadow-overlay)]">
-                  <Loader size={48} colour="action" className="animate-spin" />
+                  <Loader size={48} colour="action" className="animate-spin motion-reduce:animate-none" />
                 </div>
               </div>
             </motion.div>

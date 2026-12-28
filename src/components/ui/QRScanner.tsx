@@ -146,7 +146,7 @@ export function QRScanner({
           {isScanning && !error && (
             <div className="text-center">
               <div className="flex items-center justify-center gap-2 text-xs xs:text-sm text-muted-foreground">
-                <Camera className="h-3.5 w-3.5 xs:h-4 xs:w-4 animate-pulse" />
+                <Camera className="h-3.5 w-3.5 xs:h-4 xs:w-4 animate-pulse motion-reduce:animate-none" />
                 <span>Position QR code within the frame</span>
               </div>
             </div>

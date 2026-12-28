@@ -133,7 +133,7 @@ export function WalletActivityTrend({
 
       {trend.isLoading && !trend.data ? (
         <div
-          className="mt-4 h-64 animate-pulse rounded-md bg-[var(--vms-surface-subtle)]"
+          className="mt-4 h-64 animate-pulse motion-reduce:animate-none rounded-md bg-[var(--vms-surface-subtle)]"
           role="status"
           aria-label="Loading wallet balance chart"
         />

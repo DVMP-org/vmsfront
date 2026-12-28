@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { FileText, FileSpreadsheet, FileType2, Presentation, File } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { attachmentUrl } from "@/features/files/api";
 import { formatDate } from "@/lib/datetime";
 import { formatFileSize } from "@/features/files/lib";
@@ -178,11 +179,30 @@ export function AcknowledgementsPanel({
           Close
         </Button>
       </div>
-      {acknowledgements.isPending ? (
+      {acknowledgements.isError && result ? (
+        <div className="mt-3">
+          <InlineAlert
+            tone="warning"
+            title="Showing saved acknowledgements"
+            action={
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void acknowledgements.refetch()}
+              >
+                Retry
+              </Button>
+            }
+          >
+            The latest refresh failed.
+          </InlineAlert>
+        </div>
+      ) : null}
+      {acknowledgements.isPending && !result ? (
         <p role="status" className="mt-3 text-sm text-[var(--vms-ink-muted)]">
           Loading acknowledgements…
         </p>
-      ) : acknowledgements.isError ? (
+      ) : acknowledgements.isError && !result ? (
         <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
           <p role="alert" className="text-[var(--vms-danger)]">
             Could not load acknowledgements.

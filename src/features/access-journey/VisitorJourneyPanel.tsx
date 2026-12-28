@@ -160,9 +160,9 @@ export function VisitorJourneyPanel({
         role="status"
         aria-label="Loading visitor journey"
       >
-        <div className="h-8 w-full animate-pulse rounded bg-[var(--vms-surface-subtle)]" />
-        <div className="h-8 w-full animate-pulse rounded bg-[var(--vms-surface-subtle)]" />
-        <div className="h-8 w-full animate-pulse rounded bg-[var(--vms-surface-subtle)]" />
+        <div className="h-8 w-full animate-pulse motion-reduce:animate-none rounded bg-[var(--vms-surface-subtle)]" />
+        <div className="h-8 w-full animate-pulse motion-reduce:animate-none rounded bg-[var(--vms-surface-subtle)]" />
+        <div className="h-8 w-full animate-pulse motion-reduce:animate-none rounded bg-[var(--vms-surface-subtle)]" />
       </div>
     );
   }

@@ -367,7 +367,7 @@ export function SitesDirectoryPage() {
             {Array.from({ length: 5 }, (_, index) => (
               <div
                 key={index}
-                className="h-12 animate-pulse rounded-[var(--vms-radius-control)] bg-[var(--vms-surface-subtle)]"
+                className="h-12 animate-pulse motion-reduce:animate-none rounded-[var(--vms-radius-control)] bg-[var(--vms-surface-subtle)]"
               />
             ))}
           </div>

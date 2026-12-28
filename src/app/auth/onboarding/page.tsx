@@ -423,7 +423,7 @@ export default function OnboardingPage() {
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-4">
           <Loader2 className="h-10 w-10 animate-spin text-[var(--vms-action)] motion-reduce:animate-none" />
-          <p className="text-muted-foreground animate-pulse">
+          <p className="text-muted-foreground animate-pulse motion-reduce:animate-none">
             Verifying your invitation...
           </p>
         </div>
@@ -492,7 +492,7 @@ export default function OnboardingPage() {
               <InlineAlert tone="danger">{onboardError}</InlineAlert>
             ) : null}
             {step === 1 ? (
-              <div className="space-y-6 animate-in slide-in-from-right-8 duration-500">
+              <div className="space-y-6 animate-in slide-in-from-right-8 duration-500 motion-reduce:animate-none">
                 <div className="grid grid-cols-2 gap-5">
                   <Input
                     id="first_name"
@@ -539,7 +539,7 @@ export default function OnboardingPage() {
                 </Button>
               </div>
             ) : (
-              <div className="space-y-6 animate-in slide-in-from-right-8 duration-500">
+              <div className="space-y-6 animate-in slide-in-from-right-8 duration-500 motion-reduce:animate-none">
                 <Input
                   id="address"
                     label={profile.addressLabel}

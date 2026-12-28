@@ -73,6 +73,8 @@ export interface Column<T> {
   responsiveHide?: "sm" | "md" | "lg" | "xl";
   /** Minimum width for this column (prevents squishing) */
   minWidth?: number;
+  /** Keep this column visible while the comparison table scrolls horizontally. */
+  sticky?: boolean;
   /** Keep utility/action columns out of the generated mobile summary. */
   mobileHide?: boolean;
   /** Render this hidden column in the mobile summary's Actions row. */
@@ -164,6 +166,8 @@ interface DataTableProps<T> {
   onRowClick?: (row: T) => void;
   /** Show the table/card view toggle beside the column chooser. Defaults to true; pass false for table-only registers. */
   enableCardView?: boolean;
+  /** Keep the first visible data column sticky while the table scrolls horizontally. */
+  stickyFirstColumn?: boolean;
   /** Accessible name for the desktop comparison region. */
   tableLabel?: string;
   /** Stable URL namespace for this register. Set false when the page already owns URL state. */
@@ -247,6 +251,7 @@ export function DataTable<T extends Record<string, any>>({
   onRowClick,
   enableCardView = true,
   tableLabel = "Data table",
+  stickyFirstColumn = false,
   scrollHint,
   isStale = false,
   staleMessage = "Showing the last available data.",
@@ -1118,6 +1123,7 @@ export function DataTable<T extends Record<string, any>>({
         staleMessage={staleMessage}
         onRetry={onRetry}
         tableLabel={tableLabel}
+        stickyFirstColumn={stickyFirstColumn}
         scrollHint={scrollHint}
         viewMode={viewMode}
         selectable={selectable}

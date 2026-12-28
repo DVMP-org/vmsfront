@@ -19,7 +19,7 @@ vi.mock("@/hooks/use-admin-analytics", () => ({
 }));
 vi.mock("@/features/context/use-workspace-context", () => ({
     useWorkspaceContext: () => ({
-        data: { effective_use_case: "residential" },
+        data: { effective_use_case: "residential", site_timezone: "Africa/Lagos" },
         isPending: false,
     }),
 }));
@@ -251,6 +251,7 @@ describe("analytics studio", () => {
         const inspector = screen.getByRole("region", { name: "Event inspector" });
         expect(inspector).toHaveTextContent("Block C");
         expect(inspector).toHaveTextContent("3 records · showing first 1");
+        expect(inspector).toHaveTextContent("Active");
         expect(
             within(screen.getByRole("region", { name: "Signal breakdown" })).getByText(
                 "Insight",

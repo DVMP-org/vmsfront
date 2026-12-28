@@ -59,7 +59,7 @@ export default function PaymentCallbackPage() {
     <div className="flex min-h-screen items-center justify-center bg-[var(--vms-canvas)] p-4">
       <Card className="w-full max-w-md">
         <CardContent className="p-8 text-center">
-          <Loader2 className="h-12 w-12 mx-auto mb-4 animate-spin text-primary" />
+          <Loader2 className="h-12 w-12 mx-auto mb-4 animate-spin motion-reduce:animate-none text-primary" />
           <h2 className="text-xl font-semibold mb-2">Processing Payment</h2>
           <p className="text-sm text-muted-foreground">Redirecting...</p>
         </CardContent>

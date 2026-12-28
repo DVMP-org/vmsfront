@@ -34,7 +34,7 @@ import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { formatDateTime } from "@/lib/datetime";
+import { formatDateTime, toDateTimeInputValue } from "@/lib/datetime";
 import { humanize } from "@/lib/strings";
 import type {
   VisitAuthorization,
@@ -529,11 +529,11 @@ function CreateInvitationDrawer({
   const [guests, setGuests] = useState<GuestDraft[]>(() => [newGuestDraft()]);
   const [purpose, setPurpose] = useState("");
   const [maxUses, setMaxUses] = useState(1);
-  const [validFrom, setValidFrom] = useState(() => toLocalDateTime(new Date()));
+  const [validFrom, setValidFrom] = useState(() => toDateTimeInputValue(new Date()));
   const [validTo, setValidTo] = useState(() => {
     const value = new Date();
     value.setHours(value.getHours() + 4);
-    return toLocalDateTime(value);
+    return toDateTimeInputValue(value);
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const create = useMutation({
@@ -606,10 +606,10 @@ function CreateInvitationDrawer({
     setGuests([newGuestDraft()]);
     setPurpose("");
     setMaxUses(1);
-    setValidFrom(toLocalDateTime(new Date()));
+    setValidFrom(toDateTimeInputValue(new Date()));
     const end = new Date();
     end.setHours(end.getHours() + 4);
-    setValidTo(toLocalDateTime(end));
+    setValidTo(toDateTimeInputValue(end));
     setErrors({});
   }, [open]);
 
@@ -1036,11 +1036,6 @@ function CreateInvitationDrawer({
       </form>
     </Drawer>
   );
-}
-
-function toLocalDateTime(value: Date) {
-  const local = new Date(value.getTime() - value.getTimezoneOffset() * 60_000);
-  return local.toISOString().slice(0, 16);
 }
 
 export function StatusBadge({

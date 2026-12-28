@@ -451,6 +451,7 @@ export function AnalyticsWorkspace() {
                             useCase={useCase}
                             points={points}
                             selectedDate={selectedDate}
+                            siteTimezone={workspace.data?.site_timezone ?? null}
                             onSelect={setSelectedDate}
                             onClear={() => setSelectedDate(null)}
                         />

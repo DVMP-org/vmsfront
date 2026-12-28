@@ -269,6 +269,7 @@ export function ReservationsBoard() {
         columns={columns}
         getRowId={(row) => row.id}
         tableLabel="Site reservations"
+        stickyFirstColumn
         searchPlaceholder="Search by guest name, email or phone"
         serverSide
         total={canQuery ? (list.data?.total ?? 0) : 0}
