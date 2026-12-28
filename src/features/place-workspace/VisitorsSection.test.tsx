@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { VisitorsSection } from "./VisitorsSection";
@@ -90,6 +90,43 @@ describe("VisitorsSection", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.list.mockResolvedValue({ items: [expected, history], total: 2 });
+  });
+
+  it("keeps loaded visitors visible when a refresh fails and retries", async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <VisitorsSection />
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findAllByText("Sam Expected")).not.toHaveLength(0);
+    mocks.list.mockRejectedValueOnce(new Error("Visitors are temporarily unavailable"));
+    await act(async () => {
+      await client
+        .refetchQueries({
+          queryKey: ["workspace", "visit-authorizations", "place-1", "party-1"],
+        })
+        .catch(() => undefined);
+    });
+
+    expect(
+      await screen.findByText("Showing the latest available visitors"),
+    ).toBeVisible();
+    const visitorsTable = screen.getByRole("region", { name: "Visitors" });
+    expect(visitorsTable).toBeVisible();
+    expect(within(visitorsTable).getByText("Sam Expected")).toBeVisible();
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(mocks.list).toHaveBeenCalledTimes(3));
+    expect(screen.getByRole("region", { name: "Visitors" })).toBeVisible();
+    expect(
+      within(screen.getByRole("region", { name: "Visitors" })).getByText(
+        "Sam Expected",
+      ),
+    ).toBeVisible();
   });
 
   it("shows expected visitors by default and all visitor records in All", async () => {
