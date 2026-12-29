@@ -10,24 +10,34 @@ import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  ActionMenu,
   Avatar,
+  AvatarGroup,
   Badge,
   Button,
   Card,
   CardContent,
   CardTitle,
   Checkbox,
+  DefinitionItem,
+  DefinitionList,
   EmptyState,
   Field,
   InlineAlert,
   Input,
   Modal,
+  Progress,
+  ProgressRing,
+  ProgressSteps,
   Select,
   Skeleton,
   SlideOver,
   StatusBadge,
   Switch,
+  Tabs,
   Textarea,
+  Timeline,
+  TimelineItem,
   Tooltip,
   useConfirmAction,
 } from "../src";
@@ -199,5 +209,146 @@ describe("@dvmp-org/ui atoms", () => {
     const button = screen.getByRole("button");
     expect(button).toHaveAttribute("aria-busy", "true");
     expect(button.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("lets tabs switch by click and arrow keys with roving focus", () => {
+    function Harness() {
+      const [value, setValue] = useState("plan");
+      return (
+        <Tabs
+          ariaLabel="Work order sections"
+          value={value}
+          onChange={setValue}
+          idBase="wo"
+          items={[
+            { id: "plan", label: "Plan", count: 3 },
+            { id: "activity", label: "Activity" },
+          ]}
+        />
+      );
+    }
+    render(<Harness />);
+    const plan = screen.getByRole("tab", { name: /Plan/ });
+    const activity = screen.getByRole("tab", { name: "Activity" });
+    expect(plan).toHaveAttribute("aria-selected", "true");
+    expect(plan).toHaveAttribute("aria-controls", "wo-panel-plan");
+    expect(plan).toHaveTextContent("3");
+    expect(activity).toHaveAttribute("tabindex", "-1");
+
+    fireEvent.keyDown(plan, { key: "ArrowRight" });
+    expect(activity).toHaveAttribute("aria-selected", "true");
+    expect(activity).toHaveFocus();
+
+    fireEvent.keyDown(activity, { key: "Home" });
+    expect(plan).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("reports progress, ring and step state to assistive tech", () => {
+    render(
+      <div>
+        <Progress
+          value={4}
+          max={5}
+          label="Tasks complete"
+          valueLabel="4 of 5"
+        />
+        <ProgressRing value={40} aria-label="Completion" />
+        <ProgressSteps
+          ariaLabel="Work order lifecycle"
+          currentId="assigned"
+          steps={[
+            { id: "open", label: "Open" },
+            { id: "triaged", label: "Triaged" },
+            { id: "assigned", label: "Assigned", description: "In progress" },
+            { id: "closed", label: "Closed", state: "blocked" },
+          ]}
+        />
+      </div>,
+    );
+    const bars = screen.getAllByRole("progressbar");
+    expect(bars[0]).toHaveAttribute("aria-valuenow", "4");
+    expect(bars[0]).toHaveAttribute("aria-valuemax", "5");
+    expect(bars[0]).toHaveAccessibleName("Tasks complete");
+    expect(bars[1]).toHaveAccessibleName("Completion");
+    expect(bars[1]).toHaveTextContent("40%");
+
+    const steps = screen.getByRole("list", { name: "Work order lifecycle" });
+    const items = within(steps).getAllByRole("listitem");
+    expect(items[0]).toHaveTextContent("Completed");
+    expect(items[2]).toHaveAttribute("aria-current", "step");
+    expect(items[3]).toHaveTextContent("Blocked");
+  });
+
+  it("renders definition lists, timelines and grouped avatars", () => {
+    render(
+      <div>
+        <DefinitionList columns={2}>
+          <DefinitionItem label="Place">Harbour Tower</DefinitionItem>
+          <DefinitionItem label="Priority">High</DefinitionItem>
+        </DefinitionList>
+        <Timeline ariaLabel="Activity">
+          <TimelineItem title="Assigned to Dana" meta="Today · 09:20" tone="success">
+            Lead manager
+          </TimelineItem>
+        </Timeline>
+        <AvatarGroup
+          max={2}
+          people={[
+            { name: "Dana Reyes" },
+            { name: "Amina Okafor" },
+            { name: "Liam Chen" },
+          ]}
+        />
+      </div>,
+    );
+    expect(screen.getByText("Harbour Tower").tagName).toBe("DD");
+    expect(screen.getByText("Place").tagName).toBe("DT");
+    expect(
+      screen.getByRole("list", { name: "Activity" }),
+    ).toHaveTextContent("Lead manager");
+    const group = screen.getByRole("group", {
+      name: "Dana Reyes, Amina Okafor and 1 more",
+    });
+    expect(group).toHaveTextContent("+1");
+  });
+
+  it("opens an action menu, selects an item and closes on Escape", () => {
+    const onChangeStatus = vi.fn();
+    render(
+      <ActionMenu
+        label="Change status"
+        trigger="Change status"
+        items={[
+          {
+            id: "in_progress",
+            label: "Start work",
+            description: "Move to In progress",
+            onSelect: onChangeStatus,
+          },
+          {
+            id: "closed",
+            label: "Close order",
+            tone: "danger",
+            disabled: true,
+            onSelect: vi.fn(),
+          },
+        ]}
+      />,
+    );
+    const trigger = screen.getByRole("button", { name: "Change status" });
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    const menu = screen.getByRole("menu", { name: "Change status" });
+    const start = within(menu).getByRole("menuitem", { name: /Start work/ });
+    const close = within(menu).getByRole("menuitem", { name: "Close order" });
+    expect(close).toBeDisabled();
+    fireEvent.click(start);
+    expect(onChangeStatus).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+
+    fireEvent.click(trigger);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
   });
 });
