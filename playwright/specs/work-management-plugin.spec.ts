@@ -323,10 +323,13 @@ test("assigns the recommended Site employee from ranked suggestions", async ({
     await page.getByRole("button", { name: "Assign employee" }).click();
     const dialog = page.getByRole("dialog", { name: "Assign Site employee" });
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByText("Suggested employees")).toBeVisible();
     await expect(
-      dialog.locator("strong", { hasText: "Maya Chen · EMP-001" }).first(),
+      dialog.getByText("Suggested for this work order"),
     ).toBeVisible();
+    await expect(
+      dialog.getByText("Maya Chen", { exact: true }).first(),
+    ).toBeVisible();
+    await expect(dialog.getByText("EMP-001", { exact: true }).first()).toBeVisible();
     await expect(
       dialog.getByText("Recommended", { exact: true }),
     ).toBeVisible();
@@ -528,14 +531,20 @@ test("reviews the Site work register, planning views and dashboard widgets", asy
       ),
     ).toBeVisible();
     await page
-      .getByRole("combobox", { name: "Update work-order status" })
-      .selectOption("in_progress");
+      .getByRole("button", { name: "Change work-order status" })
+      .click();
+    await page
+      .getByRole("menuitem", { name: /In Progress/ })
+      .click();
     await expect(
       page.getByRole("status").filter({ hasText: "Work order moved to In Progress" }),
     ).toBeVisible();
     await page
-      .getByRole("combobox", { name: "Status for Inspect lift controller" })
-      .selectOption("completed");
+      .getByRole("button", { name: "Change status for Inspect lift controller" })
+      .click();
+    await page
+      .getByRole("menuitem", { name: "Completed", exact: true })
+      .click();
     await expect(page.getByText("1 / 1 complete")).toBeVisible();
     await page.getByRole("button", { name: "Add task" }).click();
     const taskDialog = page.getByRole("dialog", { name: "Add task" });
@@ -548,7 +557,7 @@ test("reviews the Site work register, planning views and dashboard widgets", asy
       page.getByRole("status").filter({ hasText: "Task added to this work order." }),
     ).toBeVisible();
     await expect(
-      page.getByText("Confirm replacement part", { exact: true }),
+      page.getByRole("group", { name: "Confirm replacement part" }),
     ).toBeVisible();
     await expect(page.getByText("1 / 2 complete")).toBeVisible();
     expect(state.requests).toContainEqual({
