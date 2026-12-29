@@ -91,7 +91,7 @@ describe("organization routing", () => {
 
     expect(response.headers.get("location")).toBeNull();
     expect(response.headers.get("x-middleware-rewrite")).toBe(
-      "https://harbour.enfold.to/lobby",
+      "https://harbour.enfold.to/lobby/",
     );
   });
 
