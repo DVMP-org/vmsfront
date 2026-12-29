@@ -53,6 +53,7 @@ the same controls, focus rings, status tones and overlay behavior.
 
 ## Publishing
 
-Update `packages/ui/package.json` and push a matching `package-ui-vX.Y.Z` tag.
-The `Publish shared package` workflow builds the package, checks the tag
-version, and publishes it to GitHub Packages.
+Update `packages/ui/package.json` and merge the change to `master`. CI publishes
+the stable version to GitHub Packages when that version is not already
+published. A matching `package-ui-vX.Y.Z` tag remains a manual retry path through
+the `Publish shared package` workflow.
