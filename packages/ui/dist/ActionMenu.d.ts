@@ -19,6 +19,7 @@ export interface ActionMenuProps {
     variant?: ButtonVariant;
     size?: ButtonSize;
     header?: React.ReactNode;
+    disabled?: boolean;
     className?: string;
 }
-export declare function ActionMenu({ label, trigger, items, align, variant, size, header, className, }: ActionMenuProps): import("react/jsx-runtime").JSX.Element;
+export declare function ActionMenu({ label, trigger, items, align, variant, size, header, disabled, className, }: ActionMenuProps): import("react/jsx-runtime").JSX.Element;

@@ -351,4 +351,19 @@ describe("@dvmp-org/ui atoms", () => {
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
     expect(trigger).toHaveFocus();
   });
+
+  it("keeps a disabled action menu closed", () => {
+    render(
+      <ActionMenu
+        label="Change status"
+        trigger="Change status"
+        disabled
+        items={[{ id: "closed", label: "Close", onSelect: vi.fn() }]}
+      />,
+    );
+    const trigger = screen.getByRole("button", { name: "Change status" });
+    expect(trigger).toBeDisabled();
+    fireEvent.click(trigger);
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+  });
 });

@@ -33,6 +33,7 @@ export interface ActionMenuProps {
   variant?: ButtonVariant;
   size?: ButtonSize;
   header?: React.ReactNode;
+  disabled?: boolean;
   className?: string;
 }
 
@@ -44,6 +45,7 @@ export function ActionMenu({
   variant = "secondary",
   size = "sm",
   header,
+  disabled = false,
   className,
 }: ActionMenuProps) {
   const [open, setOpen] = React.useState(false);
@@ -100,6 +102,7 @@ export function ActionMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={label}
+        disabled={disabled}
         onClick={() => setOpen((value) => !value)}
       >
         {trigger}

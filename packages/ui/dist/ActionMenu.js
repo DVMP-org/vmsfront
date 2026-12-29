@@ -3,7 +3,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import * as React from "react";
 import { buttonClassName, } from "./Button";
 import { cn, IconCheckCircle, IconChevronDown, renderIcon, } from "./utils";
-export function ActionMenu({ label, trigger, items, align = "end", variant = "secondary", size = "sm", header, className, }) {
+export function ActionMenu({ label, trigger, items, align = "end", variant = "secondary", size = "sm", header, disabled = false, className, }) {
     const [open, setOpen] = React.useState(false);
     const rootRef = React.useRef(null);
     const triggerRef = React.useRef(null);
@@ -47,7 +47,7 @@ export function ActionMenu({ label, trigger, items, align = "end", variant = "se
             : (position + delta + enabledIndexes.length) % enabledIndexes.length;
         itemRefs.current[enabledIndexes[next]]?.focus();
     };
-    return (_jsxs("div", { className: cn("vms-ui-menu", className), ref: rootRef, children: [_jsxs("button", { ref: triggerRef, type: "button", className: buttonClassName({ variant, size, className: "vms-ui-menu__trigger" }), "aria-haspopup": "menu", "aria-expanded": open, "aria-label": label, onClick: () => setOpen((value) => !value), children: [trigger, _jsx(IconChevronDown, { className: "vms-ui-icon-sm vms-ui-menu__chevron", "aria-hidden": "true" })] }), open ? (_jsxs("div", { className: cn("vms-ui-menu__panel", `vms-ui-menu__panel--${align}`), role: "menu", "aria-label": label, children: [header ? _jsx("div", { className: "vms-ui-menu__header", children: header }) : null, items.map((item, index) => (_jsxs("button", { ref: (node) => {
+    return (_jsxs("div", { className: cn("vms-ui-menu", className), ref: rootRef, children: [_jsxs("button", { ref: triggerRef, type: "button", className: buttonClassName({ variant, size, className: "vms-ui-menu__trigger" }), "aria-haspopup": "menu", "aria-expanded": open, "aria-label": label, disabled: disabled, onClick: () => setOpen((value) => !value), children: [trigger, _jsx(IconChevronDown, { className: "vms-ui-icon-sm vms-ui-menu__chevron", "aria-hidden": "true" })] }), open ? (_jsxs("div", { className: cn("vms-ui-menu__panel", `vms-ui-menu__panel--${align}`), role: "menu", "aria-label": label, children: [header ? _jsx("div", { className: "vms-ui-menu__header", children: header }) : null, items.map((item, index) => (_jsxs("button", { ref: (node) => {
                             itemRefs.current[index] = node;
                         }, type: "button", role: "menuitem", disabled: item.disabled, className: "vms-ui-menu__item", "data-tone": item.tone ?? "default", "data-selected": item.selected ? "true" : undefined, "aria-current": item.selected ? "true" : undefined, onClick: () => {
                             setOpen(false);
