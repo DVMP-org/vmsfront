@@ -27,8 +27,9 @@ npm publish --registry=https://npm.pkg.github.com --access restricted
 ```
 
 Do not commit the token. The repository `.npmrc` reads `NPM_TOKEN` from the
-environment. For stable automated releases, push a matching tag such as
-`package-api-client-v0.1.1` after the version change is merged.
+environment. Merging a package version change to `master` publishes that stable
+version automatically from CI; a matching tag such as
+`package-api-client-v0.1.1` remains a manual retry path.
 
 For any GitHub Actions workflow in `vmsapp` that uses `GITHUB_TOKEN`, grant that
 repository package read access in GitHub settings. For local and EAS installs,
@@ -37,10 +38,12 @@ as a project secret. Keep credentials out of the repository.
 
 ## Continuous integration
 
-Every successful `master` CI build publishes a unique private prerelease of all
-five packages, such as `0.1.0-ci.124.1`, tagged `ci-124`. Pull-request builds
-validate and compile packages but do not publish them. Stable releases are
-versioned independently and published by matching a package tag, for example
+Every successful `master` CI build publishes only versions that are not already
+on GitHub Packages: first the stable version declared in `package.json`, then a
+unique private prerelease of all shared packages, such as `0.2.0-ci.648.1`,
+tagged `ci-648`. Pull-request builds validate and compile packages but do not
+publish them. Stable package versions are versioned independently; a matching
+package tag can manually publish one when needed, for example
 `package-api-client-v0.1.1` or `package-domain-v0.1.1`.
 
 The package scope follows its GitHub owner (`DVMP-org`), which is required by

@@ -98,6 +98,9 @@ jobs:
     needs: build
     runs-on: blacksmith-2vcpu-ubuntu-2404
     timeout-minutes: 15
+    concurrency:
+      group: publish-packages-${{ matrix.package }}
+      cancel-in-progress: false
     strategy:
       fail-fast: false
       matrix:
@@ -121,6 +124,20 @@ jobs:
       - name: Build compiled package
         if: matrix.package != 'config'
         run: pnpm --filter "@dvmp-org/${{ matrix.package }}" build
+      - name: Publish stable package when version is new
+        shell: bash
+        run: |
+          set -euo pipefail
+          PACKAGE_DIR="packages/${{ matrix.package }}"
+          PACKAGE_NAME="@dvmp-org/${{ matrix.package }}"
+          PACKAGE_VERSION="$(node -p "require('./${PACKAGE_DIR}/package.json').version")"
+          if npm view "${PACKAGE_NAME}@${PACKAGE_VERSION}" version >/dev/null 2>&1; then
+            echo "${PACKAGE_NAME}@${PACKAGE_VERSION} is already published"
+          else
+            npm publish "./${PACKAGE_DIR}" --access restricted --tag latest
+          fi
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Assign unique CI version
         run: |
           PACKAGE_DIR="packages/${{ matrix.package }}"
