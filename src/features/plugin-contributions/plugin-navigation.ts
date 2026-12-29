@@ -19,12 +19,19 @@ export interface PluginNavigationRoute {
   icon?: string;
 }
 
+export interface PluginNavigationMenu {
+  key: string;
+  label: string;
+  routes: readonly PluginNavigationRoute[];
+}
+
 export interface PluginNavigationGroup {
   name: string;
   basePath: string;
   label: string;
   icon?: string;
   routes: readonly PluginNavigationRoute[];
+  menus: readonly PluginNavigationMenu[];
 }
 
 export interface PluginNavigationContext {
@@ -37,12 +44,14 @@ export interface PluginNavigationContext {
 export interface ActivePluginNavigation {
   pluginName: string;
   routeKey: string;
+  menuKey?: string;
 }
 
 interface CompiledPluginRoute extends PluginNavigationRoute {
   layout: PluginNavigationLayout;
   permission?: string;
   domains?: string[];
+  menu?: string;
 }
 
 /**
@@ -123,6 +132,7 @@ function compilePluginRoutes(
           layout: canonicalLayout(route.layout),
           permission: route.permission,
           domains: route.domains,
+          menu: route.menu?.trim() || undefined,
         },
       ];
     });
@@ -138,8 +148,9 @@ function compilePluginRoutes(
 }
 
 /**
- * Build the sidebar tree for active Site plugins. The plugin is the main menu
- * and its usable static routes are the submenu.
+ * Build the sidebar tree for active Site plugins. Each plugin renders as a
+ * section; routes that declare a menu become children of that root menu, and
+ * routes without one remain direct section links.
  */
 export function buildPluginNavigationGroups(
   plugins: readonly LoadedPlugin[],
@@ -169,6 +180,28 @@ export function buildPluginNavigationGroups(
     );
     if (!routes.length) continue;
 
+    const directRoutes: PluginNavigationRoute[] = [];
+    const menuRoutes = new Map<string, PluginNavigationRoute[]>();
+    for (const route of routes) {
+      const navigationRoute = {
+        key: route.key,
+        label: route.label,
+        path: route.path,
+        href: route.href,
+        icon: route.icon,
+      };
+      if (!route.menu) {
+        directRoutes.push(navigationRoute);
+        continue;
+      }
+      const existing = menuRoutes.get(route.menu);
+      if (existing) {
+        existing.push(navigationRoute);
+      } else {
+        menuRoutes.set(route.menu, [navigationRoute]);
+      }
+    }
+
     groups.push({
       name: plugin.name,
       basePath: plugin.basePath,
@@ -177,12 +210,11 @@ export function buildPluginNavigationGroups(
         plugin.manifest.title ??
         plugin.name,
       icon: plugin.manifest.icon,
-      routes: routes.map(({ key, label, path, href, icon }) => ({
-        key,
+      routes: directRoutes,
+      menus: Array.from(menuRoutes.entries()).map(([label, entries]) => ({
+        key: `${plugin.name}:${label}`,
         label,
-        path,
-        href,
-        icon,
+        routes: entries,
       })),
     });
   }
@@ -197,13 +229,24 @@ export function findActivePluginNavigation(
 ): ActivePluginNavigation | null {
   if (!pathname) return null;
 
-  let active: (ActivePluginNavigation & { pathLength: number }) | null = null;
+  let active:
+    | (ActivePluginNavigation & { pathLength: number })
+    | null = null;
   for (const group of groups) {
     if (!isPluginPath(pathname, group.basePath)) continue;
     const relative = normalizeRoutePath(
       extractRoutePath(pathname, group.basePath),
     );
-    for (const route of group.routes) {
+    const candidates: Array<{
+      route: PluginNavigationRoute;
+      menuKey?: string;
+    }> = [
+      ...group.routes.map((route) => ({ route })),
+      ...group.menus.flatMap((menu) =>
+        menu.routes.map((route) => ({ route, menuKey: menu.key })),
+      ),
+    ];
+    for (const { route, menuKey } of candidates) {
       const matches =
         route.path === ""
           ? relative === ""
@@ -213,13 +256,17 @@ export function findActivePluginNavigation(
         active = {
           pluginName: group.name,
           routeKey: route.key,
+          ...(menuKey ? { menuKey } : {}),
           pathLength: route.path.length,
         };
       }
     }
   }
 
-  return active
-    ? { pluginName: active.pluginName, routeKey: active.routeKey }
-    : null;
+  if (!active) return null;
+  return {
+    pluginName: active.pluginName,
+    routeKey: active.routeKey,
+    ...(active.menuKey ? { menuKey: active.menuKey } : {}),
+  };
 }

@@ -309,6 +309,7 @@ export function workManagementManifest() {
     title: string,
     path: string,
     exportName: string,
+    menu?: string,
   ) => ({
     key: `${WORK_MANAGEMENT_PLUGIN}.${key}`,
     title,
@@ -317,18 +318,25 @@ export function workManagementManifest() {
     layout: "admin",
     exportName,
     domains,
+    ...(menu ? { menu } : {}),
   });
 
   return {
     name: WORK_MANAGEMENT_PLUGIN,
     title: "Work Management",
-    version: "0.7.0",
+    version: "0.8.0",
     prefix: `/${WORK_MANAGEMENT_PLUGIN}`,
     supported_domains: domains,
     contributes: {
       routes: [
-        route("work-orders", "Work orders", "work-orders", "WorkOrdersPage"),
-        route("my-work", "My work", "my-work", "MyWorkPage"),
+        route(
+          "work-orders",
+          "Work orders",
+          "work-orders",
+          "WorkOrdersPage",
+          "Operations",
+        ),
+        route("my-work", "My work", "my-work", "MyWorkPage", "Operations"),
         route(
           "work-order-detail",
           "Work order detail",
@@ -340,6 +348,7 @@ export function workManagementManifest() {
           "Work calendar",
           "calendar",
           "WorkCalendarPage",
+          "Operations",
         ),
         route(
           "work-order-timeline",
@@ -352,9 +361,16 @@ export function workManagementManifest() {
           "Work templates",
           "templates",
           "WorkTemplatesPage",
+          "Planning",
         ),
-        route("work-intake", "Work intake", "intake", "WorkIntakePage"),
-        route("work-reports", "Work reports", "reports", "WorkReportsPage"),
+        route("work-intake", "Work intake", "intake", "WorkIntakePage", "Planning"),
+        route(
+          "work-reports",
+          "Work reports",
+          "reports",
+          "WorkReportsPage",
+          "Insights",
+        ),
       ],
       widgets: [
         {
@@ -380,7 +396,7 @@ export function workManagementManifest() {
           slot: "site.dashboard.after_metrics",
           permission: VIEW,
           domains,
-          grid_span: 12,
+          grid_span: 6,
           exportName: "WorkOrderSummaryWidget",
         },
       ],
@@ -1093,7 +1109,7 @@ export async function installWorkManagementFixture(
         {
           id: "plugin-work-management",
           name: WORK_MANAGEMENT_PLUGIN,
-          version: "0.7.0",
+          version: "0.8.0",
           enabled: true,
           manifest: workManagementManifest(),
         },

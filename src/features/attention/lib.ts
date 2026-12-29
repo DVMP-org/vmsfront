@@ -16,6 +16,7 @@ import type { LucideIcon } from "lucide-react";
 
 import { formatMoney } from "@/lib/currency";
 import { formatDateTime } from "@/lib/datetime";
+import { withSite } from "@/lib/site-context";
 import { humanize } from "@/lib/strings";
 import type { ToneName } from "@/lib/tone";
 import type {
@@ -208,7 +209,7 @@ function maintenanceHref(
 
 /** Where an operator resolves this exact item. */
 export function attentionItemHref(item: AttentionItem, useCase: string) {
-  if (item.href) return item.href;
+  if (item.href) return withSite(item.href, item.site_id);
   if (item.code === "stay.extension_requested") {
     return item.booking_id
       ? `/admin/bookings/${item.booking_id}?tab=extension-request`

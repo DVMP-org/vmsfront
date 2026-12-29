@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "../fixtures/test";
 import { installCanonicalApi, seedSession } from "../fixtures/canonical-api";
 import {
@@ -20,11 +21,33 @@ import {
 
 const plugin = WORK_MANAGEMENT_PLUGIN;
 
+async function openWorkspaceNavigation(page: Page) {
+  const toggle = page.getByRole("button", { name: "Toggle navigation" });
+  const mobile = await toggle.isVisible();
+  if (mobile) await toggle.click();
+  return mobile;
+}
+
+async function closeWorkspaceNavigation(page: Page, mobile: boolean) {
+  if (mobile) {
+    await page.keyboard.press("Escape");
+    await expect(
+      page.getByRole("dialog", { name: "Workspace navigation" }),
+    ).toHaveCount(0);
+  }
+}
+
 async function installSite(
   page: Parameters<typeof installCanonicalApi>[0],
   context: Parameters<typeof seedSession>[0],
   state: WorkManagementState,
 ) {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "standalone", {
+      configurable: true,
+      get: () => true,
+    });
+  });
   await installCanonicalApi(page, { role: "admin", useCase: "residential" });
   const tenant = await seedSession(context, { useCase: "residential" });
   await installWorkManagementFixture(page, state);
@@ -61,15 +84,15 @@ test("routes a Core maintenance intake request into a planned work order", async
     await expect(page.getByText("SLA breached")).toBeVisible();
     await expect(page.getByText("Showing 1 of 1 unlinked requests")).toBeVisible();
     await expect(
-      page
-        .getByRole("navigation", { name: "Work Management views" })
-        .getByRole("link", { name: "Intake", exact: true }),
-    ).toHaveAttribute("aria-current", "page");
+      page.getByRole("navigation", { name: "Work Management views" }),
+    ).toHaveCount(0);
+    const mobile = await openWorkspaceNavigation(page);
     await expect(
       page
         .locator('[data-plugin-navigation="work-management"]')
         .getByRole("link", { name: "Work intake", exact: true }),
     ).toBeVisible();
+    await closeWorkspaceNavigation(page, mobile);
     await expect(page.locator("iframe")).toHaveCount(0);
   });
 
@@ -219,10 +242,8 @@ test("reviews SLA, KPI and team workload reports", async ({
     await expect(page.getByText("Over capacity next week.")).toBeVisible();
     await expect(page.getByText("16h planned", { exact: true })).toBeVisible();
     await expect(
-      page
-        .getByRole("navigation", { name: "Work Management views" })
-        .getByRole("link", { name: "Reports", exact: true }),
-    ).toHaveAttribute("aria-current", "page");
+      page.getByRole("navigation", { name: "Work Management views" }),
+    ).toHaveCount(0);
   });
 
   await scenario.step("Filter reports by priority and category", async () => {
@@ -408,34 +429,43 @@ test("reviews the Site work register, planning views and dashboard widgets", asy
       await expect(
         page.locator("[data-plugin-page='work-management.work-orders']"),
       ).toBeVisible();
-      const pluginMenu = page.getByRole("button", {
-        name: "Work Management",
-      });
-      await expect(pluginMenu).toHaveAttribute("aria-expanded", "true");
+      const mobile = await openWorkspaceNavigation(page);
       const navigation = page.locator(
         '[data-plugin-navigation="work-management"]',
       );
       await expect(
+        navigation.getByText("Work Management", { exact: true }),
+      ).toBeVisible();
+      const operationsMenu = navigation.getByRole("button", {
+        name: "Operations",
+      });
+      await expect(operationsMenu).toHaveAttribute("aria-expanded", "true");
+      await expect(
         navigation.getByRole("link", { name: "Work orders", exact: true }),
       ).toHaveAttribute("aria-current", "page");
-      for (const label of [
-        "My work",
-        "Work calendar",
-        "Work templates",
-        "Work intake",
-        "Work reports",
-        "Work order detail",
-      ]) {
-        if (label === "Work order detail") {
-          await expect(
-            navigation.getByRole("link", { name: label, exact: true }),
-          ).toHaveCount(0);
-        } else {
-          await expect(
-            navigation.getByRole("link", { name: label, exact: true }),
-          ).toBeVisible();
+      for (const [menuName, label] of [
+        [null, "My work"],
+        [null, "Work calendar"],
+        ["Planning", "Work templates"],
+        ["Planning", "Work intake"],
+        ["Insights", "Work reports"],
+      ] as const) {
+        if (menuName) {
+          const menu = navigation.getByRole("button", { name: menuName });
+          if ((await menu.getAttribute("aria-expanded")) !== "true") {
+            await menu.click();
+          }
         }
+        await expect(
+          navigation.getByRole("link", { name: label, exact: true }),
+        ).toBeVisible();
       }
+      await page.mouse.move(900, 12);
+      await page.waitForTimeout(450);
+      await expect(
+        navigation.getByRole("link", { name: "Work order detail", exact: true }),
+      ).toHaveCount(0);
+      await closeWorkspaceNavigation(page, mobile);
       await expect(page.locator("iframe")).toHaveCount(0);
     },
   );
@@ -679,7 +709,12 @@ test("reviews the Site work register, planning views and dashboard widgets", asy
         metricsSlot.locator(
           "[data-plugin-widget-key='work-management.my_work']",
         ),
-      ).toHaveAttribute("data-plugin-widget-span", "12");
+      ).toHaveAttribute("data-plugin-widget-span", "6");
+      await expect(
+        metricsSlot.locator(
+          "[data-plugin-widget-key='work-management.work_order_pulse']",
+        ),
+      ).toHaveAttribute("data-plugin-widget-span", "6");
       await expect(metricsSlot.getByText("Work order pulse")).toBeVisible();
       await expect(
         page.locator("[data-plugin-widget='work-management-summary']"),

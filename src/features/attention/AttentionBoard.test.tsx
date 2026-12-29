@@ -196,6 +196,9 @@ describe("AttentionBoard", () => {
     ).toHaveTextContent("Work order past due");
     expect(
       screen.getByRole("link", { name: /Work order past due/ }),
-    ).toHaveAttribute("href", "/plugins/work-management/work-orders/order-1");
+    ).toHaveAttribute(
+      "href",
+      "/plugins/work-management/work-orders/order-1?site_id=site",
+    );
   });
 });
