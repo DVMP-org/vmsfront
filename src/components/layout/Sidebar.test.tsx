@@ -98,6 +98,7 @@ const plugin: LoadedPlugin = {
           permission: "work-management.work_orders.view",
           layout: "admin",
           exportName: "WorkOrdersPage",
+          menu: "Operations",
         },
       ],
     },
@@ -118,16 +119,17 @@ beforeEach(() => {
 });
 
 describe("Sidebar plugin navigation", () => {
-  it("renders the active plugin as a main menu with its route submenu", async () => {
+  it("renders a plugin section with root menus and Site-scoped child links", async () => {
     m.pathname = "/plugins/work-management/work-orders";
 
     render(<Sidebar type="admin" />);
 
-    const pluginMenu = await screen.findByRole("button", {
-      name: "Work Management",
+    expect(await screen.findByText("Work Management")).toBeVisible();
+    const rootMenu = await screen.findByRole("button", {
+      name: "Operations",
     });
     await waitFor(() =>
-      expect(pluginMenu).toHaveAttribute("aria-expanded", "true"),
+      expect(rootMenu).toHaveAttribute("aria-expanded", "true"),
     );
 
     const routeLink = await screen.findByRole("link", { name: "Work orders" });
@@ -137,19 +139,28 @@ describe("Sidebar plugin navigation", () => {
     );
     expect(routeLink).toHaveAttribute("aria-current", "page");
 
-    fireEvent.click(pluginMenu);
-    expect(pluginMenu).toHaveAttribute("aria-expanded", "false");
+    const pluginSection = document.querySelector(
+      '[data-plugin-navigation="work-management"]',
+    );
+    const profileLink = screen.getByRole("link", { name: "Profile" });
+    expect(pluginSection).not.toBeNull();
+    expect(
+      pluginSection!.compareDocumentPosition(profileLink) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    fireEvent.click(rootMenu);
+    expect(rootMenu).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("does not render a plugin menu when the Site has not activated it", async () => {
+  it("does not render a plugin section when the Site has not activated it", async () => {
     m.activePlugins = [];
     m.workspace.data.active_plugins = [];
 
     render(<Sidebar type="admin" />);
 
     await waitFor(() => expect(m.loadPlugins).toHaveBeenCalled());
-    expect(
-      screen.queryByRole("button", { name: "Work Management" }),
-    ).toBeNull();
+    expect(screen.queryByText("Work Management")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Operations" })).toBeNull();
   });
 });

@@ -14,7 +14,8 @@ title, required permission, and a host-owned slot:
 - `site.work_order.summary`
 
 Declare pages as routes with a stable key, absolute path, layout, permission,
-and React export name. The plugin's `contributions` registry maps those keys to
+and React export name. An optional `menu` label groups routes under a named root
+menu in the plugin's sidebar section. The plugin's `contributions` registry maps those keys to
 React components. VMSFront bundles the trusted components with its release and
 mounts them directly in the existing React tree after Core reports the plugin
 active for the selected Site and the user has permission. Site activation never

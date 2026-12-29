@@ -10,6 +10,7 @@ import type {
 } from "@dvmp-org/plugin-sdk";
 import { apiClient } from "@/lib/api-client";
 import { buildPluginPath } from "@/lib/plugin-utils";
+import { withSite } from "@/lib/site-context";
 import type { PluginApiOperationDeclaration } from "@/types/plugin";
 import {
   dispatchPluginApiOperation,
@@ -63,8 +64,9 @@ export function PluginContributionMount({
   const href = useMemo(
     () =>
       pluginHref ??
-      ((routePath: string) => buildPluginPath(pluginPrefix, routePath)),
-    [pluginHref, pluginPrefix],
+      ((routePath: string) =>
+        withSite(buildPluginPath(pluginPrefix, routePath), scope.siteId)),
+    [pluginHref, pluginPrefix, scope.siteId],
   );
 
   const context = useMemo<PluginHostContext>(

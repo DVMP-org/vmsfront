@@ -106,7 +106,10 @@ describe("Core-declared plugin widgets", () => {
     });
     expect(
       screen.getByRole("link", { name: "Work order register" }),
-    ).toHaveAttribute("href", "/plugins/work-management/work-orders");
+    ).toHaveAttribute(
+      "href",
+      "/plugins/work-management/work-orders?site_id=site-test",
+    );
     expect(document.querySelector("iframe")).toBeNull();
   });
 

@@ -218,7 +218,7 @@ describe("attention lib", () => {
     );
     expect(attentionTitle(plugin.items[0])).toBe("Work order past due");
     expect(attentionItemHref(plugin.items[0], "residential")).toBe(
-      "/plugins/work-management/work-orders/order-1",
+      "/plugins/work-management/work-orders/order-1?site_id=site",
     );
   });
 });

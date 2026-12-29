@@ -1,4 +1,4 @@
-import type { Route } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
 import { expect, test } from "../fixtures/test";
 import { installCanonicalApi, seedSession } from "../fixtures/canonical-api";
 import { vmsConfig } from "../configs/vms.config";
@@ -8,6 +8,22 @@ import {
 } from "../fixtures/work-management";
 
 const workManagementPlugin = WORK_MANAGEMENT_PLUGIN;
+
+async function openWorkspaceNavigation(page: Page) {
+  const toggle = page.getByRole("button", { name: "Toggle navigation" });
+  const mobile = await toggle.isVisible();
+  if (mobile) await toggle.click();
+  return mobile;
+}
+
+async function closeWorkspaceNavigation(page: Page, mobile: boolean) {
+  if (mobile) {
+    await page.keyboard.press("Escape");
+    await expect(
+      page.getByRole("dialog", { name: "Workspace navigation" }),
+    ).toHaveCount(0);
+  }
+}
 
 async function fixtureResponse(route: Route, payload: unknown) {
   const origin = route.request().headers().origin;
@@ -552,7 +568,7 @@ test("mounts the installed Camera settings page from its bundled React module", 
   });
 });
 
-test("mounts installed plugin routes as submenus under their plugin menu", async ({
+test("mounts installed plugin routes under plugin sections and root menus", async ({
   context,
   page,
   scenario,
@@ -614,7 +630,7 @@ test("mounts installed plugin routes as submenus under their plugin menu", async
         {
           id: "plugin-enfold",
           name: workManagementPlugin,
-          version: "0.7.0",
+          version: "0.8.0",
           enabled: true,
           manifest: workManagementManifest(),
         },
@@ -632,14 +648,18 @@ test("mounts installed plugin routes as submenus under their plugin menu", async
     "Open the plugin route and verify the sidebar submenu state",
     async () => {
       await page.goto(`${tenant}/plugins/${workManagementPlugin}/work-orders`);
-      const pluginMenu = page.getByRole("button", {
-        name: "Work Management",
-      });
-      await expect(pluginMenu).toBeVisible();
-      await expect(pluginMenu).toHaveAttribute("aria-expanded", "true");
+      const mobile = await openWorkspaceNavigation(page);
       const pluginNavigation = page.locator(
         `[data-plugin-navigation="${workManagementPlugin}"]`,
       );
+      await expect(
+        pluginNavigation.getByText("Work Management", { exact: true }),
+      ).toBeVisible();
+      const operationsMenu = pluginNavigation.getByRole("button", {
+        name: "Operations",
+      });
+      await expect(operationsMenu).toBeVisible();
+      await expect(operationsMenu).toHaveAttribute("aria-expanded", "true");
       const routeLink = pluginNavigation.getByRole("link", {
         name: "Work orders",
         exact: true,
@@ -649,12 +669,15 @@ test("mounts installed plugin routes as submenus under their plugin menu", async
         new RegExp(`/plugins/${workManagementPlugin}/work-orders/?(?:\\?|$)`),
       );
       await expect(routeLink).toHaveAttribute("aria-current", "page");
+      await page.mouse.move(900, 12);
+      await page.waitForTimeout(450);
       await expect(
         pluginNavigation.getByRole("link", {
           name: "Work order detail",
           exact: true,
         }),
       ).toHaveCount(0);
+      await closeWorkspaceNavigation(page, mobile);
       await expect(
         page.getByRole("heading", { name: "Work orders", level: 1 }),
       ).toBeVisible();
@@ -665,16 +688,21 @@ test("mounts installed plugin routes as submenus under their plugin menu", async
     "Navigate to the plugin route from the dashboard sidebar",
     async () => {
       await page.goto(`${tenant}/admin`);
-      const pluginMenu = page.getByRole("button", {
-        name: "Work Management",
+      await openWorkspaceNavigation(page);
+      const pluginNavigation = page.locator(
+        `[data-plugin-navigation="${workManagementPlugin}"]`,
+      );
+      const operationsMenu = pluginNavigation.getByRole("button", {
+        name: "Operations",
       });
-      await expect(pluginMenu).toBeVisible();
-      if ((await pluginMenu.getAttribute("aria-expanded")) !== "true") {
-        await pluginMenu.click();
+      await expect(operationsMenu).toBeVisible();
+      if ((await operationsMenu.getAttribute("aria-expanded")) !== "true") {
+        await operationsMenu.click();
       }
-      const routeLink = page
-        .locator(`[data-plugin-navigation="${workManagementPlugin}"]`)
-        .getByRole("link", { name: "Work orders", exact: true });
+      const routeLink = pluginNavigation.getByRole("link", {
+        name: "Work orders",
+        exact: true,
+      });
       await routeLink.click();
       await expect(page).toHaveURL(
         new RegExp(`/plugins/${workManagementPlugin}/work-orders/?(?:\\?|$)`),

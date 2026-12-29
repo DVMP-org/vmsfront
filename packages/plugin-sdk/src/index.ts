@@ -96,6 +96,8 @@ export interface PluginRouteDeclaration {
   layout: "admin" | "workspace";
   exportName: string;
   domains?: string[];
+  /** Optional sidebar root menu label; routes sharing it become its children. */
+  menu?: string;
 }
 
 export interface PluginRouteContribution extends PluginRouteDeclaration {}
