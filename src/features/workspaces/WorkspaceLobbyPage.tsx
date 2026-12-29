@@ -19,6 +19,7 @@ import {
 import { useAppStore } from "@/store/app-store";
 import { getFullName } from "@/lib/utils";
 import { parseApiError } from "@/lib/error-utils";
+import { replaceBrowserLocation } from "@/lib/browser-navigation";
 import { WorkspaceLobbyHeader } from "@/components/layout/WorkspaceLobbyHeader";
 import { AppBarSkeleton, Skeleton } from "@/components/ui/Skeleton";
 import { LobbyWorkspaceCard } from "./LobbyWorkspaceCard";
@@ -195,7 +196,7 @@ export function WorkspaceLobbyPage() {
     // The lobby is served through a root rewrite; a document navigation is
     // reliable here where an early App Router push can leave the transition
     // pending after hydration.
-    window.location.replace(resolution.workspace.destination);
+    replaceBrowserLocation(resolution.workspace.destination);
   }, [context.isSuccess, resolution, setSelectedSite]);
 
   const redirecting =
