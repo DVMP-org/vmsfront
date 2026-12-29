@@ -22,15 +22,21 @@ uploads or fetches executable plugin code.
 
 Components receive `PluginWidgetProps` or `PluginPageProps`. The host supplies
 one React runtime, the authenticated API client, effective organization/Site/
-Place scope, and the route parameters. Plugins do not store or receive bearer
-tokens. Requests are constrained to manifest-declared operations and Core
-rechecks tenant scope and authorization for each request.
+Place scope, the route parameters, and `context.href(routePath)` for navigating
+to the plugin's declared routes. `href` keeps host URL shapes (Site
+`/plugins/<slug>/...` and party `/workspace/<placeId>/...`) out of plugins, and
+attention codes resolve their declared route through the same path. Plugins do
+not store or receive bearer tokens. Requests are constrained to
+manifest-declared operations and Core rechecks tenant scope and authorization
+for each request.
 
 ```tsx
 export function WorkOrdersWidget({ context }: PluginWidgetProps) {
   const [orders, setOrders] = useState<WorkOrder[]>([]);
   useEffect(() => {
-    void context.api.request<WorkOrder[]>("enfold-work-management.work_orders.list").then(setOrders);
+    void context.api
+      .request<WorkOrder[]>("work-management.work_orders.list")
+      .then(setOrders);
   }, [context.api, context.scope.siteId]);
   return <WorkOrderSummary orders={orders} />;
 }

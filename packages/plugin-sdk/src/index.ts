@@ -74,6 +74,12 @@ export interface PluginHostContext {
   pluginVersion: string;
   scope: Readonly<PluginScope>;
   api: PluginApiClient;
+  /**
+   * Resolves a plugin route path, relative to the plugin's base path, to the
+   * host URL that renders it. Plugin links and attention routes must go through
+   * the host so site and party layouts keep their own URL shapes.
+   */
+  href?: (routePath: string) => string;
 }
 
 export interface PluginWidgetProps {
@@ -118,11 +124,7 @@ export function definePluginWidget<T extends PluginWidgetDeclaration>(
 export type MobilePluginWorkspace = "site" | "party";
 
 export type MobileNativeCapability =
-  | "camera"
-  | "share"
-  | "haptics"
-  | "location"
-  | "secureStorage";
+  "camera" | "share" | "haptics" | "location" | "secureStorage";
 
 export interface MobileContributionDeclarationBase {
   workspace?: MobilePluginWorkspace;
@@ -192,7 +194,8 @@ export interface MobilePluginManifest {
 export interface MobileWorkspaceContribution {
   plugin: string;
   key: string;
-  kind: "screen" | "home" | "quickAction" | "service" | "notification" | "deepLink";
+  kind:
+    "screen" | "home" | "quickAction" | "service" | "notification" | "deepLink";
   label?: string | null;
   route: string;
   permission?: string | null;

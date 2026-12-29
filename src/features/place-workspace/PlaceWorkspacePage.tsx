@@ -14,6 +14,7 @@ import { ProfilePage } from "@/features/profile/ProfilePage";
 import { WalletSection } from "@/features/wallet/WalletSection";
 import { qualifiedPlaceName } from "@/features/workspaces/catalog";
 import { PluginContributionMount } from "@/features/plugin-contributions/PluginContributionMount";
+import { normalizePath } from "@/lib/plugin-utils";
 import { cn } from "@/lib/utils";
 import { LeaseWorkspaceSection } from "./LeaseWorkspaceSection";
 import { MovementsSection } from "./MovementsSection";
@@ -194,6 +195,12 @@ export function PlaceWorkspacePage({ section }: { section: string }) {
           permissions={pluginPage.permissions}
           scope={pluginPage.scope}
           params={{}}
+          pluginHref={(routePath) => {
+            const normalized = normalizePath(routePath);
+            return normalized
+              ? `/workspace/${context.place.id}/${normalized}`
+              : `/workspace/${context.place.id}`;
+          }}
         />
       ) : pluginSection ? (
         <EmptyRow
