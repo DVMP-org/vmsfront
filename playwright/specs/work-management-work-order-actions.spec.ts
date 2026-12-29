@@ -199,8 +199,17 @@ test("moves a work order through lifecycle statuses", async ({
 }) => {
   const { state } = await openOrder(page, context, { status: "open" });
 
-  await scenario.step("Triage the work order", async () => {
+  await scenario.step("Review the open status menu", async () => {
     await page.getByRole("button", { name: "Change work-order status" }).click();
+    const menu = page.getByRole("menu", {
+      name: "Change work-order status",
+    });
+    await expect(menu).toBeVisible();
+    const box = await menu.boundingBox();
+    expect(box?.width ?? 0).toBeGreaterThanOrEqual(280);
+  });
+
+  await scenario.step("Triage the work order", async () => {
     await page.getByRole("menuitem", { name: /Triaged/ }).click();
     await expect(
       page.getByRole("status").filter({ hasText: "Work order moved to Triaged." }),
