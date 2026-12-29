@@ -189,8 +189,14 @@ export function WorkspaceLobbyPage() {
     if (resolution.kind !== "redirect") return;
     if (redirectedTo.current === resolution.workspace.id) return;
     redirectedTo.current = resolution.workspace.id;
-    openWorkspace(resolution.workspace);
-  }, [context.isSuccess, openWorkspace, resolution]);
+    if (resolution.workspace.selection) {
+      setSelectedSite(resolution.workspace.selection);
+    }
+    // The lobby is served through a root rewrite; a document navigation is
+    // reliable here where an early App Router push can leave the transition
+    // pending after hydration.
+    window.location.replace(resolution.workspace.destination);
+  }, [context.isSuccess, resolution, setSelectedSite]);
 
   const redirecting =
     context.isSuccess && resolution.kind === "redirect" && !allowPicker;

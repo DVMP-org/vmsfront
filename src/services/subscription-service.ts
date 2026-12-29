@@ -153,9 +153,10 @@ export const subscriptionService = {
     page: number = 1,
     perPage: number = 10,
   ): Promise<PaginatedResponse<Invoice>> {
-    return apiClient.get(
-      `/admin/subscription/invoices?page=${page}&per_page=${perPage}`,
-    );
+    const response = await apiClient.get<
+      ApiResponse<PaginatedResponse<Invoice>>
+    >(`/admin/subscription/invoices?page=${page}&per_page=${perPage}`);
+    return response.data;
   },
 
   /**

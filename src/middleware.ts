@@ -170,12 +170,26 @@ export function middleware(request: NextRequest) {
   // RULE 0b: Keep the public homepage on the base domain and serve the
   // protected workspace lobby at the tenant root without exposing /lobby.
   if (isLobbyPath && isOnSubdomain && isAuthenticated) {
-    const lobbyUrl = new URL("/lobby", request.url);
+    // Rewrite to the canonical trailing-slash path and mark it so the internal
+    // lobby guard below lets the rewrite through. Without the marker the
+    // rewritten `/lobby/` re-enters this middleware as an internal lobby path
+    // and redirects the user to the public landing page.
+    const lobbyUrl = new URL("/lobby/", request.url);
+    lobbyUrl.search = request.nextUrl.search;
+    // The rewrite target stays on the server's internal origin; rewriting to
+    // the tenant host would make Next proxy to a hostname that may not resolve
+    // inside the container. Tenant context travels in X-Organization.
+    requestHeaders.set("x-vms-lobby-rewrite", "1");
     return NextResponse.rewrite(lobbyUrl, {
       request: { headers: requestHeaders },
     });
   }
   if (isInternalLobbyPath) {
+    if (request.headers.get("x-vms-lobby-rewrite") === "1") {
+      return NextResponse.next({
+        request: { headers: requestHeaders },
+      });
+    }
     return NextResponse.redirect(
       isOnSubdomain
         ? new URL("/", request.url)
