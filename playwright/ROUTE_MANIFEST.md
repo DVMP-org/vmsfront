@@ -9,7 +9,7 @@ Routes: **139**
 | Route | Audience | Coverage | Playwright case(s) | Source |
 | --- | --- | --- | --- | --- |
 | `/` | Public / shared | Partial | `onboarding.spec.ts` — completed first Site setup returns to Workspaces | `src/app/page.tsx` |
-| `/admin/` | Site administration | Partial | `permissions-routing.spec.ts` — authorized Site administrator workspace entry; `plugin-route.spec.ts` — installed Work Management widgets at Site dashboard slots; `ai-assistant-panel.spec.ts` — Site assistant entry when setup is incomplete; `residential-journey.spec.ts` — residential overview panels; `commercial-journey.spec.ts` — commercial overview panels; `hospitality-journey.spec.ts` — hotel operations dashboard; `mixed-use-journey.spec.ts` — mixed-use overview | `src/app/admin/page.tsx` |
+| `/admin/` | Site administration | Partial | `permissions-routing.spec.ts` — authorized Site administrator workspace entry; `work-management-plugin.spec.ts` — installed Work Management widgets at Site dashboard slots; `ai-assistant-panel.spec.ts` — Site assistant entry when setup is incomplete; `residential-journey.spec.ts` — residential overview panels; `commercial-journey.spec.ts` — commercial overview panels; `hospitality-journey.spec.ts` — hotel operations dashboard; `mixed-use-journey.spec.ts` — mixed-use overview | `src/app/admin/page.tsx` |
 | `/admin/ai-assistant/` | Site administration | Partial | `ai-assistant-panel.spec.ts` — dedicated assistant route and shared assistant panel, desktop and mobile | `src/app/admin/ai-assistant/page.tsx` |
 | `/admin/analytics/` | Site administration | Partial | `analytics.spec.ts` — bounded query controls, insight layout, investigation and method drawer | `src/app/admin/analytics/page.tsx` |
 | `/admin/attention/` | Site administration | Pending | — | `src/app/admin/attention/page.tsx` |
@@ -128,7 +128,7 @@ Routes: **139**
 | `/payment/success/` | Public / shared | Pending | — | `src/app/payment/success/page.tsx` |
 | `/plans/` | Public / shared | Partial | `onboarding.spec.ts` — plan selection and activation | `src/app/plans/page.tsx` |
 | `/platform/:slug/` | Platform | Pending | — | `src/app/platform/[slug]/page.tsx` |
-| `/plugins/*slug?/` | Plugin | Partial | `plugin-route.spec.ts` — installed Camera and Electricity pages; Work Management register, detail, task workflow and declared summary widget | `src/app/plugins/[[...slug]]/page.tsx` |
+| `/plugins/*slug?/` | Plugin | Partial | `plugin-route.spec.ts` — installed Camera and Electricity pages and Work Management sidebar navigation; `work-management-plugin.spec.ts` — Work Management register, create, detail task workflow, intake conversion, reports and workload, ranked assignment suggestions, calendar, templates, timeline, My work and declared widgets | `src/app/plugins/[[...slug]]/page.tsx` |
 | `/pricing/` | Public / shared | Pending | — | `src/app/pricing/page.tsx` |
 | `/privacy/` | Public / shared | Pending | — | `src/app/privacy/page.tsx` |
 | `/product/` | Public / shared | Pending | — | `src/app/product/page.tsx` |
