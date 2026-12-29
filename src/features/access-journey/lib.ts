@@ -8,7 +8,10 @@
  */
 
 import type { VisitAuthorization, VisitAuthorizationStatus } from "./api";
-import { toDateTimeInputValue, toZonedDateTimeInputValue } from "@/lib/datetime";
+import {
+  toDateTimeInputValue,
+  toZonedDateTimeInputValue,
+} from "@/lib/datetime";
 
 export const PAGE_SIZE = 8;
 export const MAX_INVITATION_GUESTS = 20;
@@ -76,7 +79,8 @@ export function bucketInvitations(items: VisitAuthorization[]) {
   );
   buckets.all.sort(
     (left, right) =>
-      new Date(right.valid_from).getTime() - new Date(left.valid_from).getTime(),
+      new Date(right.valid_from).getTime() -
+      new Date(left.valid_from).getTime(),
   );
   return buckets;
 }

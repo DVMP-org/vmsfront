@@ -71,7 +71,8 @@ export function EmployeeActivityTimeline({
             </Button>
           }
         >
-          {errorMessage || "The employee activity timeline could not be loaded."}
+          {errorMessage ||
+            "The employee activity timeline could not be loaded."}
         </InlineAlert>
       ) : items.length ? (
         <>

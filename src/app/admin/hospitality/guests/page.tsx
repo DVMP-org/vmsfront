@@ -7,5 +7,5 @@ import { GuestsDirectory } from "@/features/hospitality/components/GuestsDirecto
  * twenty rows on screen.
  */
 export default function HospitalityGuestsPage() {
-    return <GuestsDirectory />;
+  return <GuestsDirectory />;
 }

@@ -56,15 +56,15 @@ export function HospitalityMetricStrip({
             detail: "Available, clean and without open issues",
             hint: "Rooms that are available, clean or inspected, and have no open maintenance request.",
             href: "/admin/hospitality/rooms",
-          tone: "success",
-          progress:
-            roomState === "ready" && rooms.length
-              ? {
-                value: readiness.ready,
-                max: rooms.length,
-                label: `${readiness.ready} of ${rooms.length} rooms ready`,
-              }
-              : undefined,
+            tone: "success",
+            progress:
+              roomState === "ready" && rooms.length
+                ? {
+                    value: readiness.ready,
+                    max: rooms.length,
+                    label: `${readiness.ready} of ${rooms.length} rooms ready`,
+                  }
+                : undefined,
             state: roomState,
           },
           {
@@ -78,9 +78,9 @@ export function HospitalityMetricStrip({
             status:
               roomState === "ready" && readiness.issues.length
                 ? {
-                  label: `${readiness.issues.length} open`,
-                  tone: "danger" as const,
-                }
+                    label: `${readiness.issues.length} open`,
+                    tone: "danger" as const,
+                  }
                 : undefined,
             state: roomState,
           },

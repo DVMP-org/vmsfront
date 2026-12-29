@@ -85,8 +85,9 @@ describe("Site selection persistence", () => {
       .getState()
       .setSelectedOrganization({ ...organization("acme"), name: "Updated" });
     expect(useAppStore.getState().selectedSite?.id).toBe("site-1");
-    expect(JSON.parse(sessionStorage.getItem("app-storage") || "{}"))
-      .toMatchObject({ state: { selectedSite: { id: "site-1" } } });
+    expect(
+      JSON.parse(sessionStorage.getItem("app-storage") || "{}"),
+    ).toMatchObject({ state: { selectedSite: { id: "site-1" } } });
   });
 
   it.each(["other", null])(

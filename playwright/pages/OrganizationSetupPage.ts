@@ -25,13 +25,7 @@ export class OrganizationSetupPage {
     ).toBeVisible();
   }
 
-  async createOrganization({
-    name,
-    slug,
-  }: {
-    name: string;
-    slug: string;
-  }) {
+  async createOrganization({ name, slug }: { name: string; slug: string }) {
     await this.page
       .getByRole("button", { name: /(new|create).*organization/i })
       .click();
@@ -90,9 +84,7 @@ export class OrganizationSetupPage {
     ).toBeVisible();
     await this.page.getByLabel("Site name").fill(name);
     // The map preview also carries "address" in its label.
-    await this.page
-      .getByRole("combobox", { name: "Address" })
-      .fill(address);
+    await this.page.getByRole("combobox", { name: "Address" }).fill(address);
     if (description) {
       await this.page.getByLabel("Description").fill(description);
     }

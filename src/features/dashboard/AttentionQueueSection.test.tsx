@@ -143,9 +143,7 @@ describe("attention queue section", () => {
       within(region).queryByRole("link", { name: /New maintenance request/ }),
     ).toBeNull();
     // Two maintenance items, one shown: the remainder is count minus shown.
-    expect(
-      within(region).getByText("Showing 1 of 2"),
-    ).toBeInTheDocument();
+    expect(within(region).getByText("Showing 1 of 2")).toBeInTheDocument();
     expect(
       within(region).getByText("1 more in Maintenance"),
     ).toBeInTheDocument();

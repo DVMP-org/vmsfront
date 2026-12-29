@@ -98,7 +98,11 @@ export function MovementJourneyPage({ visitorKey }: { visitorKey: string }) {
           tone="warning"
           title="Showing the latest available journey"
           action={
-            <Button size="sm" variant="outline" onClick={() => void query.refetch()}>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => void query.refetch()}
+            >
               Retry
             </Button>
           }

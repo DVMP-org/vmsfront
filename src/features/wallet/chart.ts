@@ -138,7 +138,10 @@ export function buildWalletSeries(
   return result;
 }
 
-export function formatDay(value: string, options: Intl.DateTimeFormatOptions = {}) {
+export function formatDay(
+  value: string,
+  options: Intl.DateTimeFormatOptions = {},
+) {
   return new Intl.DateTimeFormat(undefined, {
     month: "short",
     day: "numeric",

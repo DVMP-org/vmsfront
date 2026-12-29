@@ -91,12 +91,13 @@ describe("OrganizationShell", () => {
     expect(
       within(drawer).getByRole("link", { name: "All workspaces" }),
     ).toHaveAttribute("href", "/?lobby=1");
-    expect(within(drawer).getByRole("link", { name: "All organizations" })).toHaveAttribute(
-      "href",
-      "/organizations",
-    );
+    expect(
+      within(drawer).getByRole("link", { name: "All organizations" }),
+    ).toHaveAttribute("href", "/organizations");
 
-    fireEvent.click(within(drawer).getByRole("button", { name: "Close panel" }));
+    fireEvent.click(
+      within(drawer).getByRole("button", { name: "Close panel" }),
+    );
     expect(trigger).toHaveAttribute("aria-expanded", "false");
   });
 

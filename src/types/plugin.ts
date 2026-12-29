@@ -42,8 +42,14 @@ export interface PluginRoute {
 }
 
 export interface PluginUIContributions {
-  routes?: Record<string, ComponentType<import("@dvmp-org/plugin-sdk").PluginPageProps>>;
-  widgets?: Record<string, ComponentType<import("@dvmp-org/plugin-sdk").PluginWidgetProps>>;
+  routes?: Record<
+    string,
+    ComponentType<import("@dvmp-org/plugin-sdk").PluginPageProps>
+  >;
+  widgets?: Record<
+    string,
+    ComponentType<import("@dvmp-org/plugin-sdk").PluginWidgetProps>
+  >;
 }
 
 export interface PluginConfig {
@@ -54,14 +60,14 @@ export interface PluginConfigOption {
   key: string;
   label: string;
   type:
-  | "text"
-  | "string"
-  | "number"
-  | "integer"
-  | "boolean"
-  | "toggle"
-  | "select"
-  | "url";
+    | "text"
+    | "string"
+    | "number"
+    | "integer"
+    | "boolean"
+    | "toggle"
+    | "select"
+    | "url";
   required?: boolean;
   default?: any;
   choices?: string[] | null;

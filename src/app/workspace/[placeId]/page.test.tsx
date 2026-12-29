@@ -194,8 +194,12 @@ it("runs the lease cadence and activation flow on the lease workspace", async ()
   expect(
     await screen.findByRole("heading", { name: /Lease · LSE-2026-014/ }),
   ).toBeVisible();
-  expect(screen.getAllByText("Choose your payment cadence").length).toBeGreaterThan(0);
-  expect(screen.getByRole("list", { name: "Lease progress" })).toBeInTheDocument();
+  expect(
+    screen.getAllByText("Choose your payment cadence").length,
+  ).toBeGreaterThan(0);
+  expect(
+    screen.getByRole("list", { name: "Lease progress" }),
+  ).toBeInTheDocument();
   expect(screen.getByLabelText("Rent")).toBeInTheDocument();
   expect(
     screen.getByRole("button", { name: "Accept lease" }),
@@ -211,10 +215,46 @@ it("renders the configured resident dashboard with live empty states", async () 
 it("summarizes several due charges as readable dated installments", async () => {
   m.charges.mockResolvedValue({
     items: [
-      { id: "schedule-1", title: "Quarterly service charge", due_date: "2026-12-01T00:00:00Z", amount: "12000.00", balance: "12000.00", currency: "NGN", status: "overdue", can_pay: true },
-      { id: "schedule-2", title: "Water charge", due_date: "2026-12-10T00:00:00Z", amount: "3500.00", balance: "3500.00", currency: "NGN", status: "scheduled", can_pay: true },
-      { id: "schedule-3", title: "Security levy", due_date: "2027-01-01T00:00:00Z", amount: "5000.00", balance: "5000.00", currency: "NGN", status: "scheduled", can_pay: false },
-      { id: "schedule-4", title: "Waste collection", due_date: "2027-02-01T00:00:00Z", amount: "1800.00", balance: "1800.00", currency: "NGN", status: "scheduled", can_pay: false },
+      {
+        id: "schedule-1",
+        title: "Quarterly service charge",
+        due_date: "2026-12-01T00:00:00Z",
+        amount: "12000.00",
+        balance: "12000.00",
+        currency: "NGN",
+        status: "overdue",
+        can_pay: true,
+      },
+      {
+        id: "schedule-2",
+        title: "Water charge",
+        due_date: "2026-12-10T00:00:00Z",
+        amount: "3500.00",
+        balance: "3500.00",
+        currency: "NGN",
+        status: "scheduled",
+        can_pay: true,
+      },
+      {
+        id: "schedule-3",
+        title: "Security levy",
+        due_date: "2027-01-01T00:00:00Z",
+        amount: "5000.00",
+        balance: "5000.00",
+        currency: "NGN",
+        status: "scheduled",
+        can_pay: false,
+      },
+      {
+        id: "schedule-4",
+        title: "Waste collection",
+        due_date: "2027-02-01T00:00:00Z",
+        amount: "1800.00",
+        balance: "1800.00",
+        currency: "NGN",
+        status: "scheduled",
+        can_pay: false,
+      },
     ],
     total: 4,
   });
@@ -303,7 +343,9 @@ it("shows charge-definition balances on the Party charges register", async () =>
   expect(
     await screen.findByRole("heading", { name: "Charge activity · NGN" }),
   ).toBeVisible();
-  expect(screen.getByRole("button", { name: /Outstanding:/ })).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: /Outstanding:/ }),
+  ).toBeInTheDocument();
   expect(screen.getByRole("button", { name: /Paid:/ })).toBeInTheDocument();
 });
 
@@ -808,9 +850,7 @@ it("shows next payment details and acknowledges a flexible frequency", async () 
   expect(await screen.findByText(/frequency not acknowledged/i)).toBeVisible();
   expect(screen.getAllByText(/Monthly/).length).toBeGreaterThan(0);
   expect(
-    screen.getByPlaceholderText(
-      "Search due dates, amounts or status...",
-    ),
+    screen.getByPlaceholderText("Search due dates, amounts or status..."),
   ).toBeInTheDocument();
   expect(
     screen.getByRole("button", { name: "Sort by Due date" }),
@@ -868,10 +908,14 @@ it("shows Place settings to a Place administrator", async () => {
   m.context.is_place_admin = true;
   mount("settings");
   expect(
-    await screen.findByRole("heading", { name: "Account notification preferences" }),
+    await screen.findByRole("heading", {
+      name: "Account notification preferences",
+    }),
   ).toBeVisible();
   fireEvent.click(screen.getByRole("tab", { name: "Household access" }));
-  expect(await screen.findByRole("button", { name: "Add household member" })).toBeVisible();
+  expect(
+    await screen.findByRole("button", { name: "Add household member" }),
+  ).toBeVisible();
   await waitFor(() => expect(m.members).toHaveBeenCalledWith("unit"));
 });
 
@@ -882,11 +926,14 @@ it("offers account notification settings and saves Place visitor preferences", a
   const tabs = await screen.findByRole("navigation", {
     name: "Place settings",
   });
-  expect(await screen.findByRole("link", { name: /Manage notification preferences/ })).toHaveAttribute(
-    "href",
-    "/notifications/preferences",
+  expect(
+    await screen.findByRole("link", {
+      name: /Manage notification preferences/,
+    }),
+  ).toHaveAttribute("href", "/notifications/preferences");
+  fireEvent.click(
+    within(tabs).getByRole("tab", { name: "Visitor preferences" }),
   );
-  fireEvent.click(within(tabs).getByRole("tab", { name: "Visitor preferences" }));
 
   const approval = await screen.findByRole("switch", {
     name: "Require visitor approval",

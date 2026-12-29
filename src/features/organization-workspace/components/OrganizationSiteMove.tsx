@@ -259,11 +259,17 @@ export function OrganizationSiteMove({ siteId }: { siteId: string }) {
             type="submit"
             className="min-h-11"
             disabled={
-              move.isPending || !initialized || !portfolio.data || !hasParentChange
+              move.isPending ||
+              !initialized ||
+              !portfolio.data ||
+              !hasParentChange
             }
           >
             {move.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+              <Loader2
+                className="h-4 w-4 animate-spin motion-reduce:animate-none"
+                aria-hidden="true"
+              />
             ) : (
               <MoveRight className="h-4 w-4" aria-hidden="true" />
             )}

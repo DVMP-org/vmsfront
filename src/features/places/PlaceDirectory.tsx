@@ -281,10 +281,7 @@ export function PlaceDirectory() {
       minWidth: 190,
       accessor: (place) =>
         place.address ? (
-          <span
-            className="block max-w-56 truncate"
-            title={place.address}
-          >
+          <span className="block max-w-56 truncate" title={place.address}>
             {place.address}
           </span>
         ) : (
@@ -419,7 +416,9 @@ export function PlaceDirectory() {
             }}
             searchPlaceholder="Search Places"
             isLoading={list.isPending}
-            errorMessage={list.isError ? parseApiError(list.error).message : null}
+            errorMessage={
+              list.isError ? parseApiError(list.error).message : null
+            }
             isStale={list.isError && Boolean(list.data)}
             isFetching={list.isFetching}
             onRetry={() => list.refetch()}

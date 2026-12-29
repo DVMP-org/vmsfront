@@ -398,7 +398,9 @@ export default function TransactionsPage() {
                 </div>
                 <div className="flex items-end justify-between gap-3">
                   <div>
-                    <span className="block text-xs text-[var(--vms-ink-muted)]">Amount</span>
+                    <span className="block text-xs text-[var(--vms-ink-muted)]">
+                      Amount
+                    </span>
                     <span className="font-semibold tabular-nums text-[var(--vms-ink)]">
                       {formatMoney(row.amount, row.currency)}
                     </span>

@@ -52,7 +52,10 @@ function DistributionRail({
           >
             <span
               aria-hidden
-              className={cn("h-1.5 w-1.5 rounded-full", toneStyles[kind.tone].rail)}
+              className={cn(
+                "h-1.5 w-1.5 rounded-full",
+                toneStyles[kind.tone].rail,
+              )}
             />
             {kind.label}
             <span className="font-semibold tabular-nums text-[var(--vms-ink)]">
@@ -72,9 +75,9 @@ function CategoryBlock({
   visibleItems,
 }: {
   category: AttentionCategory;
-    useCase: string;
+  useCase: string;
   timeZone?: string | null;
-    visibleItems: number;
+  visibleItems: number;
 }) {
   const meta = attentionCategoryMeta(category);
   const Icon = meta.Icon;
@@ -232,19 +235,19 @@ export function AttentionQueue({
           compact
         />
       ) : (
-            <>
-              <DistributionRail categories={categories} total={total} />
-              <div>
-                {categories.map((category) => (
-                  <CategoryBlock
-                    key={category.kind}
-                    category={category}
-                    useCase={useCase}
+        <>
+          <DistributionRail categories={categories} total={total} />
+          <div>
+            {categories.map((category) => (
+              <CategoryBlock
+                key={category.kind}
+                category={category}
+                useCase={useCase}
                 timeZone={timeZone}
                 visibleItems={expanded ? category.items.length : 1}
               />
             ))}
-              </div>
+          </div>
         </>
       )}
       {!isLoading && !isError && queue?.total ? (
@@ -263,12 +266,9 @@ export function AttentionQueue({
               Ordered by urgency
             </span>
           )}
-          <SeeAllLink href="/admin/attention">
-            Open attention board
-          </SeeAllLink>
+          <SeeAllLink href="/admin/attention">Open attention board</SeeAllLink>
         </footer>
       ) : null}
     </ReportPanel>
   );
 }
-

@@ -85,10 +85,7 @@ export function PlaceChargesSection() {
   const history = useQuery({
     queryKey: ["place-charge-activity", place.id, party.id, definitionId],
     queryFn: () =>
-      placeWorkspaceApi.chargeHistory(
-        place.id,
-        definitionId ?? undefined,
-      ),
+      placeWorkspaceApi.chargeHistory(place.id, definitionId ?? undefined),
     retry: false,
   });
   const [visibleSeries, setVisibleSeries] = useState<Set<ChargeSeriesKey>>(
@@ -101,10 +98,7 @@ export function PlaceChargesSection() {
       else next.add(key);
       return next;
     });
-  const historyItems = useMemo(
-    () => history.data?.items ?? [],
-    [history.data],
-  );
+  const historyItems = useMemo(() => history.data?.items ?? [], [history.data]);
   const historyGroups = useMemo(() => {
     const byCurrency = new Map<string, PlaceCharge[]>();
     for (const item of historyItems) {
@@ -630,7 +624,9 @@ export function PlaceChargesSection() {
               Next due
             </p>
             <p className="mt-1 text-lg font-semibold tracking-[-0.02em] text-[var(--vms-ink)]">
-              {nextDue ? formatCalendarDate(nextDue.due_date) : "Nothing scheduled"}
+              {nextDue
+                ? formatCalendarDate(nextDue.due_date)
+                : "Nothing scheduled"}
             </p>
             {nextDue ? (
               <>
@@ -785,147 +781,143 @@ export function PlaceChargesSection() {
           />
         </div>
 
-            {selected ? (
-              <aside className="min-w-0 lg:sticky lg:top-4">
-                <div className={cn(surfaceClass, "px-4 py-4 sm:px-5 sm:py-5")}>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <h2 className="truncate text-lg font-semibold leading-6 tracking-[-0.01em] text-[var(--vms-ink)]">
-                        {selected.title}
-                      </h2>
-                      <p className="mt-0.5 text-xs text-[var(--vms-ink-muted)]">
-                        {cadenceLabel(selected.recurrence)} ·{" "}
-                        {qualifiedPlaceName(place)}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedId(null)}
-                      aria-label="Close charge details"
-                      className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-[var(--vms-ink-muted)] hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)]"
-                    >
-                      ×
-                    </button>
-                  </div>
-                  <div className="mt-2">
+        {selected ? (
+          <aside className="min-w-0 lg:sticky lg:top-4">
+            <div className={cn(surfaceClass, "px-4 py-4 sm:px-5 sm:py-5")}>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="truncate text-lg font-semibold leading-6 tracking-[-0.01em] text-[var(--vms-ink)]">
+                    {selected.title}
+                  </h2>
+                  <p className="mt-0.5 text-xs text-[var(--vms-ink-muted)]">
+                    {cadenceLabel(selected.recurrence)} ·{" "}
+                    {qualifiedPlaceName(place)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedId(null)}
+                  aria-label="Close charge details"
+                  className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-[var(--vms-ink-muted)] hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)]"
+                >
+                  ×
+                </button>
+              </div>
+              <div className="mt-2">
                 <StatusPill
                   status={selected.display_status ?? selected.status}
                 />
-                  </div>
+              </div>
               <p className="mt-2 text-xs leading-5 text-[var(--vms-ink-muted)]">
                 {responsibilityCopy(selected)}
               </p>
 
-                  <div className="mt-4 grid grid-cols-2 gap-2">
-                    <div className="rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] px-3 py-2.5">
-                      <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--vms-ink-muted)]">
-                        Balance due
-                      </p>
-                      <p className="mt-0.5 text-base font-semibold tabular-nums text-[var(--vms-ink)]">
-                        {formatMoney(selected.balance, selected.currency)}
-                      </p>
-                    </div>
-                    <div className="rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] px-3 py-2.5">
-                      <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--vms-ink-muted)]">
-                        Due date
-                      </p>
-                      <p className="mt-0.5 text-base font-semibold text-[var(--vms-ink)]">
-                        {formatCalendarDate(selected.due_date)}
-                      </p>
-                    </div>
-                  </div>
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                <div className="rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] px-3 py-2.5">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--vms-ink-muted)]">
+                    Balance due
+                  </p>
+                  <p className="mt-0.5 text-base font-semibold tabular-nums text-[var(--vms-ink)]">
+                    {formatMoney(selected.balance, selected.currency)}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] px-3 py-2.5">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--vms-ink-muted)]">
+                    Due date
+                  </p>
+                  <p className="mt-0.5 text-base font-semibold text-[var(--vms-ink)]">
+                    {formatCalendarDate(selected.due_date)}
+                  </p>
+                </div>
+              </div>
 
-                  <dl className="mt-4 space-y-1.5 border-t border-[var(--vms-line)] pt-3 text-xs">
-                    <div className="flex items-center justify-between gap-3">
-                      <dt className="text-[var(--vms-ink-muted)]">
-                        Charge amount
-                      </dt>
-                      <dd className="font-semibold tabular-nums text-[var(--vms-ink)]">
-                        {formatMoney(selected.amount, selected.currency)}
-                      </dd>
-                    </div>
-                    <div className="flex items-center justify-between gap-3">
-                      <dt className="text-[var(--vms-ink-muted)]">
-                        Amount paid
-                      </dt>
-                      <dd className="font-semibold tabular-nums text-[var(--vms-ink)]">
-                        {formatMoney(owed(selected), selected.currency)}
-                      </dd>
-                    </div>
-                    <div className="flex items-center justify-between gap-3 border-t border-[var(--vms-line)] pt-1.5">
-                      <dt className="font-semibold text-[var(--vms-ink)]">
-                        Balance due
-                      </dt>
-                      <dd className="font-semibold tabular-nums text-[var(--vms-ink)]">
-                        {formatMoney(selected.balance, selected.currency)}
-                      </dd>
-                    </div>
-                  </dl>
+              <dl className="mt-4 space-y-1.5 border-t border-[var(--vms-line)] pt-3 text-xs">
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="text-[var(--vms-ink-muted)]">Charge amount</dt>
+                  <dd className="font-semibold tabular-nums text-[var(--vms-ink)]">
+                    {formatMoney(selected.amount, selected.currency)}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="text-[var(--vms-ink-muted)]">Amount paid</dt>
+                  <dd className="font-semibold tabular-nums text-[var(--vms-ink)]">
+                    {formatMoney(owed(selected), selected.currency)}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-3 border-t border-[var(--vms-line)] pt-1.5">
+                  <dt className="font-semibold text-[var(--vms-ink)]">
+                    Balance due
+                  </dt>
+                  <dd className="font-semibold tabular-nums text-[var(--vms-ink)]">
+                    {formatMoney(selected.balance, selected.currency)}
+                  </dd>
+                </div>
+              </dl>
 
-                  <div className="mt-4 border-t border-[var(--vms-line)] pt-3">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--vms-ink-muted)]">
-                      Billing frequency
-                    </p>
-                    <p className="mt-0.5 text-sm font-semibold text-[var(--vms-ink)]">
-                      {cadenceLabel(selected.recurrence)}
-                      {selected.is_recurring ? " · recurring" : " · one-off"}
-                    </p>
-                    {selected.is_flexible ? (
-                      <p className="mt-1 text-[11px] leading-4 text-[var(--vms-ink-muted)]">
-                        Baseline {cadenceLabel(selected.recurrence)}
-                        {selected.acknowledged_cadence
-                          ? ` · acknowledged ${cadenceLabel(selected.acknowledged_cadence)}`
-                          : " · frequency not acknowledged"}
+              <div className="mt-4 border-t border-[var(--vms-line)] pt-3">
+                <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--vms-ink-muted)]">
+                  Billing frequency
+                </p>
+                <p className="mt-0.5 text-sm font-semibold text-[var(--vms-ink)]">
+                  {cadenceLabel(selected.recurrence)}
+                  {selected.is_recurring ? " · recurring" : " · one-off"}
+                </p>
+                {selected.is_flexible ? (
+                  <p className="mt-1 text-[11px] leading-4 text-[var(--vms-ink-muted)]">
+                    Baseline {cadenceLabel(selected.recurrence)}
+                    {selected.acknowledged_cadence
+                      ? ` · acknowledged ${cadenceLabel(selected.acknowledged_cadence)}`
+                      : " · frequency not acknowledged"}
                     {selected.cadence_changeable === false ? (
                       <span className="ml-2">
                         Payments have started, so the frequency is fixed.
                       </span>
                     ) : (
-                        <button
-                          type="button"
-                          onClick={() => setAcknowledging(selected)}
-                          className="ml-2 font-semibold text-[var(--vms-action)] underline underline-offset-4"
-                        >
-                          {selected.acknowledged_cadence
-                            ? "Change frequency"
-                            : "Acknowledge frequency"}
-                        </button>
+                      <button
+                        type="button"
+                        onClick={() => setAcknowledging(selected)}
+                        className="ml-2 font-semibold text-[var(--vms-action)] underline underline-offset-4"
+                      >
+                        {selected.acknowledged_cadence
+                          ? "Change frequency"
+                          : "Acknowledge frequency"}
+                      </button>
                     )}
-                      </p>
-                    ) : null}
-                  </div>
+                  </p>
+                ) : null}
+              </div>
 
-                  {canPayItem(selected) ? (
-                    <Button
-                      className="mt-4 w-full"
-                      isLoading={pay.isPending && pay.variables === selected.id}
-                      onClick={() => pay.mutate(selected.id)}
-                    >
-                      Pay {formatMoney(selected.balance, selected.currency)}
-                    </Button>
+              {canPayItem(selected) ? (
+                <Button
+                  className="mt-4 w-full"
+                  isLoading={pay.isPending && pay.variables === selected.id}
+                  onClick={() => pay.mutate(selected.id)}
+                >
+                  Pay {formatMoney(selected.balance, selected.currency)}
+                </Button>
               ) : selected.pay_blocked_reason ? (
                 <p className="mt-4 rounded-md bg-[var(--vms-surface-subtle)] px-3 py-2 text-xs leading-5 text-[var(--vms-ink-muted)]">
                   {selected.pay_blocked_reason}
                 </p>
-                  ) : null}
+              ) : null}
 
-                  <div className="mt-4 border-t border-[var(--vms-line)] pt-3">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--vms-ink-muted)]">
-                      Payments
-                    </p>
-                    <p className="mt-1 text-xs leading-5 text-[var(--vms-ink-muted)]">
+              <div className="mt-4 border-t border-[var(--vms-line)] pt-3">
+                <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--vms-ink-muted)]">
+                  Payments
+                </p>
+                <p className="mt-1 text-xs leading-5 text-[var(--vms-ink-muted)]">
                   {selected.display_status === "paid" ||
-                    selected.display_status === "closed"
+                  selected.display_status === "closed"
                     ? "Settled by a waiver. No payment was received for this charge."
                     : Number(owed(selected)) > 0
                       ? `${formatMoney(owed(selected), selected.currency)} received against this charge.`
                       : "No payments recorded for this charge yet."}
-                    </p>
-                  </div>
-                </div>
-              </aside>
-            ) : null}
-          </div>
+                </p>
+              </div>
+            </div>
+          </aside>
+        ) : null}
+      </div>
 
       {acknowledging ? (
         <ChargeCadenceModal
@@ -979,12 +971,14 @@ function ChargeCadenceModal({
   });
   const option = plan.data?.options.find((item) => item.cadence === cadence);
   const preview = option
-    ? `${option.installment_count} ${cadenceLabel(option.cadence).toLowerCase()} ${option.installment_count === 1 ? "payment" : "payments"
-    } of ${formatMoney(option.installment_amount, plan.data?.currency)}`
+    ? `${option.installment_count} ${cadenceLabel(option.cadence).toLowerCase()} ${
+        option.installment_count === 1 ? "payment" : "payments"
+      } of ${formatMoney(option.installment_amount, plan.data?.currency)}`
     : null;
-  const rounding = option && option.last_installment_amount !== option.installment_amount
-    ? `Final payment ${formatMoney(option.last_installment_amount, plan.data?.currency)}.`
-    : null;
+  const rounding =
+    option && option.last_installment_amount !== option.installment_amount
+      ? `Final payment ${formatMoney(option.last_installment_amount, plan.data?.currency)}.`
+      : null;
 
   return (
     <Modal
@@ -992,10 +986,11 @@ function ChargeCadenceModal({
       onClose={onClose}
       size="sm"
       title="Acknowledge this fee"
-      description={`${charge.title} totals ${plan.data
+      description={`${charge.title} totals ${
+        plan.data
           ? formatMoney(plan.data.tenure_total, plan.data.currency)
           : formatMoney(charge.amount, charge.currency)
-        } for the tenure. The frequency only decides how that total is paid.`}
+      } for the tenure. The frequency only decides how that total is paid.`}
     >
       <div className="space-y-4">
         <div className="rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] px-3 py-2.5 text-xs leading-5">

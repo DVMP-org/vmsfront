@@ -43,9 +43,7 @@ test("organization quick create saves a HERE address on a new Site", async ({
   });
 
   await scenario.step("Open the Create Site drawer", async () => {
-    await page
-      .getByRole("menuitem", { name: /Site Add/ })
-      .click();
+    await page.getByRole("menuitem", { name: /Site Add/ }).click();
     await expect(page).toHaveURL(/\/organization\/sites\/?\?create=site$/);
     await expect(
       page.getByRole("dialog", { name: "Create Site" }),

@@ -736,9 +736,7 @@ export const adminService = {
     siteId: string,
     pluginId: string,
   ): Promise<ApiResponse<PluginSiteState>> {
-    return apiClient.post(
-      `/admin/sites/${siteId}/plugins/${pluginId}/suspend`,
-    );
+    return apiClient.post(`/admin/sites/${siteId}/plugins/${pluginId}/suspend`);
   },
 
   // Branding Themes

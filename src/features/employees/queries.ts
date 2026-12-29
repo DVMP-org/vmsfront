@@ -38,10 +38,7 @@ const employeeKeys = {
       siteId ?? "no-site",
       importId ?? "no-import",
     ] as const,
-  overview: (
-    siteId: string | undefined,
-    employeeId: string | undefined,
-  ) =>
+  overview: (siteId: string | undefined, employeeId: string | undefined) =>
     [
       "site-employee-overview",
       siteId ?? "no-site",
@@ -49,10 +46,7 @@ const employeeKeys = {
     ] as const,
   overviews: (siteId: string | undefined) =>
     ["site-employee-overview", siteId ?? "no-site"] as const,
-  events: (
-    siteId: string | undefined,
-    employeeId: string | undefined,
-  ) =>
+  events: (siteId: string | undefined, employeeId: string | undefined) =>
     [
       "site-employee-events",
       siteId ?? "no-site",
@@ -154,7 +148,9 @@ export function useStartSiteEmployeeImport(siteId: string | undefined) {
       return employeesApi.startImport(siteId, file);
     },
     onSuccess: async () => {
-      await client.invalidateQueries({ queryKey: employeeKeys.imports(siteId) });
+      await client.invalidateQueries({
+        queryKey: employeeKeys.imports(siteId),
+      });
     },
   });
 }
@@ -260,9 +256,7 @@ export function useReplaceSiteEmployeeRoles(siteId: string | undefined) {
   });
 }
 
-export function useResendSiteEmployeeOnboarding(
-  siteId: string | undefined,
-) {
+export function useResendSiteEmployeeOnboarding(siteId: string | undefined) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (employeeId: string) =>

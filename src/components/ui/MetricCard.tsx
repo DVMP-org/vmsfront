@@ -12,8 +12,8 @@ export function MetricCard({
   icon: LucideIcon;
   label: string;
   value: string;
-    /** What the number counts and how it is derived; shown on hover/focus. */
-    hint?: string;
+  /** What the number counts and how it is derived; shown on hover/focus. */
+  hint?: string;
 }) {
   return (
     <Card className="flex min-h-[88px] items-center gap-5 px-5 py-4">

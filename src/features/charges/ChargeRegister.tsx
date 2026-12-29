@@ -47,11 +47,7 @@ export function ChargeRegister() {
   const query = useQuery({
     queryKey: ["charge-register", access.contextKey, page, status, search],
     queryFn: () =>
-      chargesApi.allSchedules(
-        page,
-        status || undefined,
-        search || undefined,
-      ),
+      chargesApi.allSchedules(page, status || undefined, search || undefined),
     enabled: !!site?.id && !access.workspace.isError && canRead,
     placeholderData: (previousData, previousQuery) =>
       previousQuery?.queryKey[1] === access.contextKey &&
@@ -258,9 +254,11 @@ export function ChargeRegister() {
               search
                 ? "No charge schedules match this search."
                 : status
-                  ? `No ${scheduleStates
-                      .find((state) => state.value === status)
-                      ?.label.toLowerCase() ?? "matching"} charge schedules in this Site.`
+                  ? `No ${
+                      scheduleStates
+                        .find((state) => state.value === status)
+                        ?.label.toLowerCase() ?? "matching"
+                    } charge schedules in this Site.`
                   : "No charge schedules have been generated for this Site yet."
             }
             emptyAction={
@@ -307,15 +305,22 @@ export function ChargeRegister() {
                 </p>
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-[var(--vms-line)] pt-2 text-sm">
                   <div className="min-w-0">
-                    <dt className="text-xs text-[var(--vms-ink-muted)]">Billed</dt>
+                    <dt className="text-xs text-[var(--vms-ink-muted)]">
+                      Billed
+                    </dt>
                     <dd className="mt-0.5 truncate font-medium tabular-nums">
                       {formatMoneyWithCode(schedule.amount, schedule.currency)}
                     </dd>
                   </div>
                   <div className="min-w-0">
-                    <dt className="text-xs text-[var(--vms-ink-muted)]">Paid</dt>
+                    <dt className="text-xs text-[var(--vms-ink-muted)]">
+                      Paid
+                    </dt>
                     <dd className="mt-0.5 truncate font-medium tabular-nums">
-                      {formatMoneyWithCode(schedule.amount_paid, schedule.currency)}
+                      {formatMoneyWithCode(
+                        schedule.amount_paid,
+                        schedule.currency,
+                      )}
                     </dd>
                   </div>
                   <div className="col-span-2 flex items-center justify-between gap-3 border-t border-[var(--vms-line)] pt-2 font-semibold">

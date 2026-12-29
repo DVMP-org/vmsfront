@@ -161,18 +161,15 @@ describe("organization routing", () => {
   });
 
   it("redirects a tenant host to the public base domain without the proxy port", () => {
-    const request = new NextRequest(
-      "https://harbour.enfold.to/organizations",
-      {
-        headers: {
-          host: "harbour.enfold.to",
-          "x-forwarded-proto": "https",
-          "x-forwarded-host": "harbour.enfold.to",
-          "x-forwarded-port": "3000",
-          cookie: "auth-token=valid-token",
-        },
+    const request = new NextRequest("https://harbour.enfold.to/organizations", {
+      headers: {
+        host: "harbour.enfold.to",
+        "x-forwarded-proto": "https",
+        "x-forwarded-host": "harbour.enfold.to",
+        "x-forwarded-port": "3000",
+        cookie: "auth-token=valid-token",
       },
-    );
+    });
 
     const response = middleware(request);
     const location = new URL(response.headers.get("location") || "");

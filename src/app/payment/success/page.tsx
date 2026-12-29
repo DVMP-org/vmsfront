@@ -263,7 +263,10 @@ export default function PaymentSuccessPage() {
             <div className="text-center mb-6">
               <p className="text-sm text-muted-foreground mb-2">Amount Paid</p>
               <p className="text-4xl font-bold tabular-nums text-[var(--vms-success)]">
-                {formatMoney(Math.abs(transaction.amount), transaction.currency)}
+                {formatMoney(
+                  Math.abs(transaction.amount),
+                  transaction.currency,
+                )}
               </p>
             </div>
 
@@ -286,9 +289,15 @@ export default function PaymentSuccessPage() {
                       aria-label="Copy reference"
                     >
                       {copied ? (
-                        <Check className="h-4 w-4 text-[var(--vms-success)]" aria-hidden="true" />
+                        <Check
+                          className="h-4 w-4 text-[var(--vms-success)]"
+                          aria-hidden="true"
+                        />
                       ) : (
-                        <Copy className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                        <Copy
+                          className="h-4 w-4 text-muted-foreground"
+                          aria-hidden="true"
+                        />
                       )}
                     </button>
                   </div>

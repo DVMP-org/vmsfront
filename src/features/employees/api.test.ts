@@ -17,9 +17,7 @@ describe("employees API", () => {
   it("lists the Site employee register", async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ data: { employees: [] } });
     await employeesApi.list("site-1");
-    expect(apiClient.get).toHaveBeenCalledWith(
-      "/admin/sites/site-1/employees",
-    );
+    expect(apiClient.get).toHaveBeenCalledWith("/admin/sites/site-1/employees");
   });
 
   it("creates an employee with employee roles", async () => {
@@ -40,7 +38,9 @@ describe("employees API", () => {
   });
 
   it("updates status and replaces employee roles", async () => {
-    vi.mocked(apiClient.patch).mockResolvedValue({ data: { id: "employee-1" } });
+    vi.mocked(apiClient.patch).mockResolvedValue({
+      data: { id: "employee-1" },
+    });
     await employeesApi.update("site-1", "employee-1", {
       status: "suspended",
       employee_number: "SEC-002",
@@ -71,9 +71,13 @@ describe("employees API", () => {
     vi.mocked(apiClient.get).mockResolvedValue({
       data: { id: "import-1", status: "completed" },
     });
-    const file = new File(["name,email\nAda,ada@example.test\n"], "employees.csv", {
-      type: "text/csv",
-    });
+    const file = new File(
+      ["name,email\nAda,ada@example.test\n"],
+      "employees.csv",
+      {
+        type: "text/csv",
+      },
+    );
 
     await employeesApi.startImport("site-1", file);
     expect(apiClient.post).toHaveBeenCalledWith(
@@ -153,7 +157,9 @@ describe("employees API", () => {
   });
 
   it("sends a status reason when suspending an employee", async () => {
-    vi.mocked(apiClient.patch).mockResolvedValue({ data: { id: "employee-1" } });
+    vi.mocked(apiClient.patch).mockResolvedValue({
+      data: { id: "employee-1" },
+    });
     await employeesApi.update("site-1", "employee-1", {
       status: "suspended",
       reason: "Missed two shifts",

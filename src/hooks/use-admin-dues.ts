@@ -1,6 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { adminService } from "@/services/admin-service";
-import { PaginatedResponse, Residency, Due, CreateDueRequest, ResidencyDue } from "@/types";
+import {
+  PaginatedResponse,
+  Residency,
+  Due,
+  CreateDueRequest,
+  ResidencyDue,
+} from "@/types";
 import { toast } from "sonner";
 import { parseApiError } from "@/lib/error-utils";
 

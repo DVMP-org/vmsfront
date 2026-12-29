@@ -26,7 +26,9 @@ test.describe("@canonical @design-system form atoms", () => {
 
     const alert = fields.getByRole("alert");
     await expect(alert).toHaveCount(1);
-    await expect(alert).toHaveText("That URL is already used by another property.");
+    await expect(alert).toHaveText(
+      "That URL is already used by another property.",
+    );
     await expect(alert.locator("svg")).toBeVisible();
 
     const dangerColor = await page.evaluate(() => {
@@ -39,14 +41,17 @@ test.describe("@canonical @design-system form atoms", () => {
     });
     const control = workspaceUrl.locator("xpath=..");
     await expect(control).toHaveCSS("border-color", dangerColor);
-    await expect(control).toHaveCSS("background-color", await page.evaluate(() => {
-      const probe = document.createElement("span");
-      probe.style.backgroundColor = "var(--vms-danger-subtle)";
-      document.body.appendChild(probe);
-      const color = getComputedStyle(probe).backgroundColor;
-      probe.remove();
-      return color;
-    }));
+    await expect(control).toHaveCSS(
+      "background-color",
+      await page.evaluate(() => {
+        const probe = document.createElement("span");
+        probe.style.backgroundColor = "var(--vms-danger-subtle)";
+        document.body.appendChild(probe);
+        const color = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return color;
+      }),
+    );
     const labelColor = await workspaceUrl
       .locator("xpath=..")
       .locator("xpath=..")

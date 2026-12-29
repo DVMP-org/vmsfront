@@ -23,10 +23,7 @@ describe("buildInvitationGuestInput", () => {
 
   it("omits a blank visitor phone", () => {
     expect(
-      buildInvitationGuestInput(
-        { name: "Visitor", email: "", phone: "  " },
-        1,
-      ),
+      buildInvitationGuestInput({ name: "Visitor", email: "", phone: "  " }, 1),
     ).toEqual({ display_name: "Visitor", suffix: "002" });
   });
 });

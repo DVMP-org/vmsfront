@@ -24,10 +24,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useConfirmAction } from "@/components/ui/useConfirmAction";
 import { cn } from "@/lib/utils";
 
-import {
-  commercialSpaceTypeLabel,
-  commercialSpaceTypes,
-} from "../contracts";
+import { commercialSpaceTypeLabel, commercialSpaceTypes } from "../contracts";
 import { titleCase } from "@/lib/strings";
 import {
   defaultExpandedInventoryIds,

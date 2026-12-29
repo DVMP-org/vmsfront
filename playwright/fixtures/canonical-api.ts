@@ -171,7 +171,10 @@ function analyticsDays(metrics: string[], length: number) {
   return Array.from({ length }, (_, index) => ({
     date: new Date(start + index * 86_400_000).toISOString().slice(0, 10),
     values: Object.fromEntries(
-      metrics.map((metric) => [metric, (ANALYTICS_SEED[metric] ?? 0) + (index % 4)]),
+      metrics.map((metric) => [
+        metric,
+        (ANALYTICS_SEED[metric] ?? 0) + (index % 4),
+      ]),
     ),
   }));
 }
@@ -680,8 +683,7 @@ export async function installCanonicalApi(
         headers: {
           ...(origin ? { "access-control-allow-origin": origin } : {}),
           "access-control-allow-credentials": "true",
-          "access-control-allow-methods":
-            "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+          "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
           "access-control-allow-headers":
             request.headers()["access-control-request-headers"] || "*",
           "access-control-max-age": "600",
@@ -813,7 +815,11 @@ export async function installCanonicalApi(
       const key = String(payload?.key ?? "");
       state.userPreferences[key] = payload?.value ?? null;
       state.mutations.push("user.pwa_install_prompt.dismiss");
-      return fulfill(route, { key, exists: true, value: payload?.value ?? null });
+      return fulfill(route, {
+        key,
+        exists: true,
+        value: payload?.value ?? null,
+      });
     }
     if (method === "PUT" && path === "/user/me") {
       state.mutations.push("profile.update");
@@ -838,8 +844,7 @@ export async function installCanonicalApi(
               site: state.sites[0] || defaultSite,
               roles: defaultEmployee.roles,
               effective_permissions: defaultEmployee.effective_permissions,
-              maintenance_categories:
-                defaultEmployee.maintenance_categories,
+              maintenance_categories: defaultEmployee.maintenance_categories,
             },
           ],
         });
@@ -1258,10 +1263,7 @@ export async function installCanonicalApi(
     if (method === "GET" && path === "/admin/ai-assistant/availability") {
       return fulfill(route, assistantAvailability(state.role === "admin"));
     }
-    if (
-      method === "GET" &&
-      path === "/admin/organization/ai-assistant/usage"
-    ) {
+    if (method === "GET" && path === "/admin/organization/ai-assistant/usage") {
       return fulfill(route, {
         organization_id: state.organization.id,
         module: "ai_assistant",
@@ -1337,10 +1339,13 @@ export async function installCanonicalApi(
         .map((value) => value.trim())
         .filter(Boolean);
       const days = Number(url.searchParams.get("days") || 14);
-      const groupBy = url.searchParams.get("group_by") === "week" ? "week" : "day";
+      const groupBy =
+        url.searchParams.get("group_by") === "week" ? "week" : "day";
       const window = analyticsDays(metrics, 60).slice(-days);
       const previousWindow = analyticsDays(metrics, 60).slice(-days * 2, -days);
-      const bucket = (points: { date: string; values: Record<string, number> }[]) => {
+      const bucket = (
+        points: { date: string; values: Record<string, number> }[],
+      ) => {
         if (groupBy === "day") return points;
         const weeks = new Map<string, Record<string, number>>();
         for (const point of points) {
@@ -1362,7 +1367,10 @@ export async function installCanonicalApi(
         Object.fromEntries(
           metrics.map((metric) => [
             metric,
-            points.reduce((total, point) => total + (point.values[metric] ?? 0), 0),
+            points.reduce(
+              (total, point) => total + (point.values[metric] ?? 0),
+              0,
+            ),
           ]),
         );
       const site = state.sites[0] || defaultSite;
@@ -1433,18 +1441,23 @@ export async function installCanonicalApi(
       const observedTotals = Object.fromEntries(
         metrics.map((metric) => [
           metric,
-          observedDays.reduce((total, point) => total + point.values[metric], 0),
+          observedDays.reduce(
+            (total, point) => total + point.values[metric],
+            0,
+          ),
         ]),
       );
       const baselineTotals = Object.fromEntries(
         metrics.map((metric) => [
           metric,
-          previousDays.reduce((total, point) => total + point.values[metric], 0),
+          previousDays.reduce(
+            (total, point) => total + point.values[metric],
+            0,
+          ),
         ]),
       );
       const peak = [...observedDays].sort(
-        (left, right) =>
-          right.values[metrics[0]] - left.values[metrics[0]],
+        (left, right) => right.values[metrics[0]] - left.values[metrics[0]],
       )[0];
       const anomalyMetric = metrics.includes("denied_passages")
         ? "denied_passages"
@@ -1457,7 +1470,8 @@ export async function installCanonicalApi(
           return {
             metric,
             date: new Date(
-              new Date("2026-11-08T00:00:00Z").getTime() + (index + 1) * 86_400_000,
+              new Date("2026-11-08T00:00:00Z").getTime() +
+                (index + 1) * 86_400_000,
             )
               .toISOString()
               .slice(0, 10),
@@ -1927,29 +1941,30 @@ export async function installCanonicalApi(
     if (method === "GET" && path === "/admin/charges/assignments") {
       const definitionId = url.searchParams.get("charge_definition_id");
       const assignmentStatus = url.searchParams.get("status");
-      const assignmentSearch = url.searchParams.get("search")?.trim().toLowerCase();
-      const assignments = state.assignments.filter(
-        (assignment) => {
-          const place = assignment.target_place as Json | undefined;
-          const responsibility =
-            assignment.current_responsibility as Json | undefined;
-          const responsibleParty =
-            responsibility?.responsible_party as Json | undefined;
-          const searchableValues = [place?.name, responsibleParty?.display_name];
-          const matchesSearch =
-            !assignmentSearch ||
-            searchableValues.some(
-              (value) =>
-                typeof value === "string" &&
-                value.toLowerCase().includes(assignmentSearch),
-            );
-          return (
-            (!definitionId || assignment.charge_definition_id === definitionId) &&
-            (!assignmentStatus || assignment.status === assignmentStatus) &&
-            matchesSearch
+      const assignmentSearch = url.searchParams
+        .get("search")
+        ?.trim()
+        .toLowerCase();
+      const assignments = state.assignments.filter((assignment) => {
+        const place = assignment.target_place as Json | undefined;
+        const responsibility = assignment.current_responsibility as
+          Json | undefined;
+        const responsibleParty = responsibility?.responsible_party as
+          Json | undefined;
+        const searchableValues = [place?.name, responsibleParty?.display_name];
+        const matchesSearch =
+          !assignmentSearch ||
+          searchableValues.some(
+            (value) =>
+              typeof value === "string" &&
+              value.toLowerCase().includes(assignmentSearch),
           );
-        },
-      );
+        return (
+          (!definitionId || assignment.charge_definition_id === definitionId) &&
+          (!assignmentStatus || assignment.status === assignmentStatus) &&
+          matchesSearch
+        );
+      });
       return fulfill(route, paginated(assignments));
     }
     if (method === "POST" && path === "/admin/charges/assignments") {
@@ -2026,7 +2041,9 @@ export async function installCanonicalApi(
       let successful = 0;
       rows.forEach((row, index) => {
         const name = String(row.name || "").trim();
-        const email = String(row.email || "").trim().toLowerCase();
+        const email = String(row.email || "")
+          .trim()
+          .toLowerCase();
         const roleTokens = String(row.roles || "")
           .split(/[,;|]/)
           .map((token) => token.trim().toLowerCase())
@@ -2043,12 +2060,14 @@ export async function installCanonicalApi(
         });
         const status = String(row.status || "active").toLowerCase();
         let error: string | null = null;
-        if (!name || !email) error = "Every CSV row must include name and email";
+        if (!name || !email)
+          error = "Every CSV row must include name and email";
         else if (roleTokens.length !== roles.length)
           error = "Unknown employee role";
         else if (!["active", "suspended", "ended"].includes(status))
           error = "status must be active, suspended or ended";
-        else if (duplicate) error = "This user is already employed at this Site";
+        else if (duplicate)
+          error = "This user is already employed at this Site";
         if (error) {
           results.push({
             row: index + 1,
@@ -2086,10 +2105,11 @@ export async function installCanonicalApi(
           roles,
           effective_permissions: Array.from(
             new Set(
-              roles.flatMap((role) =>
-                ((role.permissions_parsed as string[]) ||
+              roles.flatMap(
+                (role) =>
+                  (role.permissions_parsed as string[]) ||
                   (role.permissions as string[]) ||
-                  []),
+                  [],
               ),
             ),
           ),
@@ -2211,17 +2231,18 @@ export async function installCanonicalApi(
         );
         const permissions = Array.from(
           new Set(
-            roles.flatMap((role) =>
-              ((role.permissions_parsed as string[]) ||
+            roles.flatMap(
+              (role) =>
+                (role.permissions_parsed as string[]) ||
                 (role.permissions as string[]) ||
-                []),
+                [],
             ),
           ),
         );
         const categories = Array.from(
           new Set(
-            roles.flatMap((role) =>
-              (role.maintenance_categories as string[]) || [],
+            roles.flatMap(
+              (role) => (role.maintenance_categories as string[]) || [],
             ),
           ),
         );
@@ -2281,17 +2302,18 @@ export async function installCanonicalApi(
       );
       const permissions = Array.from(
         new Set(
-          roles.flatMap((role) =>
-            ((role.permissions_parsed as string[]) ||
+          roles.flatMap(
+            (role) =>
+              (role.permissions_parsed as string[]) ||
               (role.permissions as string[]) ||
-              []),
+              [],
           ),
         ),
       );
       const categories = Array.from(
         new Set(
-          roles.flatMap((role) =>
-            (role.maintenance_categories as string[]) || [],
+          roles.flatMap(
+            (role) => (role.maintenance_categories as string[]) || [],
           ),
         ),
       );
@@ -2429,9 +2451,13 @@ export async function installCanonicalApi(
         const assignee = (request.assigned_to_employee || {}) as Json;
         return (
           employeeIds.has(String(assignee.id)) &&
-          ["open", "triaged", "assigned", "pending_approval", "in_progress"].includes(
-            String(request.status),
-          )
+          [
+            "open",
+            "triaged",
+            "assigned",
+            "pending_approval",
+            "in_progress",
+          ].includes(String(request.status))
         );
       });
       const inactiveWithAssignments = new Set(
@@ -2703,8 +2729,7 @@ export async function installCanonicalApi(
         site_id: siteId,
         place_id: null,
         assignments: state.checkpointOperators.filter(
-          (assignment) =>
-            !siteId || String(assignment.site_id) === siteId,
+          (assignment) => !siteId || String(assignment.site_id) === siteId,
         ),
       });
     }
@@ -2724,9 +2749,7 @@ export async function installCanonicalApi(
         (assignment) => String(assignment.gate_id) !== gateId,
       );
       for (const id of ids) {
-        const employee = state.employees.find(
-          (item) => String(item.id) === id,
-        );
+        const employee = state.employees.find((item) => String(item.id) === id);
         if (!employee) continue;
         state.checkpointOperators.push({
           id: `operator-${gateId}-${id}`,
@@ -2818,10 +2841,19 @@ export async function installCanonicalApi(
     }
     if (method === "POST" && path === "/admin/knowledge-documents") {
       const multipart = request.postData() || "";
-      const field = (name: string) => multipart.match(new RegExp(`name="${name}"\\r\\n\\r\\n([^\\r\\n]*)`))?.[1];
-      const filename = multipart.match(/name="file"; filename="([^"]+)"/)?.[1] || "uploaded-document.txt";
+      const field = (name: string) =>
+        multipart.match(
+          new RegExp(`name="${name}"\\r\\n\\r\\n([^\\r\\n]*)`),
+        )?.[1];
+      const filename =
+        multipart.match(/name="file"; filename="([^"]+)"/)?.[1] ||
+        "uploaded-document.txt";
       let tags: string[] = [];
-      try { tags = JSON.parse(field("tags") || "[]"); } catch { tags = []; }
+      try {
+        tags = JSON.parse(field("tags") || "[]");
+      } catch {
+        tags = [];
+      }
       const now = "2026-12-17T10:00:00Z";
       const document = {
         id: `knowledge-${state.knowledgeDocuments.length + 1}`,
@@ -2905,11 +2937,16 @@ export async function installCanonicalApi(
 
     if (path === "/staff/context" && method === "GET") {
       const headerSite = request.headers()["x-site"];
-      const site = state.sites.find((item) => String(item.id) === headerSite) ||
-        state.sites[0] || defaultSite;
-      const employee = state.employees.find(
-        (item) => String(item.site_id) === String(site.id),
-      ) || state.employees[0] || defaultEmployee;
+      const site =
+        state.sites.find((item) => String(item.id) === headerSite) ||
+        state.sites[0] ||
+        defaultSite;
+      const employee =
+        state.employees.find(
+          (item) => String(item.site_id) === String(site.id),
+        ) ||
+        state.employees[0] ||
+        defaultEmployee;
       const permissions = (employee.effective_permissions as string[]) || [];
       const sections = [
         ...(permissions.includes("maintenance_work.list")

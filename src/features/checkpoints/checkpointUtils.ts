@@ -131,7 +131,10 @@ export function credentialFieldValue(
   if (preview?.subject_type === "visitor" && isSignedCredential(presented)) {
     return "Invitation not recognized";
   }
-  if (preview?.credential_reference === "redacted" && isSignedCredential(presented)) {
+  if (
+    preview?.credential_reference === "redacted" &&
+    isSignedCredential(presented)
+  ) {
     return "Credential not recognized";
   }
   return presented;

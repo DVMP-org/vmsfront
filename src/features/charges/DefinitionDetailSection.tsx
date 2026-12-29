@@ -8,13 +8,26 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ReceiptText, Search, UserRound } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { DataTable, type Column, type FilterConfig } from "@/components/ui/DataTable";
+import {
+  DataTable,
+  type Column,
+  type FilterConfig,
+} from "@/components/ui/DataTable";
 import { formatMoneyWithCode } from "@/lib/currency";
 import { formatCalendarDate } from "@/lib/datetime";
 import { humanize } from "@/lib/strings";
 import { chargesApi, type Assignment } from "./api";
 import { DefinitionActivity } from "./DefinitionActivity";
-import { Fact, InlineError, InlineFailure, PageSkeleton, RestrictedState, StaleRefreshNotice, StatusBadge, TableSkeleton } from "./ChargeWorkspacePrimitives";
+import {
+  Fact,
+  InlineError,
+  InlineFailure,
+  PageSkeleton,
+  RestrictedState,
+  StaleRefreshNotice,
+  StatusBadge,
+  TableSkeleton,
+} from "./ChargeWorkspacePrimitives";
 import { AssignCharge } from "./AssignChargeDrawer";
 import { useChargeDefinitionActivity } from "./queries";
 import { recurrenceLabel } from "./chargeWorkspaceUtils";
@@ -138,9 +151,14 @@ export function DefinitionDetail({
     {
       key: "next-due",
       header: "Next due",
-      accessor: (assignment) => assignment.next_due_date
-        ? formatCalendarDate(assignment.next_due_date)
-        : <span className="text-[var(--vms-ink-muted)]">No upcoming schedule</span>,
+      accessor: (assignment) =>
+        assignment.next_due_date ? (
+          formatCalendarDate(assignment.next_due_date)
+        ) : (
+          <span className="text-[var(--vms-ink-muted)]">
+            No upcoming schedule
+          </span>
+        ),
       sortValue: (assignment) => assignment.next_due_date || "",
       responsiveHide: "sm",
     },
@@ -227,7 +245,10 @@ export function DefinitionDetail({
             }
           />
           {definition.end_date ? (
-            <Fact label="Runs until" value={formatCalendarDate(definition.end_date)} />
+            <Fact
+              label="Runs until"
+              value={formatCalendarDate(definition.end_date)}
+            />
           ) : null}
         </div>
         {toggle.isError ? (
@@ -249,7 +270,8 @@ export function DefinitionDetail({
               ) : null}
             </div>
             <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
-              Places carrying this charge, their current status and next due date.
+              Places carrying this charge, their current status and next due
+              date.
             </p>
           </div>
         </div>
@@ -306,8 +328,8 @@ export function DefinitionDetail({
               assignmentSearch
                 ? "No assignments match this search."
                 : assignmentStatus
-                ? `No ${humanize(assignmentStatus).toLowerCase()} assignments match this filter.`
-                : "No assignments yet. Assign this charge to a Place and responsible Party."
+                  ? `No ${humanize(assignmentStatus).toLowerCase()} assignments match this filter.`
+                  : "No assignments yet. Assign this charge to a Place and responsible Party."
             }
             emptyAction={
               !assignmentFiltered && allow("create") && definition.is_active ? (
@@ -355,12 +377,16 @@ export function DefinitionDetail({
                   </div>
                   <div>
                     <dt className="text-[var(--vms-ink-muted)]">Status</dt>
-                    <dd className="mt-1 font-semibold">{humanize(assignment.status || "active")}</dd>
+                    <dd className="mt-1 font-semibold">
+                      {humanize(assignment.status || "active")}
+                    </dd>
                   </div>
                   <div>
                     <dt className="text-[var(--vms-ink-muted)]">Next due</dt>
                     <dd className="mt-1 font-semibold">
-                      {assignment.next_due_date ? formatCalendarDate(assignment.next_due_date) : "No upcoming schedule"}
+                      {assignment.next_due_date
+                        ? formatCalendarDate(assignment.next_due_date)
+                        : "No upcoming schedule"}
                     </dd>
                   </div>
                 </dl>
@@ -390,4 +416,3 @@ export function DefinitionDetail({
     </>
   );
 }
-

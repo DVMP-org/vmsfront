@@ -4,7 +4,10 @@ import { useEffect, useState } from "react";
 import { Plus, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import { parseApiError } from "@/lib/error-utils";
-import { fromZonedDateTimeInputValue, toZonedDateTimeInputValue } from "@/lib/datetime";
+import {
+  fromZonedDateTimeInputValue,
+  toZonedDateTimeInputValue,
+} from "@/lib/datetime";
 import { Button } from "@/components/ui/Button";
 import { FormDrawer, FormRecordSummary } from "@/components/ui/form/FormDrawer";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
@@ -121,9 +124,7 @@ export function InvitationComposer({
     }
     setWindowTouched(true);
     setValidFrom(toZonedDateTimeInputValue(base, siteTimezone));
-    setValidTo(
-      toZonedDateTimeInputValue(end, siteTimezone),
-    );
+    setValidTo(toZonedDateTimeInputValue(end, siteTimezone));
   }
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -159,7 +160,9 @@ export function InvitationComposer({
       end = fromZonedDateTimeInputValue(validTo, siteTimezone);
     } catch (error) {
       setError(
-        error instanceof Error ? error.message : "Choose a valid access window.",
+        error instanceof Error
+          ? error.message
+          : "Choose a valid access window.",
       );
       return;
     }
@@ -203,7 +206,9 @@ export function InvitationComposer({
             }`
           : "This workspace is missing its Site reference"
       }
-      error={timezoneError ? `Site time zone unavailable: ${timezoneError}` : error}
+      error={
+        timezoneError ? `Site time zone unavailable: ${timezoneError}` : error
+      }
     >
       {!siteId ? (
         <div
@@ -499,4 +504,3 @@ export function InvitationComposer({
     </FormDrawer>
   );
 }
-

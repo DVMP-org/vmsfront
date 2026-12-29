@@ -87,9 +87,7 @@ export function EmployeeBadgeSummary({
           })}
         </ul>
       ) : (
-        <p className="text-sm text-[var(--vms-ink-muted)]">
-          No badges issued.
-        </p>
+        <p className="text-sm text-[var(--vms-ink-muted)]">No badges issued.</p>
       )}
     </section>
   );

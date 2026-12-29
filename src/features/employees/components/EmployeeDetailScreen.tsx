@@ -38,7 +38,8 @@ export function EmployeeDetailScreen({ employeeId }: { employeeId: string }) {
   const access = useSiteAccess();
   const searchParams = useSearchParams();
   const canView = access.isAdministrator && access.allowed("employees.show");
-  const canUpdate = access.isAdministrator && access.allowed("employees.update");
+  const canUpdate =
+    access.isAdministrator && access.allowed("employees.update");
   const canListRoles = access.isAdministrator && access.allowed("roles.list");
   const canAssignRoles = canListRoles && access.allowed("roles.update");
   const canListBadges =
@@ -102,11 +103,7 @@ export function EmployeeDetailScreen({ employeeId }: { employeeId: string }) {
           title="Employee record"
           breadcrumbs={breadcrumb}
         />
-        <div
-          role="status"
-          aria-label="Loading employee"
-          className="space-y-3"
-        >
+        <div role="status" aria-label="Loading employee" className="space-y-3">
           <Skeleton className="h-20 w-full" />
           <Skeleton className="h-48 w-full" />
           <Skeleton className="h-32 w-full" />

@@ -146,7 +146,6 @@ export function AssignCharge({
   );
 }
 
-
 function PlaceTargetPicker({
   contextKey,
   selected,
@@ -285,4 +284,3 @@ function PlaceTargetPicker({
     </div>
   );
 }
-

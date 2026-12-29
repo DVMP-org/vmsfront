@@ -103,10 +103,12 @@ export function DocumentEditDialog({
       >
         <div className="flex min-w-0 items-center gap-3 rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] p-3 lg:col-span-2">
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">{document.original_name}</p>
+            <p className="truncate text-sm font-medium">
+              {document.original_name}
+            </p>
             <p className="text-xs text-[var(--vms-ink-muted)]">
-              {formatFileSize(document.size_bytes)} · File replacement is managed
-              through the Site file library.
+              {formatFileSize(document.size_bytes)} · File replacement is
+              managed through the Site file library.
             </p>
           </div>
         </div>
@@ -200,7 +202,8 @@ export function DocumentEditDialog({
         <div className="border-b border-[var(--vms-line)] pb-1 pt-1 lg:col-span-2">
           <h3 className="text-sm font-semibold">Tracking and notes</h3>
           <p className="text-xs text-[var(--vms-ink-muted)]">
-            Set an expiry, add a description, and define the acknowledgement default.
+            Set an expiry, add a description, and define the acknowledgement
+            default.
           </p>
         </div>
         <DocumentFormField label="Expiry date">
@@ -224,9 +227,7 @@ export function DocumentEditDialog({
           <label className="flex min-h-11 items-center gap-2 text-sm">
             <input
               type="checkbox"
-              checked={
-                document.is_template ? false : requiresAcknowledgement
-              }
+              checked={document.is_template ? false : requiresAcknowledgement}
               disabled={document.is_template}
               onChange={(event) =>
                 setRequiresAcknowledgement(event.target.checked)

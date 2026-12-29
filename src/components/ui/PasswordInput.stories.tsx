@@ -22,7 +22,9 @@ export const SensitiveField: Story = {
         <CardContent className="space-y-4 p-5">
           <div>
             <h2 className="text-sm font-semibold">Secure sign in</h2>
-            <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">Use the visibility control to check your entry before continuing.</p>
+            <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
+              Use the visibility control to check your entry before continuing.
+            </p>
           </div>
           <PasswordInput {...args} placeholder="Enter your password" />
         </CardContent>
@@ -33,5 +35,9 @@ export const SensitiveField: Story = {
 
 export const InvalidPassword: Story = {
   args: { label: "New password", error: "Use at least 12 characters." },
-  render: (args) => <div className="w-full max-w-md"><PasswordInput {...args} /></div>,
+  render: (args) => (
+    <div className="w-full max-w-md">
+      <PasswordInput {...args} />
+    </div>
+  ),
 };

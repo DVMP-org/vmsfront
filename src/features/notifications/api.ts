@@ -50,9 +50,8 @@ export interface DeviceToken {
 }
 
 export async function getPushConfig(): Promise<PushConfig> {
-  const response = await apiClient.get<ApiResponse<PushConfig>>(
-    "/user/push-config",
-  );
+  const response =
+    await apiClient.get<ApiResponse<PushConfig>>("/user/push-config");
   return response.data;
 }
 
@@ -70,12 +69,17 @@ export async function revokeWebPushDevice(
   deviceId: string,
   authToken?: string,
 ): Promise<void> {
-  await apiClient.delete(`/user/device-tokens/${encodeURIComponent(deviceId)}`, {
-    headers: authToken ? { Authorization: `Bearer ${authToken}` } : undefined,
-  });
+  await apiClient.delete(
+    `/user/device-tokens/${encodeURIComponent(deviceId)}`,
+    {
+      headers: authToken ? { Authorization: `Bearer ${authToken}` } : undefined,
+    },
+  );
 }
 
-export async function getNotificationPreferences(): Promise<NotificationPreference[]> {
+export async function getNotificationPreferences(): Promise<
+  NotificationPreference[]
+> {
   const response = await apiClient.get<ApiResponse<NotificationPreference[]>>(
     "/user/notification-preferences",
   );

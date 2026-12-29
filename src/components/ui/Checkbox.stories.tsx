@@ -23,8 +23,16 @@ export const States: Story = {
   render: () => (
     <div className="space-y-2">
       <Checkbox label="Include archived records" />
-      <Checkbox label="Remember this filter" defaultChecked description="Saved for this browser session." />
-      <Checkbox label="Billing access" disabled description="Ask an organization administrator to change this." />
+      <Checkbox
+        label="Remember this filter"
+        defaultChecked
+        description="Saved for this browser session."
+      />
+      <Checkbox
+        label="Billing access"
+        disabled
+        description="Ask an organization administrator to change this."
+      />
     </div>
   ),
 };

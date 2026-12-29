@@ -76,9 +76,7 @@ describe("AiAssistant", () => {
     render(<AiAssistant />);
 
     expect(
-      screen.getByText(
-        "7 of 10 requests and 80 of 100 tokens left this month",
-      ),
+      screen.getByText("7 of 10 requests and 80 of 100 tokens left this month"),
     ).toBeVisible();
 
     fireEvent.change(screen.getByRole("textbox", { name: "Message" }), {
@@ -115,9 +113,7 @@ describe("AiAssistant", () => {
     );
 
     expect(
-      screen.getByText(
-        "7 of 10 requests and 80 of 100 tokens left this month",
-      ),
+      screen.getByText("7 of 10 requests and 80 of 100 tokens left this month"),
     ).toBeVisible();
     expect(mocks.chatPlaceId).toBe("place-1");
 
@@ -161,7 +157,9 @@ describe("AiAssistant", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
 
     expect(
-      await screen.findByText("Too many assistant requests. Try again shortly."),
+      await screen.findByText(
+        "Too many assistant requests. Try again shortly.",
+      ),
     ).toBeVisible();
     expect(mocks.availability.refetch).toHaveBeenCalled();
   });

@@ -120,9 +120,7 @@ const SidebarLink = memo(function SidebarLink({
       className={cn(
         "flex min-h-11 items-center rounded-[var(--vms-radius-control)] text-sm font-medium transition-colors duration-[var(--vms-motion)] lg:min-h-10",
         "group relative mt-0.5",
-        isMobile || !collapsed
-          ? "gap-3 px-3 py-2"
-          : "justify-center px-2 py-2",
+        isMobile || !collapsed ? "gap-3 px-3 py-2" : "justify-center px-2 py-2",
         isActive
           ? isAdmin
             ? "font-semibold text-[var(--vms-ink)]"
@@ -691,7 +689,8 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
                       <Icon
                         className={cn(
                           "h-[18px] w-[18px] flex-shrink-0",
-                          (activeChild || isActive) && actualType !== "admin" &&
+                          (activeChild || isActive) &&
+                            actualType !== "admin" &&
                             "text-[var(--vms-focus)]",
                         )}
                       />
@@ -878,8 +877,7 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
                     >
                       {plugin.routes.map((route) => {
                         const isActive =
-                          activePluginNavigation?.pluginName ===
-                            plugin.name &&
+                          activePluginNavigation?.pluginName === plugin.name &&
                           activePluginNavigation.routeKey === route.key;
                         const routeIcon = route.icon || "circle";
                         return (

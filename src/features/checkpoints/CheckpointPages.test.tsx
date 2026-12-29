@@ -241,7 +241,9 @@ it("lists every Site checkpoint for employee assignment and history", async () =
   const gateNames = await screen.findAllByText("Main entrance");
   expect(gateNames.length).toBeGreaterThan(0);
   expect(gateNames[0]).toBeVisible();
-  expect(screen.getByRole("button", { name: "Assign employees" })).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: "Assign employees" }),
+  ).toBeVisible();
   expect(
     screen.queryByRole("link", { name: "Assigned console" }),
   ).not.toBeInTheDocument();
@@ -365,7 +367,9 @@ it("queues offline passages provisionally and verifies them after reconnect", as
 it("keeps a console visible but blocks scans when no checkpoint can be opened", async () => {
   m.permissions = [];
   m.console.mockRejectedValue(
-    new Error("This Site has several checkpoints; open the one you are operating"),
+    new Error(
+      "This Site has several checkpoints; open the one you are operating",
+    ),
   );
   m.record.mockRejectedValue(
     new Error("Checkpoint recording permission is required"),
@@ -557,11 +561,7 @@ it("explains an unapproved invitation instead of a bare reason code", async () =
   });
 
   expect(
-    (
-      await screen.findAllByText(
-        /This invitation has expired/i,
-      )
-    ).length,
+    (await screen.findAllByText(/This invitation has expired/i)).length,
   ).toBeGreaterThan(0);
   expect(screen.getByRole("button", { name: "Check in" })).toBeDisabled();
   expect(screen.getByRole("button", { name: "Check out" })).toBeDisabled();

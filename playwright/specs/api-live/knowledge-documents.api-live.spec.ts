@@ -57,7 +57,11 @@ test("@api-live @knowledge upload, processing lifecycle and tenant isolation use
     const response = await request.post("/admin/knowledge-documents", {
       headers,
       multipart: {
-        file: { name: "resident-handbook.txt", mimeType: "text/plain", buffer: file },
+        file: {
+          name: "resident-handbook.txt",
+          mimeType: "text/plain",
+          buffer: file,
+        },
         title: "Synthetic resident handbook",
         tags: JSON.stringify(["synthetic", "resident-policy"]),
       },
@@ -71,37 +75,50 @@ test("@api-live @knowledge upload, processing lifecycle and tenant isolation use
     versionId = uploaded.latest_version.id;
     expect(uploaded.scope).toBe("organization");
     expect(uploaded.latest_version.status).toBe("queued");
-    expect(uploaded.latest_version.tags).toEqual(["synthetic", "resident-policy"]);
+    expect(uploaded.latest_version.tags).toEqual([
+      "synthetic",
+      "resident-policy",
+    ]);
   });
 
-  await scenario.step("Read the lifecycle and verify tenant isolation", async () => {
-    const list = await expectApiData<Array<{ id: string }>>(
-      await request.get("/admin/knowledge-documents", { headers }),
-      200,
-    );
-    expect(list.map((row) => row.id)).toContain(documentId);
+  await scenario.step(
+    "Read the lifecycle and verify tenant isolation",
+    async () => {
+      const list = await expectApiData<Array<{ id: string }>>(
+        await request.get("/admin/knowledge-documents", { headers }),
+        200,
+      );
+      expect(list.map((row) => row.id)).toContain(documentId);
 
-    const detail = await expectApiData<{ versions: Array<{ id: string }> }>(
-      await request.get(`/admin/knowledge-documents/${documentId}`, { headers }),
-      200,
-    );
-    expect(detail.versions.map((version) => version.id)).toContain(versionId);
+      const detail = await expectApiData<{ versions: Array<{ id: string }> }>(
+        await request.get(`/admin/knowledge-documents/${documentId}`, {
+          headers,
+        }),
+        200,
+      );
+      expect(detail.versions.map((version) => version.id)).toContain(versionId);
 
-    const otherHeaders = authHeaders(user, otherOrganization.slug);
-    const otherList = await expectApiData<Array<{ id: string }>>(
-      await request.get("/admin/knowledge-documents", { headers: otherHeaders }),
-      200,
-    );
-    expect(otherList).toEqual([]);
-    const concealed = await request.get(`/admin/knowledge-documents/${documentId}`, {
-      headers: otherHeaders,
-    });
-    expect(concealed.status()).toBe(404);
+      const otherHeaders = authHeaders(user, otherOrganization.slug);
+      const otherList = await expectApiData<Array<{ id: string }>>(
+        await request.get("/admin/knowledge-documents", {
+          headers: otherHeaders,
+        }),
+        200,
+      );
+      expect(otherList).toEqual([]);
+      const concealed = await request.get(
+        `/admin/knowledge-documents/${documentId}`,
+        {
+          headers: otherHeaders,
+        },
+      );
+      expect(concealed.status()).toBe(404);
 
-    await captureApiState(
-      page,
-      "Tenant-scoped document lifecycle",
-      `Upload: 202 queued\nList/detail: visible to ${organization.slug}\nOther organization (${otherOrganization.slug}): empty list, detail returns 404`,
-    );
-  });
+      await captureApiState(
+        page,
+        "Tenant-scoped document lifecycle",
+        `Upload: 202 queued\nList/detail: visible to ${organization.slug}\nOther organization (${otherOrganization.slug}): empty list, detail returns 404`,
+      );
+    },
+  );
 });

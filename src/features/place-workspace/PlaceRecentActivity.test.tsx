@@ -1,7 +1,10 @@
 import { render, screen } from "@testing-library/react";
 import { History } from "lucide-react";
 import { describe, expect, it } from "vitest";
-import { PlaceRecentActivity, type PlaceActivityEntry } from "./PlaceRecentActivity";
+import {
+  PlaceRecentActivity,
+  type PlaceActivityEntry,
+} from "./PlaceRecentActivity";
 
 const entries: PlaceActivityEntry[] = [
   {
@@ -58,34 +61,45 @@ describe("PlaceRecentActivity", () => {
   it("shows the latest three rows and links to their exact records", () => {
     renderActivity();
 
-    expect(screen.getByRole("heading", { name: "Recent activity" })).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Recent activity" }),
+    ).toBeVisible();
     expect(screen.getByRole("link", { name: "View all" })).toHaveAttribute(
       "href",
       "/workspace/place/movements",
     );
-    expect(screen.getByRole("link", { name: "Visitor · entry allowed" })).toHaveAttribute(
-      "href",
-      "/workspace/place/movements/visitor-1",
-    );
-    const visitorTitle = screen.getByRole("link", { name: "Visitor · entry allowed" });
+    expect(
+      screen.getByRole("link", { name: "Visitor · entry allowed" }),
+    ).toHaveAttribute("href", "/workspace/place/movements/visitor-1");
+    const visitorTitle = screen.getByRole("link", {
+      name: "Visitor · entry allowed",
+    });
     expect(visitorTitle).toHaveClass("break-words", "sm:truncate");
     expect(visitorTitle).not.toHaveClass("truncate");
-    expect(screen.getByRole("link", { name: "Charge due — Monthly rent" })).toHaveAttribute(
-      "href",
-      "/workspace/place/charges?charge=rent-1",
-    );
+    expect(
+      screen.getByRole("link", { name: "Charge due — Monthly rent" }),
+    ).toHaveAttribute("href", "/workspace/place/charges?charge=rent-1");
     expect(screen.getByText("Dec 12, 2026").closest("time")).toHaveAttribute(
       "dateTime",
       "2026-12-12T10:00:00Z",
     );
-    expect(screen.getByRole("link", { name: "Invitation for Alex Guest" })).toBeVisible();
-    expect(screen.queryByText("Maintenance request — Pump noise")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Invitation for Alex Guest" }),
+    ).toBeVisible();
+    expect(
+      screen.queryByText("Maintenance request — Pump noise"),
+    ).not.toBeInTheDocument();
   });
 
   it("shows loading, empty and unavailable states without an irrelevant view-all link", () => {
-    const { rerender } = renderActivity({ isLoading: true, hasActivity: false });
+    const { rerender } = renderActivity({
+      isLoading: true,
+      hasActivity: false,
+    });
     expect(screen.getByRole("status")).toHaveAttribute("aria-busy", "true");
-    expect(screen.queryByRole("link", { name: "View all" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "View all" }),
+    ).not.toBeInTheDocument();
 
     rerender(
       <PlaceRecentActivity
@@ -110,7 +124,9 @@ describe("PlaceRecentActivity", () => {
       />,
     );
     expect(
-      screen.getByText("Activity could not be confirmed. Retry the affected sections above."),
+      screen.getByText(
+        "Activity could not be confirmed. Retry the affected sections above.",
+      ),
     ).toBeVisible();
   });
 });

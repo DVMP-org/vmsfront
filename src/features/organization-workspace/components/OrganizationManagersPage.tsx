@@ -265,84 +265,101 @@ export function OrganizationManagersPage() {
             </InlineAlert>
           ) : null}
           <SurfaceCard>
-          <DataTable
-            data={filtered}
-            columns={columns}
-            tableLabel="Organization Site managers"
-            searchable
-            initialSearch={search}
-            onSearchChange={setSearch}
-            isLoading={managers.isPending}
-            emptyMessage={
-              search
-                ? "No Site managers match this search"
-                : siteFilter
-                  ? "No managers are assigned to this Site yet"
-                  : "No Site managers assigned yet"
-            }
-            emptyAction={
-              !search ? (
-                <p className="max-w-md text-center text-sm text-[var(--vms-ink-muted)]">
-                  Assign a manager so a Site has local management authority.
-                  Child Sites can inherit authority from an ancestor Site.
-                </p>
-              ) : undefined
-            }
-            getRowId={(manager) => manager.assignment_id}
-            mobileSummary={(manager) => (
-              <div className="space-y-3">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-[var(--vms-ink)]">
-                    {manager.user.name}
+            <DataTable
+              data={filtered}
+              columns={columns}
+              tableLabel="Organization Site managers"
+              searchable
+              initialSearch={search}
+              onSearchChange={setSearch}
+              isLoading={managers.isPending}
+              emptyMessage={
+                search
+                  ? "No Site managers match this search"
+                  : siteFilter
+                    ? "No managers are assigned to this Site yet"
+                    : "No Site managers assigned yet"
+              }
+              emptyAction={
+                !search ? (
+                  <p className="max-w-md text-center text-sm text-[var(--vms-ink-muted)]">
+                    Assign a manager so a Site has local management authority.
+                    Child Sites can inherit authority from an ancestor Site.
                   </p>
-                  <p className="mt-0.5 truncate text-xs text-[var(--vms-ink-muted)]">
-                    {manager.user.email || "No email"}
-                  </p>
-                  <p className="mt-2 truncate text-xs text-[var(--vms-ink-muted)]">
-                    {manager.site.name} · {manager.site.address || manager.site.slug}
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-1">
-                  {manager.roles.length ? (
-                    manager.roles.map((role) => (
-                      <Badge key={role.id} variant="neutral">{role.name}</Badge>
-                    ))
-                  ) : (
-                    <span className="text-xs text-[var(--vms-ink-muted)]">No roles assigned</span>
-                  )}
-                </div>
-                <p className="text-xs text-[var(--vms-ink-muted)]">
-                  {manager.effective_permissions.includes("*")
-                    ? "Full Site authority"
-                    : `${manager.effective_permissions.length} permissions`}
-                </p>
-                {can("roles.update") || can("admins.update") ? (
-                  <div className="flex flex-wrap gap-2 border-t border-[var(--vms-line)] pt-2">
-                    {can("roles.update") ? (
-                      <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={() => setEditing(manager)}>
-                        Roles
-                      </Button>
-                    ) : null}
-                    {can("admins.update") ? (
-                      (managerCountsBySite.get(manager.site.id) ?? 0) <= 1 ? (
-                        <Badge
-                          variant="neutral"
-                          title="A Site must retain one direct manager"
-                          aria-label="Only manager assigned to this Site"
-                        >
-                          Only manager
-                        </Badge>
-                      ) : (
-                        <Button type="button" variant="ghost" size="sm" className="min-h-11" onClick={() => setRemoving(manager)}>
-                          Remove
-                        </Button>
-                      )
-                    ) : null}
+                ) : undefined
+              }
+              getRowId={(manager) => manager.assignment_id}
+              mobileSummary={(manager) => (
+                <div className="space-y-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-[var(--vms-ink)]">
+                      {manager.user.name}
+                    </p>
+                    <p className="mt-0.5 truncate text-xs text-[var(--vms-ink-muted)]">
+                      {manager.user.email || "No email"}
+                    </p>
+                    <p className="mt-2 truncate text-xs text-[var(--vms-ink-muted)]">
+                      {manager.site.name} ·{" "}
+                      {manager.site.address || manager.site.slug}
+                    </p>
                   </div>
-                ) : null}
-              </div>
-            )}
-          />
+                  <div className="flex flex-wrap gap-1">
+                    {manager.roles.length ? (
+                      manager.roles.map((role) => (
+                        <Badge key={role.id} variant="neutral">
+                          {role.name}
+                        </Badge>
+                      ))
+                    ) : (
+                      <span className="text-xs text-[var(--vms-ink-muted)]">
+                        No roles assigned
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-[var(--vms-ink-muted)]">
+                    {manager.effective_permissions.includes("*")
+                      ? "Full Site authority"
+                      : `${manager.effective_permissions.length} permissions`}
+                  </p>
+                  {can("roles.update") || can("admins.update") ? (
+                    <div className="flex flex-wrap gap-2 border-t border-[var(--vms-line)] pt-2">
+                      {can("roles.update") ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="min-h-11"
+                          onClick={() => setEditing(manager)}
+                        >
+                          Roles
+                        </Button>
+                      ) : null}
+                      {can("admins.update") ? (
+                        (managerCountsBySite.get(manager.site.id) ?? 0) <= 1 ? (
+                          <Badge
+                            variant="neutral"
+                            title="A Site must retain one direct manager"
+                            aria-label="Only manager assigned to this Site"
+                          >
+                            Only manager
+                          </Badge>
+                        ) : (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="min-h-11"
+                            onClick={() => setRemoving(manager)}
+                          >
+                            Remove
+                          </Button>
+                        )
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
+              )}
+            />
           </SurfaceCard>
         </>
       )}

@@ -286,7 +286,10 @@ export function BookingPaymentsSection({
                 <span className="text-xs text-[var(--vms-ink-muted)]">
                   {payment.folio_line_id ? "On the folio · " : "Not posted · "}
                   {/* When the money was taken, not when it was typed in. */}
-                  {formatDateTime(payment.paid_at ?? payment.created_at, siteTimezone)}
+                  {formatDateTime(
+                    payment.paid_at ?? payment.created_at,
+                    siteTimezone,
+                  )}
                   {payment.reference ? ` · ${payment.reference}` : ""}
                   {payment.note ? ` · ${payment.note}` : ""}
                 </span>

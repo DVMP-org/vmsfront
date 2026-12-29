@@ -1,7 +1,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CheckCircle2, Download, FileText, File, MoreHorizontal, Plus, Folder, ChevronRight, Search, Pencil, Trash2, FolderPlus, HardDrive } from "lucide-react";
+import {
+  CheckCircle2,
+  Download,
+  FileText,
+  File,
+  MoreHorizontal,
+  Plus,
+  Folder,
+  ChevronRight,
+  Search,
+  Pencil,
+  Trash2,
+  FolderPlus,
+  HardDrive,
+} from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Modal } from "@/components/ui/Modal";
@@ -15,7 +29,19 @@ import { formatFileSize } from "@/features/files/lib";
 import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 import { toast } from "sonner";
 import { validateFile } from "@/features/files/lib";
-import { useCreateDocument, useDocumentPlaceOptions, useSiteDocuments, useSiteDocumentFolders, useUploadDocument, useUpdateDocument, useUpdateDocuments, useDeleteDocument, useDeleteDocuments, useUpdateDocumentFolder, useDeleteDocumentFolder } from "./queries";
+import {
+  useCreateDocument,
+  useDocumentPlaceOptions,
+  useSiteDocuments,
+  useSiteDocumentFolders,
+  useUploadDocument,
+  useUpdateDocument,
+  useUpdateDocuments,
+  useDeleteDocument,
+  useDeleteDocuments,
+  useUpdateDocumentFolder,
+  useDeleteDocumentFolder,
+} from "./queries";
 import { type DocumentPage, type LibraryDocument } from "./types";
 import { DocumentDropTarget } from "./DocumentDropTarget";
 import { DocumentEditDialog } from "./DocumentEditDialog";
@@ -243,12 +269,17 @@ function SiteDocumentLibrary({
                   tone="warning"
                   title="Showing saved documents"
                   action={
-                    <Button variant="outline" size="sm" onClick={() => void documents.refetch()}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void documents.refetch()}
+                    >
                       Retry
                     </Button>
                   }
                 >
-                  The latest document refresh failed. Your currently loaded records remain available.
+                  The latest document refresh failed. Your currently loaded
+                  records remain available.
                 </InlineAlert>
               </div>
             ) : null}
@@ -308,7 +339,10 @@ function SiteDocumentLibrary({
                           Loading folders…
                         </p>
                       ) : folders.isError ? (
-                        <div role="alert" className="px-3 py-2 text-xs text-[var(--vms-danger)]">
+                        <div
+                          role="alert"
+                          className="px-3 py-2 text-xs text-[var(--vms-danger)]"
+                        >
                           Folders could not be loaded.{" "}
                           <button
                             type="button"
@@ -466,7 +500,9 @@ function SiteDocumentLibrary({
                               ))}
                           </div>
                         ))}
-                      {!folders.isPending && !folders.isError && !folders.data?.length ? (
+                      {!folders.isPending &&
+                      !folders.isError &&
+                      !folders.data?.length ? (
                         <p className="px-3 py-2 text-xs text-[var(--vms-ink-muted)]">
                           No folders yet
                         </p>
@@ -828,7 +864,10 @@ function SiteDocumentLibrary({
                                       </span>
                                       {document.expires_on ? (
                                         <span className="mt-1 block truncate text-[11px] font-medium text-[var(--vms-ink-muted)]">
-                                          Expires {formatCalendarDate(document.expires_on)}
+                                          Expires{" "}
+                                          {formatCalendarDate(
+                                            document.expires_on,
+                                          )}
                                         </span>
                                       ) : null}
                                       {document.requires_acknowledgement ? (
@@ -918,14 +957,16 @@ function SiteDocumentLibrary({
                                             type="button"
                                             className="flex w-full items-center gap-2 rounded px-2 py-2 text-left text-sm text-[var(--vms-danger)] hover:bg-[var(--vms-surface-subtle)] disabled:cursor-not-allowed disabled:opacity-60"
                                             disabled={
-                                              document.linked_record_count > 0 ||
-                                              (document.acknowledgement_count ?? 0) >
-                                                0
+                                              document.linked_record_count >
+                                                0 ||
+                                              (document.acknowledgement_count ??
+                                                0) > 0
                                             }
                                             title={
-                                              document.linked_record_count > 0 ||
-                                              (document.acknowledgement_count ?? 0) >
-                                                0
+                                              document.linked_record_count >
+                                                0 ||
+                                              (document.acknowledgement_count ??
+                                                0) > 0
                                                 ? "Assigned documents or documents with acknowledgement history cannot be deleted."
                                                 : undefined
                                             }
@@ -945,8 +986,8 @@ function SiteDocumentLibrary({
                                               className="size-4"
                                             />{" "}
                                             {document.linked_record_count > 0 ||
-                                            (document.acknowledgement_count ?? 0) >
-                                              0
+                                            (document.acknowledgement_count ??
+                                              0) > 0
                                               ? "In use"
                                               : "Delete"}
                                           </button>

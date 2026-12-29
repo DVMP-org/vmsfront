@@ -7,11 +7,21 @@ import { Button } from "@/components/ui/Button";
 import { formatMoneyWithCode } from "@/lib/currency";
 import { parseApiError } from "@/lib/error-utils";
 
-export function MoneyFact({ label, amount, currency }: { label: string; amount: string; currency: string }) {
+export function MoneyFact({
+  label,
+  amount,
+  currency,
+}: {
+  label: string;
+  amount: string;
+  currency: string;
+}) {
   return (
     <div>
       <dt className="text-xs text-[var(--vms-ink-muted)]">{label}</dt>
-      <dd className="mt-1 font-semibold tabular-nums">{formatMoneyWithCode(amount, currency)}</dd>
+      <dd className="mt-1 font-semibold tabular-nums">
+        {formatMoneyWithCode(amount, currency)}
+      </dd>
     </div>
   );
 }
@@ -215,11 +225,13 @@ export function TableSkeleton({ rows = 4 }: { rows?: number }) {
     <div className="divide-y divide-[var(--vms-line)] px-4" role="status">
       <span className="sr-only">Loading charge rows</span>
       {Array.from({ length: rows }, (_, index) => (
-        <div key={index} className="h-14 animate-pulse motion-reduce:animate-none py-3">
+        <div
+          key={index}
+          className="h-14 animate-pulse motion-reduce:animate-none py-3"
+        >
           <div className="h-full rounded bg-[var(--vms-surface-subtle)]" />
         </div>
       ))}
     </div>
   );
 }
-

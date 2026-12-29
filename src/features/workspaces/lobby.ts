@@ -7,10 +7,7 @@ import {
 } from "./catalog";
 
 export type LobbyWorkspaceType =
-  | "organization"
-  | "site_admin"
-  | "site_employee"
-  | "party";
+  "organization" | "site_admin" | "site_employee" | "party";
 
 export interface LobbyWorkspaceSelection {
   id: string;
@@ -74,9 +71,7 @@ function siteCard(
   return {
     id: `site_admin:${siteWorkspace.assignment_id}:${siteWorkspace.site.id}`,
     type: "site_admin",
-    category: experience
-      ? `${experience.label.toUpperCase()} SITE`
-      : "SITE",
+    category: experience ? `${experience.label.toUpperCase()} SITE` : "SITE",
     title: siteWorkspace.site.name,
     roleLabel: "Site administrator",
     destination: `${managementDestination(useCase)}${

@@ -162,15 +162,15 @@ export function SiteConfiguration() {
       : []),
   ];
   const visibleTabs = SITE_CONFIG_TABS.filter(({ id }) => {
-        if (id === "gates") return allowed("gates.list");
-        if (id === "access") return allowed("checkpoint_events.list");
-        if (id === "roles") return roleCatalogAccess;
-        if (id === "operations") return allowed("places.update");
-        if (id === "credentials") return canManage;
-        if (id === "policies") return allowed("places.show");
-        if (id === "notifications") return allowed("places.update");
-        return true;
-      });
+    if (id === "gates") return allowed("gates.list");
+    if (id === "access") return allowed("checkpoint_events.list");
+    if (id === "roles") return roleCatalogAccess;
+    if (id === "operations") return allowed("places.update");
+    if (id === "credentials") return canManage;
+    if (id === "policies") return allowed("places.show");
+    if (id === "notifications") return allowed("places.update");
+    return true;
+  });
   const selectedConfig =
     visibleTabs.find(({ id }) => id === activeTab) ?? visibleTabs[0];
   const selectedTab = selectedConfig.id;
@@ -236,9 +236,7 @@ export function SiteConfiguration() {
                     <dt className="text-xs text-[var(--vms-ink-muted)]">
                       Name
                     </dt>
-                    <dd className="mt-1 font-semibold">
-                      {property.data.name}
-                    </dd>
+                    <dd className="mt-1 font-semibold">{property.data.name}</dd>
                   </div>
                   <div>
                     <dt className="text-xs text-[var(--vms-ink-muted)]">
@@ -254,7 +252,9 @@ export function SiteConfiguration() {
                       Hierarchy
                     </dt>
                     <dd className="mt-1 font-semibold">
-                      {property.data.parent_site_id ? "Child Site" : "Root Site"}
+                      {property.data.parent_site_id
+                        ? "Child Site"
+                        : "Root Site"}
                     </dd>
                   </div>
                   <div>

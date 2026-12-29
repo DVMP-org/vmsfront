@@ -245,7 +245,9 @@ function SmtpCredentialsTab({
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              aria-label={showPassword ? "Hide SMTP password" : "Show SMTP password"}
+              aria-label={
+                showPassword ? "Hide SMTP password" : "Show SMTP password"
+              }
               className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--vms-ink-muted)] hover:text-[var(--vms-ink-muted)]"
             >
               {showPassword ? (

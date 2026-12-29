@@ -99,7 +99,6 @@ export default function OrganizationsPage() {
                   : "Choose the organization whose administration or workspaces you need. Organization access does not create a property workspace."}
               </p>
             </div>
-
           </header>
 
           {isLoading || singleOrganization ? (
@@ -144,8 +143,8 @@ export default function OrganizationsPage() {
               </div>
 
               <div className="grid grid-cols-1 gap-3">
-                    {organizations?.map((organization) => (
-                      <OrganizationCard
+                {organizations?.map((organization) => (
+                  <OrganizationCard
                     key={organization.id}
                     icon={
                       <div className="flex h-11 w-11 items-center justify-center rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] text-[var(--vms-action)]">
@@ -232,10 +231,10 @@ function OrganizationCard({
           {current ? (
             <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
           ) : (
-              <ArrowRight
-                className="h-5 w-5 transition-transform group-hover:translate-x-0.5"
-                aria-hidden="true"
-              />
+            <ArrowRight
+              className="h-5 w-5 transition-transform group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
           )}
         </div>
       </div>

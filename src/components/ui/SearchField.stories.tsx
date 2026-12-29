@@ -22,7 +22,9 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-function SearchDemo(args: Omit<ComponentProps<typeof SearchField>, "value" | "onValueChange">) {
+function SearchDemo(
+  args: Omit<ComponentProps<typeof SearchField>, "value" | "onValueChange">,
+) {
   const [value, setValue] = useState("");
   return <SearchField {...args} value={value} onValueChange={setValue} />;
 }
@@ -33,5 +35,9 @@ export const Playground: Story = {
 
 export const WithValue: Story = {
   render: (args) => <SearchDemo {...args} />,
-  args: { label: "Search people", placeholder: "Name or email", shortcut: undefined },
+  args: {
+    label: "Search people",
+    placeholder: "Name or email",
+    shortcut: undefined,
+  },
 };

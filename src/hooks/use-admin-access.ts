@@ -1,6 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { adminService } from "@/services/admin-service";
-import { CreateAdminRequest, PaginatedResponse, Admin, AdminRole } from "@/types";
+import {
+  CreateAdminRequest,
+  PaginatedResponse,
+  Admin,
+  AdminRole,
+} from "@/types";
 import { toast } from "sonner";
 import { parseApiError } from "@/lib/error-utils";
 
@@ -20,8 +25,7 @@ export function useAdmins(params: {
     },
     placeholderData: (previousData, previousQuery) => {
       const previousParams = previousQuery?.queryKey[2] as
-        | typeof params
-        | undefined;
+        typeof params | undefined;
       if (!previousParams) return undefined;
       return JSON.stringify({ ...previousParams, page: undefined }) ===
         JSON.stringify({ ...params, page: undefined })
@@ -136,8 +140,7 @@ export function useAdminRoles(params: {
     },
     placeholderData: (previousData, previousQuery) => {
       const previousParams = previousQuery?.queryKey[2] as
-        | typeof params
-        | undefined;
+        typeof params | undefined;
       if (!previousParams) return undefined;
       return JSON.stringify({ ...previousParams, page: undefined }) ===
         JSON.stringify({ ...params, page: undefined })

@@ -3,11 +3,13 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, relative, resolve, sep } from "node:path";
 
 function safeSegment(value: string): string {
-  return value
-    .normalize("NFKD")
-    .replace(/[^\w.-]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 100) || "scenario";
+  return (
+    value
+      .normalize("NFKD")
+      .replace(/[^\w.-]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 100) || "scenario"
+  );
 }
 
 type ScreenshotFixtures = {
@@ -24,7 +26,9 @@ type ScenarioRecorder = {
 export const test = base.extend<ScreenshotFixtures>({
   scenario: async ({ page }, use, testInfo) => {
     const pageErrors: string[] = [];
-    page.on("pageerror", (error) => pageErrors.push(error.stack || error.message));
+    page.on("pageerror", (error) =>
+      pageErrors.push(error.stack || error.message),
+    );
 
     const screenshotPathFor = (name: string) => {
       const specPath = relative(
@@ -58,7 +62,9 @@ export const test = base.extend<ScreenshotFixtures>({
 
     const capture = async (name: string) => {
       if (page.isClosed()) {
-        throw new Error("Scenario screenshot could not be captured: page closed");
+        throw new Error(
+          "Scenario screenshot could not be captured: page closed",
+        );
       }
 
       await page.evaluate(() => window.scrollTo(0, 0));
@@ -71,7 +77,9 @@ export const test = base.extend<ScreenshotFixtures>({
 
     const captureElement = async (locator: Locator, name: string) => {
       if (page.isClosed()) {
-        throw new Error("Scenario screenshot could not be captured: page closed");
+        throw new Error(
+          "Scenario screenshot could not be captured: page closed",
+        );
       }
 
       await locator.scrollIntoViewIfNeeded();

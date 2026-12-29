@@ -46,11 +46,7 @@ export function buildLeaseAttention(
 ): LeaseAttention[] {
   const now = new Date();
   return relationships.map((relationship) => {
-    const days = calendarDaysUntil(
-      relationship.effective_to,
-      now,
-      timeZone,
-    );
+    const days = calendarDaysUntil(relationship.effective_to, now, timeZone);
     return {
       id: relationship.id,
       tenant: relationship.party.display_name,
@@ -286,16 +282,13 @@ export function buildRentRoll(
     .sort((left, right) => {
       const spaceOrder = left.space.localeCompare(right.space);
       return (
-        spaceOrder ||
-        (left.currency ?? "").localeCompare(right.currency ?? "")
+        spaceOrder || (left.currency ?? "").localeCompare(right.currency ?? "")
       );
     });
 }
 
 /** Outstanding money by age and currency; different currencies are never summed. */
-export function ageingTotals(
-  rows: RentRollRow[],
-): Array<{
+export function ageingTotals(rows: RentRollRow[]): Array<{
   key: AgeingBucket;
   label: string;
   amounts: Array<{ currency: string; amount: number }>;
@@ -306,10 +299,7 @@ export function ageingTotals(
       if (row.bucket !== bucket.key || !row.currency || row.balance <= 0) {
         continue;
       }
-      amounts.set(
-        row.currency,
-        (amounts.get(row.currency) ?? 0) + row.balance,
-      );
+      amounts.set(row.currency, (amounts.get(row.currency) ?? 0) + row.balance);
     }
     return {
       ...bucket,

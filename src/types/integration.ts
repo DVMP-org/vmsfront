@@ -112,10 +112,7 @@ export interface Integration {
 }
 
 export type IntegrationAdminActionFieldType =
-  | "text"
-  | "textarea"
-  | "select"
-  | "remote_select";
+  "text" | "textarea" | "select" | "remote_select";
 
 export interface IntegrationAdminActionField {
   key: string;

@@ -56,7 +56,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
               richColors
               closeButton
               containerAriaLabel="Notifications"
-              offset={{ bottom: "calc(1rem + env(safe-area-inset-bottom))", right: 16 }}
+              offset={{
+                bottom: "calc(1rem + env(safe-area-inset-bottom))",
+                right: 16,
+              }}
               mobileOffset={{
                 bottom: "calc(0.75rem + env(safe-area-inset-bottom))",
                 left: 12,

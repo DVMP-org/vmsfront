@@ -5,11 +5,7 @@ import { toast } from "sonner";
 import { residentService } from "@/services/resident-service";
 import { adminService } from "@/services/admin-service";
 import { useAuthStore } from "@/store/auth-store";
-import type {
-  Resident,
-  Admin,
-  AdminProfileUpdatePayload,
-} from "@/types";
+import type { Resident, Admin, AdminProfileUpdatePayload } from "@/types";
 
 export function useResidentProfileDetails(options?: { enabled?: boolean }) {
   return useQuery<Resident>({

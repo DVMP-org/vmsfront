@@ -14,9 +14,9 @@ describe("Site-local date and time inputs", () => {
       "Africa/Lagos",
     );
     expect(local).toBe("2027-04-05T15:00");
-    expect(fromZonedDateTimeInputValue(local, "Africa/Lagos").toISOString()).toBe(
-      "2027-04-05T14:00:00.000Z",
-    );
+    expect(
+      fromZonedDateTimeInputValue(local, "Africa/Lagos").toISOString(),
+    ).toBe("2027-04-05T14:00:00.000Z");
   });
 
   it("rejects nonexistent and ambiguous daylight-saving times", () => {
@@ -48,7 +48,10 @@ describe("Calendar billing dates", () => {
       expect(formatCalendarMonthYear(instant)).toBe(formatMonthYear(instant));
 
       expect(formatCalendarMonthYear(dueDate)).toBe(
-        expected.toLocaleDateString(undefined, { month: "long", year: "numeric" }),
+        expected.toLocaleDateString(undefined, {
+          month: "long",
+          year: "numeric",
+        }),
       );
       expect(formatCalendarDate(dueDate)).toBe(
         expected.toLocaleDateString(undefined, {

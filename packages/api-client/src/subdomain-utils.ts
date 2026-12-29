@@ -60,9 +60,7 @@ export function createSubdomainUtilities(
       return null;
     }
     const relativeHostname =
-      hostname === baseDomain
-        ? ""
-        : hostname.slice(0, -baseSuffix.length);
+      hostname === baseDomain ? "" : hostname.slice(0, -baseSuffix.length);
     const parts = relativeHostname.split(".").filter(Boolean);
 
     if (parts.length > 0 && !reservedSubdomains.includes(parts[0])) {

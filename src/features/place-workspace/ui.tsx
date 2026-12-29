@@ -94,9 +94,7 @@ export function StatusPill({ status }: { status?: string | null }) {
     return <StatusBadge tone="neutral">Unknown</StatusBadge>;
   }
   return (
-    <StatusBadge tone={statusTone(status)}>
-      {titleCase(status)}
-    </StatusBadge>
+    <StatusBadge tone={statusTone(status)}>{titleCase(status)}</StatusBadge>
   );
 }
 
@@ -205,7 +203,10 @@ export function WorkspaceActionList({
           {secondary.map((item) => {
             const Icon = item.icon;
             return (
-              <li key={item.href} className="min-w-0 border-b border-[var(--vms-line)] last:border-b-0">
+              <li
+                key={item.href}
+                className="min-w-0 border-b border-[var(--vms-line)] last:border-b-0"
+              >
                 <Link
                   href={item.href}
                   className="group flex min-h-12 min-w-0 items-center gap-2.5 py-2 text-[var(--vms-ink)] transition-colors hover:text-[var(--vms-action-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"

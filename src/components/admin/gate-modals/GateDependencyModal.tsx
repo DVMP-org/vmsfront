@@ -34,7 +34,9 @@ function GateNodeItem({ node }: { node: GateNode }) {
             <span className="min-w-0 truncate text-sm font-semibold text-[var(--vms-ink)]">
               {node.name}
             </span>
-            {node.is_default ? <Badge variant="secondary">Default</Badge> : null}
+            {node.is_default ? (
+              <Badge variant="secondary">Default</Badge>
+            ) : null}
           </div>
           <p className="mt-1 truncate font-mono text-xs text-[var(--vms-ink-muted)]">
             {node.slug}
@@ -72,8 +74,14 @@ export function GateDependencyModal({
   isOpen,
   onClose,
 }: GateDependencyModalProps) {
-  const { data: tree, isLoading, isError, error, refetch, isFetching } =
-    useAdminGateDependencyMap();
+  const {
+    data: tree,
+    isLoading,
+    isError,
+    error,
+    refetch,
+    isFetching,
+  } = useAdminGateDependencyMap();
 
   return (
     <Modal

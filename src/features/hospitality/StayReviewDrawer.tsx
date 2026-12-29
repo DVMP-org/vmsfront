@@ -61,7 +61,9 @@ export function StayReviewDrawer({
   useEffect(() => {
     if (!stay || !siteTimezone) return;
     setArrival(toZonedDateTimeInputValue(stay.planned_check_in, siteTimezone));
-    setDeparture(toZonedDateTimeInputValue(stay.planned_check_out, siteTimezone));
+    setDeparture(
+      toZonedDateTimeInputValue(stay.planned_check_out, siteTimezone),
+    );
     setNotes(stay.notes || "");
     setPendingAction(null);
     setEditing(false);
@@ -108,11 +110,13 @@ export function StayReviewDrawer({
       if (!siteTimezone || !stay)
         throw new Error("Site time zone is unavailable.");
       const start =
-        arrival === toZonedDateTimeInputValue(stay.planned_check_in, siteTimezone)
+        arrival ===
+        toZonedDateTimeInputValue(stay.planned_check_in, siteTimezone)
           ? new Date(stay.planned_check_in)
           : fromZonedDateTimeInputValue(arrival, siteTimezone);
       const end =
-        departure === toZonedDateTimeInputValue(stay.planned_check_out, siteTimezone)
+        departure ===
+        toZonedDateTimeInputValue(stay.planned_check_out, siteTimezone)
           ? new Date(stay.planned_check_out)
           : fromZonedDateTimeInputValue(departure, siteTimezone);
       if (end <= start) throw new Error("Departure must be after arrival.");
@@ -174,7 +178,8 @@ export function StayReviewDrawer({
                 Guest is overstaying; hotel access expired
               </p>
               <p className="mt-1 text-[var(--vms-ink-muted)]">
-                Extend the stay or complete hotel check-out. Gate checkout is recorded separately.
+                Extend the stay or complete hotel check-out. Gate checkout is
+                recorded separately.
               </p>
             </div>
           ) : null}
@@ -187,7 +192,8 @@ export function StayReviewDrawer({
                 Hotel check-in is no longer available
               </p>
               <p className="mt-1 text-[var(--vms-ink-muted)]">
-                The planned departure has passed. Extend the stay dates before checking this guest in.
+                The planned departure has passed. Extend the stay dates before
+                checking this guest in.
               </p>
             </div>
           ) : null}
@@ -293,7 +299,8 @@ export function StayReviewDrawer({
             >
               <h3 className="text-sm font-semibold">Reschedule stay</h3>
               <p className="text-xs text-[var(--vms-ink-muted)]">
-                Enter arrival and departure in the Site time zone ({siteTimezone}).
+                Enter arrival and departure in the Site time zone (
+                {siteTimezone}).
               </p>
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="flex flex-col gap-1 text-sm font-medium">
@@ -354,17 +361,17 @@ export function StayReviewDrawer({
               )}
               {(stay.status === "reserved" || stay.status === "checked_in") &&
                 canUpdate && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={!siteTimezone}
-                  onClick={() => setEditing(true)}
-                >
-                  {stay.is_overstay || expiredBeforeCheckIn
-                    ? "Extend hotel stay"
-                    : "Edit stay dates"}
-                </Button>
-              )}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={!siteTimezone}
+                    onClick={() => setEditing(true)}
+                  >
+                    {stay.is_overstay || expiredBeforeCheckIn
+                      ? "Extend hotel stay"
+                      : "Edit stay dates"}
+                  </Button>
+                )}
               {stay.status === "reserved" && canUpdate && !siteTimezone && (
                 <p className="text-xs text-[var(--vms-ink-muted)]">
                   Loading the Site time zone before rescheduling.

@@ -46,8 +46,14 @@ export function BookingOverviewSection({
             )
           }
         />
-        <Fact label="Arrival" value={formatDateTime(booking.check_in_at, siteTimezone)} />
-        <Fact label="Departure" value={formatDateTime(booking.check_out_at, siteTimezone)} />
+        <Fact
+          label="Arrival"
+          value={formatDateTime(booking.check_in_at, siteTimezone)}
+        />
+        <Fact
+          label="Departure"
+          value={formatDateTime(booking.check_out_at, siteTimezone)}
+        />
         <Fact label="Guests" value={String(booking.guest_count)} />
         <Fact label="Channel" value={humanize(booking.source)} />
         <Fact label="Kind" value={humanize(booking.kind)} />
@@ -62,7 +68,10 @@ export function BookingOverviewSection({
             )
           }
         />
-        <Fact label="Taken" value={formatDateTime(booking.created_at, siteTimezone)} />
+        <Fact
+          label="Taken"
+          value={formatDateTime(booking.created_at, siteTimezone)}
+        />
       </dl>
 
       {booking.purpose ? (

@@ -268,13 +268,38 @@ export default function ResidentialAnnouncements() {
       <MetricStrip
         label="Announcement summary"
         metrics={[
-          { icon: Megaphone, label: "All notices", value: announcements.data ? rows.length : "—", detail: "Drafts and published announcements" },
-          { icon: Send, label: "Published", value: announcements.data ? published : "—", detail: "Visible to their selected audience" },
-          { icon: Pin, label: "Pinned", value: announcements.data ? rows.filter((row) => row.is_pinned).length : "—", detail: "Priority notices for residents" },
+          {
+            icon: Megaphone,
+            label: "All notices",
+            value: announcements.data ? rows.length : "—",
+            detail: "Drafts and published announcements",
+          },
+          {
+            icon: Send,
+            label: "Published",
+            value: announcements.data ? published : "—",
+            detail: "Visible to their selected audience",
+          },
+          {
+            icon: Pin,
+            label: "Pinned",
+            value: announcements.data
+              ? rows.filter((row) => row.is_pinned).length
+              : "—",
+            detail: "Priority notices for residents",
+          },
         ].map((metric) => ({
           ...metric,
-          state: announcements.isError && !announcements.data ? "error" as const : announcements.isPending && !announcements.data ? "loading" as const : "ready" as const,
-          detail: announcements.isError && announcements.data ? "Last loaded; refresh failed" : metric.detail,
+          state:
+            announcements.isError && !announcements.data
+              ? ("error" as const)
+              : announcements.isPending && !announcements.data
+                ? ("loading" as const)
+                : ("ready" as const),
+          detail:
+            announcements.isError && announcements.data
+              ? "Last loaded; refresh failed"
+              : metric.detail,
         }))}
       />
       <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-3 sm:p-4">
@@ -342,11 +367,9 @@ export default function ResidentialAnnouncements() {
                 {announcement.body}
               </p>
               <div className="flex flex-wrap gap-2 border-t border-[var(--vms-line)] pt-2 [&_button]:min-h-11">
-                {canManageAnnouncements && announcement.status !== "published" ? (
-                  <Button
-                    size="sm"
-                    onClick={() => publishOne(announcement)}
-                  >
+                {canManageAnnouncements &&
+                announcement.status !== "published" ? (
+                  <Button size="sm" onClick={() => publishOne(announcement)}>
                     Publish
                   </Button>
                 ) : null}

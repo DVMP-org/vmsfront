@@ -29,9 +29,10 @@ test("@canonical @finance transaction registers preserve each record's currency"
   await expect(
     page.getByRole("heading", { name: "Transactions", exact: true }),
   ).toBeVisible();
-  const register = testInfo.project.name === "mobile-chromium"
-    ? page.getByRole("list", { name: "Payment transactions row summaries" })
-    : page.getByRole("table", { name: "Payment transactions" });
+  const register =
+    testInfo.project.name === "mobile-chromium"
+      ? page.getByRole("list", { name: "Payment transactions row summaries" })
+      : page.getByRole("table", { name: "Payment transactions" });
   await expect(register.getByText("$25,000", { exact: true })).toBeVisible();
   await register.getByRole("button", { name: /View/ }).click();
 

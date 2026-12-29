@@ -31,9 +31,7 @@ export function cadenceLabel(value?: string | null) {
  * `ChargeService.allowed_cadences`; the server remains the authority.
  */
 export function allowedCadences(baseline?: string | null) {
-  const index = cadenceOrder.indexOf(
-    baseline as (typeof cadenceOrder)[number],
-  );
+  const index = cadenceOrder.indexOf(baseline as (typeof cadenceOrder)[number]);
   if (index < 0 || baseline === "one_time") return ["one_time"];
   return cadenceOrder.slice(index).filter((item) => item !== "one_time");
 }

@@ -136,9 +136,7 @@ describe("commercial overview panels", () => {
     expect(screen.getByText("Inspect lift")).toBeVisible();
     expect(screen.getByText(/Suite 4B · High/)).toBeVisible();
     expect(screen.getByText("Owner: Unassigned")).toBeVisible();
-    expect(
-      screen.getByText("Showing 1 of 1 open work orders."),
-    ).toBeVisible();
+    expect(screen.getByText("Showing 1 of 1 open work orders.")).toBeVisible();
     expect(screen.getByRole("link", { name: "Work orders" })).toHaveAttribute(
       "href",
       "/admin/commercial/maintenance",

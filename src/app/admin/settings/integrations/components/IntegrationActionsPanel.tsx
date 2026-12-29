@@ -39,7 +39,10 @@ export function IntegrationActionsPanel({
 
   useEffect(() => {
     if (!actions.data?.length) return;
-    if (!activeActionKey || !actions.data.some((action) => action.key === activeActionKey)) {
+    if (
+      !activeActionKey ||
+      !actions.data.some((action) => action.key === activeActionKey)
+    ) {
       setActiveActionKey(actions.data[0].key);
     }
   }, [actions.data, activeActionKey]);
@@ -56,9 +59,13 @@ export function IntegrationActionsPanel({
     }
   };
 
-  const activeAction = actions.data?.find((action) => action.key === activeActionKey);
+  const activeAction = actions.data?.find(
+    (action) => action.key === activeActionKey,
+  );
   const isWhatsApp = Boolean(
-    actions.data?.some((action) => action.key.startsWith("whatsapp.templates.")),
+    actions.data?.some((action) =>
+      action.key.startsWith("whatsapp.templates."),
+    ),
   );
   const closeActions = () => {
     setIsOpen(false);
@@ -82,7 +89,8 @@ export function IntegrationActionsPanel({
         </Button>
         {!canOpen ? (
           <span className="text-sm text-[var(--vms-ink-muted)]">
-            Enable the integration and save its credentials to use provider actions.
+            Enable the integration and save its credentials to use provider
+            actions.
           </span>
         ) : null}
       </div>
@@ -102,7 +110,10 @@ export function IntegrationActionsPanel({
             Loading provider actions…
           </p>
         ) : actions.isError ? (
-          <InlineAlert tone="danger" title="Integration actions could not be loaded">
+          <InlineAlert
+            tone="danger"
+            title="Integration actions could not be loaded"
+          >
             {parseApiError(actions.error).message}
           </InlineAlert>
         ) : !actions.data?.length ? (

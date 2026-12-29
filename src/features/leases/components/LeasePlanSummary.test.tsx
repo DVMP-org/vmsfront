@@ -42,6 +42,8 @@ describe("LeasePlanSummary", () => {
       />,
     );
 
-    expect(screen.queryByRole("region", { name: "Issued charge schedules" })).toBeNull();
+    expect(
+      screen.queryByRole("region", { name: "Issued charge schedules" }),
+    ).toBeNull();
   });
 });

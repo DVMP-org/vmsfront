@@ -61,10 +61,7 @@ function EmployeeEditDrawerContent({
   const [reason, setReason] = useState("");
   const [reasonError, setReasonError] = useState<string | undefined>();
   const statusOptions = allowedEmployeeStatuses(employee.status);
-  const requiresReason = reasonRequiredForStatusChange(
-    employee.status,
-    status,
-  );
+  const requiresReason = reasonRequiredForStatusChange(employee.status, status);
   const requestError = updateEmployee.isError
     ? parseApiError(updateEmployee.error)
     : null;

@@ -231,7 +231,9 @@ describe("shared maintenance workspace", () => {
         static revokeObjectURL = vi.fn();
       },
     );
-    mocks.thumbnail.mockResolvedValue(new Blob(["webp"], { type: "image/webp" }));
+    mocks.thumbnail.mockResolvedValue(
+      new Blob(["webp"], { type: "image/webp" }),
+    );
     mocks.list.mockResolvedValue({
       items: [
         {

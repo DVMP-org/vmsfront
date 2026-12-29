@@ -78,7 +78,10 @@ test.describe("@canonical Site employees", () => {
       page.getByText("Gate Guard").filter({ visible: true }).first(),
     ).toBeVisible();
     await expect(
-      page.getByText(/Security officer/).filter({ visible: true }).first(),
+      page
+        .getByText(/Security officer/)
+        .filter({ visible: true })
+        .first(),
     ).toBeVisible();
     await expect(
       page.locator('dl[aria-label="Priority workforce signals"]'),
@@ -86,10 +89,9 @@ test.describe("@canonical Site employees", () => {
     const expiredAlert = page.getByText("Expired employee badges · 1");
     await expiredAlert.scrollIntoViewIfNeeded();
     await expect(expiredAlert).toBeVisible();
-    await expect(page.getByRole("link", { name: "Review" }).first()).toHaveAttribute(
-      "href",
-      /\/admin\/employees\/?\?site_id=site-harbour/,
-    );
+    await expect(
+      page.getByRole("link", { name: "Review" }).first(),
+    ).toHaveAttribute("href", /\/admin\/employees\/?\?site_id=site-harbour/);
 
     await scenario.step("review the employee form", async () => {
       await page.getByRole("button", { name: "Add employee" }).click();
@@ -98,9 +100,7 @@ test.describe("@canonical Site employees", () => {
       await drawer.getByLabel("Full name").fill("Night Guard");
       await drawer.getByLabel(/^Email/).fill("night.guard@example.test");
       await drawer.getByLabel("Employee number").fill("SEC-002");
-      await drawer
-        .getByRole("checkbox", { name: "Security officer" })
-        .check();
+      await drawer.getByRole("checkbox", { name: "Security officer" }).check();
     });
     await scenario.step("add a security employee with a role", async () => {
       const drawer = page.getByRole("dialog", { name: "Add employee" });
@@ -187,7 +187,10 @@ test.describe("@canonical Site employees", () => {
       ],
     });
     await expect(
-      page.getByText(/Security officer/).filter({ visible: true }).first(),
+      page
+        .getByText(/Security officer/)
+        .filter({ visible: true })
+        .first(),
     ).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Choose a staff task" }),
@@ -255,10 +258,10 @@ test.describe("@canonical Site employees", () => {
     await scenario.step("issue a checkpoint badge", async () => {
       await dialog.getByLabel("Label").fill("Main gate badge");
       await dialog.getByRole("button", { name: "Issue badge" }).click();
+      await expect(dialog.getByText("Copy this secret now")).toBeVisible();
       await expect(
-        dialog.getByText("Copy this secret now"),
+        dialog.getByRole("button", { name: "Print badge" }),
       ).toBeVisible();
-      await expect(dialog.getByRole("button", { name: "Print badge" })).toBeVisible();
     });
     await scenario.step("suspend the issued badge", async () => {
       await dialog.getByRole("button", { name: "Suspend" }).click();
@@ -278,7 +281,8 @@ test.describe("@canonical Site employees", () => {
       id: "role-employee-concierge",
       name: "Concierge",
       code: "concierge",
-      description: "Coordinates visitor reception without a dedicated work area",
+      description:
+        "Coordinates visitor reception without a dedicated work area",
       audience: "employee",
       domain: "hospitality",
       maintenance_categories: [],
@@ -570,15 +574,11 @@ test.describe("@canonical Site employees", () => {
       ended_at: null,
       roles,
       effective_permissions: Array.from(
-        new Set(
-          roles.flatMap((role) => role.permissions as string[]),
-        ),
+        new Set(roles.flatMap((role) => role.permissions as string[])),
       ),
       maintenance_categories: Array.from(
         new Set(
-          roles.flatMap(
-            (role) => role.maintenance_categories as string[],
-          ),
+          roles.flatMap((role) => role.maintenance_categories as string[]),
         ),
       ),
       created_at: "2026-01-01T00:00:00Z",
@@ -1006,14 +1006,19 @@ test.describe("@canonical Site employees", () => {
         page.getByRole("heading", { name: "Gate Guard" }),
       ).toBeVisible();
     });
-    await scenario.step("review the employee profile and activity", async () => {
-      await expect(page.getByText("Employment details")).toBeVisible();
-      await expect(page.getByText("Activity timeline")).toBeVisible();
-      await expect(page.getByText("Created")).toBeVisible();
-      await expect(page.getByText("Employee badges")).toBeVisible();
-    });
+    await scenario.step(
+      "review the employee profile and activity",
+      async () => {
+        await expect(page.getByText("Employment details")).toBeVisible();
+        await expect(page.getByText("Activity timeline")).toBeVisible();
+        await expect(page.getByText("Created")).toBeVisible();
+        await expect(page.getByText("Employee badges")).toBeVisible();
+      },
+    );
     await scenario.step("resend employee onboarding", async () => {
-      await page.getByRole("button", { name: "Resend onboarding email" }).click();
+      await page
+        .getByRole("button", { name: "Resend onboarding email" })
+        .click();
       await expect(page.getByText("Onboarding resent")).toBeVisible();
     });
     expect(api.mutations).toContain("employee.onboarding.resend");
@@ -1083,7 +1088,10 @@ test.describe("@canonical Site employees", () => {
           page.getByRole("heading", { name: "Movement log" }),
         ).toBeVisible();
         await expect(
-          page.getByText(persona.expected.scope!).filter({ visible: true }).first(),
+          page
+            .getByText(persona.expected.scope!)
+            .filter({ visible: true })
+            .first(),
         ).toBeVisible();
         await expect(
           page.getByRole("heading", { name: "Assigned work" }),
@@ -1101,14 +1109,14 @@ test.describe("@canonical Site employees", () => {
         await expect(
           page.getByRole("heading", { name: "Assigned work" }),
         ).toBeVisible();
-        await expect(
-          page.getByText(persona.expected.workTitle!),
-        ).toBeVisible();
+        await expect(page.getByText(persona.expected.workTitle!)).toBeVisible();
         await expect(
           page.locator('dl[aria-label="Assigned work summary"]'),
         ).toBeVisible();
         if (persona.expected.categories) {
-          await expect(page.getByText(persona.expected.categories)).toBeVisible();
+          await expect(
+            page.getByText(persona.expected.categories),
+          ).toBeVisible();
         }
       } else {
         await expect(
@@ -1123,11 +1131,17 @@ test.describe("@canonical Site employees", () => {
         await expect(page.getByText("Effective permissions")).toBeVisible();
       }
 
-      await scenario.step(`review the ${persona.label.toLowerCase()} dashboard`, async () => {
-        await expect(
-          page.getByText(persona.employeeName).filter({ visible: true }).first(),
-        ).toBeVisible();
-      });
+      await scenario.step(
+        `review the ${persona.label.toLowerCase()} dashboard`,
+        async () => {
+          await expect(
+            page
+              .getByText(persona.employeeName)
+              .filter({ visible: true })
+              .first(),
+          ).toBeVisible();
+        },
+      );
     });
   }
 });

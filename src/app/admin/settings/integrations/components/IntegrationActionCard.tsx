@@ -5,7 +5,11 @@ import { ListRestart, WandSparkles } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
-import { Field, SelectControl, fieldControlClassName } from "@/components/ui/form/Field";
+import {
+  Field,
+  SelectControl,
+  fieldControlClassName,
+} from "@/components/ui/form/Field";
 import { Input } from "@/components/ui/Input";
 import { parseApiError } from "@/lib/error-utils";
 import { useRunIntegrationAdminAction } from "@/hooks/use-integrations";
@@ -43,7 +47,9 @@ export function IntegrationActionCard({
   const [fieldOptions, setFieldOptions] = useState<
     Record<string, Array<{ label: string; value: string; disabled: boolean }>>
   >({});
-  const [result, setResult] = useState<IntegrationAdminActionResult | null>(null);
+  const [result, setResult] = useState<IntegrationAdminActionResult | null>(
+    null,
+  );
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
@@ -120,7 +126,9 @@ export function IntegrationActionCard({
     <section className="rounded-md border border-[var(--vms-line)] p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-sm font-semibold text-[var(--vms-ink)]">{action.label}</h3>
+          <h3 className="text-sm font-semibold text-[var(--vms-ink)]">
+            {action.label}
+          </h3>
           <p className="mt-1 text-xs leading-5 text-[var(--vms-ink-muted)]">
             {action.description}
           </p>
@@ -145,7 +153,7 @@ export function IntegrationActionCard({
             const value = values[field.key] ?? "";
             const options =
               field.type === "remote_select"
-                ? fieldOptions[field.key] ?? []
+                ? (fieldOptions[field.key] ?? [])
                 : field.options;
             const fieldId = `integration-${action.key.replace(/[^a-zA-Z0-9_-]/g, "-")}-${field.key}`;
             return (
@@ -203,7 +211,8 @@ export function IntegrationActionCard({
                           disabled={
                             disabled ||
                             runAction.isPending ||
-                            (field.type === "remote_select" && options.length === 0)
+                            (field.type === "remote_select" &&
+                              options.length === 0)
                           }
                           onChange={(inputEvent) =>
                             setValues((current) => ({
@@ -212,12 +221,16 @@ export function IntegrationActionCard({
                             }))
                           }
                         >
-                          <option value="">Select {field.label.toLowerCase()}</option>
+                          <option value="">
+                            Select {field.label.toLowerCase()}
+                          </option>
                           {options.map((option) => (
                             <option
                               key={option.value}
                               value={option.value}
-                              disabled={Boolean("disabled" in option && option.disabled)}
+                              disabled={Boolean(
+                                "disabled" in option && option.disabled,
+                              )}
                             >
                               {option.label}
                             </option>
@@ -234,7 +247,9 @@ export function IntegrationActionCard({
                     className="min-h-11"
                     disabled={disabled || runAction.isPending}
                     onClick={() => void loadOptions(field)}
-                    leftNode={<ListRestart className="h-4 w-4" aria-hidden="true" />}
+                    leftNode={
+                      <ListRestart className="h-4 w-4" aria-hidden="true" />
+                    }
                   >
                     Refresh options
                   </Button>
@@ -262,7 +277,11 @@ export function IntegrationActionCard({
         <div className="mt-4" role="status">
           <InlineAlert
             tone={isSuccessful(result.result) ? "success" : "warning"}
-            title={isSuccessful(result.result) ? "Action completed" : "Provider response"}
+            title={
+              isSuccessful(result.result)
+                ? "Action completed"
+                : "Provider response"
+            }
           >
             {typeof result.result.message === "string"
               ? result.result.message
@@ -274,7 +293,8 @@ export function IntegrationActionCard({
           </InlineAlert>
           {isSuccessful(result.result) && action.credential_bindings.length ? (
             <p className="mt-2 text-xs text-[var(--vms-ink-muted)]">
-              The selected values are in the credential form. Save credentials to apply them.
+              The selected values are in the credential form. Save credentials
+              to apply them.
             </p>
           ) : null}
         </div>

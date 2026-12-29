@@ -72,9 +72,7 @@ export default function HospitalityRoomsPage() {
       status: RoomOperationalStatus;
     }) => hospitalityApi.rooms.setStatus(id, status),
     onSuccess: async (_, variables) => {
-      setNotice(
-        `Room status changed to ${humanize(variables.status)}.`,
-      );
+      setNotice(`Room status changed to ${humanize(variables.status)}.`);
       await client.invalidateQueries({
         queryKey: ["hospitality-rooms", access.contextKey],
       });

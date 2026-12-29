@@ -76,10 +76,7 @@ export function WalletActivityChart({
     visible.has(item.key),
   );
   const flowVisible = visibleCategories.length > 0;
-  const [balanceMin, balanceMax] = paddedDomain(
-    series.balance.values,
-    false,
-  );
+  const [balanceMin, balanceMax] = paddedDomain(series.balance.values, false);
   const [flowMin, flowMax] = paddedDomain(
     visibleCategories.flatMap((item) => series[item.key].values),
     true,
@@ -231,53 +228,55 @@ export function WalletActivityChart({
           ))}
 
           {anyVisible
-            ? WALLET_SERIES.filter((item) => visible.has(item.key)).map((item) => {
-                const data = series[item.key];
-                const y = (value: number) => yFor(item.key, value);
-                const path = data.values
-                  .map(
-                    (value, index) =>
-                      `${index ? "L" : "M"} ${x(index)} ${y(value)}`,
-                  )
-                  .join(" ");
-                const area =
-                  item.key === "balance" && data.values.length
-                    ? `${path} L ${x(data.values.length - 1)} ${TOP + plotHeight} L ${x(0)} ${TOP + plotHeight} Z`
-                    : null;
-                const showMarkers = points.length <= 62 || activeIndex >= 0;
-                return (
-                  <g key={item.key}>
-                    {area ? (
-                      <path d={area} fill={`url(#${gradientId}-area)`} />
-                    ) : null}
-                    <path
-                      d={path}
-                      fill="none"
-                      stroke={item.color}
-                      strokeWidth={item.key === "balance" ? 2.5 : 2}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      vectorEffect="non-scaling-stroke"
-                    />
-                    {showMarkers
-                      ? data.values.map((value, index) => (
-                          <circle
-                            key={`${item.key}-${points[index].date}`}
-                            cx={x(index)}
-                            cy={y(value)}
-                            r={activeIndex === index ? 4.5 : 2.2}
-                            fill={
-                              item.key === "balance" ? "white" : item.color
-                            }
-                            stroke={item.color}
-                            strokeWidth={item.key === "balance" ? 2 : 1}
-                            vectorEffect="non-scaling-stroke"
-                          />
-                        ))
-                      : null}
-                  </g>
-                );
-              })
+            ? WALLET_SERIES.filter((item) => visible.has(item.key)).map(
+                (item) => {
+                  const data = series[item.key];
+                  const y = (value: number) => yFor(item.key, value);
+                  const path = data.values
+                    .map(
+                      (value, index) =>
+                        `${index ? "L" : "M"} ${x(index)} ${y(value)}`,
+                    )
+                    .join(" ");
+                  const area =
+                    item.key === "balance" && data.values.length
+                      ? `${path} L ${x(data.values.length - 1)} ${TOP + plotHeight} L ${x(0)} ${TOP + plotHeight} Z`
+                      : null;
+                  const showMarkers = points.length <= 62 || activeIndex >= 0;
+                  return (
+                    <g key={item.key}>
+                      {area ? (
+                        <path d={area} fill={`url(#${gradientId}-area)`} />
+                      ) : null}
+                      <path
+                        d={path}
+                        fill="none"
+                        stroke={item.color}
+                        strokeWidth={item.key === "balance" ? 2.5 : 2}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        vectorEffect="non-scaling-stroke"
+                      />
+                      {showMarkers
+                        ? data.values.map((value, index) => (
+                            <circle
+                              key={`${item.key}-${points[index].date}`}
+                              cx={x(index)}
+                              cy={y(value)}
+                              r={activeIndex === index ? 4.5 : 2.2}
+                              fill={
+                                item.key === "balance" ? "white" : item.color
+                              }
+                              stroke={item.color}
+                              strokeWidth={item.key === "balance" ? 2 : 1}
+                              vectorEffect="non-scaling-stroke"
+                            />
+                          ))
+                        : null}
+                    </g>
+                  );
+                },
+              )
             : null}
 
           {activeIndex >= 0 ? (
@@ -414,7 +413,8 @@ export function WalletActivityChart({
                   <>
                     {": "}
                     {data.net >= 0 ? "+" : "−"}
-                    {formatMoney(Math.abs(data.net), currency)} ({data.count} tx)
+                    {formatMoney(Math.abs(data.net), currency)} ({data.count}{" "}
+                    tx)
                   </>
                 ) : null}
               </span>
@@ -422,8 +422,6 @@ export function WalletActivityChart({
           );
         })}
       </div>
-
-
     </div>
   );
 }

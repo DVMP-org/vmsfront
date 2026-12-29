@@ -21,8 +21,9 @@ export function PwaInstallPrompt() {
   const authenticated = useAuthStore((state) => state.isAuthenticated);
   const authHydrated = useAuthStore((state) => state._hasHydrated);
   const userId = useAuthStore((state) => state.user?.id ?? null);
-  const [installPrompt, setInstallPrompt] =
-    useState<InstallPromptEvent | null>(null);
+  const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(
+    null,
+  );
   const [isIosInstall, setIsIosInstall] = useState(false);
   const [isInstalled, setIsInstalled] = useState(false);
   const [showIosSteps, setShowIosSteps] = useState(false);
@@ -39,7 +40,8 @@ export function PwaInstallPrompt() {
     const standalone =
       displayMode.matches ||
       Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
-    const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    const ios =
+      /iPad|iPhone|iPod/.test(navigator.userAgent) ||
       (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
     setIsInstalled(standalone);

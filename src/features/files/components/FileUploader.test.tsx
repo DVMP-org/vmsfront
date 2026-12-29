@@ -6,10 +6,16 @@ import { FileUploader } from "./FileUploader";
 describe("FileUploader", () => {
   it("keeps native picker focus out of the scrollable drawer body", async () => {
     const view = render(
-      <FileUploader kind="image" onUpload={vi.fn().mockResolvedValue(undefined)} />,
+      <FileUploader
+        kind="image"
+        onUpload={vi.fn().mockResolvedValue(undefined)}
+      />,
     );
-    const input = view.container.querySelector<HTMLInputElement>("input[type=file]");
-    const browse = screen.getByRole("button", { name: "Drag files here or browse" });
+    const input =
+      view.container.querySelector<HTMLInputElement>("input[type=file]");
+    const browse = screen.getByRole("button", {
+      name: "Drag files here or browse",
+    });
     expect(input).not.toBeNull();
     const clickPicker = vi.spyOn(input!, "click");
 

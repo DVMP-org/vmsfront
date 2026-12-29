@@ -39,14 +39,20 @@ function ModalExample() {
         size="md"
         footer={
           <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
+            <Button variant="secondary" onClick={() => setOpen(false)}>
+              Cancel
+            </Button>
             <Button onClick={() => setOpen(false)}>Save changes</Button>
           </div>
         }
       >
         <div className="space-y-4">
           <Input label="Site name" defaultValue="Lakeside Court" />
-          <Input label="Support email" type="email" defaultValue="ops@example.test" />
+          <Input
+            label="Support email"
+            type="email"
+            defaultValue="ops@example.test"
+          />
         </div>
       </Modal>
     </main>
@@ -72,16 +78,32 @@ function SlideOverExample() {
         size="md"
         footer={
           <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setOpen(false)}>Close</Button>
+            <Button variant="secondary" onClick={() => setOpen(false)}>
+              Close
+            </Button>
             <Button onClick={() => setOpen(false)}>Save changes</Button>
           </div>
         }
       >
         <dl className="grid gap-4 sm:grid-cols-2">
-          <div><dt className="text-xs text-[var(--vms-ink-muted)]">Place type</dt><dd className="mt-1 text-sm font-medium">Residential unit</dd></div>
-          <div><dt className="text-xs text-[var(--vms-ink-muted)]">Occupancy</dt><dd className="mt-1 text-sm font-medium">Occupied</dd></div>
-          <div><dt className="text-xs text-[var(--vms-ink-muted)]">Residents</dt><dd className="mt-1 text-sm font-medium">2 active relationships</dd></div>
-          <div><dt className="text-xs text-[var(--vms-ink-muted)]">Last updated</dt><dd className="mt-1 text-sm font-medium">Today</dd></div>
+          <div>
+            <dt className="text-xs text-[var(--vms-ink-muted)]">Place type</dt>
+            <dd className="mt-1 text-sm font-medium">Residential unit</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-[var(--vms-ink-muted)]">Occupancy</dt>
+            <dd className="mt-1 text-sm font-medium">Occupied</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-[var(--vms-ink-muted)]">Residents</dt>
+            <dd className="mt-1 text-sm font-medium">2 active relationships</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-[var(--vms-ink-muted)]">
+              Last updated
+            </dt>
+            <dd className="mt-1 text-sm font-medium">Today</dd>
+          </div>
         </dl>
       </SlideOver>
     </main>

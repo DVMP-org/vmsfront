@@ -12,7 +12,11 @@ import { useMaintenanceAttachmentThumbnail } from "./queries";
  * The preview is a small WebP read through the permission-checked route, so a
  * row never links to a stored object.
  */
-export function MaintenanceEvidence({ request }: { request: MaintenanceRequest }) {
+export function MaintenanceEvidence({
+  request,
+}: {
+  request: MaintenanceRequest;
+}) {
   const count = request.attachment_count;
   const thumbnail = request.attachment_thumbnail;
   const preview = useMaintenanceAttachmentThumbnail(request.id, thumbnail?.id);

@@ -9,12 +9,12 @@ import { GuestDetailsScreen } from "@/features/hospitality/components/GuestDetai
  * colleague instead of describing how to find them in the register.
  */
 export default function HospitalityGuestDetailPage() {
-    const params = useParams<{ guestId: string }>();
-    const guestId = typeof params.guestId === "string" ? params.guestId : "";
+  const params = useParams<{ guestId: string }>();
+  const guestId = typeof params.guestId === "string" ? params.guestId : "";
 
-    if (!guestId) {
-        return null;
-    }
+  if (!guestId) {
+    return null;
+  }
 
-    return <GuestDetailsScreen guestId={guestId} />;
+  return <GuestDetailsScreen guestId={guestId} />;
 }

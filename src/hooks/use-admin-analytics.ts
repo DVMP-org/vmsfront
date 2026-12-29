@@ -63,7 +63,12 @@ export function useAdminAnalyticsQuery({
 
 /** The records behind one metric bucket; disabled until a metric is chosen. */
 export function useAdminAnalyticsDrilldown(
-  params: { metric: string | null; date: string | null; page?: number; pageSize?: number },
+  params: {
+    metric: string | null;
+    date: string | null;
+    page?: number;
+    pageSize?: number;
+  },
   options?: { enabled?: boolean },
 ) {
   const page = params.page ?? 1;

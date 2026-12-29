@@ -36,7 +36,9 @@ export function pluginDomains(plugin: PluginRecord): string[] {
   return manifestOf(plugin).supported_domains ?? [];
 }
 
-export function pluginContributions(plugin: PluginRecord): PluginContribution[] {
+export function pluginContributions(
+  plugin: PluginRecord,
+): PluginContribution[] {
   const contributes = manifestOf(plugin).contributes;
   return [
     ...(contributes?.navigation ?? []),
@@ -197,7 +199,8 @@ export function mobileContributionSummary(plugin: PluginRecord): {
   const workspaces = new Set<MobilePluginWorkspace>(mobile?.workspaces ?? []);
   for (const declaration of declarations) {
     if (declaration.workspace) workspaces.add(declaration.workspace);
-    for (const workspace of declaration.workspaces ?? []) workspaces.add(workspace);
+    for (const workspace of declaration.workspaces ?? [])
+      workspaces.add(workspace);
   }
   return {
     ...summary,

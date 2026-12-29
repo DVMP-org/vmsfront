@@ -52,7 +52,9 @@ test.describe("@canonical @residential Site Admin overview", () => {
 
     const pulse = page.getByRole("region", { name: "Resource pulse" });
     await expect(pulse.getByRole("table")).toHaveCount(0);
-    await expect(pulse.getByRole("button", { name: "View data" })).toHaveCount(0);
+    await expect(pulse.getByRole("button", { name: "View data" })).toHaveCount(
+      0,
+    );
     const chart = pulse.getByRole("img", { name: /Resource chart/ });
     await expect(chart).toHaveAccessibleName(/Units & places/);
 
@@ -113,7 +115,8 @@ test.describe("@canonical @residential Site Admin overview", () => {
     if (viewport?.width === 390) {
       const metricColumns = await metrics.evaluate(
         (element) =>
-          getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).length,
+          getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/)
+            .length,
       );
       expect(metricColumns).toBe(2);
     }
@@ -121,8 +124,9 @@ test.describe("@canonical @residential Site Admin overview", () => {
       const pendingBox = await pending.boundingBox();
       const occupancyHeight = await page
         .getByRole("heading", { name: "Occupancy breakdown" })
-        .evaluate((heading) =>
-          heading.closest("section")?.getBoundingClientRect().height ?? 0,
+        .evaluate(
+          (heading) =>
+            heading.closest("section")?.getBoundingClientRect().height ?? 0,
         );
 
       expect(pendingBox).not.toBeNull();
@@ -156,7 +160,8 @@ test.describe("@canonical @residential Site Admin overview", () => {
     await expect(metrics).toBeVisible();
     const metricColumns = await metrics.evaluate(
       (element) =>
-        getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).length,
+        getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/)
+          .length,
     );
     expect(metricColumns).toBe(1);
 

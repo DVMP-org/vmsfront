@@ -9,7 +9,8 @@ import { useAppStore } from "@/store/app-store";
 import { useAuthStore } from "@/store/auth-store";
 
 // The Valet gateway exposes the API without a port in local and hosted use.
-export const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://enfoldapi.to";
+export const API_URL =
+  process.env.NEXT_PUBLIC_API_URL || "https://enfoldapi.to";
 
 const cookies = createCookieUtilities({
   baseDomain: process.env.NEXT_PUBLIC_BASE_DOMAIN || "",
@@ -37,10 +38,7 @@ export const apiClient = createApiClient({
   getSiteId: () => {
     const selectedSiteId = useAppStore.getState().selectedSite?.id ?? null;
     if (typeof window === "undefined") return selectedSiteId;
-    return (
-      siteIdFromSearch(window.location.search) ||
-      selectedSiteId
-    );
+    return siteIdFromSearch(window.location.search) || selectedSiteId;
   },
   onUnauthorized: () => useAuthStore.getState().clearAuth(),
 });

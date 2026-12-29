@@ -17,7 +17,14 @@ const meta = {
   argTypes: {
     variant: {
       control: "select",
-      options: ["primary", "secondary", "outline", "ghost", "destructive", "destructive-outlined"],
+      options: [
+        "primary",
+        "secondary",
+        "outline",
+        "ghost",
+        "destructive",
+        "destructive-outlined",
+      ],
     },
     size: {
       control: "select",
@@ -39,7 +46,10 @@ export const Hierarchy: Story = {
       <Button>Save changes</Button>
       <Button variant="secondary">Cancel</Button>
       <Button variant="ghost">View details</Button>
-      <Button variant="destructive" leftNode={<Trash2 size={16} aria-hidden="true" />}>
+      <Button
+        variant="destructive"
+        leftNode={<Trash2 size={16} aria-hidden="true" />}
+      >
         Remove access
       </Button>
     </div>
@@ -56,7 +66,10 @@ export const Sizes: Story = {
       <Button size="icon" aria-label="Add person" tooltip="Add person">
         <Plus size={18} aria-hidden="true" />
       </Button>
-      <Button variant="secondary" rightNode={<ArrowRight size={16} aria-hidden="true" />}>
+      <Button
+        variant="secondary"
+        rightNode={<ArrowRight size={16} aria-hidden="true" />}
+      >
         Continue
       </Button>
     </div>
@@ -68,7 +81,9 @@ export const States: Story = {
     <div className="flex flex-wrap items-center gap-3">
       <Button>Ready</Button>
       <Button disabled>Disabled</Button>
-      <Button isLoading loadingLabel="Saving changes">Save changes</Button>
+      <Button isLoading loadingLabel="Saving changes">
+        Save changes
+      </Button>
     </div>
   ),
 };

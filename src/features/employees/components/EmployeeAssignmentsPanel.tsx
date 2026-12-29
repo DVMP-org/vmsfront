@@ -72,9 +72,7 @@ export function EmployeeAssignmentsPanel({
             </dd>
           </div>
           <div className="rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] p-2.5">
-            <dt className="text-xs text-[var(--vms-ink-muted)]">
-              In progress
-            </dt>
+            <dt className="text-xs text-[var(--vms-ink-muted)]">In progress</dt>
             <dd className="mt-1 text-xl font-semibold tabular-nums">
               {maintenance.in_progress}
             </dd>

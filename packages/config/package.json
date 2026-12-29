@@ -6,7 +6,9 @@
     "url": "https://github.com/DVMP-org/vmsfront.git",
     "directory": "packages/config"
   },
-  "files": ["tsconfig.base.json"],
+  "files": [
+    "tsconfig.base.json"
+  ],
   "publishConfig": {
     "registry": "https://npm.pkg.github.com",
     "access": "restricted"

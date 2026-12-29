@@ -120,14 +120,14 @@ describe("reservation directory status", () => {
   });
 
   it("only converts a reservation that is still pending", () => {
-    expect(canConvertReservation({ kind: "reservation", status: "requested" })).toBe(
-      true,
-    );
-    expect(canConvertReservation({ kind: "booking", status: "requested" })).toBe(
-      false,
-    );
-    expect(canConvertReservation({ kind: "reservation", status: "cancelled" })).toBe(
-      false,
-    );
+    expect(
+      canConvertReservation({ kind: "reservation", status: "requested" }),
+    ).toBe(true);
+    expect(
+      canConvertReservation({ kind: "booking", status: "requested" }),
+    ).toBe(false);
+    expect(
+      canConvertReservation({ kind: "reservation", status: "cancelled" }),
+    ).toBe(false);
   });
 });

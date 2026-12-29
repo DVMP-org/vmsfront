@@ -334,7 +334,10 @@ export default function AccessControlSimulatorPage() {
     enabled: canUseSimulator,
   });
 
-  const sites = useMemo(() => topologyQuery.data?.places ?? [], [topologyQuery.data?.places]);
+  const sites = useMemo(
+    () => topologyQuery.data?.places ?? [],
+    [topologyQuery.data?.places],
+  );
   const lanes = useMemo(
     () =>
       sites.flatMap((site) =>
@@ -583,7 +586,10 @@ export default function AccessControlSimulatorPage() {
         eyebrow="Access operations"
         title={
           <span className="inline-flex items-center gap-2">
-            <RadioTower className="h-5 w-5 text-[var(--vms-ink-muted)]" aria-hidden="true" />
+            <RadioTower
+              className="h-5 w-5 text-[var(--vms-ink-muted)]"
+              aria-hidden="true"
+            />
             Access control simulator
           </span>
         }

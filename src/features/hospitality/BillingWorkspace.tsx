@@ -82,7 +82,9 @@ export function BillingWorkspace({ stayId }: { stayId: string }) {
       minWidth: 180,
       accessor: (line) => (
         <div>
-          <span className="block">{formatDateTime(line.created_at, access.siteTimezone)}</span>
+          <span className="block">
+            {formatDateTime(line.created_at, access.siteTimezone)}
+          </span>
           <span className="text-xs capitalize text-[var(--vms-ink-muted)]">
             {line.category}
           </span>
@@ -130,7 +132,11 @@ export function BillingWorkspace({ stayId }: { stayId: string }) {
         {stayQuery.isError ? (
           <InlineAlert
             tone={stay ? "warning" : "danger"}
-            title={stay ? "Stay details could not be refreshed" : "Stay details could not be loaded"}
+            title={
+              stay
+                ? "Stay details could not be refreshed"
+                : "Stay details could not be loaded"
+            }
             action={
               <Button
                 variant="outline"
@@ -189,7 +195,8 @@ export function BillingWorkspace({ stayId }: { stayId: string }) {
                   </Button>
                 }
               >
-                Showing the last loaded folio. {parseApiError(folio.error).message}
+                Showing the last loaded folio.{" "}
+                {parseApiError(folio.error).message}
               </InlineAlert>
             ) : null}
             <ModuleMetrics
@@ -208,19 +215,28 @@ export function BillingWorkspace({ stayId }: { stayId: string }) {
                 },
                 {
                   label: "Charges",
-                  value: formatMoneyWithCode(folio.data.total, folio.data.currency),
+                  value: formatMoneyWithCode(
+                    folio.data.total,
+                    folio.data.currency,
+                  ),
                   detail: `${lines.length} posted lines`,
                   icon: CircleDollarSign,
                 },
                 {
                   label: "Paid",
-                  value: formatMoneyWithCode(folio.data.paid, folio.data.currency),
+                  value: formatMoneyWithCode(
+                    folio.data.paid,
+                    folio.data.currency,
+                  ),
                   detail: "Payments received",
                   icon: CreditCard,
                 },
                 {
                   label: "Balance",
-                  value: formatMoneyWithCode(folio.data.balance, folio.data.currency),
+                  value: formatMoneyWithCode(
+                    folio.data.balance,
+                    folio.data.currency,
+                  ),
                   detail:
                     folio.data.status === "settled"
                       ? "Folio settled"
@@ -271,7 +287,8 @@ export function BillingWorkspace({ stayId }: { stayId: string }) {
                       <div>
                         <strong className="block">{line.description}</strong>
                         <span className="text-xs capitalize text-[var(--vms-ink-muted)]">
-                          {line.category} · {formatDateTime(line.created_at, access.siteTimezone)}
+                          {line.category} ·{" "}
+                          {formatDateTime(line.created_at, access.siteTimezone)}
                         </span>
                       </div>
                       <span className="font-semibold">
@@ -289,20 +306,22 @@ export function BillingWorkspace({ stayId }: { stayId: string }) {
                     ? "Payments reduce the outstanding guest balance."
                     : "Charges appear immediately on the guest folio."
                 }
-                action={canPost ? (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={mutate.isPending}
-                    onClick={() =>
-                      setMode((current) =>
-                        current === "payment" ? "charge" : "payment",
-                      )
-                    }
-                  >
-                    {mode === "payment" ? "Post charge" : "Record payment"}
-                  </Button>
-                ) : undefined}
+                action={
+                  canPost ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={mutate.isPending}
+                      onClick={() =>
+                        setMode((current) =>
+                          current === "payment" ? "charge" : "payment",
+                        )
+                      }
+                    >
+                      {mode === "payment" ? "Post charge" : "Record payment"}
+                    </Button>
+                  ) : undefined
+                }
               >
                 {canPost ? (
                   <FolioEntryForm
@@ -399,7 +418,11 @@ function FolioEntryForm({
           <Input
             label="Description"
             required
-            error={validation?.field === "description" ? validation.message : undefined}
+            error={
+              validation?.field === "description"
+                ? validation.message
+                : undefined
+            }
             disabled={pending}
             value={description}
             placeholder="Minibar, laundry, room service…"

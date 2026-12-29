@@ -1,6 +1,7 @@
 import Image from "next/image";
 
-export type PropertyImageKind = "residential" | "commercial" | "hospitality" | "mixed-use";
+export type PropertyImageKind =
+  "residential" | "commercial" | "hospitality" | "mixed-use";
 
 const imageByKind: Record<PropertyImageKind, { src: string; alt: string }> = {
   residential: {
@@ -40,7 +41,9 @@ export function MarketingPropertyImage({
         priority={priority}
         sizes="(max-width: 760px) 100vw, 50vw"
       />
-      <span className="mk-property-image-caption">{kind.replace("-", " ")}</span>
+      <span className="mk-property-image-caption">
+        {kind.replace("-", " ")}
+      </span>
     </div>
   );
 }

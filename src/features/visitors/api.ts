@@ -28,8 +28,9 @@ export interface VisitorRegisterParams {
 export const visitorRegisterApi = {
   list: async (params: VisitorRegisterParams) =>
     (
-      await apiClient.get<
-        ApiResponse<PaginatedResponse<VisitorRegisterItem>>
-      >("/admin/visit-authorizations/visitor-register", { params })
+      await apiClient.get<ApiResponse<PaginatedResponse<VisitorRegisterItem>>>(
+        "/admin/visit-authorizations/visitor-register",
+        { params },
+      )
     ).data,
 };

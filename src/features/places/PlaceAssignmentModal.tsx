@@ -161,7 +161,7 @@ export function PlaceAssignmentModal({
       const mapped = mapApiFieldErrors(parsed.fieldErrors, controlIds);
       setErrors({
         ...mapped.errors,
-        ...((mapped.hasUnmappedErrors || !Object.keys(mapped.errors).length)
+        ...(mapped.hasUnmappedErrors || !Object.keys(mapped.errors).length
           ? { form: parsed.message }
           : {}),
       });
@@ -173,7 +173,8 @@ export function PlaceAssignmentModal({
     const next: Record<string, string> = {};
     if (!placeId) next["household-unit"] = "Choose a place.";
     if (personMode === "existing" && !party) {
-      next["place-assignment-party"] = `Choose the ${labels.partyLabel.toLowerCase()} joining this place.`;
+      next["place-assignment-party"] =
+        `Choose the ${labels.partyLabel.toLowerCase()} joining this place.`;
     }
     if (personMode === "new" && !displayName.trim()) {
       next["resident-name"] = "Enter the party's name.";

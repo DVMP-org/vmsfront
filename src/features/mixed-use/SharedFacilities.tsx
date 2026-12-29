@@ -127,7 +127,9 @@ export function SharedFacilities() {
       setEditing(null);
       setForm(emptyForm);
       void client.invalidateQueries({ queryKey: ["mixed-use-facilities"] });
-      void client.invalidateQueries({ queryKey: ["mixed-use-overview-facilities"] });
+      void client.invalidateQueries({
+        queryKey: ["mixed-use-overview-facilities"],
+      });
     },
     onError: (error) => setFormError(parseApiError(error).message),
   });
@@ -147,7 +149,9 @@ export function SharedFacilities() {
     },
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ["mixed-use-facilities"] });
-      void client.invalidateQueries({ queryKey: ["mixed-use-overview-facilities"] });
+      void client.invalidateQueries({
+        queryKey: ["mixed-use-overview-facilities"],
+      });
     },
     onError: (error) => toast.error(parseApiError(error).message),
   });
@@ -311,16 +315,37 @@ export function SharedFacilities() {
       }
     >
       <MetricStrip
-          label="Shared facility summary"
-          metrics={[
-            { label: "Facilities", value: query.data?.total ?? "—", detail: "Across the Site register" },
-            { label: "Active", value: query.data ? activeCount : "—", detail: "On the current result page" },
-            { label: "Combined capacity", value: query.data ? totalCapacity : "—", detail: "Known capacity on the current page", hint: "Facilities without a capacity value are excluded from this total." },
-          ].map((metric) => ({
-            ...metric,
-            state: query.isError && !query.data ? "error" as const : query.isPending && !query.data ? "loading" as const : "ready" as const,
-            detail: query.isError && query.data ? "Last loaded; refresh failed" : metric.detail,
-          }))}
+        label="Shared facility summary"
+        metrics={[
+          {
+            label: "Facilities",
+            value: query.data?.total ?? "—",
+            detail: "Across the Site register",
+          },
+          {
+            label: "Active",
+            value: query.data ? activeCount : "—",
+            detail: "On the current result page",
+          },
+          {
+            label: "Combined capacity",
+            value: query.data ? totalCapacity : "—",
+            detail: "Known capacity on the current page",
+            hint: "Facilities without a capacity value are excluded from this total.",
+          },
+        ].map((metric) => ({
+          ...metric,
+          state:
+            query.isError && !query.data
+              ? ("error" as const)
+              : query.isPending && !query.data
+                ? ("loading" as const)
+                : ("ready" as const),
+          detail:
+            query.isError && query.data
+              ? "Last loaded; refresh failed"
+              : metric.detail,
+        }))}
       />
 
       {query.isError && query.data ? (
@@ -364,7 +389,8 @@ export function SharedFacilities() {
           }
           onFiltersChange={(filters) => {
             const status = filters.find(
-              (filter) => filter.field === "is_active" && filter.operator === "eq",
+              (filter) =>
+                filter.field === "is_active" && filter.operator === "eq",
             );
             setActiveFilter(status ? String(status.value) : undefined);
             setPage(1);

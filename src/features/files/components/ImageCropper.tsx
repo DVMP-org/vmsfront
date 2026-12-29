@@ -103,11 +103,17 @@ export function ImageCropper({
       const sourceHeight = boxHeight / scale;
       const sourceX = Math.max(
         0,
-        Math.min(natural.width - sourceWidth, (rendered.width / 2 - offset.x - boxWidth / 2) / scale),
+        Math.min(
+          natural.width - sourceWidth,
+          (rendered.width / 2 - offset.x - boxWidth / 2) / scale,
+        ),
       );
       const sourceY = Math.max(
         0,
-        Math.min(natural.height - sourceHeight, (rendered.height / 2 - offset.y - boxHeight / 2) / scale),
+        Math.min(
+          natural.height - sourceHeight,
+          (rendered.height / 2 - offset.y - boxHeight / 2) / scale,
+        ),
       );
 
       const outputWidth = aspect === "square" ? 1024 : 1200;

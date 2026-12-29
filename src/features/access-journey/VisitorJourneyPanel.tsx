@@ -350,7 +350,8 @@ export function VisitorJourneyPanel({
                   <div className="min-w-0">
                     <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
                       <span className="min-w-0 truncate">
-                        {event.gate_name || `Gate ${event.gate_id.slice(0, 8)}`} ·{" "}
+                        {event.gate_name || `Gate ${event.gate_id.slice(0, 8)}`}{" "}
+                        ·{" "}
                         {event.direction === "entry" ? "Check in" : "Check out"}
                       </span>
                       <StatusBadge tone={allowed ? "success" : "danger"}>

@@ -25,7 +25,9 @@ describe("FinancialBarChart", () => {
     expect(
       screen.getByRole("heading", { name: "Recent wallet flow" }),
     ).toBeVisible();
-    expect(screen.getByRole("img", { name: /Credits: NGN/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: /Credits: NGN/ }),
+    ).toBeInTheDocument();
     expect(screen.queryByText("View chart data")).toBeNull();
     expect(screen.queryByRole("table")).toBeNull();
   });

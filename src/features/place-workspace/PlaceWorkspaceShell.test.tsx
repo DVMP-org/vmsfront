@@ -145,9 +145,18 @@ it("renders the reference-style home navigation with only available routes", asy
     "before:bg-[var(--vms-active-accent)]",
     "text-[var(--vms-ink)]",
   );
-  expect(screen.getByRole("link", { name: "My lease" })).toHaveAttribute("href", "/workspace/home/lease");
-  expect(screen.getByRole("link", { name: "My charges" })).toHaveAttribute("href", "/workspace/home/charges");
-  expect(screen.getByRole("link", { name: "Invitations" })).toHaveAttribute("href", "/workspace/home/invitations");
+  expect(screen.getByRole("link", { name: "My lease" })).toHaveAttribute(
+    "href",
+    "/workspace/home/lease",
+  );
+  expect(screen.getByRole("link", { name: "My charges" })).toHaveAttribute(
+    "href",
+    "/workspace/home/charges",
+  );
+  expect(screen.getByRole("link", { name: "Invitations" })).toHaveAttribute(
+    "href",
+    "/workspace/home/invitations",
+  );
   expect(screen.queryByRole("link", { name: "Maintenance" })).toBeNull();
   expect(screen.queryByRole("link", { name: "Place settings" })).toBeNull();
   expect(screen.getByRole("link", { name: "All workspaces" })).toBeVisible();
@@ -158,9 +167,10 @@ it.each([
 ])("keeps the %s parent active on nested routes", async (path, label) => {
   m.path = path;
   mount();
-  expect(
-    await screen.findByRole("link", { name: label }),
-  ).toHaveAttribute("aria-current", "page");
+  expect(await screen.findByRole("link", { name: label })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
 });
 it("keeps the workspace switcher on other Place pages", async () => {
   m.path = "/workspace/home/charges";

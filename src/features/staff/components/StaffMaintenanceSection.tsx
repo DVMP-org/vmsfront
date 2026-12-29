@@ -58,7 +58,10 @@ export function StaffMaintenanceSection({
   const work = maintenance.data?.items ?? [];
   const totalPages = maintenance.data?.total_pages ?? 0;
   const canUpdate = hasPermissionGrant(permissions, "maintenance_work.update");
-  const canResolve = hasPermissionGrant(permissions, "maintenance_work.resolve");
+  const canResolve = hasPermissionGrant(
+    permissions,
+    "maintenance_work.resolve",
+  );
   const categoryPreview = categories.slice(0, 4).map(humanize).join(", ");
   const remainingCategories = categories.length - 4;
   const waitingCount = work.filter(
@@ -86,9 +89,7 @@ export function StaffMaintenanceSection({
           Maintenance requests assigned to you.
           {categories.length
             ? ` Work categories: ${categoryPreview}${
-                remainingCategories > 0
-                  ? ` +${remainingCategories} more`
-                  : ""
+                remainingCategories > 0 ? ` +${remainingCategories} more` : ""
               }.`
             : ""}
         </p>

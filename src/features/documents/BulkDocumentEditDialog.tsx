@@ -6,7 +6,13 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { titleCase } from "@/lib/strings";
 
-import { DOCUMENT_CATEGORIES, type DocumentBulkUpdateInput, type DocumentCategory, type LibraryDocument, type LibraryDocumentFolder } from "./types";
+import {
+  DOCUMENT_CATEGORIES,
+  type DocumentBulkUpdateInput,
+  type DocumentCategory,
+  type LibraryDocument,
+  type LibraryDocumentFolder,
+} from "./types";
 import { DocumentFormField, documentControlClass } from "./DocumentFormField";
 
 type PlaceOption = { id: string; name: string };
@@ -194,7 +200,9 @@ export function BulkDocumentEditDialog({
               className={documentControlClass}
               value={requiresAcknowledgement}
               disabled={!applyAcknowledgement}
-              onChange={(event) => setRequiresAcknowledgement(event.target.value)}
+              onChange={(event) =>
+                setRequiresAcknowledgement(event.target.value)
+              }
             >
               <option value="false">Not required</option>
               <option value="true" disabled={containsTemplate}>

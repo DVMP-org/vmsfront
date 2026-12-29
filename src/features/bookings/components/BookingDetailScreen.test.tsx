@@ -269,8 +269,6 @@ describe("booking detail", () => {
     expect(within(drawer).getByText("Ada Visitor")).toBeTruthy();
     // The room-scoped action is offered beside it, using the room the
     // reservation actually holds.
-    expect(
-      screen.getByRole("button", { name: "Housekeeping" }),
-    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Housekeeping" })).toBeTruthy();
   });
 });

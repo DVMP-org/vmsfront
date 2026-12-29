@@ -98,10 +98,7 @@ export interface MaintenanceCreateInput {
 }
 
 export type MaintenanceAttachmentKind =
-  | "photo"
-  | "document"
-  | "completion_evidence"
-  | "invoice";
+  "photo" | "document" | "completion_evidence" | "invoice";
 
 /** The file a list row previews, with no storage location exposed. */
 export interface MaintenanceAttachmentPreview {

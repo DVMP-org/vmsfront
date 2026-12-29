@@ -4,11 +4,15 @@ import type { MarketingContent } from "./content";
 import { CTA, Eyebrow, MarketingFrame } from "./MarketingFrame";
 import type { MarketingEnrichment } from "./page-details";
 import { MarketingPageIllustration } from "./MarketingPageIllustration";
-import { MarketingPropertyImage, type PropertyImageKind } from "./MarketingPropertyImage";
+import {
+  MarketingPropertyImage,
+  type PropertyImageKind,
+} from "./MarketingPropertyImage";
 
 function solutionImage(eyebrow: string): PropertyImageKind | null {
   const label = eyebrow.toLowerCase();
-  if (label.includes("residential") || label.includes("estate association")) return "residential";
+  if (label.includes("residential") || label.includes("estate association"))
+    return "residential";
   if (label.includes("commercial")) return "commercial";
   if (label.includes("hospitality")) return "hospitality";
   if (label.includes("mixed-use")) return "mixed-use";
@@ -29,7 +33,8 @@ export function DetailPage({
         { label: "Integrations", href: "/platform/integrations" },
         { label: "Pricing", href: "/pricing" },
       ];
-  const propertyImage = kind === "solution" ? solutionImage(data.eyebrow) : null;
+  const propertyImage =
+    kind === "solution" ? solutionImage(data.eyebrow) : null;
   return (
     <MarketingFrame>
       <main className="mk-detail">

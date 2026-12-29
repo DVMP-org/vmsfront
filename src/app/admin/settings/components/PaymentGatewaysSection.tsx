@@ -84,7 +84,14 @@ export function PaymentGatewaysSection() {
     setTimeout(() => setCopiedWebhook(null), 2000);
   };
 
-  const { data: gateways, isLoading, isError, isFetching, error, refetch } = useQuery<PaymentGateway[]>({
+  const {
+    data: gateways,
+    isLoading,
+    isError,
+    isFetching,
+    error,
+    refetch,
+  } = useQuery<PaymentGateway[]>({
     queryKey: ["admin", "payment-gateways"],
     queryFn: async () => {
       const response = await adminService.getPaymentGateways();
@@ -204,8 +211,14 @@ export function PaymentGatewaysSection() {
 
   if (isLoading) {
     return (
-      <div role="status" className="flex items-center justify-center gap-2 py-12 text-sm text-[var(--vms-ink-muted)]">
-        <Loader2 className="h-5 w-5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+      <div
+        role="status"
+        className="flex items-center justify-center gap-2 py-12 text-sm text-[var(--vms-ink-muted)]"
+      >
+        <Loader2
+          className="h-5 w-5 animate-spin motion-reduce:animate-none"
+          aria-hidden="true"
+        />
         Loading payment gateways…
       </div>
     );
@@ -216,7 +229,16 @@ export function PaymentGatewaysSection() {
       <InlineAlert
         tone="danger"
         title="Payment gateways could not be loaded"
-        action={<Button size="sm" variant="outline" isLoading={isFetching} onClick={() => void refetch()}>Retry</Button>}
+        action={
+          <Button
+            size="sm"
+            variant="outline"
+            isLoading={isFetching}
+            onClick={() => void refetch()}
+          >
+            Retry
+          </Button>
+        }
       >
         {parseApiError(error).message}
       </InlineAlert>
@@ -240,7 +262,16 @@ export function PaymentGatewaysSection() {
         <InlineAlert
           tone="warning"
           title="Showing the last loaded gateways"
-          action={<Button size="sm" variant="outline" isLoading={isFetching} onClick={() => void refetch()}>Retry</Button>}
+          action={
+            <Button
+              size="sm"
+              variant="outline"
+              isLoading={isFetching}
+              onClick={() => void refetch()}
+            >
+              Retry
+            </Button>
+          }
         >
           Refresh failed. {parseApiError(error).message}
         </InlineAlert>

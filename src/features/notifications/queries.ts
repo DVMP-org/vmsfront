@@ -53,7 +53,9 @@ export function useSaveNotificationPreference(
   });
 }
 
-export function useNotificationPolicies(organizationSlug: string | null | undefined) {
+export function useNotificationPolicies(
+  organizationSlug: string | null | undefined,
+) {
   return useQuery({
     queryKey: notificationPolicyKeys.byOrganization(organizationSlug ?? null),
     queryFn: getNotificationPolicies,
@@ -63,13 +65,17 @@ export function useNotificationPolicies(organizationSlug: string | null | undefi
   });
 }
 
-export function useSaveNotificationPolicy(organizationSlug: string | null | undefined) {
+export function useSaveNotificationPolicy(
+  organizationSlug: string | null | undefined,
+) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: saveNotificationPolicy,
     onSuccess: () =>
       queryClient.invalidateQueries({
-        queryKey: notificationPolicyKeys.byOrganization(organizationSlug ?? null),
+        queryKey: notificationPolicyKeys.byOrganization(
+          organizationSlug ?? null,
+        ),
       }),
   });
 }

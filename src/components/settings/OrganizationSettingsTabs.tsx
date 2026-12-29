@@ -40,12 +40,21 @@ export function OrganizationSettingsTabs({
 
   return (
     <div>
-      <details ref={mobileMenu} className="group rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface)] sm:hidden">
+      <details
+        ref={mobileMenu}
+        className="group rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface)] sm:hidden"
+      >
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-3 text-sm font-semibold text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] [&::-webkit-details-marker]:hidden">
           <span>Settings section: {activeLabel}</span>
-          <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
+          <ChevronDown
+            aria-hidden="true"
+            className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180"
+          />
         </summary>
-        <nav aria-label="Organization settings sections" className="border-t border-[var(--vms-line)] p-1">
+        <nav
+          aria-label="Organization settings sections"
+          className="border-t border-[var(--vms-line)] p-1"
+        >
           {sections.map((section) => (
             <Link
               key={section.id}
@@ -61,7 +70,10 @@ export function OrganizationSettingsTabs({
           ))}
         </nav>
       </details>
-      <nav aria-label="Organization settings sections" className="hidden border-b border-[var(--vms-line)] sm:grid sm:grid-cols-2 lg:grid-cols-5">
+      <nav
+        aria-label="Organization settings sections"
+        className="hidden border-b border-[var(--vms-line)] sm:grid sm:grid-cols-2 lg:grid-cols-5"
+      >
         {sections.map((section) => {
           const selected = section.id === active;
           return (

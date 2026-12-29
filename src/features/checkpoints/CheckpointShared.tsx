@@ -8,7 +8,10 @@ import { humanize } from "@/lib/strings";
 import { formatDateTime, formatTime } from "@/lib/datetime";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { AccessLane, AccessSimulationResponse } from "@/services/access-control-service";
+import {
+  AccessLane,
+  AccessSimulationResponse,
+} from "@/services/access-control-service";
 import { Passage } from "./api";
 import { reasonMessage } from "./reasons";
 import { useWorkspaceContext } from "@/features/context/use-workspace-context";
@@ -42,7 +45,13 @@ export function useAccess() {
   };
 }
 
-export function Failure({ error, retry }: { error: unknown; retry: () => void }) {
+export function Failure({
+  error,
+  retry,
+}: {
+  error: unknown;
+  retry: () => void;
+}) {
   return (
     <div
       role="alert"
@@ -153,8 +162,8 @@ export function HardwareState({
       : command?.status === "acknowledged" || command?.status === "pending"
         ? "warning"
         : command?.status === "rejected" ||
-          command?.status === "offline" ||
-          command?.status === "timed_out"
+            command?.status === "offline" ||
+            command?.status === "timed_out"
           ? "danger"
           : "neutral";
   return (

@@ -172,9 +172,9 @@ describe("commercial rent roll", () => {
       today,
     );
     const totals = ageingTotals(rows);
-    expect(
-      totals.find((bucket) => bucket.key === "90_plus")?.amounts,
-    ).toEqual([{ currency: "USD", amount: 750 }]);
+    expect(totals.find((bucket) => bucket.key === "90_plus")?.amounts).toEqual([
+      { currency: "USD", amount: 750 },
+    ]);
     expect(totals.find((bucket) => bucket.key === "1_30")?.amounts).toEqual([
       { currency: "USD", amount: 300 },
     ]);

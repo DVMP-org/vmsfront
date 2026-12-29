@@ -2,7 +2,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { adminService } from "@/services/admin-service";
 import { adminGateService } from "@/services/admin-gate-service";
 import { Gate, CreateGateRequest, UpdateGateRequest } from "@/types/gate";
-import { GatePass, GatePassCheckinRequest, GateEvent, PaginatedResponse, Admin, Visitor } from "@/types";
+import {
+  GatePass,
+  GatePassCheckinRequest,
+  GateEvent,
+  PaginatedResponse,
+  Admin,
+  Visitor,
+} from "@/types";
 import { toast } from "sonner";
 import { parseApiError } from "@/lib/error-utils";
 
@@ -170,8 +177,7 @@ export function useAdminGates(params: {
     },
     placeholderData: (previousData, previousQuery) => {
       const previousParams = previousQuery?.queryKey[2] as
-        | typeof params
-        | undefined;
+        typeof params | undefined;
       if (!previousParams) return undefined;
       return JSON.stringify({ ...previousParams, page: undefined }) ===
         JSON.stringify({ ...params, page: undefined })

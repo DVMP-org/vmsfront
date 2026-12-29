@@ -16,7 +16,10 @@ describe("OneSignal service worker", () => {
       match: vi.fn(() => Promise.resolve(offlineResponse)),
     };
     const serviceWorker = {
-      addEventListener: (event: string, listener: (...args: never[]) => void) => {
+      addEventListener: (
+        event: string,
+        listener: (...args: never[]) => void,
+      ) => {
         listeners.set(event, listener);
       },
       skipWaiting: vi.fn(() => Promise.resolve()),
@@ -47,7 +50,9 @@ describe("OneSignal service worker", () => {
 
     let installPromise: Promise<void> | undefined;
     listeners.get("install")?.({
-      waitUntil: (promise: Promise<void>) => { installPromise = promise; },
+      waitUntil: (promise: Promise<void>) => {
+        installPromise = promise;
+      },
     } as never);
     await installPromise;
     expect(cache.add).toHaveBeenCalledWith("/offline.html");
@@ -59,7 +64,9 @@ describe("OneSignal service worker", () => {
         mode: "navigate",
         url: "https://app.test/admin/",
       },
-      respondWith: (promise: Promise<unknown>) => { navigationResponse = promise; },
+      respondWith: (promise: Promise<unknown>) => {
+        navigationResponse = promise;
+      },
     } as never);
     await expect(navigationResponse).resolves.toBe(offlineResponse);
 

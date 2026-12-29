@@ -183,9 +183,7 @@ describe("DataTable register foundation", () => {
       />,
     );
 
-    expect(
-      screen.queryByRole("button", { name: "Card view" }),
-    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Card view" })).toBeNull();
   });
 
   it("dismisses the column picker outside and on Escape without resetting choices", () => {
@@ -278,11 +276,15 @@ describe("DataTable register foundation", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Select all" }));
     fireEvent.click(screen.getByRole("button", { name: "Page 2" }));
-    expect(screen.getByRole("button", { name: "Select all" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Select all" }),
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Select all" }));
     fireEvent.click(screen.getByRole("button", { name: "Page 1" }));
-    expect(screen.getByRole("button", { name: "Deselect all" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Deselect all" }),
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Deselect all" }));
     expect(screen.getByText("2 items selected")).toBeInTheDocument();
@@ -362,8 +364,12 @@ describe("DataTable register foundation", () => {
       />,
     );
 
-    expect(screen.getByRole("combobox", { name: "Filter by Role" })).toBeVisible();
-    expect(screen.getByRole("combobox", { name: "Filter by Site" })).toBeVisible();
+    expect(
+      screen.getByRole("combobox", { name: "Filter by Role" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("combobox", { name: "Filter by Site" }),
+    ).toBeVisible();
     expect(
       screen.getByRole("button", { name: "Open filters, 2 applied" }),
     ).toBeInTheDocument();
@@ -374,15 +380,20 @@ describe("DataTable register foundation", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("More filters")).toBeVisible();
     expect(
-      screen.getAllByRole("button", { name: "Clear search and filters" }).length,
+      screen.getAllByRole("button", { name: "Clear search and filters" })
+        .length,
     ).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByText("More filters"));
 
     expect(screen.getByLabelText("Filter by Created date range")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Clear additional" }));
-    expect(screen.queryByRole("button", { name: "Remove Created date filter" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Remove Role filter" })).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Remove Created date filter" }),
+    ).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Remove Role filter" }),
+    ).toBeVisible();
   });
 
   it("opens all filter criteria in the small-screen drawer", () => {
@@ -413,7 +424,9 @@ describe("DataTable register foundation", () => {
     expect(
       within(drawer).getByLabelText("Filter by Created date range"),
     ).toBeInTheDocument();
-    expect(within(drawer).getByRole("button", { name: "Show results" })).toBeVisible();
+    expect(
+      within(drawer).getByRole("button", { name: "Show results" }),
+    ).toBeVisible();
   });
 
   it("restores search, filters, and sorting from its URL namespace", async () => {
@@ -604,7 +617,7 @@ describe("DataTable row identity", () => {
       { key: "name", header: "Name" },
       { key: "role", header: "Role" },
     ];
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => { });
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
     render(
       <DataTable
@@ -629,7 +642,7 @@ describe("DataTable row identity", () => {
 
   it("uses a primitive id when the row exposes one", () => {
     const rows = [{ assignment_id: "a-1", name: "Ada", role: "Manager" }];
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => { });
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
     render(
       <DataTable

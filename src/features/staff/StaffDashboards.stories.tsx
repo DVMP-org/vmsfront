@@ -365,27 +365,20 @@ function QueryStory({
       page_size: 50,
       total_pages: maintenance.length ? 1 : 0,
     });
-    queryClient.setQueryData(
-      ["staff", "movement-log", "site-harbour", 1],
-      {
-        items: movements,
-        total: movements.length,
-        page: 1,
-        page_size: 20,
-        total_pages: movements.length ? 1 : 0,
-      },
-    );
+    queryClient.setQueryData(["staff", "movement-log", "site-harbour", 1], {
+      items: movements,
+      total: movements.length,
+      page: 1,
+      page_size: 20,
+      total_pages: movements.length ? 1 : 0,
+    });
     if (seedConsole) {
       queryClient.setQueryData(
         ["checkpoint-console", STORY_CHECKPOINT_CONTEXT],
         storyConsoleContext,
       );
       queryClient.setQueryData(
-        [
-          "checkpoint-recent-scans",
-          STORY_CHECKPOINT_CONTEXT,
-          "gate-e2e",
-        ],
+        ["checkpoint-recent-scans", STORY_CHECKPOINT_CONTEXT, "gate-e2e"],
         {
           items: movements,
           total: movements.length,
@@ -551,7 +544,10 @@ export const ElectricianDashboard: Story = {
   name: "Electrician dashboard",
   args: { context: electricianContext, siteId: "site-harbour" },
   render: () => (
-    <DashboardFrame context={electricianContext} maintenance={[electricalWork]} />
+    <DashboardFrame
+      context={electricianContext}
+      maintenance={[electricalWork]}
+    />
   ),
 };
 

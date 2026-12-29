@@ -5,13 +5,26 @@ import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ChevronRight, Plus, Settings2, ShieldCheck, Users } from "lucide-react";
+import {
+  ArrowLeft,
+  ChevronRight,
+  Plus,
+  Settings2,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { DataTable, type Column } from "@/components/ui/DataTable";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { LocationFields } from "@/features/location/LocationFields";
-import { buildLocationRequest, emptyLocationDraft, locationDraftFrom, locationRequestFields, type LocationDraft } from "@/features/location/location";
+import {
+  buildLocationRequest,
+  emptyLocationDraft,
+  locationDraftFrom,
+  locationRequestFields,
+  type LocationDraft,
+} from "@/features/location/location";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { parseApiError } from "@/lib/error-utils";
@@ -19,7 +32,12 @@ import { humanize } from "@/lib/strings";
 import { useAppStore } from "@/store/app-store";
 import { contextApi } from "@/features/context/api";
 import { type Place, placeKinds } from "@/features/places/api";
-import { type Site, type SiteDetail, type SiteInput, sitesApi } from "@/features/sites/api";
+import {
+  type Site,
+  type SiteDetail,
+  type SiteInput,
+  sitesApi,
+} from "@/features/sites/api";
 import type { PlaceRoute } from "./siteTypes";
 
 export function SiteForm({

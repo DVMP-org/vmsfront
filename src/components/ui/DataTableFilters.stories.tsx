@@ -4,7 +4,12 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within, userEvent } from "storybook/test";
 
 import { Button } from "@/components/ui/Button";
-import { DataTable, type Column, type FilterConfig, type FilterDefinition } from "./DataTable";
+import {
+  DataTable,
+  type Column,
+  type FilterConfig,
+  type FilterDefinition,
+} from "./DataTable";
 import { DataTableMobileFilters } from "./DataTableMobileFilters";
 
 type ChargeRow = {
@@ -17,10 +22,38 @@ type ChargeRow = {
 };
 
 const rows: ChargeRow[] = [
-  { id: "1", charge: "Monthly service charge", place: "Harbour Court", status: "Scheduled", due_date: "2026-12-18", charge_type: "service" },
-  { id: "2", charge: "Generator maintenance", place: "Marina House", status: "Paid", due_date: "2026-12-12", charge_type: "maintenance" },
-  { id: "3", charge: "Water supply", place: "Harbour Court", status: "Scheduled", due_date: "2026-12-20", charge_type: "utility" },
-  { id: "4", charge: "Security levy", place: "Palm Residence", status: "Paid", due_date: "2026-12-10", charge_type: "service" },
+  {
+    id: "1",
+    charge: "Monthly service charge",
+    place: "Harbour Court",
+    status: "Scheduled",
+    due_date: "2026-12-18",
+    charge_type: "service",
+  },
+  {
+    id: "2",
+    charge: "Generator maintenance",
+    place: "Marina House",
+    status: "Paid",
+    due_date: "2026-12-12",
+    charge_type: "maintenance",
+  },
+  {
+    id: "3",
+    charge: "Water supply",
+    place: "Harbour Court",
+    status: "Scheduled",
+    due_date: "2026-12-20",
+    charge_type: "utility",
+  },
+  {
+    id: "4",
+    charge: "Security levy",
+    place: "Palm Residence",
+    status: "Paid",
+    due_date: "2026-12-10",
+    charge_type: "service",
+  },
 ];
 
 const columns: Column<ChargeRow>[] = [
@@ -160,7 +193,10 @@ function MobileDrawerStory() {
             aria-label={`Filter by ${filter.label}`}
             value={values[filter.field] ?? ""}
             onChange={(event) =>
-              setValues((current) => ({ ...current, [filter.field]: event.target.value }))
+              setValues((current) => ({
+                ...current,
+                [filter.field]: event.target.value,
+              }))
             }
             className="h-11 rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
           >
@@ -181,7 +217,10 @@ function MobileDrawerStory() {
           <legend className="text-sm font-medium">{filter.label}</legend>
           <div className="grid grid-cols-2 gap-3">
             {(["from", "to"] as const).map((edge) => (
-              <label className="grid gap-1.5 text-xs text-[var(--vms-ink-muted)]" key={edge}>
+              <label
+                className="grid gap-1.5 text-xs text-[var(--vms-ink-muted)]"
+                key={edge}
+              >
                 <span>{edge === "from" ? "From" : "To"}</span>
                 <input
                   type="date"
@@ -210,7 +249,10 @@ function MobileDrawerStory() {
           aria-label={`Filter by ${filter.label}`}
           value={values[filter.field] ?? ""}
           onChange={(event) =>
-            setValues((current) => ({ ...current, [filter.field]: event.target.value }))
+            setValues((current) => ({
+              ...current,
+              [filter.field]: event.target.value,
+            }))
           }
           className="h-11 rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
         />

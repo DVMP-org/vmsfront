@@ -118,7 +118,9 @@ describe("PlaceChargesSection", () => {
     mount();
 
     expect(await screen.findByText("Paid to date")).toBeVisible();
-    expect((await screen.findAllByText("1 open / 4")).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("1 open / 4")).length).toBeGreaterThan(
+      0,
+    );
     expect(
       screen.getByPlaceholderText("Search charge definitions..."),
     ).toBeInTheDocument();

@@ -30,7 +30,10 @@ import { cn } from "@/lib/utils";
 
 type EntryGroup = "administration" | Exclude<WorkspaceArea, "management">;
 
-interface SwitcherEntry extends Pick<LobbyWorkspace, "destination" | "selection"> {
+interface SwitcherEntry extends Pick<
+  LobbyWorkspace,
+  "destination" | "selection"
+> {
   key: string;
   group: EntryGroup;
   title: string;
@@ -91,7 +94,9 @@ export function PlaceWorkspaceSwitcher({
   const entries: SwitcherEntry[] = [];
   const seenSites = new Set<string>();
   if (memberships.data) {
-    for (const workspace of buildLobbyWorkspaces({ context: memberships.data })) {
+    for (const workspace of buildLobbyWorkspaces({
+      context: memberships.data,
+    })) {
       if (workspace.type !== "site_admin" || !workspace.selection) continue;
       if (seenSites.has(workspace.selection.id)) continue;
       seenSites.add(workspace.selection.id);
@@ -158,7 +163,6 @@ export function PlaceWorkspaceSwitcher({
 
   return (
     <div className="relative" ref={containerRef}>
-
       <button
         ref={triggerRef}
         type="button"

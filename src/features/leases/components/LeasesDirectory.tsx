@@ -9,7 +9,11 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
-import { Column, DataTable, type FilterDefinition } from "@/components/ui/DataTable";
+import {
+  Column,
+  DataTable,
+  type FilterDefinition,
+} from "@/components/ui/DataTable";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -79,7 +83,9 @@ export function LeasesDirectory() {
 
   const allRows = useMemo(() => query.data?.items ?? [], [query.data]);
   useEffect(() => {
-    setLinkedLeaseId(new URLSearchParams(window.location.search).get("lease") ?? "");
+    setLinkedLeaseId(
+      new URLSearchParams(window.location.search).get("lease") ?? "",
+    );
   }, []);
   useEffect(() => {
     if (!linkedLeaseId) return;
@@ -94,7 +100,9 @@ export function LeasesDirectory() {
   ).length;
   const expiring = allRows.filter((row) => {
     if (row.status !== "active" && row.status !== "expiring") return false;
-    return leaseExpiryCopy(row, new Date(), access.siteTimezone).tone === "warning";
+    return (
+      leaseExpiryCopy(row, new Date(), access.siteTimezone).tone === "warning"
+    );
   }).length;
   const monthlyByCurrency = active.reduce<Record<string, number>>(
     (totals, row) => {
@@ -105,10 +113,11 @@ export function LeasesDirectory() {
     },
     {},
   );
-  const monthlyValue = Object.entries(monthlyByCurrency)
-    .sort(([left], [right]) => left.localeCompare(right))
-    .map(([currency, amount]) => formatMoneyWithCode(amount, currency))
-    .join(" · ") || "—";
+  const monthlyValue =
+    Object.entries(monthlyByCurrency)
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([currency, amount]) => formatMoneyWithCode(amount, currency))
+      .join(" · ") || "—";
   const availableFilters = useMemo<FilterDefinition[]>(
     () => [
       {
@@ -216,7 +225,8 @@ export function LeasesDirectory() {
             <p>
               {formatMoney(total, row.currency)}
               <span className="text-xs text-[var(--vms-ink-muted)]">
-                {" "}for the term
+                {" "}
+                for the term
               </span>
             </p>
             <p className="text-xs text-[var(--vms-ink-muted)]">
@@ -326,7 +336,7 @@ export function LeasesDirectory() {
             label: "Expiry attention",
             value: expiring,
             detail: "Expired or due within 60 days",
-            tone: expiring ? "warning" as const : "neutral" as const,
+            tone: expiring ? ("warning" as const) : ("neutral" as const),
             progress: active.length
               ? {
                   value: expiring,
@@ -335,11 +345,25 @@ export function LeasesDirectory() {
                 }
               : undefined,
           },
-          { icon: ReceiptText, label: "Plan value / month", value: monthlyValue, detail: "Active lease term totals spread across their terms", hint: "Each amount is the total for that lease's term, shown per month for comparison. Amounts in different currencies are never added together." },
+          {
+            icon: ReceiptText,
+            label: "Plan value / month",
+            value: monthlyValue,
+            detail: "Active lease term totals spread across their terms",
+            hint: "Each amount is the total for that lease's term, shown per month for comparison. Amounts in different currencies are never added together.",
+          },
         ].map((metric) => ({
           ...metric,
-          state: query.isError && !query.data ? "error" as const : query.isPending && !query.data ? "loading" as const : "ready" as const,
-          detail: query.isError && query.data ? "Last loaded; refresh failed" : metric.detail,
+          state:
+            query.isError && !query.data
+              ? ("error" as const)
+              : query.isPending && !query.data
+                ? ("loading" as const)
+                : ("ready" as const),
+          detail:
+            query.isError && query.data
+              ? "Last loaded; refresh failed"
+              : metric.detail,
         }))}
       />
 
@@ -396,79 +420,79 @@ export function LeasesDirectory() {
           emptyMessage="No leases match these filters."
           tableLabel="Site leases"
           getRowId={(row) => row.id}
-        mobileSummary={(row) => {
-          const attention = leaseAttentionReasons(
-            row,
-            new Date(),
-            access.siteTimezone,
-          );
-          const total = recurringTotal(row.charge_lines);
-          const groups = groupPlanByCadence(row.charge_lines).filter(
-            (group) => group.cadence !== "one_time",
-          );
-          return (
-            <div className="space-y-3">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-[var(--vms-ink)]">
-                    {row.party_name ?? "Unknown party"}
+          mobileSummary={(row) => {
+            const attention = leaseAttentionReasons(
+              row,
+              new Date(),
+              access.siteTimezone,
+            );
+            const total = recurringTotal(row.charge_lines);
+            const groups = groupPlanByCadence(row.charge_lines).filter(
+              (group) => group.cadence !== "one_time",
+            );
+            return (
+              <div className="space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-[var(--vms-ink)]">
+                      {row.party_name ?? "Unknown party"}
+                    </p>
+                    <p className="mt-0.5 truncate text-xs text-[var(--vms-ink-muted)]">
+                      {row.place_name ?? "Unknown space"}
+                    </p>
+                  </div>
+                  <StatusBadge tone={leaseStatusTone(row.status)}>
+                    {leaseStatusLabel(row.status)}
+                  </StatusBadge>
+                </div>
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-[var(--vms-line)] pt-3 text-xs">
+                  <div>
+                    <dt className="text-[var(--vms-ink-muted)]">Term</dt>
+                    <dd className="mt-0.5 font-medium text-[var(--vms-ink)]">
+                      {leaseTermLabel(row, access.siteTimezone)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[var(--vms-ink-muted)]">Term total</dt>
+                    <dd className="mt-0.5 font-medium tabular-nums text-[var(--vms-ink)]">
+                      {total > 0
+                        ? formatMoney(total, row.currency)
+                        : "No charges planned"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[var(--vms-ink-muted)]">Billed</dt>
+                    <dd className="mt-0.5 font-medium text-[var(--vms-ink)]">
+                      {groups.length
+                        ? groups
+                            .map((group) =>
+                              group.count
+                                ? `${cadenceLabel(group.cadence)} × ${group.count}`
+                                : cadenceLabel(group.cadence),
+                            )
+                            .join(" · ")
+                        : "—"}
+                    </dd>
+                  </div>
+                </dl>
+                {attention.length ? (
+                  <p className="text-xs font-medium text-[var(--vms-warning)]">
+                    {attention[0].label}
                   </p>
-                  <p className="mt-0.5 truncate text-xs text-[var(--vms-ink-muted)]">
-                    {row.place_name ?? "Unknown space"}
-                  </p>
+                ) : null}
+                <div className="border-t border-[var(--vms-line)] pt-2">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="min-h-11"
+                    onClick={() => setDetail(row)}
+                  >
+                    Manage lease
+                  </Button>
                 </div>
-                <StatusBadge tone={leaseStatusTone(row.status)}>
-                  {leaseStatusLabel(row.status)}
-                </StatusBadge>
               </div>
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-[var(--vms-line)] pt-3 text-xs">
-                <div>
-                  <dt className="text-[var(--vms-ink-muted)]">Term</dt>
-                  <dd className="mt-0.5 font-medium text-[var(--vms-ink)]">
-                    {leaseTermLabel(row, access.siteTimezone)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[var(--vms-ink-muted)]">Term total</dt>
-                  <dd className="mt-0.5 font-medium tabular-nums text-[var(--vms-ink)]">
-                    {total > 0
-                      ? formatMoney(total, row.currency)
-                      : "No charges planned"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[var(--vms-ink-muted)]">Billed</dt>
-                  <dd className="mt-0.5 font-medium text-[var(--vms-ink)]">
-                    {groups.length
-                      ? groups
-                          .map((group) =>
-                            group.count
-                              ? `${cadenceLabel(group.cadence)} × ${group.count}`
-                              : cadenceLabel(group.cadence),
-                          )
-                          .join(" · ")
-                      : "—"}
-                  </dd>
-                </div>
-              </dl>
-              {attention.length ? (
-                <p className="text-xs font-medium text-[var(--vms-warning)]">
-                  {attention[0].label}
-                </p>
-              ) : null}
-              <div className="border-t border-[var(--vms-line)] pt-2">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  className="min-h-11"
-                  onClick={() => setDetail(row)}
-                >
-                  Manage lease
-                </Button>
-              </div>
-            </div>
-          );
-        }}
+            );
+          }}
         />
       )}
 
@@ -477,8 +501,12 @@ export function LeasesDirectory() {
         onClose={() => setFormOpen(false)}
         siteId={siteId}
         lease={editing}
-        canAttachDocuments={access.isAdministrator || access.allowed("documents.create")}
-        canViewDocuments={access.isAdministrator || access.allowed("documents.list")}
+        canAttachDocuments={
+          access.isAdministrator || access.allowed("documents.create")
+        }
+        canViewDocuments={
+          access.isAdministrator || access.allowed("documents.list")
+        }
         places={placeOptions.data ?? []}
         siteTimezone={access.siteTimezone}
         timezoneLoading={access.workspace.isPending}
@@ -487,7 +515,7 @@ export function LeasesDirectory() {
             ? "The Site time zone could not be loaded."
             : !access.workspace.isPending && !access.siteTimezone
               ? "The Site does not have a time zone available."
-            : null
+              : null
         }
         onRetryTimezone={() => void access.workspace.refetch()}
       />
@@ -498,9 +526,10 @@ export function LeasesDirectory() {
         siteId={siteId}
         lease={detail}
         canRenew={canCreate}
-        placeLeaseable={placeOptions.data?.find(
-          (place) => place.id === detail?.place_id,
-        )?.leaseable}
+        placeLeaseable={
+          placeOptions.data?.find((place) => place.id === detail?.place_id)
+            ?.leaseable
+        }
         siteTimezone={access.siteTimezone}
         onEdit={openEdit}
         onRenew={(lease) =>

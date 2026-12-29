@@ -73,7 +73,12 @@ export function AccessCredentialDialog({
     }: {
       credential: AccessCredential;
       action: "suspend" | "revoke" | "replace";
-    }) => accessCredentialsApi.lifecycle(credential.id, action, siteId ?? undefined),
+    }) =>
+      accessCredentialsApi.lifecycle(
+        credential.id,
+        action,
+        siteId ?? undefined,
+      ),
     onSuccess: async (credential, variables) => {
       if (variables.action === "replace" && credential.credential) {
         setIssuedSecret(credential.credential);
@@ -97,7 +102,10 @@ export function AccessCredentialDialog({
     const credentialName =
       credential.label || humanize(credential.credential_type);
     confirmAction({
-      title: action === "revoke" ? "Revoke this credential?" : "Replace this credential?",
+      title:
+        action === "revoke"
+          ? "Revoke this credential?"
+          : "Replace this credential?",
       description:
         action === "revoke"
           ? `“${credentialName}” will stop granting access immediately. This credential cannot be restored.`
@@ -136,198 +144,208 @@ export function AccessCredentialDialog({
         description="Permanent codes and badge QR credentials are revocable. Authorization is still evaluated against active Place membership and checkpoint policy."
         size="lg"
       >
-      <div className="space-y-5">
-        {feedback ? (
-          <InlineAlert tone={feedback.tone}>{feedback.message}</InlineAlert>
-        ) : null}
-        {issuedSecret ? (
-          <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-success)] bg-[var(--vms-success-subtle)] p-4 text-sm text-[var(--vms-success)]">
-            <strong>New credential shown once</strong>
-            <code className="mt-2 block break-all rounded-[var(--vms-radius-control)] bg-[var(--vms-surface)] p-3 text-xs text-[var(--vms-ink)]">
-              {issuedSecret}
-            </code>
+        <div className="space-y-5">
+          {feedback ? (
+            <InlineAlert tone={feedback.tone}>{feedback.message}</InlineAlert>
+          ) : null}
+          {issuedSecret ? (
+            <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-success)] bg-[var(--vms-success-subtle)] p-4 text-sm text-[var(--vms-success)]">
+              <strong>New credential shown once</strong>
+              <code className="mt-2 block break-all rounded-[var(--vms-radius-control)] bg-[var(--vms-surface)] p-3 text-xs text-[var(--vms-ink)]">
+                {issuedSecret}
+              </code>
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-3 min-h-11"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(issuedSecret);
+                    setFeedback({
+                      tone: "success",
+                      message: "Credential copied.",
+                    });
+                  } catch (error) {
+                    setFeedback({
+                      tone: "danger",
+                      message: parseApiError(error).message,
+                    });
+                  }
+                }}
+              >
+                <Copy className="h-4 w-4" />
+                Copy credential
+              </Button>
+            </section>
+          ) : null}
+
+          <section className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+            <Field id="credential-type" label="Credential type">
+              {(control) => (
+                <select
+                  {...control}
+                  value={credentialType}
+                  onChange={(event) =>
+                    setCredentialType(
+                      event.target.value as AccessCredentialType,
+                    )
+                  }
+                  className={fieldControlClassName}
+                >
+                  <option value="permanent_code">Permanent code</option>
+                  <option value="badge_qr">Badge QR</option>
+                </select>
+              )}
+            </Field>
+            <Field id="credential-label" label="Label">
+              {(control) => (
+                <input
+                  {...control}
+                  value={label}
+                  maxLength={255}
+                  onChange={(event) => setLabel(event.target.value)}
+                  placeholder="Primary staff badge"
+                  className={fieldControlClassName}
+                />
+              )}
+            </Field>
             <Button
-              variant="outline"
-              size="sm"
-              className="mt-3 min-h-11"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(issuedSecret);
-                  setFeedback({ tone: "success", message: "Credential copied." });
-                } catch (error) {
-                  setFeedback({
-                    tone: "danger",
-                    message: parseApiError(error).message,
-                  });
-                }
-              }}
+              className="min-h-11"
+              onClick={() => issue.mutate()}
+              isLoading={issue.isPending}
             >
-              <Copy className="h-4 w-4" />
-              Copy credential
+              {credentialType === "badge_qr" ? (
+                <QrCode className="h-4 w-4" />
+              ) : (
+                <KeyRound className="h-4 w-4" />
+              )}
+              Issue credential
             </Button>
           </section>
-        ) : null}
 
-        <section className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
-          <Field id="credential-type" label="Credential type">
-            {(control) => (
-              <select
-                {...control}
-                value={credentialType}
-                onChange={(event) =>
-                  setCredentialType(event.target.value as AccessCredentialType)
-                }
-                className={fieldControlClassName}
+          <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)]">
+            <header className="border-b border-[var(--vms-line)] px-4 py-3">
+              <h3 className="font-semibold">Credential lifecycle</h3>
+            </header>
+            {query.isPending ? (
+              <div
+                className="space-y-3 p-4"
+                role="status"
+                aria-label="Loading credential history"
               >
-                <option value="permanent_code">Permanent code</option>
-                <option value="badge_qr">Badge QR</option>
-              </select>
-            )}
-          </Field>
-          <Field id="credential-label" label="Label">
-            {(control) => (
-              <input
-                {...control}
-                value={label}
-                maxLength={255}
-                onChange={(event) => setLabel(event.target.value)}
-                placeholder="Primary staff badge"
-                className={fieldControlClassName}
-              />
-            )}
-          </Field>
-          <Button
-            className="min-h-11"
-            onClick={() => issue.mutate()}
-            isLoading={issue.isPending}
-          >
-            {credentialType === "badge_qr" ? (
-              <QrCode className="h-4 w-4" />
-            ) : (
-              <KeyRound className="h-4 w-4" />
-            )}
-            Issue credential
-          </Button>
-        </section>
-
-        <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)]">
-          <header className="border-b border-[var(--vms-line)] px-4 py-3">
-            <h3 className="font-semibold">Credential lifecycle</h3>
-          </header>
-          {query.isPending ? (
-            <div
-              className="space-y-3 p-4"
-              role="status"
-              aria-label="Loading credential history"
-            >
-              <Skeleton className="h-5 w-2/5" />
-              <Skeleton className="h-4 w-3/5" />
-              <Skeleton className="h-11 w-full" />
-            </div>
-          ) : query.isError ? (
-            <div className="flex flex-col items-start gap-2 p-4" role="alert">
-              <p className="text-sm font-medium text-[var(--vms-danger)]">
-                Credential history could not be loaded.
-              </p>
-              <p className="text-sm text-[var(--vms-ink-muted)]">
-                {parseApiError(query.error).message}
-              </p>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className="min-h-11"
-                isLoading={query.isFetching}
-                onClick={() => void query.refetch()}
-              >
-                Retry loading credentials
-              </Button>
-            </div>
-          ) : credentials.length ? (
-            <ul className="divide-y divide-[var(--vms-line)]">
-              {credentials.map((credential) => (
-                <li
-                  key={credential.id}
-                  className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <strong className="text-sm">
-                        {credential.label ||
-                          humanize(credential.credential_type)}
-                      </strong>
-                      <Badge
-                        variant={
-                          credential.status === "active"
-                            ? "success"
-                            : credential.status === "suspended"
-                              ? "warning"
-                              : credential.status === "revoked"
-                                ? "danger"
-                                : "neutral"
-                        }
-                      >
-                        {humanize(credential.status)}
-                      </Badge>
-                    </div>
-                    <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
-                      Issued {formatDateTime(credential.issued_at, siteTimezone)}
-                      {credential.last_used_at
-                        ? ` · Last used ${formatDateTime(credential.last_used_at, siteTimezone)}`
-                        : ""}
-                    </p>
-                  </div>
-                  {credential.status === "active" ? (
-                    <div className="flex flex-wrap gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="min-h-11 sm:min-h-9"
-                        disabled={lifecycle.isPending}
-                        onClick={() => requestLifecycleAction(credential, "replace")}
-                      >
-                        Replace
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="min-h-11 sm:min-h-9"
-                        disabled={lifecycle.isPending}
-                        onClick={() => void suspendCredential(credential)}
-                      >
-                        Suspend
-                      </Button>
-                      <Button
-                        variant="destructive-outlined"
-                        size="sm"
-                        className="min-h-11 sm:min-h-9"
-                        disabled={lifecycle.isPending}
-                        onClick={() => requestLifecycleAction(credential, "revoke")}
-                      >
-                        Revoke
-                      </Button>
-                    </div>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div className="flex items-start gap-3 p-4">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--vms-surface-subtle)] text-[var(--vms-ink-muted)]">
-                <ShieldAlert aria-hidden="true" className="h-4 w-4" />
-              </span>
-              <div>
-                <p className="text-sm font-semibold text-[var(--vms-ink)]">
-                  No credentials issued
-                </p>
-                <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
-                  Issue a permanent code or badge QR above to give this person
-                  a credential for checkpoint verification.
-                </p>
+                <Skeleton className="h-5 w-2/5" />
+                <Skeleton className="h-4 w-3/5" />
+                <Skeleton className="h-11 w-full" />
               </div>
-            </div>
-          )}
-        </section>
+            ) : query.isError ? (
+              <div className="flex flex-col items-start gap-2 p-4" role="alert">
+                <p className="text-sm font-medium text-[var(--vms-danger)]">
+                  Credential history could not be loaded.
+                </p>
+                <p className="text-sm text-[var(--vms-ink-muted)]">
+                  {parseApiError(query.error).message}
+                </p>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="min-h-11"
+                  isLoading={query.isFetching}
+                  onClick={() => void query.refetch()}
+                >
+                  Retry loading credentials
+                </Button>
+              </div>
+            ) : credentials.length ? (
+              <ul className="divide-y divide-[var(--vms-line)]">
+                {credentials.map((credential) => (
+                  <li
+                    key={credential.id}
+                    className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <strong className="text-sm">
+                          {credential.label ||
+                            humanize(credential.credential_type)}
+                        </strong>
+                        <Badge
+                          variant={
+                            credential.status === "active"
+                              ? "success"
+                              : credential.status === "suspended"
+                                ? "warning"
+                                : credential.status === "revoked"
+                                  ? "danger"
+                                  : "neutral"
+                          }
+                        >
+                          {humanize(credential.status)}
+                        </Badge>
+                      </div>
+                      <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
+                        Issued{" "}
+                        {formatDateTime(credential.issued_at, siteTimezone)}
+                        {credential.last_used_at
+                          ? ` · Last used ${formatDateTime(credential.last_used_at, siteTimezone)}`
+                          : ""}
+                      </p>
+                    </div>
+                    {credential.status === "active" ? (
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="min-h-11 sm:min-h-9"
+                          disabled={lifecycle.isPending}
+                          onClick={() =>
+                            requestLifecycleAction(credential, "replace")
+                          }
+                        >
+                          Replace
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="min-h-11 sm:min-h-9"
+                          disabled={lifecycle.isPending}
+                          onClick={() => void suspendCredential(credential)}
+                        >
+                          Suspend
+                        </Button>
+                        <Button
+                          variant="destructive-outlined"
+                          size="sm"
+                          className="min-h-11 sm:min-h-9"
+                          disabled={lifecycle.isPending}
+                          onClick={() =>
+                            requestLifecycleAction(credential, "revoke")
+                          }
+                        >
+                          Revoke
+                        </Button>
+                      </div>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="flex items-start gap-3 p-4">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--vms-surface-subtle)] text-[var(--vms-ink-muted)]">
+                  <ShieldAlert aria-hidden="true" className="h-4 w-4" />
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-[var(--vms-ink)]">
+                    No credentials issued
+                  </p>
+                  <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
+                    Issue a permanent code or badge QR above to give this person
+                    a credential for checkpoint verification.
+                  </p>
+                </div>
+              </div>
+            )}
+          </section>
         </div>
       </Modal>
       {confirmationDialog}

@@ -141,14 +141,13 @@ function DefaultCheckpointDirectory() {
     return <p role="status">Loading checkpoint authority…</p>;
   if (!access.workspace.data?.management?.is_administrator)
     return <p role="alert">An active site administrator is required.</p>;
-  if (gates.isPending && !gates.data) return <p role="status">Loading checkpoints…</p>;
+  if (gates.isPending && !gates.data)
+    return <p role="status">Loading checkpoints…</p>;
   if (gates.isError && !gates.data)
     return <Failure error={gates.error} retry={() => gates.refetch()} />;
   const items = gates.data?.items ?? [];
   const total = gates.data?.total ?? 0;
-  const hasCheckpoints = search
-    ? (unfilteredTotal ?? 0) > 0
-    : total > 0;
+  const hasCheckpoints = search ? (unfilteredTotal ?? 0) > 0 : total > 0;
   return (
     <main className="checkpoint-page">
       <PageHeader
@@ -199,7 +198,9 @@ function DefaultCheckpointDirectory() {
           <div className="space-y-3">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0">
-                <p className="font-semibold text-[var(--vms-ink)]">{gate.name}</p>
+                <p className="font-semibold text-[var(--vms-ink)]">
+                  {gate.name}
+                </p>
                 {gate.slug ? (
                   <p className="mt-0.5 text-xs text-[var(--vms-ink-muted)]">
                     {gate.slug}
@@ -211,8 +212,12 @@ function DefaultCheckpointDirectory() {
               </span>
             </div>
             <div className="flex flex-wrap gap-1.5">
-              {gate.allowed_entry ? <StatusBadge tone="info">Entry</StatusBadge> : null}
-              {gate.allowed_exit ? <StatusBadge tone="info">Exit</StatusBadge> : null}
+              {gate.allowed_entry ? (
+                <StatusBadge tone="info">Entry</StatusBadge>
+              ) : null}
+              {gate.allowed_exit ? (
+                <StatusBadge tone="info">Exit</StatusBadge>
+              ) : null}
               {!gate.allowed_entry && !gate.allowed_exit ? (
                 <StatusBadge tone="neutral">No directions enabled</StatusBadge>
               ) : null}

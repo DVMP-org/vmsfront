@@ -119,11 +119,10 @@ export function InvitationDetail({ invitationId }: { invitationId: string }) {
 
   const item = invitation.data;
   const effectiveStatus = item.display_status ?? item.status;
-  const revocable =
-    effectiveStatus === "ready" ||
-    effectiveStatus === "active";
+  const revocable = effectiveStatus === "ready" || effectiveStatus === "active";
   const hasVisitorOnSite = item.guests.some(
-    (guest) => guest.state === "checked_in" || guest.state === "entry_in_progress",
+    (guest) =>
+      guest.state === "checked_in" || guest.state === "entry_in_progress",
   );
   const actionPending = revoke.isPending;
 
@@ -204,7 +203,8 @@ export function InvitationDetail({ invitationId }: { invitationId: string }) {
           role="status"
           className="rounded-[var(--vms-radius-control)] border border-[color-mix(in_srgb,var(--vms-warning)_35%,transparent)] bg-[var(--vms-warning-subtle)] px-4 py-3 text-sm text-[var(--vms-ink)]"
         >
-          Access is revoked. A visitor already on site remains checked in until an exit is recorded.
+          Access is revoked. A visitor already on site remains checked in until
+          an exit is recorded.
         </div>
       ) : null}
       {actionError ? (
