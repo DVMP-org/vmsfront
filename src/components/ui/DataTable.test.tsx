@@ -703,6 +703,70 @@ describe("DataTable register foundation", () => {
     });
   });
 
+  it("lets Next's router see register URL updates made through history", async () => {
+    window.history.replaceState(
+      { __NA: true, __PRIVATE_NEXTJS_INTERNALS_TREE: {} },
+      "",
+      "/admin/people/",
+    );
+    const originalReplaceState = window.history.replaceState;
+    const routerUrls: string[] = [];
+    window.history.replaceState = (data: unknown, unused, url) => {
+      // Mirrors Next 15.5's patched replaceState: entries carrying __NA are
+      // internal writes and are applied without reaching the router.
+      if ((data as { __NA?: boolean } | null)?.__NA) {
+        return originalReplaceState.call(window.history, data, unused, url);
+      }
+      if (url) routerUrls.push(String(url));
+      return originalReplaceState.call(
+        window.history,
+        {
+          ...((data as Record<string, unknown> | null) ?? {}),
+          __NA: true,
+          __PRIVATE_NEXTJS_INTERNALS_TREE: {},
+        },
+        unused,
+        url,
+      );
+    };
+    try {
+      render(
+        <DataTable
+          data={[{ id: "one", name: "Ada", role: "Resident" }]}
+          columns={columns}
+          tableLabel="People"
+          urlStateKey="people"
+          availableFilters={[
+            {
+              field: "role",
+              label: "Role",
+              type: "select",
+              options: [{ value: "Resident", label: "Resident" }],
+            },
+          ]}
+        />,
+      );
+
+      fireEvent.change(
+        screen.getAllByRole("combobox", { name: "Filter by Role" })[0],
+        { target: { value: "Resident" } },
+      );
+
+      await waitFor(() => {
+        expect(
+          routerUrls.some((url) =>
+            url.includes("list.people.filter.role=Resident"),
+          ),
+        ).toBe(true);
+      });
+      expect((window.history.state as { __NA?: boolean } | null)?.__NA).toBe(
+        true,
+      );
+    } finally {
+      window.history.replaceState = originalReplaceState;
+    }
+  });
+
   it("sorts formatted columns by their canonical value", () => {
     type Invoice = { id: string; name: string; amount: number };
     const invoiceColumns: Column<Invoice>[] = [
