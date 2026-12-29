@@ -1113,19 +1113,28 @@ export async function installCanonicalApi(
         place_id: null,
         context_scope: management ? "administration" : "organization",
         modules: management
-          ? [
-              "properties",
-              "people",
-              "billing",
-              "access_control",
-              "maintenance",
-              "service_requests",
-              "communication",
-              "forum",
-              "documents",
-              "contractors",
-              ...(specialistModules[effectiveUseCase] ?? []),
-            ]
+          ? Array.from(
+              new Set([
+                "dashboard",
+                "properties",
+                "people",
+                "check_in_out",
+                "charges",
+                "forums",
+                "gates",
+                "plugins",
+                "integrations",
+                "billing",
+                "access_control",
+                "maintenance",
+                "service_requests",
+                "communication",
+                "forum",
+                "documents",
+                "contractors",
+                ...(specialistModules[effectiveUseCase] ?? []),
+              ]),
+            )
           : [],
         module_groups: [],
         management: {
