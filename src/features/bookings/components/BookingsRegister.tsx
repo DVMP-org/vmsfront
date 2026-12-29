@@ -95,7 +95,7 @@ export function BookingsRegister() {
     url.searchParams.delete("guest");
     url.searchParams.delete("guest_name");
     window.history.replaceState(
-      window.history.state,
+      null,
       "",
       `${url.pathname}${url.search}${url.hash}`,
     );
@@ -393,7 +393,7 @@ export function BookingsRegister() {
             url.searchParams.delete("guest");
             url.searchParams.delete("guest_name");
             window.history.replaceState(
-              window.history.state,
+              null,
               "",
               `${url.pathname}${url.search}${url.hash}`,
             );

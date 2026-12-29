@@ -340,7 +340,10 @@ export function useDataTableUrlState<T>({
     const currentUrl =
       window.location.pathname + window.location.search + window.location.hash;
     if (nextUrl !== currentUrl) {
-      window.history.replaceState(window.history.state, "", nextUrl);
+      // Passing null lets Next copy its internal history entry onto the new
+      // record and sync router search params; passing window.history.state
+      // carries Next's __NA marker, which makes it skip the router update.
+      window.history.replaceState(null, "", nextUrl);
     }
   }, [
     availableFilters,
