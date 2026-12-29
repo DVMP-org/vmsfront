@@ -310,6 +310,8 @@ export function workManagementManifest() {
     path: string,
     exportName: string,
     menu?: string,
+    menuIcon?: string,
+    icon?: string,
   ) => ({
     key: `${WORK_MANAGEMENT_PLUGIN}.${key}`,
     title,
@@ -319,12 +321,14 @@ export function workManagementManifest() {
     exportName,
     domains,
     ...(menu ? { menu } : {}),
+    ...(menuIcon ? { menuIcon } : {}),
+    ...(icon ? { icon } : {}),
   });
 
   return {
     name: WORK_MANAGEMENT_PLUGIN,
     title: "Work Management",
-    version: "0.8.0",
+    version: "0.9.0",
     prefix: `/${WORK_MANAGEMENT_PLUGIN}`,
     supported_domains: domains,
     contributes: {
@@ -335,8 +339,18 @@ export function workManagementManifest() {
           "work-orders",
           "WorkOrdersPage",
           "Operations",
+          "wrench",
+          "clipboard-list",
         ),
-        route("my-work", "My work", "my-work", "MyWorkPage", "Operations"),
+        route(
+          "my-work",
+          "My work",
+          "my-work",
+          "MyWorkPage",
+          "Operations",
+          "wrench",
+          "list-checks",
+        ),
         route(
           "work-order-detail",
           "Work order detail",
@@ -349,6 +363,8 @@ export function workManagementManifest() {
           "calendar",
           "WorkCalendarPage",
           "Operations",
+          "wrench",
+          "calendar-days",
         ),
         route(
           "work-order-timeline",
@@ -362,14 +378,26 @@ export function workManagementManifest() {
           "templates",
           "WorkTemplatesPage",
           "Planning",
+          "calendar-clock",
+          "layout-template",
         ),
-        route("work-intake", "Work intake", "intake", "WorkIntakePage", "Planning"),
+        route(
+          "work-intake",
+          "Work intake",
+          "intake",
+          "WorkIntakePage",
+          "Planning",
+          "calendar-clock",
+          "inbox",
+        ),
         route(
           "work-reports",
           "Work reports",
           "reports",
           "WorkReportsPage",
           "Insights",
+          "gauge",
+          "bar-chart-3",
         ),
       ],
       widgets: [
@@ -1023,9 +1051,17 @@ function fixtureResponse(
       },
     });
   }
+  const isSuccess = status >= 200 && status < 300;
   return route.fulfill({
     status,
-    json: payload,
+    json: isSuccess
+      ? {
+          success: true,
+          status_code: status,
+          message: "Success",
+          data: payload,
+        }
+      : payload,
     headers: {
       "access-control-allow-origin": origin || "*",
       "access-control-allow-credentials": "true",
@@ -1109,7 +1145,7 @@ export async function installWorkManagementFixture(
         {
           id: "plugin-work-management",
           name: WORK_MANAGEMENT_PLUGIN,
-          version: "0.8.0",
+          version: "0.9.0",
           enabled: true,
           manifest: workManagementManifest(),
         },

@@ -452,6 +452,7 @@ export function DataTable<T extends Record<string, any>>({
   const prevInitialFiltersStringRef = useRef<string>(
     JSON.stringify(effectiveInitialFilters),
   );
+  const lastNotifiedFiltersStringRef = useRef<string | null>(null);
 
   useEffect(() => {
     // Serialize to check for actual changes
@@ -461,6 +462,10 @@ export function DataTable<T extends Record<string, any>>({
     if (currentFiltersString === prevInitialFiltersStringRef.current) return;
 
     prevInitialFiltersStringRef.current = currentFiltersString;
+
+    // The parent echoing filters this table just emitted must not overwrite
+    // newer local edits; otherwise the two copies can ping-pong.
+    if (currentFiltersString === lastNotifiedFiltersStringRef.current) return;
 
     const newFilterValues: Record<string, string> = {};
     effectiveInitialFilters.forEach((filter) => {
@@ -575,6 +580,7 @@ export function DataTable<T extends Record<string, any>>({
       });
 
     if (filtersChanged && onFiltersChangeRef.current) {
+      lastNotifiedFiltersStringRef.current = JSON.stringify(currentFilters);
       onFiltersChangeRef.current(currentFilters);
       prevFiltersRef.current = currentFilters;
     }

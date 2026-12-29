@@ -38,6 +38,11 @@ import {
   type PluginNavigationLayout,
   type PluginNavigationRoute,
 } from "@/features/plugin-contributions/plugin-navigation";
+import {
+  pluginMenuIcon,
+  pluginRouteIcon,
+  pluginSectionIcon,
+} from "@/features/plugin-contributions/plugin-icons";
 import { canOpenManagementDashboard } from "@/features/workspaces/catalog";
 import { contextualAdminLinks } from "@/config/admin-routes";
 import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
@@ -749,7 +754,7 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
       const isActive =
         activePluginNavigation?.pluginName === plugin.name &&
         activePluginNavigation.routeKey === route.key;
-      const routeIcon = route.icon || "circle";
+      const RouteIcon = pluginRouteIcon(route.icon);
       return (
         <li key={route.key} className="pl-3 py-0.5">
           <Link
@@ -767,11 +772,10 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
             )}
             href={withSite(route.href, activeSiteId)}
           >
-            <i
+            <RouteIcon
               aria-hidden="true"
               className={cn(
                 "h-[18px] w-[18px] flex-shrink-0",
-                `fa fa-${routeIcon}`,
                 isActive && "text-[var(--vms-focus)]",
               )}
             />
@@ -783,6 +787,8 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
       );
     };
 
+    const SectionIcon = pluginSectionIcon(plugin.icon);
+
     return (
       <div
         key={plugin.name}
@@ -790,8 +796,12 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
         data-plugin-navigation={plugin.name}
       >
         {isMobile || !collapsed ? (
-          <p className="px-3 pb-1 pt-4 text-xs font-medium text-[var(--vms-ink-muted)]">
-            {plugin.label}
+          <p className="flex items-center gap-2 px-3 pb-1 pt-4 text-xs font-medium text-[var(--vms-ink-muted)]">
+            <SectionIcon
+              aria-hidden="true"
+              className="h-3.5 w-3.5 flex-shrink-0"
+            />
+            <span>{plugin.label}</span>
           </p>
         ) : null}
         {plugin.routes.length ? (
@@ -801,6 +811,7 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
         ) : null}
         {plugin.menus.map((menu) => {
           const isExpanded = expandedMenus.has(menu.key);
+          const MenuIcon = pluginMenuIcon(menu.icon);
           const hasActiveRoute =
             activePluginNavigation?.pluginName === plugin.name &&
             (activePluginNavigation.menuKey === menu.key ||
@@ -833,10 +844,10 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
                     (isMobile || !collapsed) && "flex-1",
                   )}
                 >
-                  <i
+                  <MenuIcon
                     aria-hidden="true"
                     className={cn(
-                      "h-[18px] w-[18px] flex-shrink-0 fa fa-folder",
+                      "h-[18px] w-[18px] flex-shrink-0",
                       hasActiveRoute && "text-[var(--vms-action)]",
                     )}
                   />

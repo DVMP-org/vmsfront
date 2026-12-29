@@ -96,8 +96,12 @@ export interface PluginRouteDeclaration {
   layout: "admin" | "workspace";
   exportName: string;
   domains?: string[];
+  /** Optional host allowlisted Lucide icon name for the sidebar route. */
+  icon?: string;
   /** Optional sidebar root menu label; routes sharing it become its children. */
   menu?: string;
+  /** Optional host allowlisted Lucide icon name for the shared root menu. */
+  menuIcon?: string;
 }
 
 export interface PluginRouteContribution extends PluginRouteDeclaration {}

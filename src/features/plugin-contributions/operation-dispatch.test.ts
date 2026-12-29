@@ -50,6 +50,80 @@ describe("plugin API operation dispatch", () => {
     expect(result).toEqual({ id: "task-1" });
   });
 
+  it("returns the operation payload from Core's response envelope", async () => {
+    const get = vi.fn().mockResolvedValue({
+      success: true,
+      status_code: 200,
+      message: "Success",
+      data: { places: [{ id: "place-1", name: "Flat A1" }], categories: [] },
+    });
+    const api = {
+      get,
+      post: vi.fn(),
+      put: vi.fn(),
+      patch: vi.fn(),
+      delete: vi.fn(),
+    };
+    const optionsOperations = [
+      {
+        ...operations[0],
+        key: "work-management.work_orders.options",
+        method: "GET" as const,
+        route: "work-orders/options",
+        capability: "work-management.work_orders.view",
+        path_parameters: {},
+        request_schema: { type: "object" as const },
+      },
+    ];
+    const result = await dispatchPluginApiOperation({
+      api,
+      pluginPrefix: "/work-management",
+      operations: optionsOperations,
+      operation: "work-management.work_orders.options",
+      pathParameters: {},
+      body: {},
+      permissions: ["work-management.work_orders.view"],
+    });
+    expect(get).toHaveBeenCalledWith(
+      "/work-management/work-orders/options",
+      { params: {} },
+    );
+    expect(result).toEqual({
+      places: [{ id: "place-1", name: "Flat A1" }],
+      categories: [],
+    });
+  });
+
+  it("passes through responses that are not wrapped in a Core envelope", async () => {
+    const get = vi.fn().mockResolvedValue({ id: "raw-1" });
+    const api = {
+      get,
+      post: vi.fn(),
+      put: vi.fn(),
+      patch: vi.fn(),
+      delete: vi.fn(),
+    };
+    const result = await dispatchPluginApiOperation({
+      api,
+      pluginPrefix: "/work-management",
+      operations: [
+        {
+          ...operations[0],
+          key: "work-management.raw",
+          method: "GET",
+          route: "raw",
+          path_parameters: {},
+          request_schema: { type: "object" },
+        },
+      ],
+      operation: "work-management.raw",
+      pathParameters: {},
+      body: {},
+      permissions: ["work-management.work_orders.manage"],
+    });
+    expect(result).toEqual({ id: "raw-1" });
+  });
+
   it("dispatches an idempotent POST through the idempotent client", async () => {
     const post = vi.fn().mockResolvedValue({ id: "purchase-1" });
     const postIdempotent = vi.fn().mockResolvedValue({ id: "purchase-1" });
