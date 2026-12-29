@@ -31,7 +31,9 @@ to the plugin's declared routes. `href` keeps host URL shapes (Site
 attention codes resolve their declared route through the same path. Plugins do
 not store or receive bearer tokens. Requests are constrained to
 manifest-declared operations and Core rechecks tenant scope and authorization
-for each request.
+for each request. A successful request resolves to the operation's payload after
+the host unwraps Core's `{ success, status_code, message, data }` response
+envelope.
 
 ```tsx
 export function WorkOrdersWidget({ context }: PluginWidgetProps) {
