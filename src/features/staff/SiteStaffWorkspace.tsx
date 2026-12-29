@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { Activity, ListChecks, ScanLine, ShieldCheck } from "lucide-react";
 
@@ -111,7 +110,7 @@ function StaffTaskChooser({
       <ul className="mt-2 divide-y divide-[var(--vms-line)]">
         {tasks.map(({ href, label, description, Icon }) => (
           <li key={href}>
-            <Link
+            <a
               href={href}
               className="flex min-h-16 items-center gap-3 px-4 py-3 transition-colors hover:bg-[var(--vms-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--vms-focus)]"
             >
@@ -130,7 +129,7 @@ function StaffTaskChooser({
               <span aria-hidden="true" className="text-[var(--vms-ink-muted)]">
                 →
               </span>
-            </Link>
+            </a>
           </li>
         ))}
       </ul>

@@ -9,9 +9,14 @@ import { WorkspaceLobbyPage } from "./WorkspaceLobbyPage";
 
 const mocks = vi.hoisted(() => ({
   push: vi.fn(),
+  replaceBrowserLocation: vi.fn(),
   setSelectedSite: vi.fn(),
   logout: vi.fn(),
   refetch: vi.fn(),
+}));
+
+vi.mock("@/lib/browser-navigation", () => ({
+  replaceBrowserLocation: mocks.replaceBrowserLocation,
 }));
 
 vi.mock("next/navigation", () => ({
@@ -150,6 +155,7 @@ function mockOrganization(hasMultiple = false) {
 describe("WorkspaceLobbyPage", () => {
   beforeEach(() => {
     mocks.push.mockReset();
+    mocks.replaceBrowserLocation.mockReset();
     mocks.setSelectedSite.mockReset();
     mocks.logout.mockReset();
     mocks.refetch.mockReset();
@@ -212,7 +218,9 @@ describe("WorkspaceLobbyPage", () => {
     render(<WorkspaceLobbyPage />);
 
     await waitFor(() =>
-      expect(mocks.push).toHaveBeenCalledWith("/workspace/place-1"),
+      expect(mocks.replaceBrowserLocation).toHaveBeenCalledWith(
+        "/workspace/place-1",
+      ),
     );
     // The party workspace operates inside its Site, never as a Place context.
     expect(mocks.setSelectedSite).toHaveBeenCalledWith({
@@ -232,6 +240,7 @@ describe("WorkspaceLobbyPage", () => {
     expect(
       screen.getByRole("heading", { name: "Workspaces" }),
     ).toBeInTheDocument();
+    expect(mocks.replaceBrowserLocation).not.toHaveBeenCalled();
     expect(mocks.push).not.toHaveBeenCalled();
   });
 

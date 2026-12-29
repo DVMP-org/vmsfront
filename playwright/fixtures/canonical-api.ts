@@ -2,12 +2,14 @@ import type { BrowserContext, Page, Route } from "@playwright/test";
 
 import { vmsConfig } from "../configs/vms.config";
 
-type Role = "admin" | "member" | "occupant" | "guest";
+type Role = "admin" | "member" | "occupant" | "guest" | "employee";
 type FixtureUseCase = "residential" | "commercial" | "mixed_use" | "hospitality";
 type Json = Record<string, unknown>;
 
 export interface FixtureOptions {
   role?: Role;
+  /** Override the signed-in User identity without changing the principal role. */
+  sessionUser?: Json;
   useCase?: FixtureUseCase;
   needsFirstSite?: boolean;
   slug?: string;
@@ -339,6 +341,28 @@ const defaultEmployee = {
   },
 };
 
+function resolveSessionUser(options: FixtureOptions) {
+  if (options.sessionUser) return { ...user, ...options.sessionUser };
+  if (options.role === "employee") {
+    const employee = options.employees?.[0] || defaultEmployee;
+    return { ...user, ...(employee.user as Json) };
+  }
+  return user;
+}
+
+function sessionPartyFor(sessionUser: Json) {
+  const displayName =
+    [sessionUser.first_name, sessionUser.last_name]
+      .filter(Boolean)
+      .join(" ") ||
+    String(sessionUser.name || party.display_name);
+  return {
+    ...party,
+    display_name: displayName,
+    email: String(sessionUser.email || party.email),
+  };
+}
+
 const defaultMaintenanceRequest = {
   id: "maintenance-e2e",
   site_id: defaultSite.id,
@@ -427,6 +451,7 @@ export async function seedSession(
 ) {
   const slug = options.slug || vmsConfig.organizationSlug;
   const useCase = options.useCase || "mixed_use";
+  const sessionUser = resolveSessionUser(options);
   const organization = makeOrganization({
     needsFirstSite: options.needsFirstSite ?? false,
     slug,
@@ -482,7 +507,7 @@ export async function seedSession(
     },
     {
       organization,
-      user,
+      user: sessionUser,
       selectedSite: options.selectedSite || {
         id: defaultSite.id,
         name: defaultSite.name,
@@ -519,6 +544,7 @@ export async function installCanonicalApi(
   options: FixtureOptions = {},
 ) {
   const useCase = options.useCase || "mixed_use";
+  const sessionUser = resolveSessionUser(options);
   const state = {
     authenticated: false,
     hasOrganizations: !options.emptyOrganizationIndex,
@@ -629,7 +655,7 @@ export async function installCanonicalApi(
 
   // Verification and context resolution must agree on the user's Site grants.
   const managedSites = () =>
-    invitedEmployeeProfile
+    invitedEmployeeProfile || state.role === "employee"
       ? []
       : state.sites.filter(
           (site) =>
@@ -702,7 +728,7 @@ export async function installCanonicalApi(
         },
       ]);
       return fulfill(route, {
-        user: invitedEmployeeProfile || user,
+        user: invitedEmployeeProfile || sessionUser,
         token: "e2e-token",
       });
     }
@@ -739,7 +765,7 @@ export async function installCanonicalApi(
         headers: {
           "set-cookie": `auth-token=e2e-token; Domain=.${vmsConfig.baseDomain}; Path=/; SameSite=Lax`,
         },
-        body: body({ user, token: "e2e-token" }),
+        body: body({ user: sessionUser, token: "e2e-token" }),
       });
       return;
     }
@@ -760,7 +786,7 @@ export async function installCanonicalApi(
         headers: {
           "set-cookie": `auth-token=e2e-token; Domain=.${vmsConfig.baseDomain}; Path=/; SameSite=Lax`,
         },
-        body: body({ user, token: "e2e-token" }),
+        body: body({ user: sessionUser, token: "e2e-token" }),
       });
       return;
     }
@@ -770,7 +796,7 @@ export async function installCanonicalApi(
       return;
     }
     if (method === "GET" && path === "/user/me") {
-      return fulfill(route, { user });
+      return fulfill(route, { user: sessionUser });
     }
     if (method === "GET" && path === "/user/preference") {
       const key = url.searchParams.get("key") ?? "";
@@ -791,7 +817,7 @@ export async function installCanonicalApi(
     }
     if (method === "PUT" && path === "/user/me") {
       state.mutations.push("profile.update");
-      return fulfill(route, { ...user, ...payload });
+      return fulfill(route, { ...sessionUser, ...payload });
     }
     if (method === "GET" && path === "/auth/verify") {
       if (invitedEmployeeProfile) {
@@ -818,6 +844,36 @@ export async function installCanonicalApi(
           ],
         });
       }
+      if (state.role === "employee") {
+        const employee = state.employees[0] || defaultEmployee;
+        const employeeSite =
+          state.sites.find(
+            (item) => String(item.id) === String(employee.site_id),
+          ) ||
+          state.sites[0] ||
+          defaultSite;
+        return fulfill(route, {
+          authenticated: true,
+          user: employee.user || sessionUser,
+          organization: state.organization,
+          party: null,
+          admin: null,
+          organizations: [state.organization],
+          workspaces: [],
+          site_workspaces: [],
+          employee_workspaces: [
+            {
+              employee_id: employee.id,
+              employee_number: employee.employee_number || null,
+              status: employee.status || "active",
+              site: employeeSite,
+              roles: employee.roles || [],
+              effective_permissions: employee.effective_permissions || [],
+              maintenance_categories: employee.maintenance_categories || [],
+            },
+          ],
+        });
+      }
       const roleForContext =
         state.role === "member"
           ? "member"
@@ -826,11 +882,12 @@ export async function installCanonicalApi(
             : state.role === "guest"
               ? "guest"
               : "admin";
+      const sessionParty = sessionPartyFor(sessionUser as Json);
       return fulfill(route, {
         authenticated: true,
-        user,
+        user: sessionUser,
         organization: state.organization,
-        party,
+        party: sessionParty,
         admin: state.role === "admin" ? admin : null,
         organizations: [state.organization],
         workspaces: [
@@ -843,7 +900,7 @@ export async function installCanonicalApi(
             effective_to: null,
             created_at: "2026-01-01T00:00:00Z",
             updated_at: "2026-01-01T00:00:00Z",
-            party,
+            party: sessionParty,
             place: state.places[0],
           },
         ],
@@ -1086,41 +1143,114 @@ export async function installCanonicalApi(
         ? grants.find((item) => item.id === requestedSiteId)
         : grants[0];
       const management = !!site;
+      const specialistModules: Record<string, string[]> = {
+        residential: ["residential", "leases"],
+        commercial: ["commercial", "leases"],
+        hospitality: ["hospitality", "reservations", "housekeeping"],
+        mixed_use: [
+          "residential",
+          "commercial",
+          "hospitality",
+          "leases",
+          "reservations",
+          "housekeeping",
+          "shared_facilities",
+          "expense_allocation",
+        ],
+      };
+      const employee =
+        !management && state.role === "employee"
+          ? state.employees[0] || defaultEmployee
+          : null;
+      const employeeSite = employee
+        ? state.sites.find(
+            (item) =>
+              String(item.id) === String(requestedSiteId || employee.site_id),
+          ) ||
+          state.sites[0] ||
+          defaultSite
+        : null;
+      const memberPlace =
+        !management && !employee
+          ? state.places.find(
+              (place) =>
+                String(place.site_id) === String(requestedSiteId) ||
+                (requestedSiteId === null &&
+                  String(place.site_id) === String(state.sites[0]?.id)),
+            ) ||
+            state.places[0] ||
+            null
+          : null;
+      const memberSite =
+        !management && !employee && memberPlace
+          ? state.sites.find(
+              (item) => String(item.id) === String(memberPlace.site_id),
+            ) || null
+          : null;
+      const contextSite = site || employeeSite || memberSite;
+      const effectiveUseCase = String(contextSite?.use_case ?? useCase);
+      const administrationModules = Array.from(
+        new Set([
+          "dashboard",
+          "properties",
+          "people",
+          "check_in_out",
+          "charges",
+          "forums",
+          "gates",
+          "plugins",
+          "integrations",
+          "billing",
+          "access_control",
+          "maintenance",
+          "service_requests",
+          "communication",
+          "forum",
+          "documents",
+          "contractors",
+          ...(specialistModules[effectiveUseCase] ?? []),
+        ]),
+      );
+      const membership = !management && !employee && Boolean(memberSite && memberPlace);
       return fulfill(route, {
         contract_version: "vmscore.context/v2",
         organization_id: state.organization.id,
         organization_use_case: state.organization.use_case,
-        effective_use_case: site?.use_case ?? useCase,
-        site_id: site?.id ?? null,
-        site_slug: site?.slug ?? null,
-        site_timezone: site?.timezone ?? null,
-        place_id: null,
-        context_scope: management ? "administration" : "organization",
-        modules: management
-          ? [
-              "dashboard",
-              "properties",
-              "people",
-              "check_in_out",
-              "charges",
-              "forums",
-              "gates",
-              "plugins",
-              "integrations",
-            ]
-          : [],
+        effective_use_case: effectiveUseCase,
+        site_id: contextSite?.id ?? null,
+        site_slug: contextSite?.slug ?? null,
+        site_timezone: contextSite?.timezone ?? null,
+        place_id: membership ? memberPlace?.id ?? null : null,
+        context_scope: management
+          ? "administration"
+          : employee
+            ? "employee"
+            : membership
+              ? "membership"
+              : "organization",
+        modules: management || membership
+          ? administrationModules
+          : employee
+            ? ["access_control", "maintenance"]
+            : [],
         module_groups: [],
         management: {
           mode: management ? "local" : "none",
           management_required: true,
           is_administrator: management,
-          site_admin_id: site ? `site-admin-${site.id}` : null,
+          site_admin_id: management && site ? `site-admin-${site.id}` : null,
           selected_site: site ?? null,
           authoritative_site: site ?? null,
           administrators: [],
           roles: management ? [role] : [],
           effective_permissions: management ? ["*"] : [],
         },
+        ...(employee
+          ? {
+              roles: employee.roles || [],
+              effective_permissions: employee.effective_permissions || [],
+            }
+          : {}),
         active_plugins: [],
         assistant: assistantAvailability(management),
       });
@@ -1516,6 +1646,7 @@ export async function installCanonicalApi(
       state.mutations.push("place.create");
       const created = {
         ...defaultPlace,
+        ...payload,
         id: `place-${state.places.length + 1}`,
         site_id: String(payload?.site_id || defaultSite.id),
         parent_id: payload?.parent_id || null,
@@ -2833,6 +2964,14 @@ export async function installCanonicalApi(
     if (path === "/staff/checkpoints/passages" && method === "POST") {
       const credential = String(payload?.credential || "");
       const direction = payload?.direction === "exit" ? "exit" : "entry";
+      const employee = state.employees[0] || defaultEmployee;
+      const employeeUser = (employee.user || {}) as Json;
+      const employeeName =
+        String(employeeUser.name || "").trim() ||
+        [employeeUser.first_name, employeeUser.last_name]
+          .filter(Boolean)
+          .join(" ") ||
+        defaultEmployee.user.name;
       const event: Json = {
         id: `employee-passage-${state.staffPassages.length + 1}`,
         organization_id: state.organization.id,
@@ -2840,10 +2979,10 @@ export async function installCanonicalApi(
           ? "site_employee"
           : "visitor",
         subject_site_employee_id: credential.startsWith("EMP-")
-          ? defaultEmployee.id
+          ? employee.id
           : null,
         person_name: credential.startsWith("EMP-")
-          ? defaultEmployee.user.name
+          ? employeeName
           : "Maya Okafor",
         gate_id: state.gates[0]?.id || defaultGate.id,
         gate_name: state.gates[0]?.name || defaultGate.name,
@@ -2862,8 +3001,8 @@ export async function installCanonicalApi(
         state_before: direction === "entry" ? "not_checked_in" : "checked_in",
         state_after: direction === "entry" ? "checked_in" : "checked_out",
         policy_version: 1,
-        operator_site_employee_id: defaultEmployee.id,
-        operator_name: defaultEmployee.user.name,
+        operator_site_employee_id: employee.id,
+        operator_name: employeeName,
         device_id: null,
         manual_override: false,
         override_reason: null,
@@ -2922,11 +3061,19 @@ export async function installCanonicalApi(
     ) {
       const credential = String(payload?.credential || "");
       if (credential.startsWith("EMP-")) {
+        const employee = state.employees[0] || defaultEmployee;
+        const employeeUser = (employee.user || {}) as Json;
+        const employeeName =
+          String(employeeUser.name || "").trim() ||
+          [employeeUser.first_name, employeeUser.last_name]
+            .filter(Boolean)
+            .join(" ") ||
+          defaultEmployee.user.name;
         return fulfill(route, {
           credential_reference: "badge_qr",
           subject_type: "site_employee",
           credential_type: "badge_qr",
-          person_name: defaultEmployee.user.name,
+          person_name: employeeName,
           invitation: null,
           guests: [],
           requires_guest_selection: false,
