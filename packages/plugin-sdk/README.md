@@ -15,7 +15,9 @@ title, required permission, and a host-owned slot:
 
 Declare pages as routes with a stable key, absolute path, layout, permission,
 and React export name. An optional `menu` label groups routes under a named root
-menu in the plugin's sidebar section. The plugin's `contributions` registry maps those keys to
+menu in the plugin's sidebar section; `menuIcon` sets that root menu's icon and
+`icon` sets each route's own icon using host-allowlisted Lucide names. A
+plugin-level `icon` sets the section icon. The plugin's `contributions` registry maps those keys to
 React components. VMSFront bundles the trusted components with its release and
 mounts them directly in the existing React tree after Core reports the plugin
 active for the selected Site and the user has permission. Site activation never

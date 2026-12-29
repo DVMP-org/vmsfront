@@ -22,6 +22,7 @@ export interface PluginNavigationRoute {
 export interface PluginNavigationMenu {
   key: string;
   label: string;
+  icon?: string;
   routes: readonly PluginNavigationRoute[];
 }
 
@@ -52,6 +53,7 @@ interface CompiledPluginRoute extends PluginNavigationRoute {
   permission?: string;
   domains?: string[];
   menu?: string;
+  menuIcon?: string;
 }
 
 /**
@@ -128,11 +130,12 @@ function compilePluginRoutes(
           label: route.title || route.key || path || "Route",
           path,
           href: buildPluginPath(plugin.basePath, route.path),
-          icon: (route as PluginRouteDeclaration & { icon?: string }).icon,
+          icon: route.icon?.trim() || undefined,
           layout: canonicalLayout(route.layout),
           permission: route.permission,
           domains: route.domains,
           menu: route.menu?.trim() || undefined,
+          menuIcon: route.menuIcon?.trim() || undefined,
         },
       ];
     });
@@ -181,7 +184,10 @@ export function buildPluginNavigationGroups(
     if (!routes.length) continue;
 
     const directRoutes: PluginNavigationRoute[] = [];
-    const menuRoutes = new Map<string, PluginNavigationRoute[]>();
+    const menuRoutes = new Map<
+      string,
+      { icon?: string; routes: PluginNavigationRoute[] }
+    >();
     for (const route of routes) {
       const navigationRoute = {
         key: route.key,
@@ -196,9 +202,13 @@ export function buildPluginNavigationGroups(
       }
       const existing = menuRoutes.get(route.menu);
       if (existing) {
-        existing.push(navigationRoute);
+        if (!existing.icon && route.menuIcon) existing.icon = route.menuIcon;
+        existing.routes.push(navigationRoute);
       } else {
-        menuRoutes.set(route.menu, [navigationRoute]);
+        menuRoutes.set(route.menu, {
+          icon: route.menuIcon,
+          routes: [navigationRoute],
+        });
       }
     }
 
@@ -211,10 +221,11 @@ export function buildPluginNavigationGroups(
         plugin.name,
       icon: plugin.manifest.icon,
       routes: directRoutes,
-      menus: Array.from(menuRoutes.entries()).map(([label, entries]) => ({
+      menus: Array.from(menuRoutes.entries()).map(([label, menu]) => ({
         key: `${plugin.name}:${label}`,
         label,
-        routes: entries,
+        ...(menu.icon ? { icon: menu.icon } : {}),
+        routes: menu.routes,
       })),
     });
   }

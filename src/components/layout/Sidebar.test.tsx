@@ -88,6 +88,7 @@ const plugin: LoadedPlugin = {
   manifest: {
     name: "work-management",
     title: "Work Management",
+    icon: "clipboard-list",
     frontend: { basePath: "/work-management" },
     contributes: {
       routes: [
@@ -99,6 +100,8 @@ const plugin: LoadedPlugin = {
           layout: "admin",
           exportName: "WorkOrdersPage",
           menu: "Operations",
+          menuIcon: "wrench",
+          icon: "clipboard-list",
         },
       ],
     },
@@ -138,10 +141,19 @@ describe("Sidebar plugin navigation", () => {
       "/plugins/work-management/work-orders?site_id=site-harbour",
     );
     expect(routeLink).toHaveAttribute("aria-current", "page");
+    expect(routeLink.querySelector(".lucide-clipboard-list")).not.toBeNull();
 
     const pluginSection = document.querySelector(
       '[data-plugin-navigation="work-management"]',
     );
+    expect(
+      pluginSection?.querySelector("p .lucide-clipboard-list"),
+    ).not.toBeNull();
+    expect(
+      pluginSection?.querySelector(
+        '[data-plugin-menu="Operations"] .lucide-wrench',
+      ),
+    ).not.toBeNull();
     const profileLink = screen.getByRole("link", { name: "Profile" });
     expect(pluginSection).not.toBeNull();
     expect(
