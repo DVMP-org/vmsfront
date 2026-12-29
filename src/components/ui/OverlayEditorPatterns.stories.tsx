@@ -39,14 +39,42 @@ export const FormDrawerCreate: Story = {
       error={null}
     >
       <div className="space-y-5">
-        <Field id="request-title" label="Request title" required description="Use a short, specific description.">
-          {(control) => <Input {...control} placeholder="e.g. Water leak under the kitchen sink" />}
+        <Field
+          id="request-title"
+          label="Request title"
+          required
+          description="Use a short, specific description."
+        >
+          {(control) => (
+            <Input
+              {...control}
+              placeholder="e.g. Water leak under the kitchen sink"
+            />
+          )}
         </Field>
         <Field id="request-place" label="Place">
-          {(control) => <select {...control} className="h-11 w-full rounded-md border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-sm"><option>Apartment 4B · Lakeside Court</option><option>Suite 12 · Northstar Plaza</option></select>}
+          {(control) => (
+            <select
+              {...control}
+              className="h-11 w-full rounded-md border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-sm"
+            >
+              <option>Apartment 4B · Lakeside Court</option>
+              <option>Suite 12 · Northstar Plaza</option>
+            </select>
+          )}
         </Field>
-        <Field id="request-notes" label="Details" description="Add enough context for the team to prepare.">
-          {(control) => <textarea {...control} className="min-h-28 w-full rounded-md border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] p-3 text-sm" defaultValue="Water is pooling below the sink. The shutoff valve is closed." />}
+        <Field
+          id="request-notes"
+          label="Details"
+          description="Add enough context for the team to prepare."
+        >
+          {(control) => (
+            <textarea
+              {...control}
+              className="min-h-28 w-full rounded-md border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] p-3 text-sm"
+              defaultValue="Water is pooling below the sink. The shutoff valve is closed."
+            />
+          )}
         </Field>
       </div>
     </FormDrawer>
@@ -64,13 +92,32 @@ export const DrawerRecordDetail: Story = {
         eyebrow="Lakeside Court"
         description="A quick record view that keeps the register in context."
         icon={Building2}
-        footer={<div className="flex justify-end gap-2"><Button variant="secondary">Close</Button><Button>Edit place</Button></div>}
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary">Close</Button>
+            <Button>Edit place</Button>
+          </div>
+        }
       >
         <dl className="grid gap-4 sm:grid-cols-2">
-          <div><dt className="text-xs text-[var(--vms-ink-muted)]">Type</dt><dd className="mt-1 text-sm font-medium">Residential unit</dd></div>
-          <div><dt className="text-xs text-[var(--vms-ink-muted)]">Occupancy</dt><dd className="mt-1 text-sm font-medium">Occupied</dd></div>
-          <div><dt className="text-xs text-[var(--vms-ink-muted)]">Residents</dt><dd className="mt-1 text-sm font-medium">2 active relationships</dd></div>
-          <div><dt className="text-xs text-[var(--vms-ink-muted)]">Last updated</dt><dd className="mt-1 text-sm font-medium">Today, 09:42</dd></div>
+          <div>
+            <dt className="text-xs text-[var(--vms-ink-muted)]">Type</dt>
+            <dd className="mt-1 text-sm font-medium">Residential unit</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-[var(--vms-ink-muted)]">Occupancy</dt>
+            <dd className="mt-1 text-sm font-medium">Occupied</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-[var(--vms-ink-muted)]">Residents</dt>
+            <dd className="mt-1 text-sm font-medium">2 active relationships</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-[var(--vms-ink-muted)]">
+              Last updated
+            </dt>
+            <dd className="mt-1 text-sm font-medium">Today, 09:42</dd>
+          </div>
         </dl>
       </Drawer>
     </div>
@@ -88,7 +135,8 @@ export const ConfirmActionHook: Story = {
   parameters: {
     docs: {
       description: {
-        story: "The shared hook stages a destructive action for explicit confirmation, keeps the panel busy while it runs, and displays a recoverable API error if the action rejects.",
+        story:
+          "The shared hook stages a destructive action for explicit confirmation, keeps the panel busy while it runs, and displays a recoverable API error if the action rejects.",
       },
     },
   },
@@ -98,7 +146,10 @@ function ConfirmationExample() {
   const [open, setOpen] = useState(false);
   return (
     <div className="min-h-[60vh] p-6">
-      <Button variant="destructive" onClick={() => setOpen(true)}><ShieldAlert className="mr-2 h-4 w-4" />Suspend visitor credential</Button>
+      <Button variant="destructive" onClick={() => setOpen(true)}>
+        <ShieldAlert className="mr-2 h-4 w-4" />
+        Suspend visitor credential
+      </Button>
       <Modal
         isOpen={open}
         onClose={() => setOpen(false)}
@@ -106,9 +157,20 @@ function ConfirmationExample() {
         description="A suspended credential cannot be used for new check-ins. Past movement records remain available."
         icon={ShieldAlert}
         size="sm"
-        footer={<div className="flex justify-end gap-2"><Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button><Button variant="destructive" onClick={() => setOpen(false)}>Suspend credential</Button></div>}
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" onClick={() => setOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={() => setOpen(false)}>
+              Suspend credential
+            </Button>
+          </div>
+        }
       >
-        <p className="text-sm text-[var(--vms-ink-muted)]">Visitor pass · valid through 18 December</p>
+        <p className="text-sm text-[var(--vms-ink-muted)]">
+          Visitor pass · valid through 18 December
+        </p>
       </Modal>
     </div>
   );
@@ -120,12 +182,15 @@ function ConfirmActionExample() {
     <div className="min-h-[60vh] p-6">
       <Button
         variant="destructive"
-        onClick={() => confirmAction({
-          title: "Archive this Site?",
-          description: "Operators will no longer see this Site in the active portfolio. Historical records remain available.",
-          confirmLabel: "Archive Site",
-          onConfirm: async () => undefined,
-        })}
+        onClick={() =>
+          confirmAction({
+            title: "Archive this Site?",
+            description:
+              "Operators will no longer see this Site in the active portfolio. Historical records remain available.",
+            confirmLabel: "Archive Site",
+            onConfirm: async () => undefined,
+          })
+        }
       >
         Stage archive
       </Button>
@@ -155,7 +220,9 @@ export const MarkdownContent: Story = {
     <div className="w-full max-w-4xl space-y-2">
       <h2 className="text-sm font-semibold">Site handover note</h2>
       <MarkdownEditor
-        value={"## Evening handover\n\n- Check the visitor queue at Gate A\n- Follow up **work order 184**\n- The water contractor arrives at 14:00"}
+        value={
+          "## Evening handover\n\n- Check the visitor queue at Gate A\n- Follow up **work order 184**\n- The water contractor arrives at 14:00"
+        }
         onChange={() => undefined}
         placeholder="Write operational notes..."
         height={240}
@@ -178,7 +245,9 @@ export const OverlayHeading: Story = {
         onClose={() => undefined}
         closeLabel="Close charge review"
       />
-      <div className="p-6 text-sm text-[var(--vms-ink-muted)]">Overlay content is placed below the shared heading.</div>
+      <div className="p-6 text-sm text-[var(--vms-ink-muted)]">
+        Overlay content is placed below the shared heading.
+      </div>
     </div>
   ),
 };
@@ -189,7 +258,8 @@ export const QRScannerCameraConsent: Story = {
   parameters: {
     docs: {
       description: {
-        story: "The scanner requests camera access only when you choose Start camera. Opening this story does not activate the device camera.",
+        story:
+          "The scanner requests camera access only when you choose Start camera. Opening this story does not activate the device camera.",
       },
     },
   },
@@ -199,9 +269,17 @@ function ScannerLauncher() {
   const [isOpen, setIsOpen] = useState(false);
   return (
     <div className="min-h-[50vh] p-6">
-      <p className="mb-3 max-w-lg text-sm text-[var(--vms-ink-muted)]">Use a visitor credential QR code to add a check-in record for the current Site.</p>
+      <p className="mb-3 max-w-lg text-sm text-[var(--vms-ink-muted)]">
+        Use a visitor credential QR code to add a check-in record for the
+        current Site.
+      </p>
       <Button onClick={() => setIsOpen(true)}>Start camera</Button>
-      {isOpen ? <QRScanner onScan={() => setIsOpen(false)} onClose={() => setIsOpen(false)} /> : null}
+      {isOpen ? (
+        <QRScanner
+          onScan={() => setIsOpen(false)}
+          onClose={() => setIsOpen(false)}
+        />
+      ) : null}
     </div>
   );
 }

@@ -4,11 +4,18 @@ import { Check, Clock3, X } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { PanelState, ReportPanel, StaleDataBanner } from "@/features/dashboard/DashboardPrimitives";
+import {
+  PanelState,
+  ReportPanel,
+  StaleDataBanner,
+} from "@/features/dashboard/DashboardPrimitives";
 import { formatDateTime } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
 import { humanize } from "@/lib/strings";
-import { useDecideStayExtensionRequest, useStayExtensionRequests } from "./queries";
+import {
+  useDecideStayExtensionRequest,
+  useStayExtensionRequests,
+} from "./queries";
 
 export function StayExtensionRequestsPanel({
   contextKey,
@@ -27,7 +34,10 @@ export function StayExtensionRequestsPanel({
   showEmptyState?: boolean;
   hideWhileLoading?: boolean;
 }) {
-  const requests = useStayExtensionRequests(contextKey, true, { stayId, status });
+  const requests = useStayExtensionRequests(contextKey, true, {
+    stayId,
+    status,
+  });
   if (hideWhileLoading && requests.isPending) return null;
   if (
     !showEmptyState &&
@@ -66,31 +76,33 @@ export function StayExtensionRequestsPanel({
           description={parseApiError(requests.error).message}
           onRetry={() => void requests.refetch()}
         />
+      ) : requests.data?.length ? (
+        <ul className="divide-y divide-[var(--vms-line)]">
+          {requests.data.map((request) => (
+            <ExtensionRequestRow
+              key={request.id}
+              contextKey={contextKey}
+              request={request}
+              siteTimezone={siteTimezone}
+              canReview={canReview}
+            />
+          ))}
+        </ul>
       ) : (
-        requests.data?.length ? (
-          <ul className="divide-y divide-[var(--vms-line)]">
-            {requests.data.map((request) => (
-              <ExtensionRequestRow
-                key={request.id}
-                contextKey={contextKey}
-                request={request}
-                siteTimezone={siteTimezone}
-                canReview={canReview}
-              />
-            ))}
-          </ul>
-        ) : (
-          <PanelState
-            compact
-            kind="empty"
-            title={stayId ? "No extension request for this stay" : "No pending extension requests"}
-            description={
-              stayId
-                ? "There is no extension request recorded for this stay."
-                : "New requests from in-house guests will appear here for review."
-            }
-          />
-        )
+        <PanelState
+          compact
+          kind="empty"
+          title={
+            stayId
+              ? "No extension request for this stay"
+              : "No pending extension requests"
+          }
+          description={
+            stayId
+              ? "There is no extension request recorded for this stay."
+              : "New requests from in-house guests will appear here for review."
+          }
+        />
       )}
     </ReportPanel>
   );
@@ -103,7 +115,9 @@ function ExtensionRequestRow({
   canReview,
 }: {
   contextKey: string;
-  request: NonNullable<ReturnType<typeof useStayExtensionRequests>["data"]>[number];
+  request: NonNullable<
+    ReturnType<typeof useStayExtensionRequests>["data"]
+  >[number];
   siteTimezone?: string | null;
   canReview: boolean;
 }) {
@@ -130,7 +144,8 @@ function ExtensionRequestRow({
         </div>
         <p className="mt-1 flex items-center gap-1.5 text-sm text-[var(--vms-ink-muted)]">
           <Clock3 aria-hidden className="h-3.5 w-3.5" />
-          Requested departure {formatDateTime(request.requested_check_out, siteTimezone)}
+          Requested departure{" "}
+          {formatDateTime(request.requested_check_out, siteTimezone)}
         </p>
         {request.message ? (
           <p className="mt-2 text-sm leading-6 text-[var(--vms-ink-muted)]">

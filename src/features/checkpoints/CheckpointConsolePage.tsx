@@ -2,8 +2,28 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { keepPreviousData, useMutation, useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
-import { ArrowRight, CheckCircle2, Clock3, LogIn, LogOut, QrCode, RefreshCcw, ScanLine, TriangleAlert, UserRound, Wifi, WifiOff, XCircle } from "lucide-react";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type UseQueryResult,
+} from "@tanstack/react-query";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Clock3,
+  LogIn,
+  LogOut,
+  QrCode,
+  RefreshCcw,
+  ScanLine,
+  TriangleAlert,
+  UserRound,
+  Wifi,
+  WifiOff,
+  XCircle,
+} from "lucide-react";
 import { parseApiError } from "@/lib/error-utils";
 import { formatTime } from "@/lib/datetime";
 import { cn } from "@/lib/utils";
@@ -12,8 +32,18 @@ import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
-import { AccessLane, AccessSimulationResponse, accessControlService } from "@/services/access-control-service";
-import { checkpointsApi, Passage, PassageInput, type CheckpointConsoleContext, type CredentialPreview } from "./api";
+import {
+  AccessLane,
+  AccessSimulationResponse,
+  accessControlService,
+} from "@/services/access-control-service";
+import {
+  checkpointsApi,
+  Passage,
+  PassageInput,
+  type CheckpointConsoleContext,
+  type CredentialPreview,
+} from "./api";
 import { passageMessage, reasonMessage } from "./reasons";
 import {
   Failure,
@@ -128,13 +158,13 @@ function Console({
       const event = await checkpointsApi.record(gateId, body);
       const access = selectedLane
         ? await accessControlService.simulateDecision(selectedLane.id, {
-          idempotency_key: `${body.idempotency_key}:access`,
-          checkpoint_event_id: event.id,
-          outcome: event.outcome === "allowed" ? "allowed" : "denied",
-          reason_code: event.reason_code,
-          command_action: "open",
-          timeout_seconds: 15,
-        })
+            idempotency_key: `${body.idempotency_key}:access`,
+            checkpoint_event_id: event.id,
+            outcome: event.outcome === "allowed" ? "allowed" : "denied",
+            reason_code: event.reason_code,
+            command_action: "open",
+            timeout_seconds: 15,
+          })
         : null;
       return { event, access };
     },
@@ -205,7 +235,11 @@ function Console({
     placeholderData: keepPreviousData,
   });
   useEffect(() => {
-    if (!preview.data || preview.isPlaceholderData || lookupCode !== code.trim()) {
+    if (
+      !preview.data ||
+      preview.isPlaceholderData ||
+      lookupCode !== code.trim()
+    ) {
       return;
     }
     setDisplayCode(credentialFieldValue(code, preview.data));
@@ -273,9 +307,9 @@ function Console({
       ...(selectedLane ? { lane_id: selectedLane.id } : {}),
       ...(manualOverride
         ? {
-          manual_override: true,
-          override_reason: overrideReason.trim(),
-        }
+            manual_override: true,
+            override_reason: overrideReason.trim(),
+          }
         : {}),
       idempotency_key: createIdempotencyKey(),
     };
@@ -641,7 +675,7 @@ function Console({
                     : candidate?.invitation
                       ? "Invitation recognised"
                       : candidate?.subject_type === "party" ||
-                        candidate?.subject_type === "site_employee"
+                          candidate?.subject_type === "site_employee"
                         ? "Badge recognised"
                         : candidate?.blocking_reason
                           ? "Credential not usable"
@@ -670,8 +704,8 @@ function Console({
               <span className="checkpoint-result-avatar">
                 {consoleInitials(
                   result?.person_name ||
-                  activeGuest?.display_name ||
-                  candidate?.person_name,
+                    activeGuest?.display_name ||
+                    candidate?.person_name,
                 )}
               </span>
               <div>
@@ -683,8 +717,9 @@ function Console({
                 </h2>
                 <p>
                   {result
-                    ? `${result.subject_type || "credential"} · ${result.credential_reference || "reference redacted"
-                    }`
+                    ? `${result.subject_type || "credential"} · ${
+                        result.credential_reference || "reference redacted"
+                      }`
                     : candidate?.invitation
                       ? `${candidate.invitation.host_name || "Host"} invited this visitor to ${candidate.invitation.place_name || "this site"}`
                       : candidate
@@ -702,8 +737,8 @@ function Console({
                       Visit window
                     </dt>
                     <dd>
-                      {shortDate(candidate.invitation.valid_from, siteTimezone)} –{" "}
-                      {shortDate(candidate.invitation.valid_to, siteTimezone)}
+                      {shortDate(candidate.invitation.valid_from, siteTimezone)}{" "}
+                      – {shortDate(candidate.invitation.valid_to, siteTimezone)}
                     </dd>
                   </div>
                 </dl>
@@ -768,8 +803,8 @@ function Console({
                   </p>
                 ) : null}
                 {candidate.blocking_reason &&
-                  !needsGuest &&
-                  !preview.isFetching ? (
+                !needsGuest &&
+                !preview.isFetching ? (
                   <p className="checkpoint-blocking" role="status">
                     {reasonMessage(candidate.blocking_reason)}
                   </p>
@@ -911,14 +946,15 @@ function Console({
                     <strong>
                       {canCheckIn
                         ? `${candidateSubject} is not checked in at this checkpoint yet — check in is available.`
-                        : `${candidateSubject} is checked in${activeGuest?.checked_in_at
-                          ? ` at ${activeGuest.checked_in_at}`
-                          : ""
-                        } — check out is available.`}
+                        : `${candidateSubject} is checked in${
+                            activeGuest?.checked_in_at
+                              ? ` at ${activeGuest.checked_in_at}`
+                              : ""
+                          } — check out is available.`}
                     </strong>
                     <span>
                       {activeGuest?.next_checkpoint &&
-                        activeGuest.next_checkpoint !== currentCheckpointName
+                      activeGuest.next_checkpoint !== currentCheckpointName
                         ? `Next required checkpoint: ${activeGuest.next_checkpoint}.`
                         : canCheckIn && activeGuest?.checked_in_at
                           ? `They have already passed ${activeGuest.checked_in_at}.`
@@ -1010,113 +1046,115 @@ function Console({
           />
         </>
       )}
-      {!staffMode && <section className="checkpoint-recent">
-        <header>
-          <div>
-            <h2>Last 5 scans</h2>
-            <p>Most recent checkpoint decisions at this gate.</p>
-          </div>
-          <div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              isLoading={recentScans.isFetching}
-              disabled={!checkpointReady}
-              onClick={() => recentScans.refetch()}
-            >
-              <RefreshCcw aria-hidden="true" />
-              Refresh
-            </Button>
-            <Button asChild variant="outline" size="sm">
-              <Link href="/admin/passages">
-                View movement logs
-                <ScanLine aria-hidden="true" />
-              </Link>
-            </Button>
-          </div>
-        </header>
-        <div
-          className="checkpoint-recent-scroll outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--vms-focus)]"
-          role="region"
-          aria-label="Recent checkpoint scans"
-          tabIndex={0}
-        >
-          <table>
-            <thead>
-              <tr>
-                <th>Time</th>
-                <th>Person</th>
-                <th>Credential</th>
-                <th>Decision</th>
-                <th>Movement</th>
-              </tr>
-            </thead>
-            <tbody>
-              {!checkpointReady && !gate.isPending ? (
+      {!staffMode && (
+        <section className="checkpoint-recent">
+          <header>
+            <div>
+              <h2>Last 5 scans</h2>
+              <p>Most recent checkpoint decisions at this gate.</p>
+            </div>
+            <div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                isLoading={recentScans.isFetching}
+                disabled={!checkpointReady}
+                onClick={() => recentScans.refetch()}
+              >
+                <RefreshCcw aria-hidden="true" />
+                Refresh
+              </Button>
+              <Button asChild variant="outline" size="sm">
+                <Link href="/admin/passages">
+                  View movement logs
+                  <ScanLine aria-hidden="true" />
+                </Link>
+              </Button>
+            </div>
+          </header>
+          <div
+            className="checkpoint-recent-scroll outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--vms-focus)]"
+            role="region"
+            aria-label="Recent checkpoint scans"
+            tabIndex={0}
+          >
+            <table>
+              <thead>
                 <tr>
-                  <td colSpan={5}>
-                    Assign a checkpoint to view its recent scans.
-                  </td>
+                  <th>Time</th>
+                  <th>Person</th>
+                  <th>Credential</th>
+                  <th>Decision</th>
+                  <th>Movement</th>
                 </tr>
-              ) : recentScans.isPending ? (
-                <tr>
-                  <td colSpan={5}>Loading recent scans…</td>
-                </tr>
-              ) : recentScans.isError ? (
-                <tr>
-                  <td colSpan={5}>
-                    Recent scans could not be loaded.{" "}
-                    {parseApiError(recentScans.error).message}
-                  </td>
-                </tr>
-              ) : recentScans.data?.items.length ? (
-                recentScans.data.items.map((event) => (
-                  <tr key={event.id}>
-                    <td>
-                      <time dateTime={event.occurred_at}>
-                        {formatTime(event.occurred_at, siteTimezone)}
-                      </time>
-                    </td>
-                    <td>
-                      <span className="checkpoint-recent-person">
-                        <UserRound aria-hidden="true" />
-                        {event.person_name || "Unknown credential"}
-                      </span>
-                    </td>
-                    <td>{event.credential_reference || "Redacted"}</td>
-                    <td>
-                      <Badge variant={outcomeVariant(event)}>
-                        {event.outcome === "allowed"
-                          ? event.direction === "entry"
-                            ? "Entry permitted"
-                            : "Exit permitted"
-                          : "Entry denied"}
-                      </Badge>
-                    </td>
-                    <td>
-                      {movementLabel(event)} ·{" "}
-                      {event.gate_name || gate.data?.name || "Checkpoint"}
+              </thead>
+              <tbody>
+                {!checkpointReady && !gate.isPending ? (
+                  <tr>
+                    <td colSpan={5}>
+                      Assign a checkpoint to view its recent scans.
                     </td>
                   </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={5}>
-                    <strong className="block font-medium text-[var(--vms-ink)]">
-                      No checkpoint activity yet
-                    </strong>
-                    <span className="mt-1 block text-[var(--vms-ink-muted)]">
-                      Scan decisions appear here after a credential is checked
-                      at this gate.
-                    </span>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>}
+                ) : recentScans.isPending ? (
+                  <tr>
+                    <td colSpan={5}>Loading recent scans…</td>
+                  </tr>
+                ) : recentScans.isError ? (
+                  <tr>
+                    <td colSpan={5}>
+                      Recent scans could not be loaded.{" "}
+                      {parseApiError(recentScans.error).message}
+                    </td>
+                  </tr>
+                ) : recentScans.data?.items.length ? (
+                  recentScans.data.items.map((event) => (
+                    <tr key={event.id}>
+                      <td>
+                        <time dateTime={event.occurred_at}>
+                          {formatTime(event.occurred_at, siteTimezone)}
+                        </time>
+                      </td>
+                      <td>
+                        <span className="checkpoint-recent-person">
+                          <UserRound aria-hidden="true" />
+                          {event.person_name || "Unknown credential"}
+                        </span>
+                      </td>
+                      <td>{event.credential_reference || "Redacted"}</td>
+                      <td>
+                        <Badge variant={outcomeVariant(event)}>
+                          {event.outcome === "allowed"
+                            ? event.direction === "entry"
+                              ? "Entry permitted"
+                              : "Exit permitted"
+                            : "Entry denied"}
+                        </Badge>
+                      </td>
+                      <td>
+                        {movementLabel(event)} ·{" "}
+                        {event.gate_name || gate.data?.name || "Checkpoint"}
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={5}>
+                      <strong className="block font-medium text-[var(--vms-ink)]">
+                        No checkpoint activity yet
+                      </strong>
+                      <span className="mt-1 block text-[var(--vms-ink-muted)]">
+                        Scan decisions appear here after a credential is checked
+                        at this gate.
+                      </span>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
       {scannerOpen ? (
         <ScannerOverlay
           onClose={() => setScannerOpen(false)}

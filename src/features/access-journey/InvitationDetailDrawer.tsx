@@ -2,10 +2,23 @@
 
 import { useConfirmAction } from "@/components/ui/useConfirmAction";
 import { useEffect, useRef, useState } from "react";
-import { CalendarClock, CheckCircle2, KeyRound, MapPin, Share2, UserRound, XCircle } from "lucide-react";
+import {
+  CalendarClock,
+  CheckCircle2,
+  KeyRound,
+  MapPin,
+  Share2,
+  UserRound,
+  XCircle,
+} from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { parseApiError } from "@/lib/error-utils";
-import { formatDateRange, formatDateTime as formatTimestamp, fromZonedDateTimeInputValue, toZonedDateTimeInputValue } from "@/lib/datetime";
+import {
+  formatDateRange,
+  formatDateTime as formatTimestamp,
+  fromZonedDateTimeInputValue,
+  toZonedDateTimeInputValue,
+} from "@/lib/datetime";
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -13,7 +26,12 @@ import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { type VisitAuthorization } from "./api";
 import { clampMaxUses } from "./lib";
 import { VisitorJourneyPanel } from "./VisitorJourneyPanel";
-import { useInvitation, useInvitationCheckpoints, useInvitationCredentials, useUpdateInvitation } from "./queries";
+import {
+  useInvitation,
+  useInvitationCheckpoints,
+  useInvitationCredentials,
+  useUpdateInvitation,
+} from "./queries";
 import { statusPresentation } from "./InvitationIndicators";
 import { ErrorState, LoadingRows } from "./InvitationFeedback";
 
@@ -61,7 +79,8 @@ export function InvitationDetail({
     ["ready", "active"].includes(data.display_status ?? data.status);
   const hasVisitorOnSite =
     data?.guests.some(
-      (guest) => guest.state === "checked_in" || guest.state === "entry_in_progress",
+      (guest) =>
+        guest.state === "checked_in" || guest.state === "entry_in_progress",
     ) ?? false;
 
   useEffect(() => {
@@ -186,9 +205,7 @@ export function InvitationDetail({
           <div className="space-y-5 p-5">
             <div className="flex flex-wrap items-center gap-2">
               {status ? (
-                <StatusBadge tone={status.tone}>
-                  {status.label}
-                </StatusBadge>
+                <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
               ) : null}
               <span className="text-xs text-zinc-500 ">
                 Issued {formatTimestamp(data.requested_at)}
@@ -199,7 +216,8 @@ export function InvitationDetail({
                 role="status"
                 className="rounded-lg border border-[color-mix(in_srgb,var(--vms-warning)_35%,transparent)] bg-[var(--vms-warning-subtle)] px-3 py-2.5 text-sm text-[var(--vms-ink)]"
               >
-                Access is revoked. A visitor already on site remains checked in until an exit is recorded.
+                Access is revoked. A visitor already on site remains checked in
+                until an exit is recorded.
               </div>
             ) : null}
 
@@ -409,14 +427,18 @@ function InvitationEditForm({
 
   useEffect(() => {
     if (!siteTimezone) return;
-    setValidFrom(toZonedDateTimeInputValue(invitation.valid_from, siteTimezone));
+    setValidFrom(
+      toZonedDateTimeInputValue(invitation.valid_from, siteTimezone),
+    );
     setValidTo(toZonedDateTimeInputValue(invitation.valid_to, siteTimezone));
   }, [invitation.id, invitation.valid_from, invitation.valid_to, siteTimezone]);
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!siteTimezone) {
-      setError("The Site time zone is unavailable. Retry the workspace before editing.");
+      setError(
+        "The Site time zone is unavailable. Retry the workspace before editing.",
+      );
       return;
     }
     let start: Date;
@@ -426,7 +448,9 @@ function InvitationEditForm({
       end = fromZonedDateTimeInputValue(validTo, siteTimezone);
     } catch (error) {
       setError(
-        error instanceof Error ? error.message : "Choose a valid access window.",
+        error instanceof Error
+          ? error.message
+          : "Choose a valid access window.",
       );
       return;
     }

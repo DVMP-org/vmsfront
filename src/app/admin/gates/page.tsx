@@ -124,20 +124,14 @@ export default function AdminGatesPage() {
     pageSize: 100,
   });
 
-  const {
-    data,
-    isLoading,
-    isFetching,
-    isError,
-    error,
-    refetch,
-  } = useAdminGates({
-    page,
-    pageSize,
-    search: search.trim() || undefined,
-    sort: sort || undefined,
-    filters: formatFiltersForAPI(activeFilters),
-  });
+  const { data, isLoading, isFetching, isError, error, refetch } =
+    useAdminGates({
+      page,
+      pageSize,
+      search: search.trim() || undefined,
+      sort: sort || undefined,
+      filters: formatFiltersForAPI(activeFilters),
+    });
   const operators = useQuery({
     queryKey: ["checkpoint-operators", selectedSite?.id],
     queryFn: () => checkpointsApi.operators(selectedSite?.id),
@@ -481,9 +475,7 @@ export default function AdminGatesPage() {
                   {row.allowed_entry ? (
                     <Badge variant="info">Entry</Badge>
                   ) : null}
-                  {row.allowed_exit ? (
-                    <Badge variant="info">Exit</Badge>
-                  ) : null}
+                  {row.allowed_exit ? <Badge variant="info">Exit</Badge> : null}
                   {!row.allowed_entry && !row.allowed_exit ? (
                     <Badge variant="secondary">None enabled</Badge>
                   ) : null}

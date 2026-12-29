@@ -389,7 +389,11 @@ export function BrandingSection() {
           </div>
         }
       >
-        <form id={createFormId} onSubmit={handleCreateTheme} className="space-y-4">
+        <form
+          id={createFormId}
+          onSubmit={handleCreateTheme}
+          className="space-y-4"
+        >
           <Input
             label="Theme Name"
             placeholder="Corporate Theme"
@@ -401,63 +405,71 @@ export function BrandingSection() {
           />
 
           <div className="grid gap-4 md:grid-cols-2">
-            <Field id={`${createFormId}-primary-color`} label="Primary color" required>
+            <Field
+              id={`${createFormId}-primary-color`}
+              label="Primary color"
+              required
+            >
               {(control) => (
-              <div className="flex gap-2">
-                <input
-                  aria-label="Choose primary color"
-                  type="color"
-                  value={formState.primary_color}
-                  onChange={(e) =>
-                    setFormState((prev) => ({
-                      ...prev,
-                      primary_color: e.target.value,
-                    }))
-                  }
-                  className="h-11 w-14 shrink-0 cursor-pointer rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] p-1"
-                />
-                <Input
-                  {...control}
-                  value={formState.primary_color}
-                  onChange={(e) =>
-                    setFormState((prev) => ({
-                      ...prev,
-                      primary_color: e.target.value,
-                    }))
-                  }
-                  placeholder="#213928"
-                />
-              </div>
+                <div className="flex gap-2">
+                  <input
+                    aria-label="Choose primary color"
+                    type="color"
+                    value={formState.primary_color}
+                    onChange={(e) =>
+                      setFormState((prev) => ({
+                        ...prev,
+                        primary_color: e.target.value,
+                      }))
+                    }
+                    className="h-11 w-14 shrink-0 cursor-pointer rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] p-1"
+                  />
+                  <Input
+                    {...control}
+                    value={formState.primary_color}
+                    onChange={(e) =>
+                      setFormState((prev) => ({
+                        ...prev,
+                        primary_color: e.target.value,
+                      }))
+                    }
+                    placeholder="#213928"
+                  />
+                </div>
               )}
             </Field>
 
-            <Field id={`${createFormId}-secondary-color`} label="Secondary color" required>
+            <Field
+              id={`${createFormId}-secondary-color`}
+              label="Secondary color"
+              required
+            >
               {(control) => (
-              <div className="flex gap-2">
-                <input
-                  aria-label="Choose secondary color"
-                  type="color"
-                  value={formState.secondary_color}
-                  onChange={(e) =>
-                    setFormState((prev) => ({
-                      ...prev,
-                      secondary_color: e.target.value,
-                    }))
-                  }
-                  className="h-11 w-14 shrink-0 cursor-pointer rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] p-1"
-                />
-                <Input
-                  {...control}
-                  value={formState.secondary_color}
-                  onChange={(e) =>
-                    setFormState((prev) => ({
-                      ...prev,
-                      secondary_color: e.target.value,
-                    }))
-                  }
-                  placeholder="#64748b"
-                />
-              </div>
+                <div className="flex gap-2">
+                  <input
+                    aria-label="Choose secondary color"
+                    type="color"
+                    value={formState.secondary_color}
+                    onChange={(e) =>
+                      setFormState((prev) => ({
+                        ...prev,
+                        secondary_color: e.target.value,
+                      }))
+                    }
+                    className="h-11 w-14 shrink-0 cursor-pointer rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] p-1"
+                  />
+                  <Input
+                    {...control}
+                    value={formState.secondary_color}
+                    onChange={(e) =>
+                      setFormState((prev) => ({
+                        ...prev,
+                        secondary_color: e.target.value,
+                      }))
+                    }
+                    placeholder="#64748b"
+                  />
+                </div>
               )}
             </Field>
           </div>
@@ -499,14 +511,14 @@ export function BrandingSection() {
             {(control) => (
               <textarea
                 {...control}
-              value={formState.custom_css}
-              onChange={(e) =>
-                setFormState((prev) => ({
-                  ...prev,
-                  custom_css: e.target.value,
-                }))
-              }
-              placeholder=":root { --custom-var: value; }"
+                value={formState.custom_css}
+                onChange={(e) =>
+                  setFormState((prev) => ({
+                    ...prev,
+                    custom_css: e.target.value,
+                  }))
+                }
+                placeholder=":root { --custom-var: value; }"
                 className={`${fieldControlClassName} min-h-28 resize-y font-mono`}
               />
             )}
@@ -516,16 +528,18 @@ export function BrandingSection() {
             {(control) => (
               <textarea
                 {...control}
-              value={formState.custom_js}
-              onChange={(e) =>
-                setFormState((prev) => ({ ...prev, custom_js: e.target.value }))
-              }
-              placeholder="console.log('Custom JS');"
+                value={formState.custom_js}
+                onChange={(e) =>
+                  setFormState((prev) => ({
+                    ...prev,
+                    custom_js: e.target.value,
+                  }))
+                }
+                placeholder="console.log('Custom JS');"
                 className={`${fieldControlClassName} min-h-28 resize-y font-mono`}
               />
             )}
           </Field>
-
         </form>
       </Modal>
 
@@ -567,7 +581,11 @@ export function BrandingSection() {
           </div>
         }
       >
-        <form id={editFormId} onSubmit={handleUpdateTheme} className="space-y-4">
+        <form
+          id={editFormId}
+          onSubmit={handleUpdateTheme}
+          className="space-y-4"
+        >
           <Input
             label="Theme Name"
             placeholder="Corporate Theme"
@@ -579,63 +597,71 @@ export function BrandingSection() {
           />
 
           <div className="grid gap-4 md:grid-cols-2">
-            <Field id={`${editFormId}-primary-color`} label="Primary color" required>
+            <Field
+              id={`${editFormId}-primary-color`}
+              label="Primary color"
+              required
+            >
               {(control) => (
-              <div className="flex gap-2">
-                <input
-                  aria-label="Choose primary color"
-                  type="color"
-                  value={formState.primary_color}
-                  onChange={(e) =>
-                    setFormState((prev) => ({
-                      ...prev,
-                      primary_color: e.target.value,
-                    }))
-                  }
-                  className="h-11 w-14 shrink-0 cursor-pointer rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] p-1"
-                />
-                <Input
-                  {...control}
-                  value={formState.primary_color}
-                  onChange={(e) =>
-                    setFormState((prev) => ({
-                      ...prev,
-                      primary_color: e.target.value,
-                    }))
-                  }
-                  placeholder="#213928"
-                />
-              </div>
+                <div className="flex gap-2">
+                  <input
+                    aria-label="Choose primary color"
+                    type="color"
+                    value={formState.primary_color}
+                    onChange={(e) =>
+                      setFormState((prev) => ({
+                        ...prev,
+                        primary_color: e.target.value,
+                      }))
+                    }
+                    className="h-11 w-14 shrink-0 cursor-pointer rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] p-1"
+                  />
+                  <Input
+                    {...control}
+                    value={formState.primary_color}
+                    onChange={(e) =>
+                      setFormState((prev) => ({
+                        ...prev,
+                        primary_color: e.target.value,
+                      }))
+                    }
+                    placeholder="#213928"
+                  />
+                </div>
               )}
             </Field>
 
-            <Field id={`${editFormId}-secondary-color`} label="Secondary color" required>
+            <Field
+              id={`${editFormId}-secondary-color`}
+              label="Secondary color"
+              required
+            >
               {(control) => (
-              <div className="flex gap-2">
-                <input
-                  aria-label="Choose secondary color"
-                  type="color"
-                  value={formState.secondary_color}
-                  onChange={(e) =>
-                    setFormState((prev) => ({
-                      ...prev,
-                      secondary_color: e.target.value,
-                    }))
-                  }
-                  className="h-11 w-14 shrink-0 cursor-pointer rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] p-1"
-                />
-                <Input
-                  {...control}
-                  value={formState.secondary_color}
-                  onChange={(e) =>
-                    setFormState((prev) => ({
-                      ...prev,
-                      secondary_color: e.target.value,
-                    }))
-                  }
-                  placeholder="#64748b"
-                />
-              </div>
+                <div className="flex gap-2">
+                  <input
+                    aria-label="Choose secondary color"
+                    type="color"
+                    value={formState.secondary_color}
+                    onChange={(e) =>
+                      setFormState((prev) => ({
+                        ...prev,
+                        secondary_color: e.target.value,
+                      }))
+                    }
+                    className="h-11 w-14 shrink-0 cursor-pointer rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] p-1"
+                  />
+                  <Input
+                    {...control}
+                    value={formState.secondary_color}
+                    onChange={(e) =>
+                      setFormState((prev) => ({
+                        ...prev,
+                        secondary_color: e.target.value,
+                      }))
+                    }
+                    placeholder="#64748b"
+                  />
+                </div>
               )}
             </Field>
           </div>
@@ -677,14 +703,14 @@ export function BrandingSection() {
             {(control) => (
               <textarea
                 {...control}
-              value={formState.custom_css}
-              onChange={(e) =>
-                setFormState((prev) => ({
-                  ...prev,
-                  custom_css: e.target.value,
-                }))
-              }
-              placeholder=":root { --custom-var: value; }"
+                value={formState.custom_css}
+                onChange={(e) =>
+                  setFormState((prev) => ({
+                    ...prev,
+                    custom_css: e.target.value,
+                  }))
+                }
+                placeholder=":root { --custom-var: value; }"
                 className={`${fieldControlClassName} min-h-28 resize-y font-mono`}
               />
             )}
@@ -694,16 +720,18 @@ export function BrandingSection() {
             {(control) => (
               <textarea
                 {...control}
-              value={formState.custom_js}
-              onChange={(e) =>
-                setFormState((prev) => ({ ...prev, custom_js: e.target.value }))
-              }
-              placeholder="console.log('Custom JS');"
+                value={formState.custom_js}
+                onChange={(e) =>
+                  setFormState((prev) => ({
+                    ...prev,
+                    custom_js: e.target.value,
+                  }))
+                }
+                placeholder="console.log('Custom JS');"
                 className={`${fieldControlClassName} min-h-28 resize-y font-mono`}
               />
             )}
           </Field>
-
         </form>
       </Modal>
 

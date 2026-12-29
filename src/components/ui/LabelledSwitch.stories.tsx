@@ -22,7 +22,9 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-function InteractiveSwitch(props: Omit<ComponentProps<typeof LabelledSwitch>, "checked" | "onChange">) {
+function InteractiveSwitch(
+  props: Omit<ComponentProps<typeof LabelledSwitch>, "checked" | "onChange">,
+) {
   const [checked, setChecked] = useState(true);
   return <LabelledSwitch {...props} checked={checked} onChange={setChecked} />;
 }

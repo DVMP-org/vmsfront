@@ -57,46 +57,43 @@ describe("EmployeeImportDrawer", () => {
       error: null,
       refetch: vi.fn(),
     });
-    mocks.importRun.mockImplementation((_siteId: string, importId: string | null) =>
-      importId === "import-old"
-        ? {
-            data: {
-              id: "import-old",
-              site_id: "site-1",
-              job_id: "job-old",
-              file_name: "night-shift.csv",
-              status: "completed",
-              total_rows: 3,
-              successful_rows: 2,
-              failed_rows: 1,
-              results: [
-                {
-                  row: 2,
-                  name: "Bad Role",
-                  email: "bad@example.test",
-                  success: false,
-                  error: "Unknown employee role: nope",
-                },
-              ],
-              error_code: null,
-              created_at: "2026-01-01T10:00:00Z",
-              updated_at: "2026-01-01T10:00:05Z",
-              completed_at: "2026-01-01T10:00:05Z",
-            },
-            isError: false,
-            error: null,
-          }
-        : { data: undefined, isError: false, error: null },
+    mocks.importRun.mockImplementation(
+      (_siteId: string, importId: string | null) =>
+        importId === "import-old"
+          ? {
+              data: {
+                id: "import-old",
+                site_id: "site-1",
+                job_id: "job-old",
+                file_name: "night-shift.csv",
+                status: "completed",
+                total_rows: 3,
+                successful_rows: 2,
+                failed_rows: 1,
+                results: [
+                  {
+                    row: 2,
+                    name: "Bad Role",
+                    email: "bad@example.test",
+                    success: false,
+                    error: "Unknown employee role: nope",
+                  },
+                ],
+                error_code: null,
+                created_at: "2026-01-01T10:00:00Z",
+                updated_at: "2026-01-01T10:00:05Z",
+                completed_at: "2026-01-01T10:00:05Z",
+              },
+              isError: false,
+              error: null,
+            }
+          : { data: undefined, isError: false, error: null },
     );
   });
 
   it("lists recent imports and opens a row-results view", async () => {
     render(
-      <EmployeeImportDrawer
-        isOpen
-        onClose={() => undefined}
-        siteId="site-1"
-      />,
+      <EmployeeImportDrawer isOpen onClose={() => undefined} siteId="site-1" />,
     );
     expect(screen.getByText("Recent imports")).toBeVisible();
     expect(screen.getByText("night-shift.csv")).toBeVisible();
@@ -106,29 +103,27 @@ describe("EmployeeImportDrawer", () => {
     await waitFor(() =>
       expect(mocks.importRun).toHaveBeenLastCalledWith("site-1", "import-old"),
     );
-    expect(await screen.findByText(/Unknown employee role: nope/)).toBeVisible();
-    expect(screen.getByRole("button", { name: /Import another file/ })).toBeVisible();
+    expect(
+      await screen.findByText(/Unknown employee role: nope/),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: /Import another file/ }),
+    ).toBeVisible();
   });
 
   it("validates the selected file extension before importing", () => {
     render(
-      <EmployeeImportDrawer
-        isOpen
-        onClose={() => undefined}
-        siteId="site-1"
-      />,
+      <EmployeeImportDrawer isOpen onClose={() => undefined} siteId="site-1" />,
     );
     const input = screen.getByLabelText(/Employee CSV file/i);
     fireEvent.change(input, {
       target: {
-        files: [
-          new File(["not csv"], "employees.txt", { type: "text/plain" }),
-        ],
+        files: [new File(["not csv"], "employees.txt", { type: "text/plain" })],
       },
     });
-    expect(screen.getByText(/Choose a file with the .csv extension/)).toBeVisible();
     expect(
-      screen.getByRole("button", { name: "Start import" }),
-    ).toBeDisabled();
+      screen.getByText(/Choose a file with the .csv extension/),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Start import" })).toBeDisabled();
   });
 });

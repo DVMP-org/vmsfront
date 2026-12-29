@@ -59,8 +59,7 @@ export function PlaceSettingsPage() {
   const preferences = usePlacePreferences(place.id);
   const savePreferences = useSavePlacePreferences(place.id);
   const members = useHouseholdMembers(place.id, {
-    enabled:
-      tab === "household" || tab === "notifications",
+    enabled: tab === "household" || tab === "notifications",
   });
 
   const current = draft ?? preferences.data ?? null;
@@ -145,7 +144,11 @@ export function PlaceSettingsPage() {
       {preferences.isError ? (
         <InlineAlert
           tone="danger"
-          title={preferences.data ? "Preferences could not be refreshed" : "Preferences could not be loaded"}
+          title={
+            preferences.data
+              ? "Preferences could not be refreshed"
+              : "Preferences could not be loaded"
+          }
           action={
             <Button
               variant="outline"
@@ -159,7 +162,9 @@ export function PlaceSettingsPage() {
           }
         >
           {preferencesError}
-          {preferences.data ? " Your current preferences remain available." : null}
+          {preferences.data
+            ? " Your current preferences remain available."
+            : null}
         </InlineAlert>
       ) : null}
 
@@ -187,80 +192,89 @@ export function PlaceSettingsPage() {
         tabIndex={0}
         className="outline-none focus-visible:rounded-[var(--vms-radius-surface)] focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
       >
-      {preferences.isPending && !current ? (
-        <div
-          className="grid gap-4 xl:grid-cols-[minmax(0,1.18fr)_minmax(0,1fr)]"
-          role="status"
-          aria-label="Loading Place settings"
-        >
-          <div className="space-y-4">
-            <Skeleton className="h-56 w-full" />
-            <Skeleton className="h-36 w-full" />
+        {preferences.isPending && !current ? (
+          <div
+            className="grid gap-4 xl:grid-cols-[minmax(0,1.18fr)_minmax(0,1fr)]"
+            role="status"
+            aria-label="Loading Place settings"
+          >
+            <div className="space-y-4">
+              <Skeleton className="h-56 w-full" />
+              <Skeleton className="h-36 w-full" />
+            </div>
+            <Skeleton className="h-80 w-full" />
           </div>
-          <Skeleton className="h-80 w-full" />
-        </div>
-      ) : !current ? null : (
-        <>
-          {tab === "notifications" ? (
-            <div className="grid gap-4 xl:grid-cols-[minmax(0,1.18fr)_minmax(0,1fr)] xl:items-start">
-              <div className="space-y-4">
-                <NotificationPreferencesCard />
+        ) : !current ? null : (
+          <>
+            {tab === "notifications" ? (
+              <div className="grid gap-4 xl:grid-cols-[minmax(0,1.18fr)_minmax(0,1fr)] xl:items-start">
+                <div className="space-y-4">
+                  <NotificationPreferencesCard />
+                  <VisitorPreferencesCard
+                    preferences={current}
+                    siteName={siteLabel}
+                    onChange={update}
+                  />
+                </div>
+                <div className="space-y-4">
+                  <HouseholdAccessCard
+                    members={members.data ?? []}
+                    isLoading={members.isPending}
+                    error={
+                      members.isError
+                        ? parseApiError(members.error).message
+                        : null
+                    }
+                    isStale={members.isError && !!members.data}
+                    onRetry={() => void members.refetch()}
+                    isRetrying={members.isFetching}
+                    canManage={is_place_admin}
+                    onAdd={() => setAddOpen(true)}
+                    onRemove={remove}
+                  />
+                  <SitePolicyNotice siteName={siteLabel} />
+                </div>
+              </div>
+            ) : null}
+
+            {tab === "visitors" ? (
+              <div className="grid gap-4 xl:grid-cols-[minmax(0,1.18fr)_minmax(0,1fr)] xl:items-start">
                 <VisitorPreferencesCard
                   preferences={current}
                   siteName={siteLabel}
                   onChange={update}
                 />
+                <SitePolicyNotice siteName={siteLabel} />
               </div>
-              <div className="space-y-4">
-                <HouseholdAccessCard
-                  members={members.data ?? []}
-                  isLoading={members.isPending}
-                  error={members.isError ? parseApiError(members.error).message : null}
-                  isStale={members.isError && !!members.data}
-                  onRetry={() => void members.refetch()}
-                  isRetrying={members.isFetching}
-                  canManage={is_place_admin}
-                  onAdd={() => setAddOpen(true)}
-                  onRemove={remove}
+            ) : null}
+
+            {tab === "household" ? (
+              <HouseholdAccessCard
+                members={members.data ?? []}
+                isLoading={members.isPending}
+                error={
+                  members.isError ? parseApiError(members.error).message : null
+                }
+                isStale={members.isError && !!members.data}
+                onRetry={() => void members.refetch()}
+                isRetrying={members.isFetching}
+                canManage={is_place_admin}
+                onAdd={() => setAddOpen(true)}
+                onRemove={remove}
+              />
+            ) : null}
+
+            {tab === "privacy" ? (
+              <div className="grid gap-4 xl:grid-cols-[minmax(0,1.18fr)_minmax(0,1fr)] xl:items-start">
+                <PrivacyPreferencesCard
+                  preferences={current}
+                  onChange={update}
                 />
                 <SitePolicyNotice siteName={siteLabel} />
               </div>
-            </div>
-          ) : null}
-
-          {tab === "visitors" ? (
-            <div className="grid gap-4 xl:grid-cols-[minmax(0,1.18fr)_minmax(0,1fr)] xl:items-start">
-              <VisitorPreferencesCard
-                preferences={current}
-                siteName={siteLabel}
-                onChange={update}
-              />
-              <SitePolicyNotice siteName={siteLabel} />
-            </div>
-          ) : null}
-
-          {tab === "household" ? (
-            <HouseholdAccessCard
-              members={members.data ?? []}
-              isLoading={members.isPending}
-              error={members.isError ? parseApiError(members.error).message : null}
-              isStale={members.isError && !!members.data}
-              onRetry={() => void members.refetch()}
-              isRetrying={members.isFetching}
-              canManage={is_place_admin}
-              onAdd={() => setAddOpen(true)}
-              onRemove={remove}
-            />
-          ) : null}
-
-          {tab === "privacy" ? (
-            <div className="grid gap-4 xl:grid-cols-[minmax(0,1.18fr)_minmax(0,1fr)] xl:items-start">
-              <PrivacyPreferencesCard preferences={current} onChange={update} />
-              <SitePolicyNotice siteName={siteLabel} />
-            </div>
-          ) : null}
-        </>
-      )}
+            ) : null}
+          </>
+        )}
       </div>
 
       {dirty ? (
@@ -313,7 +327,10 @@ function AddMemberDrawer({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const add = useAddHouseholdMember(placeId);
 
-  function update<Key extends keyof typeof values>(key: Key, value: (typeof values)[Key]) {
+  function update<Key extends keyof typeof values>(
+    key: Key,
+    value: (typeof values)[Key],
+  ) {
     setValues((current) => ({ ...current, [key]: value }));
     if (add.isError) add.reset();
     setErrors((current) => {

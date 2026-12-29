@@ -37,7 +37,8 @@ export function DataTableMobileFilters({
       footer={
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-[var(--vms-ink-muted)]" aria-live="polite">
-            {displayTotal} result{displayTotal === 1 ? "" : "s"} · changes apply immediately
+            {displayTotal} result{displayTotal === 1 ? "" : "s"} · changes apply
+            immediately
           </p>
           <div className="flex items-center justify-between gap-3 sm:justify-end">
             <Button

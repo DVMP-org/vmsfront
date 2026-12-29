@@ -82,7 +82,11 @@ export default function VerifyEmailPage() {
           >
             <div className="relative">
               <div className="relative rounded-[var(--vms-radius-overlay)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-8 shadow-[var(--vms-shadow-overlay)]">
-                <Loader size={48} colour="action" className="animate-spin motion-reduce:animate-none" />
+                <Loader
+                  size={48}
+                  colour="action"
+                  className="animate-spin motion-reduce:animate-none"
+                />
               </div>
             </div>
             <motion.div
@@ -178,8 +182,8 @@ export default function VerifyEmailPage() {
                 Secure Access
               </h3>
               <p className="text-xs leading-relaxed text-[var(--vms-ink-muted)]">
-                Verifying your email confirms your identity and keeps your
-                Site data safe.
+                Verifying your email confirms your identity and keeps your Site
+                data safe.
               </p>
             </div>
           </div>

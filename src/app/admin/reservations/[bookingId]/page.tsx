@@ -13,13 +13,13 @@ import { ReservationDetailScreen } from "@/features/reservations/components/Rese
  * attaches the selected Site, so a link cannot open another Site's reservation.
  */
 export default function AdminReservationDetailPage() {
-    const params = useParams<{ bookingId: string }>();
-    const bookingId =
-        typeof params.bookingId === "string" ? params.bookingId : "";
+  const params = useParams<{ bookingId: string }>();
+  const bookingId =
+    typeof params.bookingId === "string" ? params.bookingId : "";
 
-    if (!bookingId) {
-        return null;
-    }
+  if (!bookingId) {
+    return null;
+  }
 
-    return <ReservationDetailScreen bookingId={bookingId} />;
+  return <ReservationDetailScreen bookingId={bookingId} />;
 }

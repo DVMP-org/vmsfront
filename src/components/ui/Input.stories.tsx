@@ -15,7 +15,10 @@ const meta = {
     status: "default",
   },
   argTypes: {
-    status: { control: "select", options: ["default", "error", "loading", "prefilled", "neutral"] },
+    status: {
+      control: "select",
+      options: ["default", "error", "loading", "prefilled", "neutral"],
+    },
     leftNode: { control: false },
     rightNode: { control: false },
     icon: { control: false },
@@ -30,14 +33,30 @@ export const Playground: Story = {};
 export const Validation: Story = {
   render: () => (
     <div className="w-full max-w-md space-y-5">
-      <Input label="Email address" type="email" placeholder="name@example.com" />
-      <Input label="Site name" defaultValue="Lakeside Court" status="prefilled" />
-      <Input label="Access code" defaultValue="12" error="Enter the full six-digit code." />
+      <Input
+        label="Email address"
+        type="email"
+        placeholder="name@example.com"
+      />
+      <Input
+        label="Site name"
+        defaultValue="Lakeside Court"
+        status="prefilled"
+      />
+      <Input
+        label="Access code"
+        defaultValue="12"
+        error="Enter the full six-digit code."
+      />
       <Input label="Search records" placeholder="Search" status="neutral" />
     </div>
   ),
 };
 
 export const Disabled: Story = {
-  args: { label: "Organization", defaultValue: "Northstar Property Group", disabled: true },
+  args: {
+    label: "Organization",
+    defaultValue: "Northstar Property Group",
+    disabled: true,
+  },
 };

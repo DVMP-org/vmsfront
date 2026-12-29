@@ -159,8 +159,7 @@ export function LeaseWorkspaceSection({
                 className="size-5 shrink-0 text-[var(--vms-ink-muted)]"
               />
               <span className="truncate">
-                {titleCase(primary.kind)} ·{" "}
-                {primary.reference ?? "Agreement"}
+                {titleCase(primary.kind)} · {primary.reference ?? "Agreement"}
               </span>
             </h2>
             <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
@@ -220,10 +219,7 @@ export function LeaseWorkspaceSection({
         </div>
       </section>
 
-      <ol
-        aria-label="Lease progress"
-        className="grid gap-2 sm:grid-cols-4"
-      >
+      <ol aria-label="Lease progress" className="grid gap-2 sm:grid-cols-4">
         {stages.map((stage) => {
           const complete = stage.stage < step.stage;
           const current = stage.stage === step.stage;
@@ -268,11 +264,7 @@ export function LeaseWorkspaceSection({
         })}
       </ol>
 
-      <AgreementCard
-        placeId={placeId}
-        partyId={partyId}
-        alwaysExpanded
-      />
+      <AgreementCard placeId={placeId} partyId={partyId} alwaysExpanded />
     </div>
   );
 }

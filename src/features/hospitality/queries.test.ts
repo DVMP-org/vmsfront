@@ -15,11 +15,11 @@ describe("hospitality guest query keys", () => {
   });
 
   it("keeps folio snapshots scoped to their Site and stay", () => {
-    expect(hospitalityFolioKeys.detail("org:site-a:user", "stay-1")).not.toEqual(
-      hospitalityFolioKeys.detail("org:site-b:user", "stay-1"),
-    );
-    expect(hospitalityFolioKeys.detail("org:site-a:user", "stay-1")).not.toEqual(
-      hospitalityFolioKeys.detail("org:site-a:user", "stay-2"),
-    );
+    expect(
+      hospitalityFolioKeys.detail("org:site-a:user", "stay-1"),
+    ).not.toEqual(hospitalityFolioKeys.detail("org:site-b:user", "stay-1"));
+    expect(
+      hospitalityFolioKeys.detail("org:site-a:user", "stay-1"),
+    ).not.toEqual(hospitalityFolioKeys.detail("org:site-a:user", "stay-2"));
   });
 });

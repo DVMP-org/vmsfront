@@ -27,7 +27,10 @@ function LoadingWidget() {
       role="status"
       className="flex min-h-24 items-center justify-center gap-2 text-sm text-[var(--vms-ink-muted)]"
     >
-      <LoaderCircle className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />
+      <LoaderCircle
+        className="h-4 w-4 animate-spin motion-reduce:animate-none"
+        aria-hidden
+      />
       Loading plugin widgets
     </div>
   );
@@ -101,8 +104,10 @@ export function PluginWidgetSlot({
         if (
           widget.slot !== slot ||
           !canUseWidget(widget, context) ||
-          (widget.domains?.length && (!context.domain || !widget.domains.includes(context.domain)))
-        ) return [];
+          (widget.domains?.length &&
+            (!context.domain || !widget.domains.includes(context.domain)))
+        )
+          return [];
         const Component = plugin.contributions?.widgets?.[widget.key];
         return Component ? [{ plugin, widget, Component }] : [];
       });

@@ -204,7 +204,11 @@ describe("charge plan totals", () => {
     ).toContain("12 ×");
     expect(
       lineBillingCopy(
-        line({ amount: "1200000.00", installment_count: null, installment_amount: null }),
+        line({
+          amount: "1200000.00",
+          installment_count: null,
+          installment_amount: null,
+        }),
       ),
     ).toContain("for the term");
     expect(

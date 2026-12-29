@@ -46,7 +46,13 @@ export interface GuestServiceRequest {
   party_id: string;
   place_id: string;
   request_text: string;
-  status: "requested" | "quoted" | "accepted" | "declined" | "fulfilled" | "cancelled";
+  status:
+    | "requested"
+    | "quoted"
+    | "accepted"
+    | "declined"
+    | "fulfilled"
+    | "cancelled";
   quote_description: string | null;
   quoted_amount: string | null;
   currency: string | null;
@@ -133,10 +139,10 @@ export interface HousekeepingTask {
 export interface HousekeepingEvent {
   id: string;
   event_type:
-  | "housekeeping_updated"
-  | "stay_checked_in"
-  | "stay_checked_out"
-  | "imported_snapshot";
+    | "housekeeping_updated"
+    | "stay_checked_in"
+    | "stay_checked_out"
+    | "imported_snapshot";
   from_status: HousekeepingStatus | null;
   to_status: HousekeepingStatus | null;
   from_operational_status: RoomOperationalStatus | null;

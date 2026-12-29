@@ -1,7 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FileText, FileSpreadsheet, FileType2, Presentation, File } from "lucide-react";
+import {
+  FileText,
+  FileSpreadsheet,
+  FileType2,
+  Presentation,
+  File,
+} from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { attachmentUrl } from "@/features/files/api";
@@ -308,4 +314,3 @@ export function StateCard({
     </div>
   );
 }
-

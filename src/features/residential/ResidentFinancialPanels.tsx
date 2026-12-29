@@ -147,8 +147,8 @@ export function ResidentLeases({
     >
       <p className="mb-4 text-sm text-[var(--vms-ink-muted)]">
         Agreements are matched to this exact resident Party and Place. An
-        eligible assignment on a configured leaseable Place creates an offer;
-        it appears here before and after activation.
+        eligible assignment on a configured leaseable Place creates an offer; it
+        appears here before and after activation.
       </p>
       {!allowed ? (
         <InlineAlert tone="warning" title="Lease access required">

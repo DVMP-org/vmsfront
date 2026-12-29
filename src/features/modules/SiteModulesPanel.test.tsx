@@ -49,7 +49,8 @@ const initial: SiteModuleList = {
     {
       key: "ai_assistant",
       label: "AI assistant",
-      description: "Read-only assistant over authorized records and product guidance.",
+      description:
+        "Read-only assistant over authorized records and product guidance.",
       enabled: false,
       supported: true,
       settings: {},

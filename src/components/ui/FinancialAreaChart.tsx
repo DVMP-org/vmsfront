@@ -77,7 +77,10 @@ function axisTickIndices(count: number) {
   const indices: number[] = [];
   for (let index = 0; index < count; index += step) indices.push(index);
   if (indices[indices.length - 1] !== count - 1) {
-    if (indices.length > 1 && count - 1 - indices[indices.length - 1] < step / 2) {
+    if (
+      indices.length > 1 &&
+      count - 1 - indices[indices.length - 1] < step / 2
+    ) {
       indices.pop();
     }
     indices.push(count - 1);
@@ -320,8 +323,7 @@ export function FinancialAreaChart({
           })}
 
           {points.map((point, index) => {
-            const from =
-              index === 0 ? LEFT : (x(index - 1) + x(index)) / 2;
+            const from = index === 0 ? LEFT : (x(index - 1) + x(index)) / 2;
             const to =
               index === points.length - 1
                 ? WIDTH - RIGHT
@@ -358,7 +360,8 @@ export function FinancialAreaChart({
                 className="size-1.5 rounded-full"
                 style={{ backgroundColor: CORAL }}
               />
-              {primaryLabel}: {formatMoney(activePoint.primary, activePoint.currency)}
+              {primaryLabel}:{" "}
+              {formatMoney(activePoint.primary, activePoint.currency)}
             </p>
             {hasSecondary ? (
               <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-[var(--vms-ink-muted)]">
@@ -366,7 +369,8 @@ export function FinancialAreaChart({
                   aria-hidden
                   className="h-0 w-2.5 border-t-2 border-dashed border-[var(--vms-data-secondary)]"
                 />
-                {secondaryLabel}: {formatMoney(activePoint.secondary ?? 0, activePoint.currency)}
+                {secondaryLabel}:{" "}
+                {formatMoney(activePoint.secondary ?? 0, activePoint.currency)}
               </p>
             ) : null}
           </div>

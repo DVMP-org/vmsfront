@@ -68,7 +68,10 @@ const STATUS_OPTIONS: Array<{
 export function BookingsRegister() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
-  const [guestFilter, setGuestFilter] = useState<{ term: string; name: string } | null>(null);
+  const [guestFilter, setGuestFilter] = useState<{
+    term: string;
+    name: string;
+  } | null>(null);
   const [filters, setFilters] = useState<FilterConfig[]>([]);
   const [creating, setCreating] = useState(false);
   const [createFormState, setCreateFormState] = useState({
@@ -103,7 +106,8 @@ export function BookingsRegister() {
 
   const siteAccess = useSiteAccess();
   const stayFilter = filterRange(filters, "stay");
-  const canQuery = (!stayFilter.from && !stayFilter.to) || Boolean(siteAccess.siteTimezone);
+  const canQuery =
+    (!stayFilter.from && !stayFilter.to) || Boolean(siteAccess.siteTimezone);
   const rooms = useHospitalityRooms();
   const roomNames = useMemo(() => {
     const map = new Map<string, string>();
@@ -129,7 +133,12 @@ export function BookingsRegister() {
       // that day and ends at the beginning of the next; these are overlap
       // filters, so a stay that began before the window still matches.
       ...(stay.from && siteAccess.siteTimezone
-        ? { overlaps_from: fromZonedDateInputValue(stay.from, siteAccess.siteTimezone).toISOString() }
+        ? {
+            overlaps_from: fromZonedDateInputValue(
+              stay.from,
+              siteAccess.siteTimezone,
+            ).toISOString(),
+          }
         : {}),
       ...(stay.to && siteAccess.siteTimezone
         ? {
@@ -208,7 +217,9 @@ export function BookingsRegister() {
         const nights = stayNights(booking.check_in_at, booking.check_out_at);
         return (
           <div className="flex flex-col gap-0.5 text-xs">
-            <span>{formatDate(booking.check_in_at, siteAccess.siteTimezone)}</span>
+            <span>
+              {formatDate(booking.check_in_at, siteAccess.siteTimezone)}
+            </span>
             <span className="text-[var(--vms-ink-muted)]">
               to {formatDate(booking.check_out_at, siteAccess.siteTimezone)}
               {nights !== null
@@ -330,18 +341,31 @@ export function BookingsRegister() {
       {guestFilter ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface)] px-4 py-3 text-sm">
           <p className="text-[var(--vms-ink)]">
-            Showing bookings matching <strong>{guestFilter.term}</strong> for {guestFilter.name}.
+            Showing bookings matching <strong>{guestFilter.term}</strong> for{" "}
+            {guestFilter.name}.
           </p>
-          <Button type="button" size="sm" variant="outline" onClick={clearGuestFilter}>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={clearGuestFilter}
+          >
             Clear guest filter
           </Button>
         </div>
       ) : null}
 
       {!canQuery ? (
-        <p role="status" className="rounded-lg border border-[var(--vms-line)] px-3 py-2 text-sm text-[var(--vms-ink-muted)]">
+        <p
+          role="status"
+          className="rounded-lg border border-[var(--vms-line)] px-3 py-2 text-sm text-[var(--vms-ink-muted)]"
+        >
           Stay-date results need this Site&apos;s time zone.{" "}
-          <button type="button" className="font-medium text-[var(--vms-ink)] underline underline-offset-2" onClick={() => void siteAccess.workspace.refetch()}>
+          <button
+            type="button"
+            className="font-medium text-[var(--vms-ink)] underline underline-offset-2"
+            onClick={() => void siteAccess.workspace.refetch()}
+          >
             Retry Site context
           </button>
         </p>

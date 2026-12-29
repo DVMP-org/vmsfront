@@ -9,7 +9,10 @@ import { Modal } from "@/components/ui/Modal";
 import { formatDateTime } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
 import { humanize } from "@/lib/strings";
-import { maintenanceApi, type MaintenanceRequest } from "@/features/maintenance/api";
+import {
+  maintenanceApi,
+  type MaintenanceRequest,
+} from "@/features/maintenance/api";
 import type { HospitalityRoom } from "../contracts";
 
 const OPEN_STATUSES: MaintenanceRequest["status"][] = [
@@ -19,7 +22,10 @@ const OPEN_STATUSES: MaintenanceRequest["status"][] = [
   "pending_approval",
 ];
 
-const statusTone: Record<MaintenanceRequest["status"], "neutral" | "info" | "success" | "warning"> = {
+const statusTone: Record<
+  MaintenanceRequest["status"],
+  "neutral" | "info" | "success" | "warning"
+> = {
   open: "warning",
   triaged: "info",
   assigned: "info",
@@ -29,7 +35,10 @@ const statusTone: Record<MaintenanceRequest["status"], "neutral" | "info" | "suc
   closed: "neutral",
 };
 
-const priorityTone: Record<MaintenanceRequest["priority"], "neutral" | "info" | "warning" | "danger"> = {
+const priorityTone: Record<
+  MaintenanceRequest["priority"],
+  "neutral" | "info" | "warning" | "danger"
+> = {
   low: "neutral",
   normal: "info",
   high: "warning",
@@ -63,7 +72,9 @@ export function RoomIssuesDialog({
       );
       return pages
         .flatMap((page) => page.items)
-        .sort((first, second) => second.updated_at.localeCompare(first.updated_at));
+        .sort((first, second) =>
+          second.updated_at.localeCompare(first.updated_at),
+        );
     },
     enabled: Boolean(room && siteId),
   });
@@ -85,7 +96,11 @@ export function RoomIssuesDialog({
           <p role="alert" className="text-sm text-[var(--vms-danger)]">
             {parseApiError(query.error).message}
           </p>
-          <Button type="button" variant="outline" onClick={() => void query.refetch()}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => void query.refetch()}
+          >
             Retry
           </Button>
         </div>
@@ -102,7 +117,8 @@ export function RoomIssuesDialog({
                     {request.title}
                   </h3>
                   <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
-                    {humanize(request.category)} · Updated {formatDateTime(request.updated_at, siteTimezone)}
+                    {humanize(request.category)} · Updated{" "}
+                    {formatDateTime(request.updated_at, siteTimezone)}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-1.5">

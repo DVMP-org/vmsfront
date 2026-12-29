@@ -30,8 +30,12 @@ describe("ResidentialUnitActivity", () => {
       />,
     );
 
-    expect(screen.getByRole("heading", { name: "Unit activity" })).toBeVisible();
-    expect(screen.getByRole("table", { name: "Residential unit activity" })).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Unit activity" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("table", { name: "Residential unit activity" }),
+    ).toBeVisible();
     const table = screen.getByRole("table", {
       name: "Residential unit activity",
     });

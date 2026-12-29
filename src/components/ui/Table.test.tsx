@@ -1,7 +1,14 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./Table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "./Table";
 
 describe("Table scroll region", () => {
   it("exposes a focusable labelled region by default", () => {

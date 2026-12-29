@@ -119,9 +119,7 @@ describe("residential Finance views", () => {
       expect(screen.getAllByText("Charge past-usd")[0]).toBeVisible();
     });
     expect(screen.queryByText("Charge future-ngn")).not.toBeInTheDocument();
-    const summary = screen
-      .getByText("Open balance by currency")
-      .closest("dl");
+    const summary = screen.getByText("Open balance by currency").closest("dl");
     expect(summary).toHaveTextContent(/NGN\s*10/);
     expect(summary).toHaveTextContent(/USD\s*5/);
   });

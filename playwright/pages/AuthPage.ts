@@ -19,9 +19,7 @@ export class AuthPage {
     setSessionCookie = true,
   ) {
     await this.page.getByLabel("Work email").fill(email);
-    await this.page
-      .getByRole("textbox", { name: "Password" })
-      .fill(password);
+    await this.page.getByRole("textbox", { name: "Password" }).fill(password);
     if (setSessionCookie) {
       await this.page.context().addCookies([
         {

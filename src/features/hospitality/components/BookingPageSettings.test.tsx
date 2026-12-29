@@ -75,30 +75,51 @@ describe("hospitality booking page settings", () => {
     };
     render(<BookingPageSettings />);
 
-    expect(screen.getByText("Booking page settings could not load")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Save booking page" })).toBeNull();
+    expect(
+      screen.getByText("Booking page settings could not load"),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: "Save booking page" }),
+    ).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(mocks.refetch).toHaveBeenCalledTimes(1);
   });
 
   it("keeps unsaved edits when a background refresh returns new settings", async () => {
     const view = render(<BookingPageSettings />);
-    const description = screen.getByLabelText("Short description") as HTMLTextAreaElement;
+    const description = screen.getByLabelText(
+      "Short description",
+    ) as HTMLTextAreaElement;
     await waitFor(() => expect(description.value).toBe("Harbour rooms"));
-    fireEvent.change(description, { target: { value: "Edited by the manager" } });
+    fireEvent.change(description, {
+      target: { value: "Edited by the manager" },
+    });
 
-    mocks.query = { ...mocks.query, data: { ...page, description: "Refreshed server copy" } };
+    mocks.query = {
+      ...mocks.query,
+      data: { ...page, description: "Refreshed server copy" },
+    };
     view.rerender(<BookingPageSettings />);
 
     expect(description.value).toBe("Edited by the manager");
-    expect(screen.getByRole("button", { name: "Save booking page" }).hasAttribute("disabled")).toBe(false);
-    expect(screen.getByRole("button", { name: "Use organization branding" }).hasAttribute("disabled")).toBe(true);
+    expect(
+      screen
+        .getByRole("button", { name: "Save booking page" })
+        .hasAttribute("disabled"),
+    ).toBe(false);
+    expect(
+      screen
+        .getByRole("button", { name: "Use organization branding" })
+        .hasAttribute("disabled"),
+    ).toBe(true);
   });
 
   it("sends an empty string to clear optional copy and rejects invalid colours", async () => {
     render(<BookingPageSettings />);
     const description = screen.getByLabelText("Short description");
-    await waitFor(() => expect((description as HTMLTextAreaElement).value).toBe("Harbour rooms"));
+    await waitFor(() =>
+      expect((description as HTMLTextAreaElement).value).toBe("Harbour rooms"),
+    );
     fireEvent.change(description, { target: { value: "" } });
     fireEvent.change(screen.getByLabelText("Primary colour"), {
       target: { value: "broken" },

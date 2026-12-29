@@ -24,15 +24,43 @@ export const guestStayKeys = {
 };
 
 export function useGuestServiceRequests(stayId: string) {
-  return useQuery({ queryKey: guestStayKeys.serviceRequests(stayId), queryFn: () => guestStayApi.serviceRequests(stayId), retry: false });
+  return useQuery({
+    queryKey: guestStayKeys.serviceRequests(stayId),
+    queryFn: () => guestStayApi.serviceRequests(stayId),
+    retry: false,
+  });
 }
 export function useCreateGuestServiceRequest(stayId: string) {
   const client = useQueryClient();
-  return useMutation({ mutationFn: (text: string) => guestStayApi.createServiceRequest(stayId, text), onSuccess: async () => { toast.success("Your room-service request was sent."); await client.invalidateQueries({ queryKey: guestStayKeys.serviceRequests(stayId) }); }, onError: (error) => toast.error(parseApiError(error).message) });
+  return useMutation({
+    mutationFn: (text: string) =>
+      guestStayApi.createServiceRequest(stayId, text),
+    onSuccess: async () => {
+      toast.success("Your room-service request was sent.");
+      await client.invalidateQueries({
+        queryKey: guestStayKeys.serviceRequests(stayId),
+      });
+    },
+    onError: (error) => toast.error(parseApiError(error).message),
+  });
 }
 export function useDecideGuestServiceRequest(stayId: string) {
   const client = useQueryClient();
-  return useMutation({ mutationFn: ({ id, decision }: { id: string; decision: "accept" | "decline" | "cancel" }) => guestStayApi.decideServiceRequest(stayId, id, decision), onSuccess: async () => { await client.invalidateQueries({ queryKey: guestStayKeys.serviceRequests(stayId) }); }, onError: (error) => toast.error(parseApiError(error).message) });
+  return useMutation({
+    mutationFn: ({
+      id,
+      decision,
+    }: {
+      id: string;
+      decision: "accept" | "decline" | "cancel";
+    }) => guestStayApi.decideServiceRequest(stayId, id, decision),
+    onSuccess: async () => {
+      await client.invalidateQueries({
+        queryKey: guestStayKeys.serviceRequests(stayId),
+      });
+    },
+    onError: (error) => toast.error(parseApiError(error).message),
+  });
 }
 
 export function useGuestStays() {

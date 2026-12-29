@@ -27,9 +27,7 @@ import type {
 } from "@/types";
 import type { PluginWidgetHostContext } from "@dvmp-org/plugin-sdk";
 import { PluginWidgetSlot } from "@/features/plugin-contributions/PluginWidgetSlot";
-import {
-  OperationsPulsePanel,
-} from "./OperationsPulsePanel";
+import { OperationsPulsePanel } from "./OperationsPulsePanel";
 import type { DashboardRange } from "./domain-resources";
 import { AttentionQueue } from "./AttentionQueue";
 import {
@@ -47,9 +45,9 @@ function dailyCounts(
 ) {
   const points = analytics?.time_series?.[key];
   if (!Array.isArray(points)) return [];
-  return points.slice(-days).map((point) =>
-    Number.isFinite(point?.count) ? point.count : 0,
-  );
+  return points
+    .slice(-days)
+    .map((point) => (Number.isFinite(point?.count) ? point.count : 0));
 }
 
 function movementLabel(direction: string) {
@@ -132,13 +130,13 @@ export function OperationsDashboard({
       <PageHeader
         eyebrow={
           <span className="flex flex-wrap items-center gap-2">
-          <Building2 className="h-3.5 w-3.5" aria-hidden />
-          <span>{organizationName}</span>
-          <span aria-hidden>/</span>
-          <span>{propertyName}</span>
-          <Badge variant="neutral" className="capitalize">
-            {useCase}
-          </Badge>
+            <Building2 className="h-3.5 w-3.5" aria-hidden />
+            <span>{organizationName}</span>
+            <span aria-hidden>/</span>
+            <span>{propertyName}</span>
+            <Badge variant="neutral" className="capitalize">
+              {useCase}
+            </Badge>
           </span>
         }
         title="Site operations"
@@ -237,9 +235,9 @@ export function OperationsDashboard({
             sparkline:
               invitationTrend.length > 1
                 ? {
-                  values: invitationTrend,
-                  label: "Invitations issued per day, last 7 recorded days",
-                }
+                    values: invitationTrend,
+                    label: "Invitations issued per day, last 7 recorded days",
+                  }
                 : undefined,
           },
           {
@@ -279,9 +277,9 @@ export function OperationsDashboard({
             sparkline:
               checkpointTrend.length > 1
                 ? {
-                  values: checkpointTrend,
-                  label: "Checkpoint events per day, last 7 recorded days",
-                }
+                    values: checkpointTrend,
+                    label: "Checkpoint events per day, last 7 recorded days",
+                  }
                 : undefined,
           },
         ]}

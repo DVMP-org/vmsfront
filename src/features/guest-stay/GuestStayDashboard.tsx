@@ -35,7 +35,9 @@ export function GuestStayDashboard({
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const departures = (stays.data?.items ?? [])
-      .filter((stay) => stay.status === "checked_in" || stay.status === "reserved")
+      .filter(
+        (stay) => stay.status === "checked_in" || stay.status === "reserved",
+      )
       .map((stay) => new Date(stay.planned_check_out).getTime())
       .filter((departure) => departure > now)
       .map((departure) =>
@@ -64,7 +66,7 @@ export function GuestStayDashboard({
       (left, right) =>
         (STAY_RANK[left.status] ?? 3) - (STAY_RANK[right.status] ?? 3) ||
         new Date(right.planned_check_in).getTime() -
-        new Date(left.planned_check_in).getTime(),
+          new Date(left.planned_check_in).getTime(),
     );
 
   return (
@@ -78,68 +80,74 @@ export function GuestStayDashboard({
           />
         </div>
       ) : null}
-    <ReportPanel
-      eyebrow="Your stay"
-      title="Stay details and arrival"
-      titleId="guest-stays-title"
-      description="Hotel staff manage reservations and rooms. This view only shows your guest stay."
-      action={
-        <button
-          type="button"
-          onClick={() => stays.refetch()}
-          disabled={stays.isFetching}
-          className="inline-flex min-h-11 items-center gap-2 rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 py-2 text-xs font-semibold text-[var(--vms-ink)] hover:bg-[var(--vms-surface-subtle)] disabled:opacity-50"
-        >
-          <RefreshCw
-            className={
-              stays.isFetching ? "h-3.5 w-3.5 animate-spin motion-reduce:animate-none" : "h-3.5 w-3.5"
-            }
-          />
-          Refresh
-        </button>
-      }
-    >
-
-      {stays.isPending ? (
-        <div className="grid gap-3 p-5">
-          {[0, 1].map((item) => (
-            <div
-              key={item}
-              className="h-32 animate-pulse rounded-[var(--vms-radius-control)] bg-[var(--vms-surface-subtle)] motion-reduce:animate-none"
-            />
-          ))}
-        </div>
-      ) : stays.isError ? (
-        <div
-          role="alert"
-          className="m-5 rounded-[var(--vms-radius-control)] border border-[color-mix(in_srgb,var(--vms-danger)_35%,white)] bg-[var(--vms-danger-subtle)] p-4 text-sm text-[var(--vms-danger)]"
-        >
-          <p className="font-semibold">Stay details unavailable</p>
-          <p className="mt-1">{parseApiError(stays.error).message}</p>
+      <ReportPanel
+        eyebrow="Your stay"
+        title="Stay details and arrival"
+        titleId="guest-stays-title"
+        description="Hotel staff manage reservations and rooms. This view only shows your guest stay."
+        action={
           <button
             type="button"
             onClick={() => stays.refetch()}
-            className="mt-3 font-semibold underline"
+            disabled={stays.isFetching}
+            className="inline-flex min-h-11 items-center gap-2 rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 py-2 text-xs font-semibold text-[var(--vms-ink)] hover:bg-[var(--vms-surface-subtle)] disabled:opacity-50"
           >
-            Retry
+            <RefreshCw
+              className={
+                stays.isFetching
+                  ? "h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
+                  : "h-3.5 w-3.5"
+              }
+            />
+            Refresh
           </button>
-        </div>
-      ) : items.length === 0 ? (
-        <div className="p-8 text-center">
-          <CalendarClock className="mx-auto h-8 w-8 text-slate-400" />
-          <h3 className="mt-3 text-sm font-semibold">No stay assigned</h3>
-          <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
-            Hotel reservations linked to your account will appear here.
-          </p>
-        </div>
-      ) : (
-        <div className="divide-y divide-[var(--vms-line)]">
-          {items.map((stay) => (
-            <StayCard key={stay.id} stay={stay} siteTimezone={siteTimezone} placeId={placeId} />
-          ))}
-        </div>
-      )}
-    </ReportPanel>
+        }
+      >
+        {stays.isPending ? (
+          <div className="grid gap-3 p-5">
+            {[0, 1].map((item) => (
+              <div
+                key={item}
+                className="h-32 animate-pulse rounded-[var(--vms-radius-control)] bg-[var(--vms-surface-subtle)] motion-reduce:animate-none"
+              />
+            ))}
+          </div>
+        ) : stays.isError ? (
+          <div
+            role="alert"
+            className="m-5 rounded-[var(--vms-radius-control)] border border-[color-mix(in_srgb,var(--vms-danger)_35%,white)] bg-[var(--vms-danger-subtle)] p-4 text-sm text-[var(--vms-danger)]"
+          >
+            <p className="font-semibold">Stay details unavailable</p>
+            <p className="mt-1">{parseApiError(stays.error).message}</p>
+            <button
+              type="button"
+              onClick={() => stays.refetch()}
+              className="mt-3 font-semibold underline"
+            >
+              Retry
+            </button>
+          </div>
+        ) : items.length === 0 ? (
+          <div className="p-8 text-center">
+            <CalendarClock className="mx-auto h-8 w-8 text-slate-400" />
+            <h3 className="mt-3 text-sm font-semibold">No stay assigned</h3>
+            <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
+              Hotel reservations linked to your account will appear here.
+            </p>
+          </div>
+        ) : (
+          <div className="divide-y divide-[var(--vms-line)]">
+            {items.map((stay) => (
+              <StayCard
+                key={stay.id}
+                stay={stay}
+                siteTimezone={siteTimezone}
+                placeId={placeId}
+              />
+            ))}
+          </div>
+        )}
+      </ReportPanel>
     </>
   );
 }
@@ -158,17 +166,16 @@ function StayCard({
     stay.is_overstay ||
     (stay.status === "checked_in" &&
       new Date(stay.planned_check_out).getTime() <= Date.now());
-  const phase =
-    stay.is_overstay
-      ? "Overstay · access expired"
-      : stay.status === "reserved" &&
-          new Date(stay.planned_check_out).getTime() <= Date.now()
-        ? "Stay expired"
+  const phase = stay.is_overstay
+    ? "Overstay · access expired"
+    : stay.status === "reserved" &&
+        new Date(stay.planned_check_out).getTime() <= Date.now()
+      ? "Stay expired"
       : stay.status === "checked_in"
-      ? "Currently checked in"
-      : stay.status === "reserved"
-        ? "Arrival scheduled"
-      : titleCase(stay.status);
+        ? "Currently checked in"
+        : stay.status === "reserved"
+          ? "Arrival scheduled"
+          : titleCase(stay.status);
   return (
     <div className="flex flex-col gap-4 p-5">
       <article className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto]">

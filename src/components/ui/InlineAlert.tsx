@@ -52,14 +52,30 @@ export function InlineAlert({
         className,
       )}
     >
-      <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", iconToneClasses[tone])} aria-hidden="true" />
+      <Icon
+        className={cn("mt-0.5 h-4 w-4 shrink-0", iconToneClasses[tone])}
+        aria-hidden="true"
+      />
       <div className="min-w-0 flex-1">
-        {title ? <p className="font-semibold text-[var(--vms-ink)]">{title}</p> : null}
+        {title ? (
+          <p className="font-semibold text-[var(--vms-ink)]">{title}</p>
+        ) : null}
         {children ? (
-          <div className={cn("leading-5 text-[var(--vms-ink-muted)]", title && "mt-0.5")}>{children}</div>
+          <div
+            className={cn(
+              "leading-5 text-[var(--vms-ink-muted)]",
+              title && "mt-0.5",
+            )}
+          >
+            {children}
+          </div>
         ) : null}
       </div>
-      {action ? <div className="shrink-0 max-sm:w-full max-sm:pl-7 [&_button]:max-sm:w-full">{action}</div> : null}
+      {action ? (
+        <div className="shrink-0 max-sm:w-full max-sm:pl-7 [&_button]:max-sm:w-full">
+          {action}
+        </div>
+      ) : null}
     </div>
   );
 }

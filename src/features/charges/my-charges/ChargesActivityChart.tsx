@@ -234,10 +234,7 @@ export function ChargesActivityChart({
                 return (
                   <g key={series.key}>
                     {area ? (
-                      <path
-                        d={area}
-                        fill={`url(#${instanceId}-outstanding)`}
-                      />
+                      <path d={area} fill={`url(#${instanceId}-outstanding)`} />
                     ) : null}
                     <path
                       d={path}
@@ -261,9 +258,7 @@ export function ChargesActivityChart({
                                 : series.color
                             }
                             stroke={series.color}
-                            strokeWidth={
-                              series.key === "outstanding" ? 2 : 1
-                            }
+                            strokeWidth={series.key === "outstanding" ? 2 : 1}
                             vectorEffect="non-scaling-stroke"
                           />
                         ))
@@ -284,8 +279,7 @@ export function ChargesActivityChart({
               ) : null}
 
               {points.map((point, index) => {
-                const left =
-                  index === 0 ? LEFT : (x(index - 1) + x(index)) / 2;
+                const left = index === 0 ? LEFT : (x(index - 1) + x(index)) / 2;
                 const right =
                   index === points.length - 1
                     ? WIDTH - RIGHT
@@ -301,9 +295,7 @@ export function ChargesActivityChart({
                     role={onSelectMonth ? "button" : undefined}
                     tabIndex={onSelectMonth ? 0 : undefined}
                     aria-pressed={
-                      onSelectMonth
-                        ? selectedMonth === point.month
-                        : undefined
+                      onSelectMonth ? selectedMonth === point.month : undefined
                     }
                     aria-label={`${monthLabel(point.month)}, ${formatMoney(point.billed, currency)} billed, ${formatMoney(point.paid, currency)} paid, ${formatMoney(point.outstanding, currency)} outstanding, ${point.count} charges`}
                     onMouseEnter={() => setHoveredMonth(point.month)}
@@ -340,7 +332,9 @@ export function ChargesActivityChart({
                 </p>
                 <p className="mt-0.5 text-[var(--vms-ink-muted)]">
                   {active.count} charge{active.count === 1 ? "" : "s"}
-                  {collected != null ? ` · ${collected.toFixed(0)}% collected` : ""}
+                  {collected != null
+                    ? ` · ${collected.toFixed(0)}% collected`
+                    : ""}
                 </p>
                 <div className="mt-2 space-y-1.5">
                   {visibleSeries.map((series) => (
@@ -392,8 +386,6 @@ export function ChargesActivityChart({
               );
             })}
           </div>
-
-
         </>
       )}
     </section>

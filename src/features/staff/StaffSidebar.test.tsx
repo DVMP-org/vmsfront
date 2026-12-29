@@ -56,18 +56,21 @@ describe("StaffSidebar", () => {
       name: "Staff workspace navigation",
     });
     expect(navigation).toBeVisible();
-    expect(
-      screen.getByRole("link", { name: "Overview" }),
-    ).toHaveAttribute("href", "#staff-overview");
-    expect(
-      screen.getByRole("link", { name: "Assigned work" }),
-    ).toHaveAttribute("href", "#staff-work");
+    expect(screen.getByRole("link", { name: "Overview" })).toHaveAttribute(
+      "href",
+      "#staff-overview",
+    );
+    expect(screen.getByRole("link", { name: "Assigned work" })).toHaveAttribute(
+      "href",
+      "#staff-work",
+    );
     expect(
       screen.getByRole("link", { name: "Checkpoint operations" }),
     ).toHaveAttribute("href", "#staff-checkpoint");
-    expect(
-      screen.getByRole("link", { name: "Movement log" }),
-    ).toHaveAttribute("href", "#movement-log");
+    expect(screen.getByRole("link", { name: "Movement log" })).toHaveAttribute(
+      "href",
+      "#movement-log",
+    );
     expect(
       screen.getByRole("link", { name: "All workspaces" }),
     ).toHaveAttribute("href", "/?lobby=1");

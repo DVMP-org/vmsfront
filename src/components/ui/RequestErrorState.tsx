@@ -14,12 +14,14 @@ const toneStyles: Record<
 > = {
   danger: {
     icon: "text-[var(--vms-danger)]",
-    surface: "border-[color-mix(in_srgb,var(--vms-danger)_24%,var(--vms-line))] bg-[var(--vms-surface)]",
+    surface:
+      "border-[color-mix(in_srgb,var(--vms-danger)_24%,var(--vms-line))] bg-[var(--vms-surface)]",
     eyebrow: "text-[var(--vms-danger)]",
   },
   warning: {
     icon: "text-[var(--vms-warning)]",
-    surface: "border-[color-mix(in_srgb,var(--vms-warning)_35%,var(--vms-line))] bg-[var(--vms-surface)]",
+    surface:
+      "border-[color-mix(in_srgb,var(--vms-warning)_35%,var(--vms-line))] bg-[var(--vms-surface)]",
     eyebrow: "text-[var(--vms-warning)]",
   },
 };
@@ -67,10 +69,18 @@ export function RequestErrorState({
         >
           <div className="flex items-start gap-4">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--vms-surface-subtle)]">
-              <CircleAlert className={cn("h-5 w-5", styles.icon)} aria-hidden="true" />
+              <CircleAlert
+                className={cn("h-5 w-5", styles.icon)}
+                aria-hidden="true"
+              />
             </span>
             <div className="min-w-0 pt-0.5">
-              <p className={cn("text-xs font-semibold uppercase tracking-[0.08em]", styles.eyebrow)}>
+              <p
+                className={cn(
+                  "text-xs font-semibold uppercase tracking-[0.08em]",
+                  styles.eyebrow,
+                )}
+              >
                 Temporary access issue
               </p>
               <h1
@@ -89,7 +99,9 @@ export function RequestErrorState({
                     isLoading={isRetrying}
                     loadingLabel="Checking access…"
                   >
-                    {!isRetrying ? <RefreshCw className="h-4 w-4" aria-hidden="true" /> : null}
+                    {!isRetrying ? (
+                      <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                    ) : null}
                     {retryLabel}
                   </Button>
                 ) : null}
@@ -113,9 +125,15 @@ export function RequestErrorState({
       )}
     >
       <div className="flex min-w-0 items-start gap-3">
-        <CircleAlert className={cn("mt-0.5 h-4 w-4 shrink-0", styles.icon)} aria-hidden="true" />
+        <CircleAlert
+          className={cn("mt-0.5 h-4 w-4 shrink-0", styles.icon)}
+          aria-hidden="true"
+        />
         <div className="min-w-0">
-          <h2 id={titleId} className="text-sm font-semibold text-[var(--vms-ink)]">
+          <h2
+            id={titleId}
+            className="text-sm font-semibold text-[var(--vms-ink)]"
+          >
             {title}
           </h2>
           <p className="mt-0.5 text-sm leading-5 text-[var(--vms-ink-muted)]">
@@ -134,7 +152,9 @@ export function RequestErrorState({
               isLoading={isRetrying}
               loadingLabel="Retrying…"
             >
-              {!isRetrying ? <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" /> : null}
+              {!isRetrying ? (
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : null}
               {retryLabel}
             </Button>
           ) : null}

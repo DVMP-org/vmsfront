@@ -115,11 +115,11 @@ export default function IntegrationDetailsPage() {
     integration?.provider === "payment"
       ? [
           {
-          key: "callback_url",
+            key: "callback_url",
             label: "Callback URL",
             value: `${paymentApiBase}/payment/callback`,
-          description:
-            "Where the provider returns the payer. Leave blank to use the generated API callback.",
+            description:
+              "Where the provider returns the payer. Leave blank to use the generated API callback.",
           },
           {
             key: "webhook_url",
@@ -431,7 +431,8 @@ export default function IntegrationDetailsPage() {
                 Integration not found
               </h2>
               <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
-                This integration may have been removed or is unavailable to your account.
+                This integration may have been removed or is unavailable to your
+                account.
               </p>
             </>
           )}
@@ -458,7 +459,8 @@ export default function IntegrationDetailsPage() {
             </Button>
           }
         >
-          The latest refresh failed. Current values and unsaved credential edits are preserved.
+          The latest refresh failed. Current values and unsaved credential edits
+          are preserved.
         </InlineAlert>
       ) : null}
       <PageHeader
@@ -549,8 +551,9 @@ export default function IntegrationDetailsPage() {
               </div>
               <CardDescription>
                 {configuredKeys.size
-                  ? `${configuredKeys.size} credential${configuredKeys.size === 1 ? "" : "s"
-                  } saved. Saved secrets are never displayed — enter a new value to replace one.`
+                  ? `${configuredKeys.size} credential${
+                      configuredKeys.size === 1 ? "" : "s"
+                    } saved. Saved secrets are never displayed — enter a new value to replace one.`
                   : "Configure the credentials required for this integration."}
               </CardDescription>
             </CardHeader>
@@ -621,21 +624,21 @@ export default function IntegrationDetailsPage() {
                   <ul className="list-disc space-y-1 pl-5">
                     <li>
                       <strong>Callback URL:</strong> Sent to the provider when a
-                      payment is initialized. Leave it blank to use the generated
-                      API callback, or set a URL when a custom confirmation page
-                      should receive the payer.
+                      payment is initialized. Leave it blank to use the
+                      generated API callback, or set a URL when a custom
+                      confirmation page should receive the payer.
                     </li>
                     <li>
-                      <strong>Webhook URL:</strong> The public address you register
-                      with the provider. Leave it blank to use the generated API
-                      webhook; the backend still verifies every signed event at
-                      its own route.
+                      <strong>Webhook URL:</strong> The public address you
+                      register with the provider. Leave it blank to use the
+                      generated API webhook; the backend still verifies every
+                      signed event at its own route.
                     </li>
                     <li>
                       <strong>Payment authority:</strong> Only a valid signed
                       webhook with matching payment details can mark a payment
-                      successful or credit a wallet. The confirmation page
-                      reads the transaction after that update.
+                      successful or credit a wallet. The confirmation page reads
+                      the transaction after that update.
                     </li>
                   </ul>
                 </InlineAlert>
@@ -645,7 +648,11 @@ export default function IntegrationDetailsPage() {
               {healthCheckMutation.isSuccess ? (
                 <InlineAlert
                   className="mt-5"
-                  tone={healthCheckMutation.data.data.is_healthy ? "success" : "warning"}
+                  tone={
+                    healthCheckMutation.data.data.is_healthy
+                      ? "success"
+                      : "warning"
+                  }
                   title={
                     healthCheckMutation.data.data.is_healthy
                       ? "Credentials verified"
@@ -689,7 +696,9 @@ export default function IntegrationDetailsPage() {
 
                 <Button
                   onClick={handleSaveCredentials}
-                  disabled={(!hasChanges && !endpointDirty) || updateMutation.isPending}
+                  disabled={
+                    (!hasChanges && !endpointDirty) || updateMutation.isPending
+                  }
                   isLoading={updateMutation.isPending}
                   leftNode={<Save className="h-3.5 w-3.5" />}
                 >
@@ -851,7 +860,7 @@ export default function IntegrationDetailsPage() {
           {integration?.capabilities &&
             integration?.capabilities.length > 0 && (
               <Card>
-              <CardHeader className="pb-3 mb-2 border-b border-[var(--vms-line)]">
+                <CardHeader className="pb-3 mb-2 border-b border-[var(--vms-line)]">
                   <div className="flex items-center gap-2">
                     <Zap className="h-4 w-4 text-[var(--vms-ink-muted)]" />
                     <CardTitle className="text-base">Capabilities</CardTitle>

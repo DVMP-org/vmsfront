@@ -417,7 +417,9 @@ export default function LandingPage() {
           <div className="mk-section-heading">
             <div>
               <Eyebrow>Requests and property care</Eyebrow>
-              <h2>Keep incoming requests connected to the work that follows.</h2>
+              <h2>
+                Keep incoming requests connected to the work that follows.
+              </h2>
             </div>
             <p>
               Shared maintenance workflows cover every property domain.
@@ -437,7 +439,10 @@ export default function LandingPage() {
                   assign the work and follow its schedule and resolution.
                 </p>
               </div>
-              <Link href="/features/maintenance-management" aria-label="Explore maintenance management">
+              <Link
+                href="/features/maintenance-management"
+                aria-label="Explore maintenance management"
+              >
                 <ArrowUpRight size={18} />
               </Link>
             </article>
@@ -453,7 +458,10 @@ export default function LandingPage() {
                   review any related charge before it reaches the folio.
                 </p>
               </div>
-              <Link href="/solutions/hospitality" aria-label="Explore hospitality operations">
+              <Link
+                href="/solutions/hospitality"
+                aria-label="Explore hospitality operations"
+              >
                 <ArrowUpRight size={18} />
               </Link>
             </article>

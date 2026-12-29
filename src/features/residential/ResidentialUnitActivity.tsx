@@ -156,63 +156,67 @@ export function ResidentialUnitActivity({
           </Button>
         </div>
       ) : null}
-        <DataTable
-          data={visibleRows}
-          columns={columns}
-          tableLabel="Residential unit activity"
-          searchable={false}
-          showPagination={false}
-          enableViewControls={false}
-          isLoading={loading}
-          emptyMessage="No units have been created at this Site."
-          mobileSummary={(row) => (
-            <div className="space-y-3">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-[var(--vms-ink)]">
-                    {row.name}
-                  </p>
-                  <p className="mt-0.5 truncate text-xs text-[var(--vms-ink-muted)]">
-                    {row.building}
-                  </p>
-                </div>
-                <StatusBadge tone={row.occupancyStatus === "occupied" ? "success" : "neutral"}>
-                  {titleCase(row.occupancyStatus)}
-                </StatusBadge>
+      <DataTable
+        data={visibleRows}
+        columns={columns}
+        tableLabel="Residential unit activity"
+        searchable={false}
+        showPagination={false}
+        enableViewControls={false}
+        isLoading={loading}
+        emptyMessage="No units have been created at this Site."
+        mobileSummary={(row) => (
+          <div className="space-y-3">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-[var(--vms-ink)]">
+                  {row.name}
+                </p>
+                <p className="mt-0.5 truncate text-xs text-[var(--vms-ink-muted)]">
+                  {row.building}
+                </p>
               </div>
-              <p className="text-sm text-[var(--vms-ink-muted)]">
-                {row.residents || "No active household"}
-              </p>
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-[var(--vms-line)] pt-3 text-xs">
-                <div>
-                  <dt className="text-[var(--vms-ink-muted)]">Balance</dt>
-                  <dd className="mt-0.5 font-semibold tabular-nums text-[var(--vms-ink)]">
-                    {row.balance || "No balance"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[var(--vms-ink-muted)]">Open requests</dt>
-                  <dd className="mt-0.5 font-semibold tabular-nums text-[var(--vms-ink)]">
-                    {row.openRequests === null ? "Unavailable" : row.openRequests}
-                  </dd>
-                </div>
-                <div className="col-span-2">
-                  <dt className="text-[var(--vms-ink-muted)]">Updated</dt>
-                  <dd className="mt-0.5 text-[var(--vms-ink)]">
-                    {relativeTime(row.updatedAt, timeZone)}
-                  </dd>
-                </div>
-              </dl>
-              <div className="border-t border-[var(--vms-line)] pt-2">
-                <Button asChild size="sm" variant="outline" className="min-h-11">
-                  <Link href={`/admin/residential/units?unit=${row.id}`}>
-                    Open unit
-                  </Link>
-                </Button>
-              </div>
+              <StatusBadge
+                tone={
+                  row.occupancyStatus === "occupied" ? "success" : "neutral"
+                }
+              >
+                {titleCase(row.occupancyStatus)}
+              </StatusBadge>
             </div>
-          )}
-        />
+            <p className="text-sm text-[var(--vms-ink-muted)]">
+              {row.residents || "No active household"}
+            </p>
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-[var(--vms-line)] pt-3 text-xs">
+              <div>
+                <dt className="text-[var(--vms-ink-muted)]">Balance</dt>
+                <dd className="mt-0.5 font-semibold tabular-nums text-[var(--vms-ink)]">
+                  {row.balance || "No balance"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[var(--vms-ink-muted)]">Open requests</dt>
+                <dd className="mt-0.5 font-semibold tabular-nums text-[var(--vms-ink)]">
+                  {row.openRequests === null ? "Unavailable" : row.openRequests}
+                </dd>
+              </div>
+              <div className="col-span-2">
+                <dt className="text-[var(--vms-ink-muted)]">Updated</dt>
+                <dd className="mt-0.5 text-[var(--vms-ink)]">
+                  {relativeTime(row.updatedAt, timeZone)}
+                </dd>
+              </div>
+            </dl>
+            <div className="border-t border-[var(--vms-line)] pt-2">
+              <Button asChild size="sm" variant="outline" className="min-h-11">
+                <Link href={`/admin/residential/units?unit=${row.id}`}>
+                  Open unit
+                </Link>
+              </Button>
+            </div>
+          </div>
+        )}
+      />
     </ReportPanel>
   );
 }

@@ -265,7 +265,11 @@ export function SiteModulesPanel({
             tone="warning"
             title="Showing saved Site modules"
             action={
-              <Button variant="outline" size="sm" onClick={() => void query.refetch()}>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void query.refetch()}
+              >
                 Retry
               </Button>
             }
@@ -287,8 +291,8 @@ export function SiteModulesPanel({
           </h3>
           <p className="mt-1 max-w-2xl text-sm leading-5 text-[var(--vms-ink-muted)]">
             Choose the workflows this Site offers. The organization&apos;s{" "}
-            {humanize(query.data.effective_use_case)} context still
-            controls which modules are available.
+            {humanize(query.data.effective_use_case)} context still controls
+            which modules are available.
           </p>
         </div>
         {canEdit ? (
@@ -364,7 +368,6 @@ export function SiteModulesPanel({
             description="this Site's operating use case does not currently expose configurable modules."
           />
         )}
-
       </div>
     </section>
   );
@@ -388,9 +391,7 @@ function ModuleStatusControl({
         description={`${module.stagedEnabled ? "Enabled" : "Disabled"} for this Site`}
         disabled={disabled}
       />
-      <span
-        className="min-w-[4.25rem] text-xs font-semibold text-[var(--vms-ink)]"
-      >
+      <span className="min-w-[4.25rem] text-xs font-semibold text-[var(--vms-ink)]">
         {module.stagedEnabled ? "Enabled" : "Disabled"}
       </span>
     </span>

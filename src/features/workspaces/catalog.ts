@@ -138,9 +138,8 @@ export function guestWorkspaceTitle(
       candidate.place.name.trim().toLocaleLowerCase() ===
         place.name.trim().toLocaleLowerCase(),
   );
-  const hasDistinctPlaces = new Set(
-    sameNamePlaces.map((candidate) => candidate.place.id),
-  ).size > 1;
+  const hasDistinctPlaces =
+    new Set(sameNamePlaces.map((candidate) => candidate.place.id)).size > 1;
   if (!hasDistinctPlaces) return `Stay at ${place.name}`;
 
   const slug = place.slug?.trim();
@@ -170,10 +169,7 @@ export function roleLabel(role: string): string {
     member_of: "Member",
     hotel_staff: "Hotel staff",
   };
-  return (
-    labels[role.toLowerCase()] ||
-    titleCase(role)
-  );
+  return labels[role.toLowerCase()] || titleCase(role);
 }
 
 export function canOpenManagementDashboard(

@@ -16,8 +16,10 @@ import {
 const maintenanceKeys = {
   all: ["maintenance"] as const,
   tree: (siteId?: string) => ["maintenance-property-tree", siteId] as const,
-  list: (siteId: string | undefined, params: Parameters<typeof maintenanceApi.list>[0]) =>
-    ["maintenance", siteId, "list", params] as const,
+  list: (
+    siteId: string | undefined,
+    params: Parameters<typeof maintenanceApi.list>[0],
+  ) => ["maintenance", siteId, "list", params] as const,
   summary: (siteId?: string, domain?: MaintenanceDomain) =>
     ["maintenance", siteId, domain, "summary"] as const,
   detail: (siteId: string, requestId?: string) =>
@@ -47,8 +49,7 @@ export function useMaintenanceRequests(
     enabled: Boolean(siteId),
     placeholderData: (previousData, previousQuery) => {
       const previousParams = previousQuery?.queryKey[3] as
-        | Parameters<typeof maintenanceApi.list>[0]
-        | undefined;
+        Parameters<typeof maintenanceApi.list>[0] | undefined;
       if (!previousParams || previousQuery?.queryKey[1] !== siteId)
         return undefined;
       return JSON.stringify({ ...previousParams, page: undefined }) ===
@@ -60,7 +61,10 @@ export function useMaintenanceRequests(
   });
 }
 
-export function useMaintenanceSummary(siteId: string | undefined, domain: MaintenanceDomain) {
+export function useMaintenanceSummary(
+  siteId: string | undefined,
+  domain: MaintenanceDomain,
+) {
   return useQuery({
     queryKey: maintenanceKeys.summary(siteId, domain),
     queryFn: async () => {
@@ -105,7 +109,8 @@ export function useMaintenanceAttachmentThumbnail(
 ) {
   return useQuery({
     queryKey: maintenanceKeys.thumbnail(requestId, attachmentId),
-    queryFn: () => maintenanceApi.attachmentThumbnail(requestId!, attachmentId!),
+    queryFn: () =>
+      maintenanceApi.attachmentThumbnail(requestId!, attachmentId!),
     enabled: Boolean(requestId && attachmentId),
     // An attachment's bytes never change, so a fetched preview stays valid.
     staleTime: Infinity,
@@ -124,8 +129,7 @@ export function useUploadMaintenanceAttachment(requestId: string) {
       file: File;
       kind: MaintenanceAttachmentKind;
       onProgress?: (percent: number) => void;
-    }) =>
-      maintenanceApi.uploadAttachment(requestId, file, kind, onProgress),
+    }) => maintenanceApi.uploadAttachment(requestId, file, kind, onProgress),
     onSuccess: async () => {
       await client.invalidateQueries({
         queryKey: maintenanceKeys.attachments(requestId),

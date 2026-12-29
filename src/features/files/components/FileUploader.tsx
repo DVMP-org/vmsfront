@@ -43,7 +43,10 @@ export function FileUploader({
   label?: string;
   helper?: string;
   buttonLabel?: string;
-  onUpload: (file: File, onProgress: (percent: number) => void) => Promise<void>;
+  onUpload: (
+    file: File,
+    onProgress: (percent: number) => void,
+  ) => Promise<void>;
   onUploaded?: () => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -240,7 +243,9 @@ export function FileUploader({
                   {item.file.name}
                 </p>
                 {item.status === "error" ? (
-                  <p className="text-xs text-[var(--vms-danger)]">{item.error}</p>
+                  <p className="text-xs text-[var(--vms-danger)]">
+                    {item.error}
+                  </p>
                 ) : (
                   <div
                     className="mt-1 h-1.5 overflow-hidden rounded-full bg-[var(--vms-surface-subtle)]"

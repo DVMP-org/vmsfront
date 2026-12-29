@@ -36,7 +36,12 @@ function mount() {
 
 function baseContext(overrides: Record<string, unknown> = {}) {
   return {
-    place: { id: "room-1", name: "Room 101", site_id: "site", site_name: "Hotel" },
+    place: {
+      id: "room-1",
+      name: "Room 101",
+      site_id: "site",
+      site_name: "Hotel",
+    },
     party: { id: "party-1" },
     effective_use_case: "hospitality",
     modules: [
@@ -73,12 +78,20 @@ describe("HospitalityGuestOverview", () => {
     mount();
 
     expect(await screen.findByText("Stay dashboard")).toBeVisible();
-    expect(screen.getByRole("heading", { name: "During your stay" })).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "During your stay" }),
+    ).toBeVisible();
     expect(screen.getByRole("link", { name: /^Invite a guest/ })).toBeVisible();
     expect(screen.getByRole("link", { name: /^View your bill/ })).toBeVisible();
-    expect(screen.getByRole("link", { name: /^Report a room issue/ })).toBeVisible();
-    expect(screen.getByRole("heading", { name: "Hotel announcements" })).toBeVisible();
-    expect(screen.getByRole("heading", { name: "Your guest invitations" })).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: /^Report a room issue/ }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Hotel announcements" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Your guest invitations" }),
+    ).toBeVisible();
     expect(mocks.announcements).toHaveBeenCalledWith("room-1");
     expect(mocks.invitations).toHaveBeenCalledWith("room-1");
   });
@@ -97,15 +110,15 @@ describe("HospitalityGuestOverview", () => {
     expect(
       screen.queryByRole("heading", { name: "Your guest invitations" }),
     ).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /^Invite a guest/ })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /^Invite a guest/ }),
+    ).not.toBeInTheDocument();
     expect(mocks.announcements).not.toHaveBeenCalled();
     expect(mocks.invitations).not.toHaveBeenCalled();
   });
 
   it("keeps expired guest access limited to the stay dashboard", async () => {
-    mocks.context.mockReturnValue(
-      baseContext({ guest_access_expired: true }),
-    );
+    mocks.context.mockReturnValue(baseContext({ guest_access_expired: true }));
     mount();
 
     expect(await screen.findByText("Stay dashboard")).toBeVisible();

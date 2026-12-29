@@ -86,9 +86,7 @@ export function RentRollSection({
       minWidth: 145,
       accessor: (row) => (
         <span className="whitespace-nowrap font-semibold tabular-nums">
-          {row.currency
-            ? formatMoneyWithCode(row.balance, row.currency)
-            : "—"}
+          {row.currency ? formatMoneyWithCode(row.balance, row.currency) : "—"}
         </span>
       ),
     },

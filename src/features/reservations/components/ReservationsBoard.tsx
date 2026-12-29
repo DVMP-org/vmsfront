@@ -14,7 +14,12 @@ import { Drawer } from "@/components/ui/Drawer";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useSiteAccess } from "@/features/context/use-site-access";
 import { BookingCreateForm } from "@/features/bookings/components/BookingCreateForm";
-import { advanceCalendarDate, filterRange, filterValue, stayNights } from "@/features/bookings/lib";
+import {
+  advanceCalendarDate,
+  filterRange,
+  filterValue,
+  stayNights,
+} from "@/features/bookings/lib";
 import { useBookings } from "@/features/bookings/queries";
 import { useHospitalityRooms } from "@/features/hospitality/queries";
 import { availabilityHref } from "@/features/hospitality/availability-link";
@@ -66,7 +71,8 @@ export function ReservationsBoard() {
   const stayFilter = filterRange(filters, "stay");
   const selectedRoomId = filterValue(filters, "place_id");
   const siteTimezone = access.siteTimezone;
-  const canQuery = (!stayFilter.from && !stayFilter.to) || Boolean(siteTimezone);
+  const canQuery =
+    (!stayFilter.from && !stayFilter.to) || Boolean(siteTimezone);
   const roomNames = useMemo(() => {
     const map = new Map<string, string>();
     for (const room of rooms.data ?? []) map.set(room.id, room.name);
@@ -86,7 +92,12 @@ export function ReservationsBoard() {
       ...(status ? { status: status as BookingListParams["status"] } : {}),
       ...(placeId ? { place_id: placeId } : {}),
       ...(stay.from && siteTimezone
-        ? { overlaps_from: fromZonedDateInputValue(stay.from, siteTimezone).toISOString() }
+        ? {
+            overlaps_from: fromZonedDateInputValue(
+              stay.from,
+              siteTimezone,
+            ).toISOString(),
+          }
         : {}),
       ...(stay.to && siteTimezone
         ? {
@@ -380,9 +391,16 @@ export function ReservationsBoard() {
       />
 
       {!canQuery ? (
-        <p role="status" className="rounded-lg border border-[var(--vms-line)] px-3 py-2 text-sm text-[var(--vms-ink-muted)]">
+        <p
+          role="status"
+          className="rounded-lg border border-[var(--vms-line)] px-3 py-2 text-sm text-[var(--vms-ink-muted)]"
+        >
           Stay-date results need this Site&apos;s time zone.{" "}
-          <button type="button" className="font-medium text-[var(--vms-ink)] underline underline-offset-2" onClick={() => void access.workspace.refetch()}>
+          <button
+            type="button"
+            className="font-medium text-[var(--vms-ink)] underline underline-offset-2"
+            onClick={() => void access.workspace.refetch()}
+          >
             Retry Site context
           </button>
         </p>

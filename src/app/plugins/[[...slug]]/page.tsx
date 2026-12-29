@@ -16,8 +16,10 @@ import { loadEnabledPluginRecords } from "@/lib/plugin_loader";
 import type { BackendPlugin } from "@/types/plugin";
 import { PluginContributionMount } from "@/features/plugin-contributions/PluginContributionMount";
 import { workspacePermissions } from "@/features/context/api";
-import { matchPluginRoutePath, routeSupportsDomain } from "@/features/plugin-contributions/declared-routes";
-
+import {
+  matchPluginRoutePath,
+  routeSupportsDomain,
+} from "@/features/plugin-contributions/declared-routes";
 
 function PluginContent() {
   const params = useParams<{ slug?: string[] }>();
@@ -25,7 +27,9 @@ function PluginContent() {
   const fullPath = slugPath ? `/${slugPath}` : "/";
   const [plugins, setPlugins] = useState<LoadedPlugin[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [backendPlugins, setBackendPlugins] = useState<BackendPlugin[] | null>(null);
+  const [backendPlugins, setBackendPlugins] = useState<BackendPlugin[] | null>(
+    null,
+  );
   const router = useRouter();
 
   // Load plugins from cache first, then refresh from API
@@ -66,8 +70,12 @@ function PluginContent() {
 
   useEffect(() => {
     let live = true;
-    loadEnabledPluginRecords().then((records) => { if (live) setBackendPlugins(records); });
-    return () => { live = false; };
+    loadEnabledPluginRecords().then((records) => {
+      if (live) setBackendPlugins(records);
+    });
+    return () => {
+      live = false;
+    };
   }, []);
 
   // Find matching route and determine layout type using optimized utility
@@ -111,20 +119,38 @@ function PluginContent() {
     const permissions = workspacePermissions(workspaceContext.data);
     const domain = workspaceContext.data.effective_use_case;
     for (const plugin of backendPlugins) {
-      if (plugin.name !== requestedSlug || !activePlugins.includes(plugin.name)) continue;
+      if (plugin.name !== requestedSlug || !activePlugins.includes(plugin.name))
+        continue;
       for (const route of plugin.manifest?.contributes?.routes ?? []) {
-        if (!permissions.includes("*") && !permissions.includes(route.permission)) continue;
+        if (
+          !permissions.includes("*") &&
+          !permissions.includes(route.permission)
+        )
+          continue;
         if (!routeSupportsDomain(route.domains, domain)) continue;
-        const params = matchPluginRoutePath(`/plugins${fullPath}`, plugin.name, route.path);
+        const params = matchPluginRoutePath(
+          `/plugins${fullPath}`,
+          plugin.name,
+          route.path,
+        );
         if (!params) continue;
-        const frontendPlugin = plugins.find((item) => item.name === plugin.name);
+        const frontendPlugin = plugins.find(
+          (item) => item.name === plugin.name,
+        );
         const Component = frontendPlugin?.contributions?.routes?.[route.key];
         if (!Component) continue;
         return { plugin, route, params, permissions, domain, Component };
       }
     }
     return null;
-  }, [activePlugins, backendPlugins, fullPath, plugins, slugPath, workspaceContext.data]);
+  }, [
+    activePlugins,
+    backendPlugins,
+    fullPath,
+    plugins,
+    slugPath,
+    workspaceContext.data,
+  ]);
 
   // Show loading state while plugins are being loaded
   if (isLoading || workspaceContext.isPending || backendPlugins === null) {
@@ -141,7 +167,8 @@ function PluginContent() {
   }
 
   if (declaredRoute && workspaceContext.data) {
-    const { plugin, route, params, permissions, domain, Component } = declaredRoute;
+    const { plugin, route, params, permissions, domain, Component } =
+      declaredRoute;
     return (
       <DashboardLayout type={route.layout === "admin" ? "admin" : "resident"}>
         <PluginErrorBoundary pluginName={route.title}>
@@ -155,7 +182,20 @@ function PluginContent() {
               organizationId: workspaceContext.data.organization_id,
               siteId: workspaceContext.data.site_id ?? undefined,
               placeId: workspaceContext.data.place_id ?? undefined,
-              domain: typeof domain === "string" && ["residential", "commercial", "hospitality", "mixed_use"].includes(domain) ? domain as "residential" | "commercial" | "hospitality" | "mixed_use" : undefined,
+              domain:
+                typeof domain === "string" &&
+                [
+                  "residential",
+                  "commercial",
+                  "hospitality",
+                  "mixed_use",
+                ].includes(domain)
+                  ? (domain as
+                      | "residential"
+                      | "commercial"
+                      | "hospitality"
+                      | "mixed_use")
+                  : undefined,
             }}
             permissions={permissions}
             params={params}

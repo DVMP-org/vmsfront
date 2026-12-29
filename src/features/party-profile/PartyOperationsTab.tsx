@@ -246,7 +246,6 @@ export function PartyOperationsTab({
 
   return (
     <section className="overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]">
-
       <div className="p-4 sm:p-5">
         {!permission ? (
           <InlineAlert tone="warning" title={`${heading} permission required`}>

@@ -506,7 +506,10 @@ export function OrganizationSiteEdit({ siteId }: { siteId: string }) {
             disabled={update.isPending || !isDirty}
           >
             {update.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+              <Loader2
+                className="h-4 w-4 animate-spin motion-reduce:animate-none"
+                aria-hidden="true"
+              />
             ) : (
               <Save className="h-4 w-4" aria-hidden="true" />
             )}

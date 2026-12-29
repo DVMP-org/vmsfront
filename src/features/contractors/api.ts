@@ -76,16 +76,26 @@ const base = "/admin/contractors";
 
 export const contractorsApi = {
   publicDocuments: async (token: string) =>
-    (await apiClient.get<ApiResponse<PublicContractorDocuments>>(
-      "/public/contractor-documents",
-      { params: { token } },
-    )).data,
+    (
+      await apiClient.get<ApiResponse<PublicContractorDocuments>>(
+        "/public/contractor-documents",
+        { params: { token } },
+      )
+    ).data,
   acknowledgeDocument: async (token: string, documentId: string) =>
-    (await apiClient.post<ApiResponse<{ document_id: string; acknowledged_at: string }>>(
-      `/public/contractor-documents/${documentId}/acknowledge`,
-      { token },
-    )).data,
-  list: async (params: { page?: number; page_size?: number; status?: string; search?: string } = {}) =>
+    (
+      await apiClient.post<
+        ApiResponse<{ document_id: string; acknowledged_at: string }>
+      >(`/public/contractor-documents/${documentId}/acknowledge`, { token })
+    ).data,
+  list: async (
+    params: {
+      page?: number;
+      page_size?: number;
+      status?: string;
+      search?: string;
+    } = {},
+  ) =>
     (
       await apiClient.get<ApiResponse<PaginatedResponse<Contractor>>>(base, {
         params: { page: 1, page_size: 20, ...params },
@@ -102,8 +112,7 @@ export const contractorsApi = {
         `${base}/${id}/resend-link`,
         {},
       )
-    )
-      .data,
+    ).data,
   revoke: async (id: string) =>
     (await apiClient.post<ApiResponse<Contractor>>(`${base}/${id}/revoke`, {}))
       .data,

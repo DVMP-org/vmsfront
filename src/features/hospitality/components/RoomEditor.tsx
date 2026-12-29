@@ -12,7 +12,11 @@ import { DEFAULT_CURRENCY, formatMoney } from "@/lib/currency";
 import { parseApiError } from "@/lib/error-utils";
 import { AttachmentManager } from "@/features/files/components/AttachmentManager";
 import { useAppStore } from "@/store/app-store";
-import { useHospitalityAmenities, useRoomCategories, useSaveHospitalityRoom } from "../queries";
+import {
+  useHospitalityAmenities,
+  useRoomCategories,
+  useSaveHospitalityRoom,
+} from "../queries";
 import type { HospitalityRoom, RoomOperationalStatus } from "../contracts";
 import { AmenityPicker } from "./AmenityPicker";
 import { RoomCategoryField } from "./RoomCategoryField";
@@ -234,7 +238,11 @@ export function RoomEditor({
       ) : null}
 
       {room && showDetails ? (
-        <RoomDetailsPanel room={room} amenityOptions={amenities.data ?? []} siteTimezone={siteTimezone ?? null} />
+        <RoomDetailsPanel
+          room={room}
+          amenityOptions={amenities.data ?? []}
+          siteTimezone={siteTimezone ?? null}
+        />
       ) : null}
 
       <Section title="The room">
@@ -294,21 +302,21 @@ export function RoomEditor({
           />
           {room ? (
             <Field id="room-status" label="Operational status">
-                {(control) => (
-                  <select
-                    {...control}
-                    name="status"
-                    className={fieldControlClassName}
-                    value={values.status}
-                    onChange={onField}
-                  >
-                    {roomStatusOptions.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                )}
+              {(control) => (
+                <select
+                  {...control}
+                  name="status"
+                  className={fieldControlClassName}
+                  value={values.status}
+                  onChange={onField}
+                >
+                  {roomStatusOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              )}
             </Field>
           ) : null}
         </div>

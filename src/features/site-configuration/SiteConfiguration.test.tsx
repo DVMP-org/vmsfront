@@ -24,7 +24,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/hooks/use-url-query-sync", () => ({
   useUrlQuerySync: () => ({
     initializeFromUrl: (key: string) =>
-      key === "tab" ? mocks.url.get("tab") ?? "general" : undefined,
+      key === "tab" ? (mocks.url.get("tab") ?? "general") : undefined,
     syncToUrl: mocks.syncToUrl,
   }),
 }));
@@ -151,9 +151,10 @@ describe("SiteConfiguration", () => {
     expect(screen.getByRole("heading", { name: "Site details" })).toBeVisible();
 
     choose("gates");
-    expect(
-      screen.getByRole("link", { name: /open gates/i }),
-    ).toHaveAttribute("href", "/admin/gates");
+    expect(screen.getByRole("link", { name: /open gates/i })).toHaveAttribute(
+      "href",
+      "/admin/gates",
+    );
 
     choose("access");
     expect(
@@ -178,7 +179,9 @@ describe("SiteConfiguration", () => {
     expect(
       screen.getByRole("heading", { name: "Notification preferences" }),
     ).toBeVisible();
-    expect(screen.getByRole("checkbox", { name: /maintenance updates/i })).toBeVisible();
+    expect(
+      screen.getByRole("checkbox", { name: /maintenance updates/i }),
+    ).toBeVisible();
     expect(panel).toBeInTheDocument();
   });
 

@@ -21,7 +21,8 @@ export function PluginDashboardSlot({
     workspace.isPending ||
     !data.site_id ||
     data.effective_use_case !== domain
-  ) return null;
+  )
+    return null;
   return (
     <PluginWidgetSlotRenderer
       slot={slot}

@@ -10,7 +10,10 @@ import { Drawer } from "@/components/ui/Drawer";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { useSiteEmployees } from "@/features/employees/queries";
-import { formatDateTime as formatTimestamp, toDateTimeInputValue as toDateTimeInput } from "@/lib/datetime";
+import {
+  formatDateTime as formatTimestamp,
+  toDateTimeInputValue as toDateTimeInput,
+} from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
 import { mapApiFieldErrors } from "@/lib/form-errors";
 import { humanize, initials } from "@/lib/strings";
@@ -23,7 +26,6 @@ import {
   ticketReference,
   transitionAllows,
 } from "./maintenancePresentation";
-
 
 export function MaintenanceDetailDialog({
   request,
@@ -162,8 +164,7 @@ export function MaintenanceDetailDialog({
       body.approval_status = approvalStatus;
     }
     if (
-      (assignee?.value || null) !==
-      (current.assigned_to_employee?.id || null)
+      (assignee?.value || null) !== (current.assigned_to_employee?.id || null)
     ) {
       body.assigned_to_employee_id = assignee?.value || null;
     }
@@ -257,14 +258,8 @@ export function MaintenanceDetailDialog({
             label="Assigned to"
             value={current.assigned_to_employee?.display_name || "Unassigned"}
           />
-          <DetailFact
-            label="Priority"
-            value={humanize(current.priority)}
-          />
-          <DetailFact
-            label="Category"
-            value={humanize(current.category)}
-          />
+          <DetailFact label="Priority" value={humanize(current.priority)} />
+          <DetailFact label="Category" value={humanize(current.category)} />
           <DetailFact
             label="Reported"
             value={formatTimestamp(current.created_at, timeZone)}
@@ -373,14 +368,12 @@ export function MaintenanceDetailDialog({
                 <select
                   {...control}
                   value={status}
-                  onChange={(event) =>
-                    {
-                      setStatus(
-                        event.target.value as MaintenanceRequest["status"],
-                      );
-                      clearError("maintenance-status");
-                    }
-                  }
+                  onChange={(event) => {
+                    setStatus(
+                      event.target.value as MaintenanceRequest["status"],
+                    );
+                    clearError("maintenance-status");
+                  }}
                   className={fieldControlClassName}
                 >
                   {availableStatuses.map((value) => (
@@ -400,14 +393,12 @@ export function MaintenanceDetailDialog({
                 <select
                   {...control}
                   value={priority}
-                  onChange={(event) =>
-                    {
-                      setPriority(
-                        event.target.value as MaintenanceRequest["priority"],
-                      );
-                      clearError("maintenance-priority");
-                    }
-                  }
+                  onChange={(event) => {
+                    setPriority(
+                      event.target.value as MaintenanceRequest["priority"],
+                    );
+                    clearError("maintenance-priority");
+                  }}
                   className={fieldControlClassName}
                 >
                   {["low", "normal", "high", "urgent"].map((value) => (
@@ -505,15 +496,13 @@ export function MaintenanceDetailDialog({
                 <select
                   {...control}
                   value={approvalStatus}
-                  onChange={(event) =>
-                    {
-                      setApprovalStatus(
-                        event.target
-                          .value as MaintenanceRequest["approval_status"],
-                      );
-                      clearError("maintenance-approval");
-                    }
-                  }
+                  onChange={(event) => {
+                    setApprovalStatus(
+                      event.target
+                        .value as MaintenanceRequest["approval_status"],
+                    );
+                    clearError("maintenance-approval");
+                  }}
                   className={fieldControlClassName}
                 >
                   {["not_required", "pending", "approved", "rejected"].map(
@@ -583,8 +572,7 @@ export function MaintenanceDetailDialog({
                       </span>
                     </div>
                     <p className="mt-1 whitespace-pre-wrap text-sm leading-5">
-                      {activity.message ||
-                        humanize(activity.event_type)}
+                      {activity.message || humanize(activity.event_type)}
                     </p>
                   </div>
                 </li>

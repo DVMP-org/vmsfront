@@ -216,7 +216,9 @@ export function SiteRoleEditor({
           id="site-role-name"
           label="Role name"
           required
-          error={validation.name ?? mappedRequestErrors.errors["site-role-name"]}
+          error={
+            validation.name ?? mappedRequestErrors.errors["site-role-name"]
+          }
         >
           {(control) => (
             <input
@@ -227,7 +229,10 @@ export function SiteRoleEditor({
               value={draft.name}
               onChange={(event) => {
                 clearRequestError();
-                setDraft((current) => ({ ...current, name: event.target.value }));
+                setDraft((current) => ({
+                  ...current,
+                  name: event.target.value,
+                }));
                 setValidation((current) => ({ ...current, name: undefined }));
               }}
             />
@@ -238,7 +243,9 @@ export function SiteRoleEditor({
           label="Role code"
           required
           description="Lowercase letters, numbers, and underscores."
-          error={validation.code ?? mappedRequestErrors.errors["site-role-code"]}
+          error={
+            validation.code ?? mappedRequestErrors.errors["site-role-code"]
+          }
         >
           {(control) => (
             <input
@@ -249,7 +256,10 @@ export function SiteRoleEditor({
               value={draft.code}
               onChange={(event) => {
                 clearRequestError();
-                setDraft((current) => ({ ...current, code: event.target.value }));
+                setDraft((current) => ({
+                  ...current,
+                  code: event.target.value,
+                }));
                 setValidation((current) => ({ ...current, code: undefined }));
               }}
             />

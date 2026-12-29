@@ -53,17 +53,10 @@ function BreadcrumbLink({
 }) {
   return (
     <li
-      className={cn(
-        "min-w-0 items-center gap-1.5",
-        className ?? "inline-flex",
-      )}
+      className={cn("min-w-0 items-center gap-1.5", className ?? "inline-flex")}
     >
       <ChevronRight className="h-3 w-3 shrink-0" aria-hidden="true" />
-      <BreadcrumbLabel
-        item={item}
-        current={current}
-        mobileTruncate={current}
-      />
+      <BreadcrumbLabel item={item} current={current} mobileTruncate={current} />
     </li>
   );
 }
@@ -107,17 +100,17 @@ export function Breadcrumbs({
             ))}
           </>
         ) : (
-          items.slice(1, -1).map((item, index) => (
-            <BreadcrumbLink
-              key={`${item.label}:${index + 1}`}
-              item={item}
-              current={false}
-            />
-          ))
+          items
+            .slice(1, -1)
+            .map((item, index) => (
+              <BreadcrumbLink
+                key={`${item.label}:${index + 1}`}
+                item={item}
+                current={false}
+              />
+            ))
         )}
-        {items.length > 1 ? (
-          <BreadcrumbLink item={last} current />
-        ) : null}
+        {items.length > 1 ? <BreadcrumbLink item={last} current /> : null}
       </ol>
     </nav>
   );

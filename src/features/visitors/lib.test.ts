@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  toVisitorRow,
-  visitorStatusLabel,
-  visitorStatusVariant,
-} from "./lib";
+import { toVisitorRow, visitorStatusLabel, visitorStatusVariant } from "./lib";
 
 const visitor = {
   guest_id: "guest-1",

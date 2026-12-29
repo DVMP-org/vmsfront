@@ -322,8 +322,12 @@ function PlaceGroupDrawer({
         </Field>
         <fieldset
           aria-invalid={errors.places ? true : undefined}
-          aria-describedby={errors.places ? "place-group-places-error" : undefined}
-          aria-errormessage={errors.places ? "place-group-places-error" : undefined}
+          aria-describedby={
+            errors.places ? "place-group-places-error" : undefined
+          }
+          aria-errormessage={
+            errors.places ? "place-group-places-error" : undefined
+          }
         >
           <legend className="text-sm font-semibold">
             Places in this group

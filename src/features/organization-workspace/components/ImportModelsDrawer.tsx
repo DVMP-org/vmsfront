@@ -298,7 +298,10 @@ export function ImportModelsDrawer({
                   className="sr-only"
                   onChange={(event) => {
                     const selected = event.target.files?.[0] ?? null;
-                    if (selected && !selected.name.toLowerCase().endsWith(".csv")) {
+                    if (
+                      selected &&
+                      !selected.name.toLowerCase().endsWith(".csv")
+                    ) {
                       setFile(null);
                       setFileError("Choose a file with the .csv extension.");
                       event.currentTarget.value = "";

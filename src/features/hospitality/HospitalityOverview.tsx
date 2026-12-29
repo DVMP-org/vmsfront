@@ -373,7 +373,10 @@ function HospitalityWorkspace({
         />
       </div>
       {notice && (
-        <p role="status" className="mt-4 rounded-[var(--vms-radius-control)] border border-[color-mix(in_srgb,var(--vms-success)_28%,white)] bg-[var(--vms-success-subtle)] px-4 py-3 text-sm text-[var(--vms-success)]">
+        <p
+          role="status"
+          className="mt-4 rounded-[var(--vms-radius-control)] border border-[color-mix(in_srgb,var(--vms-success)_28%,white)] bg-[var(--vms-success-subtle)] px-4 py-3 text-sm text-[var(--vms-success)]"
+        >
           {notice}
         </p>
       )}

@@ -55,9 +55,9 @@ if (typeof globalThis.sessionStorage?.setItem !== "function") {
  */
 if (typeof globalThis.ResizeObserver === "undefined") {
   class ResizeObserverStub {
-    observe() { }
-    unobserve() { }
-    disconnect() { }
+    observe() {}
+    unobserve() {}
+    disconnect() {}
   }
   for (const target of [globalThis, globalThis.window] as const) {
     if (!target) continue;

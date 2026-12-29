@@ -176,9 +176,7 @@ describe("EmployeeDetailScreen", () => {
   it("renders the employee action hub with profile, assignments and activity", () => {
     render(<EmployeeDetailScreen employeeId="employee-1" />);
 
-    expect(
-      screen.getByRole("heading", { name: "Gate Guard" }),
-    ).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Gate Guard" })).toBeVisible();
     expect(screen.getByText("Employment details")).toBeVisible();
     expect(screen.getAllByText("Security officer").length).toBeGreaterThan(0);
     expect(screen.getByText("Effective permissions")).toBeVisible();
@@ -195,9 +193,7 @@ describe("EmployeeDetailScreen", () => {
 
   it("paginates the employee activity timeline", async () => {
     render(<EmployeeDetailScreen employeeId="employee-1" />);
-    fireEvent.click(
-      screen.getByRole("button", { name: "Next activity page" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Next activity page" }));
     await waitFor(() =>
       expect(mocks.events).toHaveBeenLastCalledWith(
         "site-1",
@@ -214,7 +210,9 @@ describe("EmployeeDetailScreen", () => {
     fireEvent.click(
       screen.getByRole("button", { name: /Resend onboarding email/ }),
     );
-    await waitFor(() => expect(mocks.resend).toHaveBeenCalledWith("employee-1"));
+    await waitFor(() =>
+      expect(mocks.resend).toHaveBeenCalledWith("employee-1"),
+    );
   });
 
   it("explains when the viewer cannot open the employee record", () => {
@@ -229,8 +227,6 @@ describe("EmployeeDetailScreen", () => {
   it("offers Edit employee when the viewer can update the employee", () => {
     render(<EmployeeDetailScreen employeeId="employee-1" />);
     fireEvent.click(screen.getByRole("button", { name: "Edit employee" }));
-    expect(
-      screen.getByRole("dialog", { name: "Edit employee" }),
-    ).toBeVisible();
+    expect(screen.getByRole("dialog", { name: "Edit employee" })).toBeVisible();
   });
 });

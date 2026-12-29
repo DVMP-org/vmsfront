@@ -80,24 +80,32 @@ export interface ChatResult {
 
 export const assistantApi = {
   availability: async () =>
-    (await apiClient.get<ApiResponse<AssistantAvailability>>(
-      "/admin/ai-assistant/availability",
-    )).data,
+    (
+      await apiClient.get<ApiResponse<AssistantAvailability>>(
+        "/admin/ai-assistant/availability",
+      )
+    ).data,
 
   chat: async (body: ChatRequest) =>
-    (await apiClient.post<ApiResponse<ChatResult>>(
-      "/admin/ai-assistant/chat",
-      body,
-    )).data,
+    (
+      await apiClient.post<ApiResponse<ChatResult>>(
+        "/admin/ai-assistant/chat",
+        body,
+      )
+    ).data,
 
   chatForPlace: async (placeId: string, body: ChatRequest) =>
-    (await apiClient.post<ApiResponse<ChatResult>>(
-      `/workspace/places/${encodeURIComponent(placeId)}/ai-assistant/chat`,
-      body,
-    )).data,
+    (
+      await apiClient.post<ApiResponse<ChatResult>>(
+        `/workspace/places/${encodeURIComponent(placeId)}/ai-assistant/chat`,
+        body,
+      )
+    ).data,
 
   organizationUsage: async () =>
-    (await apiClient.get<ApiResponse<AssistantOrganizationUsage>>(
-      "/admin/organization/ai-assistant/usage",
-    )).data,
+    (
+      await apiClient.get<ApiResponse<AssistantOrganizationUsage>>(
+        "/admin/organization/ai-assistant/usage",
+      )
+    ).data,
 };

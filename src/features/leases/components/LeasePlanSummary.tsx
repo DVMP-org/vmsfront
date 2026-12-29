@@ -30,8 +30,8 @@ export function LeasePlanSummary({
 }: {
   lines: LeaseChargeLine[];
   currency: string;
-    /** Months the term covers, so the plan can be read on a monthly scale. */
-    termMonths?: number | null;
+  /** Months the term covers, so the plan can be read on a monthly scale. */
+  termMonths?: number | null;
   emptyCopy?: string;
 }) {
   const groups = groupPlanByCadence(lines);

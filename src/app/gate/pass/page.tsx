@@ -77,9 +77,7 @@ export default function PublicGatePassPage() {
         }
       } catch (err: any) {
         if (!active) return;
-        setError(
-          err?.response?.data?.message || "Invitation pass not found.",
-        );
+        setError(err?.response?.data?.message || "Invitation pass not found.");
       } finally {
         if (active) setLoading(false);
       }
@@ -181,7 +179,11 @@ export default function PublicGatePassPage() {
               value={formatDateTime(pass.valid_to)}
             />
             {pass.purpose ? (
-              <DetailCard icon={CheckCircle2} label="Purpose" value={pass.purpose} />
+              <DetailCard
+                icon={CheckCircle2}
+                label="Purpose"
+                value={pass.purpose}
+              />
             ) : null}
           </section>
 
@@ -253,7 +255,8 @@ export default function PublicGatePassPage() {
           </section>
 
           <footer className="border-t border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] px-5 py-3 text-center text-xs text-[var(--vms-ink-muted)] sm:px-6">
-            Keep this pass private and show it only to authorized gate personnel.
+            Keep this pass private and show it only to authorized gate
+            personnel.
           </footer>
         </article>
       </motion.main>

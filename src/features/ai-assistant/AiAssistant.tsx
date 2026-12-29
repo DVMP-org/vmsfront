@@ -10,7 +10,11 @@ import type { AssistantAvailability, ChatResult } from "./api";
 import { assistantUnavailableCopy, assistantUsageCopy } from "./copy";
 import { useAssistantAvailability, useAssistantChat } from "./queries";
 
-type Message = { role: "user" | "assistant"; text: string; result?: ChatResult };
+type Message = {
+  role: "user" | "assistant";
+  text: string;
+  result?: ChatResult;
+};
 
 export function AiAssistant({
   layout = "page",
@@ -31,9 +35,7 @@ export function AiAssistant({
   const [error, setError] = useState<string>();
   const availabilityQuery = useAssistantAvailability(!placeId);
   const chat = useAssistantChat(placeId);
-  const availability = placeId
-    ? providedAvailability
-    : availabilityQuery.data;
+  const availability = placeId ? providedAvailability : availabilityQuery.data;
   const availabilityLoading = placeId
     ? providedAvailability === undefined
     : availabilityQuery.isLoading;
@@ -241,8 +243,8 @@ export function AiAssistant({
       </form>
       {!hideHeader && (
         <p className="shrink-0 text-xs text-slate-500">
-          The assistant can read records only. Use Enfold to take actions or make
-          decisions.
+          The assistant can read records only. Use Enfold to take actions or
+          make decisions.
         </p>
       )}
     </main>

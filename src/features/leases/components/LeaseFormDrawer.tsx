@@ -119,7 +119,10 @@ function endOfTenure(
 }
 
 /** Longest whole tenure a drafted lease already describes, in months or years. */
-function tenureBetween(start: string, end: string): {
+function tenureBetween(
+  start: string,
+  end: string,
+): {
   value: number;
   unit: "months" | "years";
 } {
@@ -278,7 +281,11 @@ export function LeaseFormDrawer({
     setDraft((current) => {
       const next = { ...current, [key]: value };
       // The tenure is the operator's input; the end date follows from it.
-      if (key === "starts_at" || key === "tenure_value" || key === "tenure_unit") {
+      if (
+        key === "starts_at" ||
+        key === "tenure_value" ||
+        key === "tenure_unit"
+      ) {
         next.ends_at = endOfTenure(
           next.starts_at,
           next.tenure_value,
@@ -461,8 +468,11 @@ export function LeaseFormDrawer({
                         currency: selectedPlace.lease_currency || "NGN",
                         rent_cadence: (selectedPlace.lease_rent_cadence ??
                           "monthly") as ChargeRecurrence,
-                        deposit_amount: selectedPlace.lease_deposit_amount ?? "",
-                        notice_days: String(selectedPlace.lease_notice_days ?? 30),
+                        deposit_amount:
+                          selectedPlace.lease_deposit_amount ?? "",
+                        notice_days: String(
+                          selectedPlace.lease_notice_days ?? 30,
+                        ),
                         ends_at: selectedPlace.lease_term_months
                           ? addMonths(
                               current.starts_at,
@@ -920,7 +930,9 @@ export function LeaseFormDrawer({
               multiple
               disabled={!siteId || !draft.place_id || uploadingDocuments}
               label={
-                draft.place_id ? undefined : "Choose a space before adding files"
+                draft.place_id
+                  ? undefined
+                  : "Choose a space before adding files"
               }
               helper="PDF, Word, Excel, PowerPoint, CSV or text. Files stay private to authorized users."
               onUpload={async (file, onProgress) => {
@@ -1003,7 +1015,9 @@ export function LeaseFormDrawer({
                       documents: current.documents.filter(
                         (item) => item.id !== document.id,
                       ),
-                      documentIds: current.documentIds.filter((id) => id !== document.id),
+                      documentIds: current.documentIds.filter(
+                        (id) => id !== document.id,
+                      ),
                     }))
                   }
                 >

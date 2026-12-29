@@ -2107,7 +2107,9 @@ main[class^="mk-"] .mk-lead {
   border: 1px solid #dfe4de;
   border-radius: 50%;
   color: #313b35;
-  transition: background-color 160ms ease, border-color 160ms ease,
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
     transform 160ms ease;
 }
 
@@ -2519,7 +2521,6 @@ main[class^="mk-"] .mk-lead {
   }
 }
 
-
 @media (max-width: 760px) {
   .mk-lease-section {
     display: block;
@@ -2586,7 +2587,8 @@ main[class^="mk-"] :is(.mk-use-case-chips span, .mk-guide-section-number) {
   margin: 0;
 }
 
-main[class^="mk-"] :is(
+main[class^="mk-"]
+  :is(
     .mk-product-role-list small,
     .mk-product-model article > small,
     .mk-guide-aside li,
@@ -2849,7 +2851,12 @@ main[class^="mk-"] :is(
   z-index: -1;
   inset: 0;
   content: "";
-  background: linear-gradient(90deg, transparent 43%, rgba(248, 245, 237, 0.22) 56%, rgba(248, 245, 237, 0.94) 100%);
+  background: linear-gradient(
+    90deg,
+    transparent 43%,
+    rgba(248, 245, 237, 0.22) 56%,
+    rgba(248, 245, 237, 0.94) 100%
+  );
 }
 
 .mk-site-story-label {
@@ -2892,8 +2899,12 @@ main[class^="mk-"] :is(
   backdrop-filter: blur(9px);
 }
 
-.mk-site-story-record:nth-child(2) { animation-delay: 110ms; }
-.mk-site-story-record:nth-child(3) { animation-delay: 220ms; }
+.mk-site-story-record:nth-child(2) {
+  animation-delay: 110ms;
+}
+.mk-site-story-record:nth-child(3) {
+  animation-delay: 220ms;
+}
 
 .mk-site-story-record > span {
   display: grid;
@@ -2905,11 +2916,23 @@ main[class^="mk-"] :is(
   color: #a6533c;
 }
 
-.mk-site-story-record > div { min-width: 0; }
+.mk-site-story-record > div {
+  min-width: 0;
+}
 .mk-site-story-record b,
-.mk-site-story-record small { display: block; }
-.mk-site-story-record b { color: #28332d; font-size: 12px; font-weight: 650; }
-.mk-site-story-record small { margin-top: 3px; color: #6e786f; font-size: 11px; }
+.mk-site-story-record small {
+  display: block;
+}
+.mk-site-story-record b {
+  color: #28332d;
+  font-size: 12px;
+  font-weight: 650;
+}
+.mk-site-story-record small {
+  margin-top: 3px;
+  color: #6e786f;
+  font-size: 11px;
+}
 .mk-site-story-record > i {
   width: 7px;
   height: 7px;
@@ -2972,8 +2995,14 @@ main[class^="mk-"] :is(
 }
 
 @keyframes mk-record-arrive {
-  from { opacity: 0; transform: translateY(7px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @media (max-width: 760px) {
@@ -2982,11 +3011,21 @@ main[class^="mk-"] :is(
     margin-top: 32px;
   }
 
-  .mk-site-story-plan { object-position: 36% center; }
-  .mk-site-story::after {
-    background: linear-gradient(180deg, rgba(248,245,237,0.05) 0%, rgba(248,245,237,0.03) 36%, rgba(248,245,237,0.94) 100%);
+  .mk-site-story-plan {
+    object-position: 36% center;
   }
-  .mk-site-story-label { top: 12px; left: 12px; }
+  .mk-site-story::after {
+    background: linear-gradient(
+      180deg,
+      rgba(248, 245, 237, 0.05) 0%,
+      rgba(248, 245, 237, 0.03) 36%,
+      rgba(248, 245, 237, 0.94) 100%
+    );
+  }
+  .mk-site-story-label {
+    top: 12px;
+    left: 12px;
+  }
   .mk-site-story-records {
     top: auto;
     right: 12px;
@@ -2997,14 +3036,33 @@ main[class^="mk-"] :is(
     gap: 5px;
     transform: none;
   }
-  .mk-site-story-record { min-height: 45px; padding: 6px 9px; }
-  .mk-site-story-record > span { width: 25px; height: 25px; }
-  .mk-site-story-caption { right: 13px; bottom: 12px; font-size: 10px; }
-  .mk-property-image { min-height: 270px; }
-  .mk-detail-property-image { min-height: 290px; margin-top: 27px; }
+  .mk-site-story-record {
+    min-height: 45px;
+    padding: 6px 9px;
+  }
+  .mk-site-story-record > span {
+    width: 25px;
+    height: 25px;
+  }
+  .mk-site-story-caption {
+    right: 13px;
+    bottom: 12px;
+    font-size: 10px;
+  }
+  .mk-property-image {
+    min-height: 270px;
+  }
+  .mk-detail-property-image {
+    min-height: 290px;
+    margin-top: 27px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mk-site-story-record { animation: none; }
-  .mk-property-image img { transition: none; }
+  .mk-site-story-record {
+    animation: none;
+  }
+  .mk-property-image img {
+    transition: none;
+  }
 }

@@ -49,7 +49,10 @@ interface CompiledPluginRoute extends PluginNavigationRoute {
  * Route declarations are immutable per loaded plugin, so compile and normalize
  * them once for repeated sidebar renders and remounts.
  */
-const compiledRoutes = new WeakMap<LoadedPlugin, readonly CompiledPluginRoute[]>();
+const compiledRoutes = new WeakMap<
+  LoadedPlugin,
+  readonly CompiledPluginRoute[]
+>();
 
 function hasRouteParameters(path: string): boolean {
   return path.split("/").some((segment) => segment.startsWith(":"));
@@ -68,9 +71,7 @@ function permissionAllowed(
 }
 
 function canonicalLayout(layout: string): PluginNavigationLayout {
-  return layout === "admin" || layout === "site_admin"
-    ? "site_admin"
-    : "party";
+  return layout === "admin" || layout === "site_admin" ? "site_admin" : "party";
 }
 
 function legacyRoutes(
@@ -94,7 +95,9 @@ function legacyRoutes(
   });
 }
 
-function compilePluginRoutes(plugin: LoadedPlugin): readonly CompiledPluginRoute[] {
+function compilePluginRoutes(
+  plugin: LoadedPlugin,
+): readonly CompiledPluginRoute[] {
   const cached = compiledRoutes.get(plugin);
   if (cached) return cached;
 

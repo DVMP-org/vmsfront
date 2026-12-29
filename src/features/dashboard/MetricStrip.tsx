@@ -258,7 +258,10 @@ function MetricGrid({
           </dl>
         );
         const lastOdd =
-          mobileColumns === 2 && metrics.length > 1 && index === metrics.length - 1 && metrics.length % 2 === 1;
+          mobileColumns === 2 &&
+          metrics.length > 1 &&
+          index === metrics.length - 1 &&
+          metrics.length % 2 === 1;
         const classes = cn(
           "min-w-0 bg-[var(--vms-surface)] p-4 sm:p-5",
           compactMobile && "min-[360px]:max-sm:p-3",
@@ -311,19 +314,31 @@ export function MetricStrip({
 }) {
   if (!metrics.length) return null;
   const splitAt =
-    collapsibleAfter && collapsibleAfter > 0 && collapsibleAfter < metrics.length
+    collapsibleAfter &&
+    collapsibleAfter > 0 &&
+    collapsibleAfter < metrics.length
       ? collapsibleAfter
       : metrics.length;
   const primary = metrics.slice(0, splitAt);
   const secondary = metrics.slice(splitAt);
 
   if (!secondary.length) {
-    return <MetricGrid metrics={metrics} label={label} mobileColumns={mobileColumns} />;
+    return (
+      <MetricGrid
+        metrics={metrics}
+        label={label}
+        mobileColumns={mobileColumns}
+      />
+    );
   }
 
   return (
     <div className="space-y-3">
-      <MetricGrid metrics={primary} label={label} mobileColumns={mobileColumns} />
+      <MetricGrid
+        metrics={primary}
+        label={label}
+        mobileColumns={mobileColumns}
+      />
       <details className="group overflow-hidden rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-sm font-semibold text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--vms-focus)] [&::-webkit-details-marker]:hidden">
           <span>{moreLabel}</span>

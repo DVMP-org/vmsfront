@@ -307,13 +307,49 @@ function ResidentialFinanceView({ view }: { view: "register" | "arrears" }) {
       <MetricStrip
         label="Residential finance summary"
         metrics={[
-          { icon: ReceiptText, label: view === "arrears" ? "Past-due assignments" : "Assignments", value: assignments.data ? displayRows.length : "—", detail: view === "arrears" ? "Earliest open due date is before today" : "In the selected Site hierarchy" },
-          { icon: WalletCards, label: view === "arrears" ? "Places with arrears" : "Outstanding", value: assignments.data ? view === "arrears" ? new Set(arrearsRows.map((row) => row.target_place_id)).size : outstandingAssignments : "—", detail: view === "arrears" ? "Distinct Places with a past-due assignment" : "Assignments with a positive balance" },
-          { icon: CircleDollarSign, label: "Open balance by currency", value: assignments.data ? openBalanceLabel : "—", detail: view === "arrears" ? "All open schedules on past-due assignments" : "Each charge currency is totaled separately" },
+          {
+            icon: ReceiptText,
+            label: view === "arrears" ? "Past-due assignments" : "Assignments",
+            value: assignments.data ? displayRows.length : "—",
+            detail:
+              view === "arrears"
+                ? "Earliest open due date is before today"
+                : "In the selected Site hierarchy",
+          },
+          {
+            icon: WalletCards,
+            label: view === "arrears" ? "Places with arrears" : "Outstanding",
+            value: assignments.data
+              ? view === "arrears"
+                ? new Set(arrearsRows.map((row) => row.target_place_id)).size
+                : outstandingAssignments
+              : "—",
+            detail:
+              view === "arrears"
+                ? "Distinct Places with a past-due assignment"
+                : "Assignments with a positive balance",
+          },
+          {
+            icon: CircleDollarSign,
+            label: "Open balance by currency",
+            value: assignments.data ? openBalanceLabel : "—",
+            detail:
+              view === "arrears"
+                ? "All open schedules on past-due assignments"
+                : "Each charge currency is totaled separately",
+          },
         ].map((metric) => ({
           ...metric,
-          state: (tree.isError || assignments.isError) && !assignments.data ? "error" as const : tree.isPending || assignments.isPending ? "loading" as const : "ready" as const,
-          detail: (tree.isError || assignments.isError) && assignments.data ? "Last loaded; refresh failed" : metric.detail,
+          state:
+            (tree.isError || assignments.isError) && !assignments.data
+              ? ("error" as const)
+              : tree.isPending || assignments.isPending
+                ? ("loading" as const)
+                : ("ready" as const),
+          detail:
+            (tree.isError || assignments.isError) && assignments.data
+              ? "Last loaded; refresh failed"
+              : metric.detail,
         }))}
       />
 
@@ -400,7 +436,9 @@ function ResidentialFinanceView({ view }: { view: "register" | "arrears" }) {
                     row.balance_state === "outstanding" ? "warning" : "success"
                   }
                 >
-                  {row.balance_state === "outstanding" ? "Outstanding" : "Clear"}
+                  {row.balance_state === "outstanding"
+                    ? "Outstanding"
+                    : "Clear"}
                 </StatusBadge>
               </div>
               <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-[var(--vms-line)] pt-3 text-xs">
@@ -427,7 +465,12 @@ function ResidentialFinanceView({ view }: { view: "register" | "arrears" }) {
                 </div>
               </dl>
               <div className="border-t border-[var(--vms-line)] pt-2">
-                <Button asChild variant="outline" size="sm" className="min-h-11">
+                <Button
+                  asChild
+                  variant="outline"
+                  size="sm"
+                  className="min-h-11"
+                >
                   <Link href={`/admin/charges/assignments/${row.id}`}>
                     Open assignment
                     <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />

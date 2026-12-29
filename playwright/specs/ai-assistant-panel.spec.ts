@@ -82,12 +82,16 @@ test.describe("@canonical @assistant Site assistant panel", () => {
       await expect(
         page.getByRole("heading", { name: "Enfold assistant" }),
       ).toBeVisible();
-      await expect(page.getByRole("textbox", { name: "Message" })).toBeVisible();
+      await expect(
+        page.getByRole("textbox", { name: "Message" }),
+      ).toBeVisible();
       await expect(
         page.getByText("296 of 300 requests", { exact: false }),
       ).toBeVisible();
       await expect(
-        page.getByText("The assistant can read records only.", { exact: false }),
+        page.getByText("The assistant can read records only.", {
+          exact: false,
+        }),
       ).toBeVisible();
     });
   });
@@ -100,29 +104,32 @@ test.describe("@canonical @assistant Site assistant panel", () => {
     const mobile = testInfo.project.name.startsWith("mobile");
     await installCanonicalApi(page, { role: "admin" });
     const tenant = await seedSession(context);
-    await page.route(`${vmsConfig.apiOrigin}/admin/ai-assistant/chat`, async (route) => {
-      const request = route.request();
-      expect(request.method()).toBe("POST");
-      expect(request.headers()["x-site"]).toBe("site-harbour");
-      const body = request.postDataJSON() as {
-        conversation_id: string | null;
-        message: string;
-      };
-      expect(body.message).toBe("How do invitations work?");
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          success: true,
-          data: {
-            conversation_id: "conversation-e2e",
-            answer: "Invitations are managed from the selected Site.",
-            sources: ["knowledge/invitations.md"],
-            tool_runs: [],
-          },
-        }),
-      });
-    });
+    await page.route(
+      `${vmsConfig.apiOrigin}/admin/ai-assistant/chat`,
+      async (route) => {
+        const request = route.request();
+        expect(request.method()).toBe("POST");
+        expect(request.headers()["x-site"]).toBe("site-harbour");
+        const body = request.postDataJSON() as {
+          conversation_id: string | null;
+          message: string;
+        };
+        expect(body.message).toBe("How do invitations work?");
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            success: true,
+            data: {
+              conversation_id: "conversation-e2e",
+              answer: "Invitations are managed from the selected Site.",
+              sources: ["knowledge/invitations.md"],
+              tool_runs: [],
+            },
+          }),
+        });
+      },
+    );
 
     await page.goto(`${tenant}/admin`);
     await expect(
@@ -146,24 +153,27 @@ test.describe("@canonical @assistant Site assistant panel", () => {
     });
 
     await scenario.step("Ask a read-only Site question", async () => {
-      await page.getByRole("textbox", { name: "Message" }).fill(
-        "How do invitations work?",
-      );
+      await page
+        .getByRole("textbox", { name: "Message" })
+        .fill("How do invitations work?");
       await page.getByRole("button", { name: "Send" }).click();
       await expect(
         page.getByText("Invitations are managed from the selected Site."),
       ).toBeVisible();
     });
 
-    await scenario.step("Close the panel and return to the Site page", async () => {
-      await page
-        .getByRole("button", {
-          name: mobile ? "Close panel" : "Close assistant",
-        })
-        .click();
-      await expect(assistantButton).toHaveAttribute("aria-expanded", "false");
-      await expect(assistantPanel).toHaveCount(0);
-    });
+    await scenario.step(
+      "Close the panel and return to the Site page",
+      async () => {
+        await page
+          .getByRole("button", {
+            name: mobile ? "Close panel" : "Close assistant",
+          })
+          .click();
+        await expect(assistantButton).toHaveAttribute("aria-expanded", "false");
+        await expect(assistantPanel).toHaveCount(0);
+      },
+    );
   });
 
   test("opens a full-screen conversation in a narrow viewport", async ({
@@ -238,7 +248,9 @@ test.describe("@canonical @assistant Site assistant panel", () => {
     await scenario.step("Open the Site assistant setup state", async () => {
       await assistantButton.click();
       await expect(assistantButton).toHaveAttribute("aria-expanded", "true");
-      await expect(page.getByText("AI Chat Model is not configured")).toBeVisible();
+      await expect(
+        page.getByText("AI Chat Model is not configured"),
+      ).toBeVisible();
     });
   });
 
@@ -268,7 +280,10 @@ test.describe("@canonical @assistant Party Place assistant panel", () => {
     page,
     scenario,
   }) => {
-    await installCanonicalApi(page, { role: "occupant", useCase: "residential" });
+    await installCanonicalApi(page, {
+      role: "occupant",
+      useCase: "residential",
+    });
     const tenant = await seedSession(context, { useCase: "residential" });
 
     await page.route(
@@ -309,7 +324,8 @@ test.describe("@canonical @assistant Party Place assistant panel", () => {
             success: true,
             data: {
               conversation_id: "conversation-place-e2e",
-              answer: "Your home workspace lists announcements and can open the assistant.",
+              answer:
+                "Your home workspace lists announcements and can open the assistant.",
               sources: ["knowledge/product-overview.md"],
               tool_runs: [],
             },
@@ -339,9 +355,9 @@ test.describe("@canonical @assistant Party Place assistant panel", () => {
     });
 
     await scenario.step("Ask a question from the Place workspace", async () => {
-      await page.getByRole("textbox", { name: "Message" }).fill(
-        "What can I do in my home workspace?",
-      );
+      await page
+        .getByRole("textbox", { name: "Message" })
+        .fill("What can I do in my home workspace?");
       await page.getByRole("button", { name: "Send" }).click();
       await expect(
         page.getByText(

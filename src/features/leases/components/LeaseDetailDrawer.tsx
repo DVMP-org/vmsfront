@@ -138,7 +138,10 @@ export function LeaseDetailDrawer({
                   onClick={() => send.mutate(lease.id, { onSuccess: close })}
                   disabled={send.isPending}
                 >
-                  <FileSignature className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                  <FileSignature
+                    className="mr-1.5 h-4 w-4"
+                    aria-hidden="true"
+                  />
                   {send.isPending ? "Sending…" : "Send for acceptance"}
                 </Button>
               ) : placeLeaseable === false && reviewing ? (
@@ -146,7 +149,9 @@ export function LeaseDetailDrawer({
                   onClick={() =>
                     activate.mutate(lease.id, { onSuccess: close })
                   }
-                  disabled={activate.isPending || !plan.data?.creates_assignments}
+                  disabled={
+                    activate.isPending || !plan.data?.creates_assignments
+                  }
                 >
                   <BadgeCheck className="mr-1.5 h-4 w-4" aria-hidden="true" />
                   {activate.isPending
@@ -155,7 +160,10 @@ export function LeaseDetailDrawer({
                 </Button>
               ) : placeLeaseable === false ? (
                 <Button onClick={() => setReviewing(true)}>
-                  <FileSignature className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                  <FileSignature
+                    className="mr-1.5 h-4 w-4"
+                    aria-hidden="true"
+                  />
                   Review and confirm
                 </Button>
               ) : (
@@ -170,9 +178,7 @@ export function LeaseDetailDrawer({
               >
                 Withdraw offer
               </Button>
-              <Button disabled>
-                Waiting for Party acceptance
-              </Button>
+              <Button disabled>Waiting for Party acceptance</Button>
             </>
           ) : confirmable ? (
             <>
@@ -261,7 +267,7 @@ export function LeaseDetailDrawer({
                 lease.rent_amount
                   ? `${formatMoney(lease.rent_amount, lease.currency)} for the term${
                       lease.rent_cadence
-                    ? ` · billed ${cadenceLabel(lease.rent_cadence).toLowerCase()}`
+                        ? ` · billed ${cadenceLabel(lease.rent_cadence).toLowerCase()}`
                         : ""
                     }`
                   : "Not set"
@@ -340,12 +346,18 @@ export function LeaseDetailDrawer({
             <>
               {lease.document_folders?.length ? (
                 <p className="mb-2 text-xs text-[var(--vms-ink-muted)]">
-                  Assigned folders: {lease.document_folders.map((folder) => folder.name).join(", ")}
+                  Assigned folders:{" "}
+                  {lease.document_folders
+                    .map((folder) => folder.name)
+                    .join(", ")}
                 </p>
               ) : null}
               <ul className="divide-y divide-[var(--vms-line)] rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)]">
                 {lease.documents.map((document) => (
-                  <li key={document.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
+                  <li
+                    key={document.id}
+                    className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5"
+                  >
                     <div className="min-w-0">
                       <a
                         href={attachmentUrl(document.url) ?? undefined}
@@ -360,8 +372,12 @@ export function LeaseDetailDrawer({
                       </p>
                     </div>
                     {document.requires_acknowledgement ? (
-                      <span className={`text-xs font-medium ${document.acknowledged_at ? "text-[var(--vms-success)]" : "text-[var(--vms-warning)]"}`}>
-                        {document.acknowledged_at ? "Acknowledged" : "Acknowledgement required"}
+                      <span
+                        className={`text-xs font-medium ${document.acknowledged_at ? "text-[var(--vms-success)]" : "text-[var(--vms-warning)]"}`}
+                      >
+                        {document.acknowledged_at
+                          ? "Acknowledged"
+                          : "Acknowledgement required"}
                       </span>
                     ) : null}
                   </li>

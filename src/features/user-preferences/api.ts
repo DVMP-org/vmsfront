@@ -2,12 +2,7 @@ import { apiClient } from "@/lib/api-client";
 import type { ApiResponse } from "@/types";
 
 export type JsonValue =
-  | string
-  | number
-  | boolean
-  | null
-  | JsonValue[]
-  | { [key: string]: JsonValue };
+  string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
 export interface UserPreference<T = JsonValue> {
   key: string;

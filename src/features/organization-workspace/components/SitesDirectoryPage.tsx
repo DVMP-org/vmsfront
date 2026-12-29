@@ -90,8 +90,9 @@ export function SitesDirectoryPage() {
     null,
   );
   const [created, setCreated] = useState<CreatedOrganizationSite | null>(null);
-  const [policySite, setPolicySite] =
-    useState<OrganizationSiteSummary | null>(null);
+  const [policySite, setPolicySite] = useState<OrganizationSiteSummary | null>(
+    null,
+  );
   const initialized = useRef(false);
   useEffect(() => {
     syncToUrl({
@@ -190,10 +191,7 @@ export function SitesDirectoryPage() {
               ) : null}
               {allowed("create") ? (
                 <>
-                  <Button
-                    variant="outline"
-                    onClick={() => setImportOpen(true)}
-                  >
+                  <Button variant="outline" onClick={() => setImportOpen(true)}>
                     <Upload className="h-4 w-4" aria-hidden="true" />
                     Import
                   </Button>
@@ -399,8 +397,8 @@ export function SitesDirectoryPage() {
             onToggle={toggle}
             allowed={allowed}
             onCreateChild={(site) => openCreate(site)}
-                  onManagePolicies={(site) => setPolicySite(site)}
-                  canManagePolicies={canManagePolicies}
+            onManagePolicies={(site) => setPolicySite(site)}
+            canManagePolicies={canManagePolicies}
             basePath="/organization/sites"
           />
         )}

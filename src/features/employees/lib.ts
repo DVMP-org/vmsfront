@@ -10,9 +10,7 @@ export const EMPLOYEE_STATUS_LABELS: Record<SiteEmployeeStatus, string> = {
 };
 
 export const EMPLOYEE_STATUS_OPTIONS = (
-  Object.entries(EMPLOYEE_STATUS_LABELS) as Array<
-    [SiteEmployeeStatus, string]
-  >
+  Object.entries(EMPLOYEE_STATUS_LABELS) as Array<[SiteEmployeeStatus, string]>
 ).map(([value, label]) => ({ value, label }));
 
 export function employeeStatusTone(
@@ -72,7 +70,12 @@ export function workforceAlertTone(
   severity: string,
 ): "info" | "warning" | "danger" {
   const tone = severity.toLowerCase();
-  if (tone === "critical" || tone === "danger" || tone === "high" || tone === "error") {
+  if (
+    tone === "critical" ||
+    tone === "danger" ||
+    tone === "high" ||
+    tone === "error"
+  ) {
     return "danger";
   }
   if (tone === "warning" || tone === "medium" || tone === "warn") {

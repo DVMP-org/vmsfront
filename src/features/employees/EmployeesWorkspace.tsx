@@ -89,8 +89,10 @@ export function EmployeesWorkspace() {
   const searchParams = useSearchParams();
   const siteId = selectedSite?.id;
   const canList = access.isAdministrator && access.allowed("employees.list");
-  const canCreate = access.isAdministrator && access.allowed("employees.create");
-  const canUpdate = access.isAdministrator && access.allowed("employees.update");
+  const canCreate =
+    access.isAdministrator && access.allowed("employees.create");
+  const canUpdate =
+    access.isAdministrator && access.allowed("employees.update");
   const canListRoles = access.isAdministrator && access.allowed("roles.list");
   const canAssignRoles = canListRoles && access.allowed("roles.update");
   const canListBadges =
@@ -126,10 +128,10 @@ export function EmployeesWorkspace() {
   const addEmployee = useAddSiteEmployee(siteId);
   const addDirty = Boolean(
     addDraft.display_name.trim() ||
-      addDraft.email.trim() ||
-      addDraft.phone.trim() ||
-      addDraft.employee_number.trim() ||
-      addDraft.role_ids.length,
+    addDraft.email.trim() ||
+    addDraft.phone.trim() ||
+    addDraft.employee_number.trim() ||
+    addDraft.role_ids.length,
   );
 
   const activeFilters = useMemo<FilterConfig[]>(
@@ -245,9 +247,7 @@ export function EmployeesWorkspace() {
           </Link>
           <span className="block text-xs text-[var(--vms-ink-muted)]">
             {employee.user.email}
-            {employee.employee_number
-              ? ` · ${employee.employee_number}`
-              : ""}
+            {employee.employee_number ? ` · ${employee.employee_number}` : ""}
           </span>
         </span>
       ),
@@ -350,7 +350,9 @@ export function EmployeesWorkspace() {
     );
   }
 
-  const addError = addEmployee.isError ? parseApiError(addEmployee.error) : null;
+  const addError = addEmployee.isError
+    ? parseApiError(addEmployee.error)
+    : null;
 
   return (
     <main className="space-y-5 pb-10">
@@ -388,9 +390,7 @@ export function EmployeesWorkspace() {
             isError={workforce.isError}
             isFetching={workforce.isFetching}
             errorMessage={
-              workforce.isError
-                ? parseApiError(workforce.error).message
-                : null
+              workforce.isError ? parseApiError(workforce.error).message : null
             }
             onRetry={() => void workforce.refetch()}
             canViewRoles={canListRoles}
@@ -404,9 +404,7 @@ export function EmployeesWorkspace() {
             urlStateKey={EMPLOYEE_REGISTER_URL_KEY}
             serverSide
             total={
-              employees.data?.total ??
-              employees.data?.employees.length ??
-              0
+              employees.data?.total ?? employees.data?.employees.length ?? 0
             }
             currentPage={employees.data?.page ?? page}
             onPageChange={setPage}

@@ -130,9 +130,7 @@ export function passageMessage(passage: {
   }
   const person =
     passage.person_name?.trim() ||
-    (passage.subject_type === "site_employee"
-      ? "The employee"
-      : "The visitor");
+    (passage.subject_type === "site_employee" ? "The employee" : "The visitor");
   const action = passage.direction === "entry" ? "checked in" : "checked out";
   const next = passage.next_gate_name?.trim();
   if (next) {

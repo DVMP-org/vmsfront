@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -147,9 +153,7 @@ describe("PlaceDirectory", () => {
       }),
     ).toBeInTheDocument();
     expect(
-      within(dialog).getByText(
-        /Leave it as No building for a top-level Place/,
-      ),
+      within(dialog).getByText(/Leave it as No building for a top-level Place/),
     ).toBeInTheDocument();
     expect(within(dialog).queryByText(/leave this blank/i)).toBeNull();
   });

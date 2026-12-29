@@ -41,7 +41,9 @@ function ToggleExample() {
         checked={enabled}
         onChange={setEnabled}
       />
-      <p className="mt-3 text-sm text-[var(--vms-ink-muted)]">{enabled ? "Notifications are on." : "Notifications are off."}</p>
+      <p className="mt-3 text-sm text-[var(--vms-ink-muted)]">
+        {enabled ? "Notifications are on." : "Notifications are off."}
+      </p>
     </div>
   );
 }
@@ -50,15 +52,34 @@ export const TooltipAndFormText: Story = {
   render: () => (
     <div className="w-full max-w-md space-y-4 rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-5">
       <div className="flex items-center gap-2">
-        <FormLabel htmlFor="billing-email" showAsterisk>Billing email</FormLabel>
+        <FormLabel htmlFor="billing-email" showAsterisk>
+          Billing email
+        </FormLabel>
         <Tooltip content="This address receives site statements and payment notices.">
-          <button type="button" aria-label="About billing email" className="rounded-full p-1 text-[var(--vms-ink-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"><Info className="h-4 w-4" aria-hidden="true" /></button>
+          <button
+            type="button"
+            aria-label="About billing email"
+            className="rounded-full p-1 text-[var(--vms-ink-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+          >
+            <Info className="h-4 w-4" aria-hidden="true" />
+          </button>
         </Tooltip>
       </div>
-      <input id="billing-email" className="min-h-11 w-full rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-sm" placeholder="finance@example.com" />
-      <FormDescription>Use a shared address monitored by the finance team.</FormDescription>
+      <input
+        id="billing-email"
+        className="min-h-11 w-full rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-sm"
+        placeholder="finance@example.com"
+      />
+      <FormDescription>
+        Use a shared address monitored by the finance team.
+      </FormDescription>
       <ErrorMessage error="Enter a valid email address." />
-      <div className="pt-2"><Button><Mail className="mr-2 h-4 w-4" />Send invitation</Button></div>
+      <div className="pt-2">
+        <Button>
+          <Mail className="mr-2 h-4 w-4" />
+          Send invitation
+        </Button>
+      </div>
     </div>
   ),
 };
@@ -68,9 +89,15 @@ export const ScrollableContent: Story = {
     <ScrollArea className="h-64 w-full max-w-md rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4">
       <div className="space-y-3 pr-4">
         {Array.from({ length: 12 }, (_, index) => (
-          <article key={index} className="rounded-lg border border-[var(--vms-line)] p-3">
+          <article
+            key={index}
+            className="rounded-lg border border-[var(--vms-line)] p-3"
+          >
             <h3 className="text-sm font-semibold">Site update {index + 1}</h3>
-            <p className="mt-1 text-xs leading-5 text-[var(--vms-ink-muted)]">Routine property operations information remains readable inside the bounded scroll region.</p>
+            <p className="mt-1 text-xs leading-5 text-[var(--vms-ink-muted)]">
+              Routine property operations information remains readable inside
+              the bounded scroll region.
+            </p>
           </article>
         ))}
       </div>
@@ -79,7 +106,11 @@ export const ScrollableContent: Story = {
 };
 
 export const PageLoading: Story = {
-  render: () => <div className="w-full max-w-xl rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)]"><PageLoader message="Loading site records…" /></div>,
+  render: () => (
+    <div className="w-full max-w-xl rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)]">
+      <PageLoader message="Loading site records…" />
+    </div>
+  ),
 };
 
 export const FinancialArea: Story = {
@@ -112,9 +143,24 @@ export const FinancialBars: Story = {
         primaryLabel="Collected"
         secondaryLabel="Outstanding"
         points={[
-          { label: "Lakeside", currency: "NGN", primary: 780000, secondary: 125000 },
-          { label: "Northstar", currency: "NGN", primary: 642000, secondary: 84000 },
-          { label: "Harbour", currency: "NGN", primary: 525000, secondary: 171000 },
+          {
+            label: "Lakeside",
+            currency: "NGN",
+            primary: 780000,
+            secondary: 125000,
+          },
+          {
+            label: "Northstar",
+            currency: "NGN",
+            primary: 642000,
+            secondary: 84000,
+          },
+          {
+            label: "Harbour",
+            currency: "NGN",
+            primary: 525000,
+            secondary: 171000,
+          },
         ]}
       />
     </div>

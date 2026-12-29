@@ -1,12 +1,7 @@
 import type { LeaseAgreement } from "./api";
 
 export type LeaseStepKey =
-  | "review"
-  | "cadence"
-  | "documents"
-  | "activate"
-  | "active"
-  | "closed";
+  "review" | "cadence" | "documents" | "activate" | "active" | "closed";
 
 export interface LeaseStep {
   key: LeaseStepKey;

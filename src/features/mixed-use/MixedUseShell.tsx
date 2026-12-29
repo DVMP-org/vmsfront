@@ -116,8 +116,8 @@ function PropertyContext({
     <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-5 sm:p-7">
       <h2 className="text-lg font-semibold">Choose a mixed-use Site</h2>
       <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--vms-ink-muted)]">
-        Shared facilities and allocated expenses are scoped to the Site
-        selected in the workspace.
+        Shared facilities and allocated expenses are scoped to the Site selected
+        in the workspace.
       </p>
       <div className="mt-5 max-w-xl">
         <SitePicker

@@ -270,7 +270,8 @@ export default function CommercialOverview() {
                     ? "Maintenance items in the site attention queue"
                     : "No maintenance items need attention",
               attention: (maintenanceAttentionCount ?? 0) > 0,
-              tone: (maintenanceAttentionCount ?? 0) > 0 ? "warning" : "success",
+              tone:
+                (maintenanceAttentionCount ?? 0) > 0 ? "warning" : "success",
               state:
                 attention.isPending && !attention.data
                   ? "loading"

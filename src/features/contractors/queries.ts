@@ -12,9 +12,12 @@ import {
 } from "./api";
 
 export const contractorKeys = {
-  site: (siteId?: string | null) => ["contractors", siteId ?? "no-site"] as const,
-  list: (siteId: string | null | undefined, params: Parameters<typeof contractorsApi.list>[0]) =>
-    ["contractors", siteId ?? "no-site", "list", params] as const,
+  site: (siteId?: string | null) =>
+    ["contractors", siteId ?? "no-site"] as const,
+  list: (
+    siteId: string | null | undefined,
+    params: Parameters<typeof contractorsApi.list>[0],
+  ) => ["contractors", siteId ?? "no-site", "list", params] as const,
   summary: (siteId?: string | null) =>
     ["contractors", siteId ?? "no-site", "summary"] as const,
 };
@@ -30,9 +33,11 @@ export function useContractors(
     enabled: Boolean(siteId),
     placeholderData: (previousData, previousQuery) => {
       const previousParams = previousQuery?.queryKey[3] as
-        | Parameters<typeof contractorsApi.list>[0]
-        | undefined;
-      if (!previousParams || previousQuery?.queryKey[1] !== (siteId ?? "no-site"))
+        Parameters<typeof contractorsApi.list>[0] | undefined;
+      if (
+        !previousParams ||
+        previousQuery?.queryKey[1] !== (siteId ?? "no-site")
+      )
         return undefined;
       return JSON.stringify({ ...previousParams, page: undefined }) ===
         JSON.stringify({ ...params, page: undefined })

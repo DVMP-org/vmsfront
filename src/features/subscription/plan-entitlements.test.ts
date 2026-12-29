@@ -54,7 +54,11 @@ describe("plan entitlements", () => {
         label: "Residents",
         detail: "22 used of 20 · 2 over limit",
       },
-      { key: "priority_support", label: "Priority support", detail: "Included" },
+      {
+        key: "priority_support",
+        label: "Priority support",
+        detail: "Included",
+      },
     ]);
   });
 });

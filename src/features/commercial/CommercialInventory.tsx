@@ -113,9 +113,12 @@ export default function CommercialInventory() {
           },
         ].map((metric) => ({
           ...metric,
-          state: tree.isPending || relationships.isPending
-            ? "loading" as const
-            : tree.isError || relationships.isError ? "error" as const : "ready" as const,
+          state:
+            tree.isPending || relationships.isPending
+              ? ("loading" as const)
+              : tree.isError || relationships.isError
+                ? ("error" as const)
+                : ("ready" as const),
         }))}
       />
       <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-3 sm:p-4">

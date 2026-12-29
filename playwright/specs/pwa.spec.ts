@@ -21,7 +21,9 @@ test.describe("@canonical @pwa", () => {
     await expect(
       page.getByText("Your workspaces could not be loaded"),
     ).toBeVisible();
-    await expect(page.getByText(/you’re offline|you're offline/i)).toHaveCount(0);
+    await expect(page.getByText(/you’re offline|you're offline/i)).toHaveCount(
+      0,
+    );
   });
 
   test("keeps PWA installation assets and publishes the offline fallback", async ({
@@ -48,14 +50,20 @@ test.describe("@canonical @pwa", () => {
     await page.goto(`${testOrigin.origin}/auth/login/`);
     await page.evaluate(async () => {
       if (!("serviceWorker" in navigator)) {
-        throw new Error("The browser did not expose service workers for localhost");
+        throw new Error(
+          "The browser did not expose service workers for localhost",
+        );
       }
       await navigator.serviceWorker.ready;
       if (navigator.serviceWorker.controller) return;
       await new Promise<void>((resolve) => {
-        navigator.serviceWorker.addEventListener("controllerchange", () => resolve(), {
-          once: true,
-        });
+        navigator.serviceWorker.addEventListener(
+          "controllerchange",
+          () => resolve(),
+          {
+            once: true,
+          },
+        );
       });
     });
 
@@ -63,13 +71,19 @@ test.describe("@canonical @pwa", () => {
     try {
       const response = await page.goto(`${testOrigin.origin}/offline-check/`);
       expect(response?.status()).toBe(200);
-      await expect(page.getByRole("heading", { name: "You're offline" })).toBeVisible();
       await expect(
-        page.getByText(/account data stays protected and isn't stored on this device/i),
+        page.getByRole("heading", { name: "You're offline" }),
+      ).toBeVisible();
+      await expect(
+        page.getByText(
+          /account data stays protected and isn't stored on this device/i,
+        ),
       ).toBeVisible();
       expect(new URL(page.url()).pathname).toBe("/offline-check/");
       await scenario.step("offline navigation fallback", async () => {
-        await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+        await expect(
+          page.getByRole("button", { name: "Try again" }),
+        ).toBeVisible();
       });
     } finally {
       await context.setOffline(false);
@@ -89,7 +103,9 @@ test.describe("@canonical @pwa", () => {
     ).toBeVisible();
 
     await page.evaluate(() => {
-      const installEvent = new Event("beforeinstallprompt", { cancelable: true });
+      const installEvent = new Event("beforeinstallprompt", {
+        cancelable: true,
+      });
       Object.defineProperties(installEvent, {
         prompt: { value: async () => undefined },
         userChoice: {
@@ -101,7 +117,9 @@ test.describe("@canonical @pwa", () => {
 
     const prompt = page.getByRole("complementary", { name: "Install Enfold" });
     await expect(prompt).toBeVisible();
-    await expect(prompt.getByRole("button", { name: "Install app" })).toBeVisible();
+    await expect(
+      prompt.getByRole("button", { name: "Install app" }),
+    ).toBeVisible();
     const viewport = page.viewportSize();
     const bounds = await prompt.boundingBox();
     expect(viewport).not.toBeNull();
@@ -119,7 +137,9 @@ test.describe("@canonical @pwa", () => {
       await expect(prompt).toBeVisible();
     });
 
-    await prompt.getByRole("button", { name: "Dismiss install prompt" }).click();
+    await prompt
+      .getByRole("button", { name: "Dismiss install prompt" })
+      .click();
     await expect(prompt).toHaveCount(0);
     expect(api.mutations).toContain("user.pwa_install_prompt.dismiss");
 
@@ -128,7 +148,9 @@ test.describe("@canonical @pwa", () => {
       page.getByRole("heading", { name: "Workspaces", exact: true }),
     ).toBeVisible();
     await page.evaluate(() => {
-      const installEvent = new Event("beforeinstallprompt", { cancelable: true });
+      const installEvent = new Event("beforeinstallprompt", {
+        cancelable: true,
+      });
       Object.defineProperties(installEvent, {
         prompt: { value: async () => undefined },
         userChoice: {

@@ -94,7 +94,10 @@ export function WalletActivityTrend({
             );
           })}
         </div>
-        <div className="flex flex-wrap gap-1.5" aria-label="Wallet chart date range">
+        <div
+          className="flex flex-wrap gap-1.5"
+          aria-label="Wallet chart date range"
+        >
           {ranges.map((option) => (
             <button
               key={option.days}

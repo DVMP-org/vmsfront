@@ -163,11 +163,7 @@ export function MaintenanceForm({
                 {...control}
                 value={values.category}
                 onChange={(event) =>
-                  update(
-                    "category",
-                    event.target.value,
-                    "maintenance-category",
-                  )
+                  update("category", event.target.value, "maintenance-category")
                 }
                 className={fieldControlClassName}
               >

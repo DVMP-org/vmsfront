@@ -125,10 +125,7 @@ export interface WorkforceOverview {
 }
 
 export type SiteEmployeeImportStatus =
-  | "queued"
-  | "running"
-  | "completed"
-  | "failed";
+  "queued" | "running" | "completed" | "failed";
 
 export interface SiteEmployeeImportRowResult {
   row: number;
@@ -164,24 +161,24 @@ export type EmployeeBadgeType = "badge_qr" | "permanent_code";
  * is returned once when it is issued or replaced.
  */
 export interface EmployeeBadge {
-    id: string;
-    site_employee_id: string;
-    credential_type: EmployeeBadgeType;
-    label?: string | null;
-    status: string;
-    issued_at: string;
-    expires_at?: string | null;
-    suspended_at?: string | null;
-    revoked_at?: string | null;
-    last_used_at?: string | null;
-    credential?: string;
-    warning?: string;
+  id: string;
+  site_employee_id: string;
+  credential_type: EmployeeBadgeType;
+  label?: string | null;
+  status: string;
+  issued_at: string;
+  expires_at?: string | null;
+  suspended_at?: string | null;
+  revoked_at?: string | null;
+  last_used_at?: string | null;
+  credential?: string;
+  warning?: string;
 }
 
 export interface EmployeeBadgeIssueInput {
-    credential_type: EmployeeBadgeType;
-    label?: string;
-    expires_at?: string;
+  credential_type: EmployeeBadgeType;
+  label?: string;
+  expires_at?: string;
 }
 
 function compactParams(params: Record<string, unknown>) {
@@ -193,10 +190,7 @@ function compactParams(params: Record<string, unknown>) {
 }
 
 export const employeesApi = {
-  list: async (
-    siteId: string,
-    params: SiteEmployeeListParams = {},
-  ) => {
+  list: async (siteId: string, params: SiteEmployeeListParams = {}) => {
     const query = compactParams({
       page: params.page,
       page_size: params.page_size,
@@ -304,11 +298,7 @@ export const employeesApi = {
         body,
       )
     ).data,
-  replaceRoles: async (
-    siteId: string,
-    employeeId: string,
-    roleIds: string[],
-  ) =>
+  replaceRoles: async (siteId: string, employeeId: string, roleIds: string[]) =>
     (
       await apiClient.patch<
         ApiResponse<{

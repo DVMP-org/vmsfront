@@ -37,7 +37,8 @@ const genericContext = {
       id: "role-employee-concierge",
       name: "Concierge",
       code: "concierge",
-      description: "Coordinates visitor reception without a dedicated work area",
+      description:
+        "Coordinates visitor reception without a dedicated work area",
       audience: "employee",
       domain: "hospitality",
       maintenance_categories: [],
@@ -187,16 +188,13 @@ function QueryStory({ children }: { children: React.ReactNode }) {
       page_size: 50,
       total_pages: 1,
     });
-    queryClient.setQueryData(
-      ["staff", "movement-log", "site-harbour", 1],
-      {
-        items: movementItems,
-        total: movementItems.length,
-        page: 1,
-        page_size: 20,
-        total_pages: 1,
-      },
-    );
+    queryClient.setQueryData(["staff", "movement-log", "site-harbour", 1], {
+      items: movementItems,
+      total: movementItems.length,
+      page: 1,
+      page_size: 20,
+      total_pages: 1,
+    });
     return queryClient;
   });
 

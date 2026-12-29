@@ -179,8 +179,8 @@ function ChangePlanModal({
               </Button>
             }
           >
-            The last loaded list had no active plans. Retry before changing
-            your subscription.
+            The last loaded list had no active plans. Retry before changing your
+            subscription.
           </InlineAlert>
         ) : activePlans.length === 0 ? (
           <div className="rounded-lg border border-dashed border-[var(--vms-line-strong)] p-5 text-center">
@@ -216,58 +216,58 @@ function ChangePlanModal({
             ) : null}
             <div className="max-h-[400px] space-y-3 overflow-y-auto pr-1">
               {activePlans.map((plan) => {
-              const price =
-                billingCycle === "monthly"
-                  ? plan.price_monthly
-                  : plan.price_yearly;
-              const isCurrentPlan = plan.id === currentPlanId;
-              const isSelected = plan.id === selectedPlanId;
+                const price =
+                  billingCycle === "monthly"
+                    ? plan.price_monthly
+                    : plan.price_yearly;
+                const isCurrentPlan = plan.id === currentPlanId;
+                const isSelected = plan.id === selectedPlanId;
 
-              return (
-                <button
-                  key={plan.id}
-                  type="button"
-                  onClick={() => !isCurrentPlan && setSelectedPlanId(plan.id)}
-                  disabled={isCurrentPlan}
-                  aria-pressed={isSelected}
-                  className={cn(
-                    "w-full p-4 rounded-lg border-2 text-left transition-colors",
-                    isCurrentPlan
-                      ? "border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] cursor-not-allowed opacity-60"
-                      : isSelected
-                        ? "border-[var(--vms-action)] bg-[var(--vms-action)]/5"
-                        : "border-[var(--vms-line)] hover:border-[var(--vms-line)]",
-                  )}
-                >
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold text-[var(--vms-ink)] ">
-                          {plan.name}
-                        </span>
-                        {isCurrentPlan && (
-                          <Badge variant="outline" className="text-xs">
-                            Current
-                          </Badge>
+                return (
+                  <button
+                    key={plan.id}
+                    type="button"
+                    onClick={() => !isCurrentPlan && setSelectedPlanId(plan.id)}
+                    disabled={isCurrentPlan}
+                    aria-pressed={isSelected}
+                    className={cn(
+                      "w-full p-4 rounded-lg border-2 text-left transition-colors",
+                      isCurrentPlan
+                        ? "border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] cursor-not-allowed opacity-60"
+                        : isSelected
+                          ? "border-[var(--vms-action)] bg-[var(--vms-action)]/5"
+                          : "border-[var(--vms-line)] hover:border-[var(--vms-line)]",
+                    )}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-[var(--vms-ink)] ">
+                            {plan.name}
+                          </span>
+                          {isCurrentPlan && (
+                            <Badge variant="outline" className="text-xs">
+                              Current
+                            </Badge>
+                          )}
+                        </div>
+                        {plan.description && (
+                          <p className="text-sm text-[var(--vms-ink-muted)] mt-1">
+                            {plan.description}
+                          </p>
                         )}
                       </div>
-                      {plan.description && (
-                        <p className="text-sm text-[var(--vms-ink-muted)] mt-1">
-                          {plan.description}
-                        </p>
-                      )}
+                      <div className="text-right">
+                        <span className="text-lg font-bold text-[var(--vms-ink)] ">
+                          {formatMoneyWithCode(price, plan.currency)}
+                        </span>
+                        <span className="text-sm text-[var(--vms-ink-muted)]">
+                          /{billingCycle === "monthly" ? "mo" : "yr"}
+                        </span>
+                      </div>
                     </div>
-                    <div className="text-right">
-                      <span className="text-lg font-bold text-[var(--vms-ink)] ">
-                        {formatMoneyWithCode(price, plan.currency)}
-                      </span>
-                      <span className="text-sm text-[var(--vms-ink-muted)]">
-                        /{billingCycle === "monthly" ? "mo" : "yr"}
-                      </span>
-                    </div>
-                  </div>
-                </button>
-              );
+                  </button>
+                );
               })}
             </div>
           </div>
@@ -548,7 +548,9 @@ export function SubscriptionSection() {
               </div>
               <div className="text-right">
                 <div className="text-2xl font-bold text-[var(--vms-ink)] ">
-                  {currentPrice != null && plan ? formatMoneyWithCode(currentPrice, plan.currency) : "—"}
+                  {currentPrice != null && plan
+                    ? formatMoneyWithCode(currentPrice, plan.currency)
+                    : "—"}
                 </div>
                 <div className="text-sm text-[var(--vms-ink-muted)]">
                   per{" "}
@@ -660,9 +662,8 @@ export function SubscriptionSection() {
                 <div>
                   <h4 className="font-medium text-blue-800 ">Trial Active</h4>
                   <p className="text-sm text-blue-700 mt-1">
-                    Your trial ends on{" "}
-                    {formatDate(subscription.trial_ends_at)}. Add a payment
-                    method to continue after the trial.
+                    Your trial ends on {formatDate(subscription.trial_ends_at)}.
+                    Add a payment method to continue after the trial.
                   </p>
                 </div>
               </div>

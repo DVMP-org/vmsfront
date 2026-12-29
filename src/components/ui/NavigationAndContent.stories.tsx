@@ -6,7 +6,13 @@ import { ActionCard } from "./ActionCard";
 import { Badge } from "./Badge";
 import { Breadcrumbs } from "./Breadcrumbs";
 import { Button } from "./Button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./Card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "./Card";
 import { DetailPanel } from "./DetailPanel";
 import { MetricCard } from "./MetricCard";
 import { PageHeader } from "./PageHeader";
@@ -28,11 +34,24 @@ export const PageHeading: Story = {
   render: () => (
     <div className="w-full max-w-6xl p-6">
       <PageHeader
-        breadcrumbs={<Breadcrumbs items={[{ label: "Sites", href: "/admin/sites" }, { label: "Lakeside Court", href: "/admin/sites/lakeside" }, { label: "Places" }]} />}
+        breadcrumbs={
+          <Breadcrumbs
+            items={[
+              { label: "Sites", href: "/admin/sites" },
+              { label: "Lakeside Court", href: "/admin/sites/lakeside" },
+              { label: "Places" },
+            ]}
+          />
+        }
         eyebrow="Site administration"
         title="Places"
         description="Manage the spaces and records in Lakeside Court."
-        metadata={<div className="flex flex-wrap gap-2"><Badge variant="neutral">48 places</Badge><Badge variant="success">Site active</Badge></div>}
+        metadata={
+          <div className="flex flex-wrap gap-2">
+            <Badge variant="neutral">48 places</Badge>
+            <Badge variant="success">Site active</Badge>
+          </div>
+        }
         secondaryActions={<Button variant="secondary">Export</Button>}
         primaryAction={<Button>Add a place</Button>}
       />
@@ -103,9 +122,24 @@ export const ActionCards: Story = {
 export const Metrics: Story = {
   render: () => (
     <div className="grid w-full max-w-5xl gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
-      <MetricCard icon={Building2} label="Managed places" value="48" hint="Places currently assigned to this Site." />
-      <MetricCard icon={UsersRound} label="Active residents" value="126" hint="People with an active Place relationship." />
-      <MetricCard icon={CreditCard} label="Open balance" value="NGN 245,000" hint="Outstanding charges across the Site." />
+      <MetricCard
+        icon={Building2}
+        label="Managed places"
+        value="48"
+        hint="Places currently assigned to this Site."
+      />
+      <MetricCard
+        icon={UsersRound}
+        label="Active residents"
+        value="126"
+        hint="People with an active Place relationship."
+      />
+      <MetricCard
+        icon={CreditCard}
+        label="Open balance"
+        value="NGN 245,000"
+        hint="Outstanding charges across the Site."
+      />
     </div>
   ),
 };
@@ -131,18 +165,38 @@ export const DetailPanelPattern: Story = {
       <Card>
         <CardHeader>
           <CardTitle>Place register</CardTitle>
-          <CardDescription>Select a row to inspect its details.</CardDescription>
+          <CardDescription>
+            Select a row to inspect its details.
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
-          <div className="rounded-lg border border-[var(--vms-line)] p-3">Apartment 4B · Occupied</div>
-          <div className="rounded-lg border border-[var(--vms-line)] p-3">Suite 12 · In review</div>
+          <div className="rounded-lg border border-[var(--vms-line)] p-3">
+            Apartment 4B · Occupied
+          </div>
+          <div className="rounded-lg border border-[var(--vms-line)] p-3">
+            Suite 12 · In review
+          </div>
         </CardContent>
       </Card>
-      <DetailPanel title="Apartment 4B" description="Lakeside Court" onClose={() => undefined}>
+      <DetailPanel
+        title="Apartment 4B"
+        description="Lakeside Court"
+        onClose={() => undefined}
+      >
         <div className="space-y-4 p-4">
-          <div><p className="text-xs text-[var(--vms-ink-muted)]">Relationship</p><p className="mt-1 text-sm font-medium">2 active residents</p></div>
-          <div><p className="text-xs text-[var(--vms-ink-muted)]">Current balance</p><p className="mt-1 text-sm font-medium">NGN 18,500</p></div>
-          <Button variant="secondary" className="w-full">View place <ArrowUpRight className="ml-2 h-4 w-4" /></Button>
+          <div>
+            <p className="text-xs text-[var(--vms-ink-muted)]">Relationship</p>
+            <p className="mt-1 text-sm font-medium">2 active residents</p>
+          </div>
+          <div>
+            <p className="text-xs text-[var(--vms-ink-muted)]">
+              Current balance
+            </p>
+            <p className="mt-1 text-sm font-medium">NGN 18,500</p>
+          </div>
+          <Button variant="secondary" className="w-full">
+            View place <ArrowUpRight className="ml-2 h-4 w-4" />
+          </Button>
         </div>
       </DetailPanel>
     </div>

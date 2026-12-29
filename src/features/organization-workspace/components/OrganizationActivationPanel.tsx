@@ -44,7 +44,9 @@ export function OrganizationActivationPanel({
       action={
         activation ? (
           <Badge
-            variant={activation.completed === activation.total ? "success" : "neutral"}
+            variant={
+              activation.completed === activation.total ? "success" : "neutral"
+            }
           >
             {activation.completed} of {activation.total}
           </Badge>

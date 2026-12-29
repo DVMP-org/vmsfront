@@ -27,9 +27,8 @@ export default function PricingPage() {
           <Eyebrow>Pricing</Eyebrow>
           <h1>Choose an operating plan that fits your organization.</h1>
           <p className="mk-lead">
-            Enfold presents available subscription plans as part of
-            organization setup, so you can review the current options in the
-            product.
+            Enfold presents available subscription plans as part of organization
+            setup, so you can review the current options in the product.
           </p>
           <CTA>Start organization setup</CTA>
           <p className="mk-pricing-note">

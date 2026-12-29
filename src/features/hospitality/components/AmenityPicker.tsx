@@ -75,7 +75,10 @@ export function AmenityPicker({
         )
       : options;
 
-    const grouped = new Map<string, { label: string; items: AmenityOption[] }>();
+    const grouped = new Map<
+      string,
+      { label: string; items: AmenityOption[] }
+    >();
     for (const option of filteredOptions) {
       const entry = grouped.get(option.group) ?? {
         label: option.group_label,

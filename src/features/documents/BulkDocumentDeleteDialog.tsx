@@ -49,8 +49,13 @@ export function BulkDocumentDeleteDialog({
     >
       <ul className="divide-y divide-[var(--vms-line)] rounded-lg border border-[var(--vms-line)]">
         {preview.map((document) => (
-          <li key={document.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
-            <span className="min-w-0 truncate font-medium">{document.title}</span>
+          <li
+            key={document.id}
+            className="flex items-center justify-between gap-3 px-3 py-2 text-sm"
+          >
+            <span className="min-w-0 truncate font-medium">
+              {document.title}
+            </span>
             {document.linked_record_count > 0 ||
             (document.acknowledgement_count ?? 0) > 0 ? (
               <span className="shrink-0 text-xs text-[var(--vms-warning)]">
@@ -66,7 +71,10 @@ export function BulkDocumentDeleteDialog({
         ) : null}
       </ul>
       {protectedDocuments.length ? (
-        <p className="mt-3 text-sm leading-5 text-[var(--vms-warning)]" role="alert">
+        <p
+          className="mt-3 text-sm leading-5 text-[var(--vms-warning)]"
+          role="alert"
+        >
           {protectedDocuments.length} selected document
           {protectedDocuments.length === 1 ? " is" : "s are"} linked to a record
           or have acknowledgement history. Remove them from the selection before

@@ -2,10 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { PermissionDictionary } from "@/types";
 
-import {
-  managersApi,
-  type SiteRoleInput,
-} from "./api";
+import { managersApi, type SiteRoleInput } from "./api";
 
 const roleKeys = {
   all: ["site-roles"] as const,
@@ -29,9 +26,11 @@ export function useSiteRoles(
     enabled: Boolean(siteId && enabled),
     placeholderData: (previousData, previousQuery) => {
       const previousParams = previousQuery?.queryKey[2] as
-        | typeof params
-        | undefined;
-      if (!previousParams || previousQuery?.queryKey[1] !== (siteId ?? "no-site"))
+        typeof params | undefined;
+      if (
+        !previousParams ||
+        previousQuery?.queryKey[1] !== (siteId ?? "no-site")
+      )
         return undefined;
       return JSON.stringify({ ...previousParams, page: undefined }) ===
         JSON.stringify({ ...params, page: undefined })

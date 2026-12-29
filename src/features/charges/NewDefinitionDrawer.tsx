@@ -253,19 +253,19 @@ export function NewDefinition({
               )}
             </Field>
             <label className="flex items-start gap-3 rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] p-3">
-            <input
-              type="checkbox"
-              checked={isFlexible}
-              onChange={(event) => setIsFlexible(event.target.checked)}
-              className="mt-0.5 h-4 w-4"
-            />
-            <span className="min-w-0 text-sm">
-              <span className="block font-medium">Flexible frequency</span>
-              <span className="mt-0.5 block text-xs leading-5 text-[var(--vms-ink-muted)]">
-                Let the payer acknowledge the same or a longer cycle than the
-                recurrence above.
+              <input
+                type="checkbox"
+                checked={isFlexible}
+                onChange={(event) => setIsFlexible(event.target.checked)}
+                className="mt-0.5 h-4 w-4"
+              />
+              <span className="min-w-0 text-sm">
+                <span className="block font-medium">Flexible frequency</span>
+                <span className="mt-0.5 block text-xs leading-5 text-[var(--vms-ink-muted)]">
+                  Let the payer acknowledge the same or a longer cycle than the
+                  recurrence above.
+                </span>
               </span>
-            </span>
             </label>
           </FormSection>
         </fieldset>
@@ -273,4 +273,3 @@ export function NewDefinition({
     </FormDrawer>
   );
 }
-

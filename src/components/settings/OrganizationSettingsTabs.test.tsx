@@ -18,9 +18,7 @@ describe("OrganizationSettingsTabs", () => {
     expect(
       screen.queryByRole("link", { name: "Roles & permissions" }),
     ).toBeNull();
-    expect(
-      screen.queryByRole("link", { name: "Administrators" }),
-    ).toBeNull();
+    expect(screen.queryByRole("link", { name: "Administrators" })).toBeNull();
     expect(
       within(desktopNav).getByRole("link", { name: "Email templates" }),
     ).toHaveAttribute("href", "/organization/settings/templates");
@@ -47,7 +45,9 @@ describe("OrganizationSettingsTabs", () => {
       organizationSettingsSectionFromPath("/organization/settings/templates"),
     ).toBe("templates");
     expect(
-      organizationSettingsSectionFromPath("/organization/settings/subscription"),
+      organizationSettingsSectionFromPath(
+        "/organization/settings/subscription",
+      ),
     ).toBe("subscription");
   });
 

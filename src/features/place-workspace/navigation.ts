@@ -20,8 +20,8 @@ export function isWorkspaceNavigationActive(
   const routeDepth = target.split("/").filter(Boolean).length;
   return Boolean(
     target &&
-      (current === target ||
-        (routeDepth > 2 && current.startsWith(`${target}/`))),
+    (current === target ||
+      (routeDepth > 2 && current.startsWith(`${target}/`))),
   );
 }
 
@@ -43,10 +43,7 @@ export function pluginWorkspaceNavigation(
     .filter((entry) => entry.section);
 }
 
-export function pluginWorkspaceSection(
-  context: PlaceContext,
-  section: string,
-) {
+export function pluginWorkspaceSection(context: PlaceContext, section: string) {
   return pluginWorkspaceNavigation(context).find(
     (entry) => entry.section === section,
   );

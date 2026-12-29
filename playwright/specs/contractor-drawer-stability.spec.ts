@@ -31,33 +31,44 @@ test("contractor drawer stays populated on desktop and mobile", async ({
 }) => {
   await installCanonicalApi(page, { role: "admin", useCase: "residential" });
   const tenant = await seedSession(context);
-  await page.route(`${vmsConfig.apiOrigin}/admin/contractors**`, async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({
-        success: true,
-        data: {
-          items: [contractor],
-          page: 1,
-          page_size: 20,
-          total: 1,
-          total_pages: 1,
-        },
-      }),
-    });
-  });
+  await page.route(
+    `${vmsConfig.apiOrigin}/admin/contractors**`,
+    async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          success: true,
+          data: {
+            items: [contractor],
+            page: 1,
+            page_size: 20,
+            total: 1,
+            total_pages: 1,
+          },
+        }),
+      });
+    },
+  );
 
   await page.goto(`${tenant}/admin/contractors`);
-  await expect(page.getByRole("heading", { name: "Contractors" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Contractors" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Manage" }).click();
 
   const drawer = page.getByRole("dialog", { name: "Manage Sam Contractor" });
   await expect(drawer).toBeVisible();
   await expect(drawer.getByLabel("Purpose")).toHaveValue("Electrical repairs");
-  await expect(drawer.getByText(/Times are shown in the Site time zone/)).toBeVisible();
+  await expect(
+    drawer.getByText(/Times are shown in the Site time zone/),
+  ).toBeVisible();
   await scenario.step("Contractor management drawer", async () => {
-    await expect(drawer.getByLabel("Purpose")).toHaveValue("Electrical repairs");
-    await expect(drawer.getByLabel("Allowed from")).toHaveValue("2026-12-11T13:00");
+    await expect(drawer.getByLabel("Purpose")).toHaveValue(
+      "Electrical repairs",
+    );
+    await expect(drawer.getByLabel("Allowed from")).toHaveValue(
+      "2026-12-11T13:00",
+    );
   });
 });

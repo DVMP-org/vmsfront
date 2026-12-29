@@ -102,16 +102,28 @@ describe("WalletSummaryCard", () => {
       }),
     ).toBeInTheDocument();
     expect(within(card).getAllByText(/400/).length).toBeGreaterThan(0);
-    expect(within(card).getByRole("button", { name: "Top Up Wallet" })).toBeInTheDocument();
-    expect(within(card).getByRole("link", { name: "Make Payment" })).toHaveAttribute("href", "/workspace/place-1/charges");
+    expect(
+      within(card).getByRole("button", { name: "Top Up Wallet" }),
+    ).toBeInTheDocument();
+    expect(
+      within(card).getByRole("link", { name: "Make Payment" }),
+    ).toHaveAttribute("href", "/workspace/place-1/charges");
     fireEvent.click(within(card).getByRole("button", { name: "7D" }));
-    expect(mocks.useWalletActivityTrend).toHaveBeenLastCalledWith("place-1", 7, "UTC");
+    expect(mocks.useWalletActivityTrend).toHaveBeenLastCalledWith(
+      "place-1",
+      7,
+      "UTC",
+    );
   });
 
   it("shows a full-layout skeleton while wallet data loads", () => {
     mocks.useWallet.mockReturnValue({ data: undefined, isLoading: true });
     render(<WalletSummaryCard placeId="place-1" variant="full" />);
-    expect(screen.getByRole("status", { name: "Loading wallet" })).toBeInTheDocument();
-    expect(screen.getByText("Loading wallet balance and activity trend")).toBeInTheDocument();
+    expect(
+      screen.getByRole("status", { name: "Loading wallet" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Loading wallet balance and activity trend"),
+    ).toBeInTheDocument();
   });
 });

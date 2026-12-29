@@ -8,7 +8,11 @@ import { Building2, Download, MapPin, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { DataTable, type BulkAction, type Column } from "@/components/ui/DataTable";
+import {
+  DataTable,
+  type BulkAction,
+  type Column,
+} from "@/components/ui/DataTable";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { useAdminProfile } from "@/hooks/use-admin-profile";
 import { useUrlQuerySync } from "@/hooks/use-url-query-sync";

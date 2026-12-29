@@ -100,10 +100,10 @@ export function leaseDaysRemaining(
 ): number | null {
   if (!lease.ends_at) return null;
   if (siteTimezone) {
-    const endDay = toZonedDateTimeInputValue(
-      lease.ends_at,
-      siteTimezone,
-    ).slice(0, 10);
+    const endDay = toZonedDateTimeInputValue(lease.ends_at, siteTimezone).slice(
+      0,
+      10,
+    );
     const today = toZonedDateTimeInputValue(now, siteTimezone).slice(0, 10);
     return calendarDayNumber(endDay) - calendarDayNumber(today);
   }

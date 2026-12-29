@@ -68,10 +68,7 @@ const onboardingSchema = z
 type OnboardingValues = z.infer<typeof onboardingSchema>;
 
 type OnboardingDomain =
-  | "residential"
-  | "commercial"
-  | "mixed_use"
-  | "hospitality";
+  "residential" | "commercial" | "mixed_use" | "hospitality";
 
 interface OnboardingProfile {
   stepTitle: string;
@@ -154,10 +151,7 @@ function decodeOnboardingDomain(token: string | null): OnboardingDomain | null {
     const segment = token.split(".")[1];
     if (!segment) return null;
     const normalized = segment.replace(/-/g, "+").replace(/_/g, "/");
-    const padded = normalized.padEnd(
-      Math.ceil(normalized.length / 4) * 4,
-      "=",
-    );
+    const padded = normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "=");
     const claims = JSON.parse(atob(padded)) as { domain?: unknown };
     return typeof claims.domain === "string" &&
       claims.domain in ONBOARDING_PROFILES
@@ -200,8 +194,8 @@ function onboardingDestination(
   const guest = findPlace(GUEST_ROLES);
   const chosen =
     domain === "hospitality"
-      ? guest ?? occupancy ?? relationships[0]
-      : occupancy ?? guest ?? relationships[0];
+      ? (guest ?? occupancy ?? relationships[0])
+      : (occupancy ?? guest ?? relationships[0]);
   return chosen?.place?.id ? `/workspace/${chosen.place.id}` : "/lobby";
 }
 
@@ -288,11 +282,7 @@ function ActivationSteps({ step }: { step: number }) {
                     : "bg-[var(--vms-surface)] text-[var(--vms-ink-muted)] ring-1 ring-[var(--vms-line)]",
               )}
             >
-              {complete ? (
-                <CheckCircle2 className="h-3.5 w-3.5" />
-              ) : (
-                number
-              )}
+              {complete ? <CheckCircle2 className="h-3.5 w-3.5" /> : number}
             </span>
             <span className="min-w-0 truncate">{label}</span>
             {active ? (
@@ -542,11 +532,11 @@ export default function OnboardingPage() {
               <div className="space-y-6 animate-in slide-in-from-right-8 duration-500 motion-reduce:animate-none">
                 <Input
                   id="address"
-                    label={profile.addressLabel}
+                  label={profile.addressLabel}
                   {...register("address")}
                   error={errors.address?.message}
-                    placeholder={profile.addressPlaceholder}
-                    description={profile.addressDescription}
+                  placeholder={profile.addressPlaceholder}
+                  description={profile.addressDescription}
                   icon={MapPin}
                 />
                 <div className="space-y-4">

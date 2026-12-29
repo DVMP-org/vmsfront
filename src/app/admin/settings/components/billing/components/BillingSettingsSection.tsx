@@ -2,13 +2,7 @@
 
 import { useConfirmAction } from "@/components/ui/useConfirmAction";
 
-import {
-  useCallback,
-  useState,
-  useEffect,
-  useMemo,
-  useRef,
-} from "react";
+import { useCallback, useState, useEffect, useMemo, useRef } from "react";
 import {
   useBillingSettings,
   useUpdateBillingSettings,
@@ -27,10 +21,7 @@ import {
 } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import {
-  Field,
-  fieldControlClassName,
-} from "@/components/ui/form/Field";
+import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import {
@@ -700,7 +691,11 @@ export function BillingSettingsSection() {
 
                 {/* City and State/Province */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <Field id="billing-city" label="City" error={fieldErrors.city}>
+                  <Field
+                    id="billing-city"
+                    label="City"
+                    error={fieldErrors.city}
+                  >
                     {(control) => (
                       <Input
                         {...control}
@@ -760,42 +755,42 @@ export function BillingSettingsSection() {
                     error={fieldErrors.country}
                   >
                     {(control) => (
-                    <div className="relative">
-                      <select
-                        {...control}
-                        value={formState.country}
-                        onChange={(e) =>
-                          handleInputChange("country", e.target.value)
-                        }
-                        className={cn(
-                          fieldControlClassName,
-                          "h-11 pl-10 pr-10 appearance-none cursor-pointer",
-                        )}
-                      >
-                        <option value="">Select country...</option>
-                        {COUNTRIES.map((country) => (
-                          <option key={country.code} value={country.code}>
-                            {country.flag} {country.name}
-                          </option>
-                        ))}
-                      </select>
-                      <Globe className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--vms-ink-muted)] pointer-events-none" />
-                      <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                        <svg
-                          className="h-4 w-4 text-[var(--vms-ink-muted)]"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
+                      <div className="relative">
+                        <select
+                          {...control}
+                          value={formState.country}
+                          onChange={(e) =>
+                            handleInputChange("country", e.target.value)
+                          }
+                          className={cn(
+                            fieldControlClassName,
+                            "h-11 pl-10 pr-10 appearance-none cursor-pointer",
+                          )}
                         >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M19 9l-7 7-7-7"
-                          />
-                        </svg>
+                          <option value="">Select country...</option>
+                          {COUNTRIES.map((country) => (
+                            <option key={country.code} value={country.code}>
+                              {country.flag} {country.name}
+                            </option>
+                          ))}
+                        </select>
+                        <Globe className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--vms-ink-muted)] pointer-events-none" />
+                        <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                          <svg
+                            className="h-4 w-4 text-[var(--vms-ink-muted)]"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M19 9l-7 7-7-7"
+                            />
+                          </svg>
+                        </div>
                       </div>
-                    </div>
                     )}
                   </Field>
                 </div>

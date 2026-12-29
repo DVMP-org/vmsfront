@@ -70,9 +70,7 @@ export function WhatsAppTemplatesPanel({
         const displayName =
           typeof value.display_name === "string"
             ? value.display_name
-            : titleCase(
-                value.name.replace(/^enfold_(?:v\d+_)?/i, ""),
-              );
+            : titleCase(value.name.replace(/^enfold_(?:v\d+_)?/i, ""));
         return [
           {
             id: value.id,
@@ -80,7 +78,8 @@ export function WhatsAppTemplatesPanel({
             displayName,
             language: value.language,
             status: value.status,
-            category: typeof value.category === "string" ? value.category : null,
+            category:
+              typeof value.category === "string" ? value.category : null,
             body: typeof value.body === "string" ? value.body : "",
             components: Array.isArray(value.components)
               ? value.components.flatMap((component) => {
@@ -88,12 +87,15 @@ export function WhatsAppTemplatesPanel({
                   const item = component as Record<string, unknown>;
                   return [
                     {
-                      type: typeof item.type === "string" ? item.type : "CONTENT",
-                      format: typeof item.format === "string" ? item.format : null,
+                      type:
+                        typeof item.type === "string" ? item.type : "CONTENT",
+                      format:
+                        typeof item.format === "string" ? item.format : null,
                       text: typeof item.text === "string" ? item.text : null,
                       buttons: Array.isArray(item.buttons)
                         ? item.buttons.flatMap((button) => {
-                            if (!button || typeof button !== "object") return [];
+                            if (!button || typeof button !== "object")
+                              return [];
                             const value = button as Record<string, unknown>;
                             return [
                               {
@@ -102,7 +104,9 @@ export function WhatsAppTemplatesPanel({
                                     ? value.type
                                     : "BUTTON",
                                 text:
-                                  typeof value.text === "string" ? value.text : "",
+                                  typeof value.text === "string"
+                                    ? value.text
+                                    : "",
                               },
                             ];
                           })
@@ -118,7 +122,7 @@ export function WhatsAppTemplatesPanel({
       setSelectedId((current) =>
         nextTemplates.some((template) => template.id === current)
           ? current
-          : nextTemplates[0]?.id ?? null,
+          : (nextTemplates[0]?.id ?? null),
       );
     } catch (loadError) {
       setError(parseApiError(loadError).message);
@@ -131,7 +135,9 @@ export function WhatsAppTemplatesPanel({
     if (!disabled) void loadTemplates();
   }, [disabled, loadTemplates]);
 
-  const selectedTemplate = templates.find((template) => template.id === selectedId);
+  const selectedTemplate = templates.find(
+    (template) => template.id === selectedId,
+  );
 
   if (isLoading) {
     return (
@@ -180,7 +186,9 @@ export function WhatsAppTemplatesPanel({
             <li key={template.id}>
               <button
                 type="button"
-                aria-current={selectedTemplate?.id === template.id ? "true" : undefined}
+                aria-current={
+                  selectedTemplate?.id === template.id ? "true" : undefined
+                }
                 onClick={() => setSelectedId(template.id)}
                 className={`min-h-14 w-full px-3 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--vms-focus)] ${
                   selectedTemplate?.id === template.id
@@ -209,7 +217,10 @@ export function WhatsAppTemplatesPanel({
           </h3>
           <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
             {selectedTemplate.language}
-            {selectedTemplate.category ? ` · ${selectedTemplate.category}` : ""} · {selectedTemplate.status}
+            {selectedTemplate.category
+              ? ` · ${selectedTemplate.category}`
+              : ""}{" "}
+            · {selectedTemplate.status}
           </p>
           <h4 className="mb-2 mt-5 text-xs font-semibold uppercase tracking-wide text-[var(--vms-ink-muted)]">
             Template content
@@ -218,7 +229,14 @@ export function WhatsAppTemplatesPanel({
             {(selectedTemplate.components.length
               ? selectedTemplate.components
               : selectedTemplate.body
-                ? [{ type: "BODY", format: null, text: selectedTemplate.body, buttons: [] }]
+                ? [
+                    {
+                      type: "BODY",
+                      format: null,
+                      text: selectedTemplate.body,
+                      buttons: [],
+                    },
+                  ]
                 : []
             ).map((component, index) => (
               <section

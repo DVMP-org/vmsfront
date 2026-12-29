@@ -51,15 +51,9 @@ export function DiscussionList({
   const [category, setCategory] = useState(
     () => initializeFromUrl("category") || initialCategory || "",
   );
-  const [search, setSearch] = useState(
-    () => initializeFromUrl("search") || "",
-  );
-  const [input, setInput] = useState(
-    () => initializeFromUrl("search") || "",
-  );
-  const [sort, setSort] = useState(
-    () => initializeFromUrl("sort") || "latest",
-  );
+  const [search, setSearch] = useState(() => initializeFromUrl("search") || "");
+  const [input, setInput] = useState(() => initializeFromUrl("search") || "");
+  const [sort, setSort] = useState(() => initializeFromUrl("sort") || "latest");
   const [unread, setUnread] = useState(
     () => initializeFromUrl("unread") === true,
   );
@@ -126,14 +120,16 @@ export function DiscussionList({
         eyebrow={`${context.site_name} / Community`}
         title="Community forum"
         description="A shared space to ask questions, exchange ideas and keep your Site connected."
-        primaryAction={<Button
-          className="gap-2"
-          onClick={() => open("topic")}
-          disabled={!context.categories.length}
-        >
-          <Plus className="h-4 w-4" />
-          Start a discussion
-        </Button>}
+        primaryAction={
+          <Button
+            className="gap-2"
+            onClick={() => open("topic")}
+            disabled={!context.categories.length}
+          >
+            <Plus className="h-4 w-4" />
+            Start a discussion
+          </Button>
+        }
       />
       <div className="grid gap-5 lg:grid-cols-[220px_minmax(0,1fr)]">
         <aside className="space-y-5">

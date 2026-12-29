@@ -107,7 +107,10 @@ describe("PlaceMaintenanceSection", () => {
     await waitFor(() =>
       expect(m.request).toHaveBeenCalledWith(
         "unit",
-        expect.objectContaining({ title: "Kitchen leak", category: "plumbing" }),
+        expect.objectContaining({
+          title: "Kitchen leak",
+          category: "plumbing",
+        }),
       ),
     );
   });

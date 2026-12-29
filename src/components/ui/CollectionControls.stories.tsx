@@ -42,7 +42,13 @@ function FilterExamples() {
 
   return (
     <div className="w-full max-w-4xl space-y-5">
-      <FilterBar activeCount={2} onClear={() => { setSite(undefined); setStatus(""); }}>
+      <FilterBar
+        activeCount={2}
+        onClear={() => {
+          setSite(undefined);
+          setStatus("");
+        }}
+      >
         <div className="w-full max-w-xs">
           <SearchableSelect
             aria-label="Filter by Site"
@@ -52,7 +58,9 @@ function FilterExamples() {
             placeholder="All Sites"
           />
         </div>
-        <label className="sr-only" htmlFor="collection-status">Status</label>
+        <label className="sr-only" htmlFor="collection-status">
+          Status
+        </label>
         <select
           id="collection-status"
           className="min-h-10 rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-sm text-[var(--vms-ink)]"
@@ -65,7 +73,9 @@ function FilterExamples() {
           <option value="vacant">Vacant</option>
         </select>
       </FilterBar>
-      <p className="text-sm text-[var(--vms-ink-muted)]">Searchable single and native select controls used in collection filters.</p>
+      <p className="text-sm text-[var(--vms-ink-muted)]">
+        Searchable single and native select controls used in collection filters.
+      </p>
     </div>
   );
 }
@@ -79,7 +89,9 @@ function MultiSelectExample() {
 
   return (
     <div className="w-full max-w-md space-y-2">
-      <label className="text-sm font-semibold text-[var(--vms-ink)]">Operating types</label>
+      <label className="text-sm font-semibold text-[var(--vms-ink)]">
+        Operating types
+      </label>
       <SearchableSelect
         aria-label="Operating types"
         isMulti
@@ -133,13 +145,17 @@ export const TablePrimitives: Story = {
             <TableCell className="font-medium">Lakeside Court</TableCell>
             <TableCell>48</TableCell>
             <TableCell>92%</TableCell>
-            <TableCell><Badge variant="success">Active</Badge></TableCell>
+            <TableCell>
+              <Badge variant="success">Active</Badge>
+            </TableCell>
           </TableRow>
           <TableRow>
             <TableCell className="font-medium">Northstar Plaza</TableCell>
             <TableCell>26</TableCell>
             <TableCell>81%</TableCell>
-            <TableCell><Badge variant="warning">Review</Badge></TableCell>
+            <TableCell>
+              <Badge variant="warning">Review</Badge>
+            </TableCell>
           </TableRow>
         </TableBody>
       </Table>
@@ -169,7 +185,9 @@ export const ScrollableTableRegion: Story = {
             <TableCell className="font-medium">Harbour palette</TableCell>
             <TableCell>#1F2937</TableCell>
             <TableCell>#C2410C</TableCell>
-            <TableCell><Badge variant="success">Active</Badge></TableCell>
+            <TableCell>
+              <Badge variant="success">Active</Badge>
+            </TableCell>
           </TableRow>
         </TableBody>
       </Table>

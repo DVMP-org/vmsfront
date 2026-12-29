@@ -191,9 +191,7 @@ export function MovementsSection() {
   const [search, setSearch] = useState(
     () => initializeFromUrl("movements_search") || "",
   );
-  const [page, setPage] = useState(
-    () => initializeFromUrl("movements_page"),
-  );
+  const [page, setPage] = useState(() => initializeFromUrl("movements_page"));
   const [expanded, setExpanded] = useState<string | null>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -301,7 +299,11 @@ export function MovementsSection() {
               tone="warning"
               title="Showing the latest available movements"
               action={
-                <Button size="sm" variant="outline" onClick={() => void query.refetch()}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void query.refetch()}
+                >
                   Retry
                 </Button>
               }
@@ -353,16 +355,25 @@ export function MovementsSection() {
                   <th scope="col" className="py-2.5 pr-3 font-semibold">
                     Visitor
                   </th>
-                  <th scope="col" className="hidden py-2.5 pr-3 font-semibold md:table-cell">
+                  <th
+                    scope="col"
+                    className="hidden py-2.5 pr-3 font-semibold md:table-cell"
+                  >
                     Journey
                   </th>
-                  <th scope="col" className="hidden py-2.5 pr-3 font-semibold md:table-cell">
+                  <th
+                    scope="col"
+                    className="hidden py-2.5 pr-3 font-semibold md:table-cell"
+                  >
                     Scans
                   </th>
                   <th scope="col" className="py-2.5 pr-3 font-semibold">
                     Latest
                   </th>
-                  <th scope="col" className="hidden py-2.5 font-semibold md:table-cell">
+                  <th
+                    scope="col"
+                    className="hidden py-2.5 font-semibold md:table-cell"
+                  >
                     Last scan
                   </th>
                 </tr>

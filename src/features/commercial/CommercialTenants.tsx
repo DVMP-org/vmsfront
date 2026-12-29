@@ -70,7 +70,8 @@ type TenantRow = {
 
 export default function CommercialTenants() {
   const { confirmAction, confirmationDialog } = useConfirmAction();
-  const { selectedSite, contextKey, canManagePeople, siteTimezone } = useCommercialAccess();
+  const { selectedSite, contextKey, canManagePeople, siteTimezone } =
+    useCommercialAccess();
   const client = useQueryClient();
   const placeId = selectedSite?.id || "";
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -344,11 +345,12 @@ export default function CommercialTenants() {
   const expiring = rows.filter(
     (row) => row.lease_state === "expiring" || row.lease_state === "expired",
   ).length;
-  const summaryState: MetricDefinition["state"] = relationships.isError && !relationships.data
-    ? "error"
-    : relationships.isPending && !relationships.data
-      ? "loading"
-      : "ready";
+  const summaryState: MetricDefinition["state"] =
+    relationships.isError && !relationships.data
+      ? "error"
+      : relationships.isPending && !relationships.data
+        ? "loading"
+        : "ready";
   const summaryStale = relationships.isError && Boolean(relationships.data);
 
   return (
@@ -479,7 +481,9 @@ export default function CommercialTenants() {
         open={createOpen}
         spaces={spaces}
         contextKey={contextKey}
-        timeZone={siteTimezone || Intl.DateTimeFormat().resolvedOptions().timeZone}
+        timeZone={
+          siteTimezone || Intl.DateTimeFormat().resolvedOptions().timeZone
+        }
         onClose={() => setCreateOpen(false)}
         onSaved={async () => {
           setCreateOpen(false);
@@ -556,7 +560,7 @@ function AssignTenantModal({
       });
       setErrors({
         ...mapped.errors,
-        ...((mapped.hasUnmappedErrors || !Object.keys(mapped.errors).length)
+        ...(mapped.hasUnmappedErrors || !Object.keys(mapped.errors).length
           ? { form: parsed.message }
           : {}),
       });
@@ -567,7 +571,8 @@ function AssignTenantModal({
     event.preventDefault();
     const next: Record<string, string> = {};
     if (!spaceId) next["tenant-space"] = "Choose a commercial space.";
-    if (!party) next["tenant-party"] = "Choose the business organization or member.";
+    if (!party)
+      next["tenant-party"] = "Choose the business organization or member.";
     if (ends && starts && new Date(ends) <= new Date(starts)) {
       next["tenant-end"] = "Lease end must follow the start date.";
     }

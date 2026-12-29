@@ -135,9 +135,7 @@ export const NoBadge: Story = {
     canManage: true,
     onClose: () => undefined,
   },
-  render: () => (
-    <BadgeDialogStory employee={activeEmployee} credentials={[]} />
-  ),
+  render: () => <BadgeDialogStory employee={activeEmployee} credentials={[]} />,
 };
 
 export const BadgeLifecycle: Story = {

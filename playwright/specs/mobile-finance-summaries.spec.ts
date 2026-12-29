@@ -70,7 +70,10 @@ test.describe("@canonical mobile finance assignment summaries", () => {
     await expect(summaries).toContainText(/Next.*Dec 20, 2026/);
     await expect(
       summaries.getByRole("link", { name: "Open assignment" }),
-    ).toHaveAttribute("href", "/admin/charges/assignments/assignment-rent-e2e/");
+    ).toHaveAttribute(
+      "href",
+      "/admin/charges/assignments/assignment-rent-e2e/",
+    );
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -125,7 +128,10 @@ test.describe("@canonical mobile finance assignment summaries", () => {
     await expect(summaries).toContainText("Active");
     await expect(
       summaries.getByRole("link", { name: "Open assignment" }),
-    ).toHaveAttribute("href", "/admin/charges/assignments/assignment-rent-e2e/");
+    ).toHaveAttribute(
+      "href",
+      "/admin/charges/assignments/assignment-rent-e2e/",
+    );
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -162,7 +168,10 @@ test.describe("@canonical mobile finance assignment summaries", () => {
     scenario,
   }, testInfo) => {
     test.skip(testInfo.project.name !== "mobile-chromium");
-    await installCanonicalApi(page, { useCase: "residential", assignments: [] });
+    await installCanonicalApi(page, {
+      useCase: "residential",
+      assignments: [],
+    });
     const tenant = await seedSession(context, { useCase: "residential" });
     await page.setViewportSize({ width: 320, height: 844 });
     await page.goto(`${tenant}/admin/residential/finance?site_id=site-harbour`);
@@ -205,7 +214,9 @@ test.describe("@canonical mobile finance assignment summaries", () => {
     });
     await expect(rows).toContainText("Quarterly rent");
     await page
-      .getByRole("textbox", { name: "Search charges, spaces or responsible parties" })
+      .getByRole("textbox", {
+        name: "Search charges, spaces or responsible parties",
+      })
       .fill("no matching charge");
     await expect(
       rows.getByText("Nothing matches the current search and filters."),
@@ -230,18 +241,23 @@ test.describe("@canonical mobile finance assignment summaries", () => {
     scenario,
   }, testInfo) => {
     test.skip(testInfo.project.name !== "mobile-chromium");
-    await installCanonicalApi(page, { useCase: "commercial", assignments: [assignment] });
+    await installCanonicalApi(page, {
+      useCase: "commercial",
+      assignments: [assignment],
+    });
     const tenant = await seedSession(context, { useCase: "commercial" });
     await page.setViewportSize({ width: 320, height: 844 });
-    await page.route(`${vmsConfig.apiOrigin}/admin/charges/assignments**`, async (route) =>
-      route.fulfill({
-        status: 403,
-        contentType: "application/json",
-        body: JSON.stringify({
-          success: false,
-          message: "You do not have permission to view charge assignments.",
+    await page.route(
+      `${vmsConfig.apiOrigin}/admin/charges/assignments**`,
+      async (route) =>
+        route.fulfill({
+          status: 403,
+          contentType: "application/json",
+          body: JSON.stringify({
+            success: false,
+            message: "You do not have permission to view charge assignments.",
+          }),
         }),
-      }),
     );
     await page.goto(`${tenant}/admin/commercial/charges?site_id=site-harbour`);
 

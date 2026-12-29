@@ -31,7 +31,9 @@ vi.mock("@/hooks/use-admin-branding", () => ({
 
 vi.mock("@/store/app-store", () => ({
   useAppStore: (
-    selector: (state: { organization: { id: string; name: string } }) => unknown,
+    selector: (state: {
+      organization: { id: string; name: string };
+    }) => unknown,
   ) => selector({ organization: { id: "org-1", name: "Harbour" } }),
 }));
 
@@ -43,9 +45,7 @@ describe("BrandingSection", () => {
   it("names the icon-only theme actions", () => {
     render(<BrandingSection />);
 
-    expect(
-      screen.getByRole("button", { name: "Edit Coastal" }),
-    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Edit Coastal" })).toBeVisible();
     expect(
       screen.getByRole("button", { name: "Delete Coastal" }),
     ).toBeVisible();

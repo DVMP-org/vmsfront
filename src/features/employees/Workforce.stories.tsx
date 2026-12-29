@@ -2,11 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 import { playStorySmoke } from "@/components/ui/storybook-play";
 
-import type {
-  SiteEmployee,
-  SiteEmployeeEvent,
-  WorkforceOverview,
-} from "./api";
+import type { SiteEmployee, SiteEmployeeEvent, WorkforceOverview } from "./api";
 import { EmployeeActivityTimeline } from "./components/EmployeeActivityTimeline";
 import { EmployeeAssignmentsPanel } from "./components/EmployeeAssignmentsPanel";
 import { EmployeeBadgeSummary } from "./components/EmployeeBadgeSummary";

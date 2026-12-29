@@ -143,7 +143,9 @@ it("explains that an eligible assignment automatically sends a lease offer", asy
   });
   expect(screen.getByText("Lease terms for this place")).toBeInTheDocument();
   expect(
-    screen.getByText(/Enfold sends a draft lease offer when the Place has valid rent terms/),
+    screen.getByText(
+      /Enfold sends a draft lease offer when the Place has valid rent terms/,
+    ),
   ).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Add party" }));
 

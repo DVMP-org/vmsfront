@@ -21,10 +21,30 @@ export const WorkflowProgress: Story = {
       <WorkflowTimeline
         label="Site setup progress"
         steps={[
-          { id: "organization", label: "Organization profile", description: "Identity and operating context are saved.", state: "complete" },
-          { id: "site", label: "First Site", description: "Add the Site where operations will run.", state: "current" },
-          { id: "places", label: "Places and spaces", description: "Create units, rooms, or commercial spaces.", state: "pending" },
-          { id: "invite", label: "Invite the team", description: "Give Site operators their own access.", state: "pending" },
+          {
+            id: "organization",
+            label: "Organization profile",
+            description: "Identity and operating context are saved.",
+            state: "complete",
+          },
+          {
+            id: "site",
+            label: "First Site",
+            description: "Add the Site where operations will run.",
+            state: "current",
+          },
+          {
+            id: "places",
+            label: "Places and spaces",
+            description: "Create units, rooms, or commercial spaces.",
+            state: "pending",
+          },
+          {
+            id: "invite",
+            label: "Invite the team",
+            description: "Give Site operators their own access.",
+            state: "pending",
+          },
         ]}
       />
     </div>
@@ -38,7 +58,12 @@ export const WorkflowWithAnIssue: Story = {
         label="Document upload progress"
         steps={[
           { id: "select", label: "Select document", state: "complete" },
-          { id: "upload", label: "Upload", description: "The file could not be stored.", state: "error" },
+          {
+            id: "upload",
+            label: "Upload",
+            description: "The file could not be stored.",
+            state: "error",
+          },
           { id: "assign", label: "Assign to a Place", state: "pending" },
         ]}
       />
@@ -53,7 +78,11 @@ export const InlineRequestError: Story = {
         title="Could not refresh the places register"
         description="The saved results are still available. Try again when your connection is stable."
         onRetry={() => undefined}
-        secondaryAction={<Button variant="ghost" size="sm">View saved results</Button>}
+        secondaryAction={
+          <Button variant="ghost" size="sm">
+            View saved results
+          </Button>
+        }
       />
     </div>
   ),
