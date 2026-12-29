@@ -1,3 +1,5 @@
+"use client";
+
 import * as React from "react";
 import { cn, ControlSpinner, type IconComponent } from "./utils";
 
