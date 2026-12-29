@@ -6,9 +6,9 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Column, DataTable } from "./DataTable";
+import { Column, DataTable, type FilterConfig } from "./DataTable";
 import { PaginationBar } from "./PaginationBar";
 
 type Person = { id: string; name: string; role: string };
@@ -394,6 +394,136 @@ describe("DataTable register foundation", () => {
     expect(
       screen.getByRole("button", { name: "Remove Role filter" }),
     ).toBeVisible();
+  });
+
+  it("keeps filter edits made while the parent echoes an earlier filter list", async () => {
+    const availableFilters = [
+      {
+        field: "role",
+        label: "Role",
+        type: "select" as const,
+        options: [
+          { value: "Resident", label: "Resident" },
+          { value: "Administrator", label: "Administrator" },
+        ],
+      },
+      {
+        field: "site",
+        label: "Site",
+        type: "select" as const,
+        options: [{ value: "harbour", label: "Harbour Court" }],
+      },
+    ];
+    const onChange = vi.fn();
+    function EchoRaceHarness() {
+      const [filters, setFilters] = useState<FilterConfig[]>([]);
+      const fired = useRef(false);
+      // Simulate a second filter edit landing in the commit where the parent
+      // echoes the first one back, before passive effects have flushed.
+      useLayoutEffect(() => {
+        if (fired.current || filters.length !== 1) return;
+        fired.current = true;
+        const select = document.querySelector<HTMLSelectElement>(
+          'select[aria-label="Filter by Site"]',
+        );
+        if (!select) return;
+        select.value = "harbour";
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+      }, [filters]);
+      return (
+        <DataTable
+          data={[{ id: "one", name: "Ada", role: "Resident" }]}
+          columns={columns}
+          tableLabel="People"
+          urlStateKey="people"
+          availableFilters={availableFilters}
+          initialFilters={filters}
+          onFiltersChange={(next) => {
+            onChange(next);
+            if (onChange.mock.calls.length > 20) {
+              throw new Error("Filter sync loop");
+            }
+            setFilters((current) =>
+              JSON.stringify(current) === JSON.stringify(next)
+                ? current
+                : next,
+            );
+          }}
+        />
+      );
+    }
+
+    render(<EchoRaceHarness />);
+    fireEvent.change(screen.getByLabelText("Filter by Role"), {
+      target: { value: "Resident" },
+    });
+
+    await waitFor(() => {
+      expect(screen.getByLabelText("Filter by Role")).toHaveValue("Resident");
+      expect(screen.getByLabelText("Filter by Site")).toHaveValue("harbour");
+    });
+    expect(onChange.mock.calls.length).toBeLessThanOrEqual(20);
+    expect(window.location.search).toContain("list.people.filter.role=Resident");
+    expect(window.location.search).toContain("list.people.filter.site=harbour");
+  });
+
+  it("applies filter changes driven by the parent", () => {
+    function ExternalFilterHarness() {
+      const [filters, setFilters] = useState<FilterConfig[]>([]);
+      return (
+        <>
+          <button
+            type="button"
+            onClick={() =>
+              setFilters([
+                { field: "role", operator: "eq", value: "Administrator" },
+              ])
+            }
+          >
+            Only administrators
+          </button>
+          <DataTable
+            data={[{ id: "one", name: "Ada", role: "Resident" }]}
+            columns={columns}
+            tableLabel="People"
+            urlStateKey="people"
+            availableFilters={[
+              {
+                field: "role",
+                label: "Role",
+                type: "select",
+                options: [
+                  { value: "Resident", label: "Resident" },
+                  { value: "Administrator", label: "Administrator" },
+                ],
+              },
+            ]}
+            initialFilters={filters}
+            onFiltersChange={(next) =>
+              setFilters((current) =>
+                JSON.stringify(current) === JSON.stringify(next)
+                  ? current
+                  : next,
+              )
+            }
+          />
+        </>
+      );
+    }
+
+    render(<ExternalFilterHarness />);
+    fireEvent.change(screen.getByLabelText("Filter by Role"), {
+      target: { value: "Resident" },
+    });
+    expect(screen.getByLabelText("Filter by Role")).toHaveValue("Resident");
+
+    fireEvent.click(screen.getByText("Only administrators"));
+    expect(screen.getByLabelText("Filter by Role")).toHaveValue(
+      "Administrator",
+    );
+    expect(window.location.search).toContain(
+      "list.people.filter.role=Administrator",
+    );
   });
 
   it("opens all filter criteria in the small-screen drawer", () => {
