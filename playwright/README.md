@@ -230,6 +230,10 @@ verify browser UI-to-API wiring. Those remain distinct test modes.
 - charges and schedules
 - gates and checkpoints
 - organization-wide Plugins and Integrations
+- Work Management work orders: creation, detail editing, lifecycle status,
+  hold/resume, cancellation, assignment and revocation, task plan CRUD,
+  templates, dependencies, blockers, checklist, time tracking, labour
+  allocations, evidence attachments, comments, completion review and close
 - account, avatar, search and workspace shell
 - collection search, filters, sorting, pagination, columns, density, selection,
   bulk actions, mobile summaries, empty/loading/stale/error states

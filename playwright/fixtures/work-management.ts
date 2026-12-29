@@ -19,6 +19,20 @@ export const WM_IDS = {
   templateId: "70000000-0000-4000-8000-000000000001",
   newTemplateId: "70000000-0000-4000-8000-000000000002",
   calendarId: "80000000-0000-4000-8000-000000000001",
+  checklistItemId: "90000000-0000-4000-8000-000000000011",
+  newChecklistItemId: "90000000-0000-4000-8000-000000000012",
+  dependencyId: "91000000-0000-4000-8000-000000000011",
+  newDependencyId: "91000000-0000-4000-8000-000000000012",
+  blockerId: "92000000-0000-4000-8000-000000000011",
+  newBlockerId: "92000000-0000-4000-8000-000000000012",
+  allocationId: "93000000-0000-4000-8000-000000000011",
+  newAllocationId: "93000000-0000-4000-8000-000000000012",
+  timeEntryId: "94000000-0000-4000-8000-000000000011",
+  newTimeEntryId: "94000000-0000-4000-8000-000000000012",
+  attachmentId: "95000000-0000-4000-8000-000000000011",
+  newAttachmentId: "95000000-0000-4000-8000-000000000012",
+  activityId: "96000000-0000-4000-8000-000000000011",
+  eventId: "97000000-0000-4000-8000-000000000011",
 } as const;
 
 const VIEW = `${WORK_MANAGEMENT_PLUGIN}.work_orders.view`;
@@ -49,6 +63,19 @@ const ASSIGNMENT_ROLES = [
   "assignee",
   "reviewer",
   "follower",
+];
+const DEPENDENCY_KINDS = ["hard", "soft"];
+const DEPENDENCY_TYPES = [
+  "finish_to_start",
+  "start_to_start",
+  "finish_to_finish",
+  "start_to_finish",
+];
+const ATTACHMENT_KINDS = [
+  "photo",
+  "document",
+  "completion_evidence",
+  "invoice",
 ];
 
 const uuid = { type: "string", format: "uuid" };
@@ -99,7 +126,7 @@ const reportProperties = {
 
 function operation(
   key: string,
-  method: "GET" | "POST" | "PATCH" | "PUT",
+  method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE",
   route: string,
   capability: string,
   properties: Json = {},
@@ -201,6 +228,109 @@ const workManagementOperations = [
     { ...uuidPath("order_id"), ...uuidPath("task_id") },
   ),
   operation(
+    "hold",
+    "POST",
+    "work-orders/{order_id}/hold",
+    MANAGE,
+    { reason: text({ minLength: 1, maxLength: 240 }) },
+    ["reason"],
+    uuidPath("order_id"),
+  ),
+  operation(
+    "resume",
+    "POST",
+    "work-orders/{order_id}/resume",
+    MANAGE,
+    {},
+    [],
+    uuidPath("order_id"),
+  ),
+  operation(
+    "cancel",
+    "POST",
+    "work-orders/{order_id}/cancel",
+    MANAGE,
+    { reason: text({ minLength: 1, maxLength: 240 }) },
+    ["reason"],
+    uuidPath("order_id"),
+  ),
+  operation(
+    "completion.submit",
+    "POST",
+    "work-orders/{order_id}/completion",
+    VIEW,
+    { notes: text({ maxLength: 10000 }) },
+    [],
+    uuidPath("order_id"),
+  ),
+  operation(
+    "review",
+    "POST",
+    "work-orders/{order_id}/review",
+    MANAGE,
+    {
+      decision: { type: "string", enum: ["approve", "request_changes"] },
+      notes: text({ maxLength: 10000 }),
+    },
+    ["decision"],
+    uuidPath("order_id"),
+  ),
+  operation(
+    "comments.create",
+    "POST",
+    "work-orders/{order_id}/comments",
+    VIEW,
+    { message: text({ minLength: 1, maxLength: 10000 }) },
+    ["message"],
+    uuidPath("order_id"),
+  ),
+  operation(
+    "tasks.delete",
+    "DELETE",
+    "work-orders/{order_id}/tasks/{task_id}",
+    MANAGE,
+    {},
+    [],
+    { ...uuidPath("order_id"), ...uuidPath("task_id") },
+  ),
+  operation(
+    "checklist.create",
+    "POST",
+    "work-orders/{order_id}/checklist-items",
+    MANAGE,
+    {
+      label: text({ minLength: 1, maxLength: 240 }),
+      task_id: uuid,
+      is_required: { type: "boolean" },
+      position: integerSchema({ minimum: 0 }),
+    },
+    ["label"],
+    uuidPath("order_id"),
+  ),
+  operation(
+    "checklist.update",
+    "PATCH",
+    "work-orders/{order_id}/checklist-items/{item_id}",
+    VIEW,
+    {
+      label: text({ minLength: 1, maxLength: 240 }),
+      is_required: { type: "boolean" },
+      is_done: { type: "boolean" },
+      position: integerSchema({ minimum: 0 }),
+    },
+    [],
+    { ...uuidPath("order_id"), ...uuidPath("item_id") },
+  ),
+  operation(
+    "checklist.delete",
+    "DELETE",
+    "work-orders/{order_id}/checklist-items/{item_id}",
+    MANAGE,
+    {},
+    [],
+    { ...uuidPath("order_id"), ...uuidPath("item_id") },
+  ),
+  operation(
     "assignments.create",
     "POST",
     "work-orders/{order_id}/assignments",
@@ -212,6 +342,247 @@ const workManagementOperations = [
     },
     ["site_employee_id", "assignment_role"],
     uuidPath("order_id"),
+  ),
+  operation(
+    "assignments.revoke",
+    "POST",
+    "work-orders/{order_id}/assignments/{assignment_id}/revoke",
+    ASSIGN,
+    { reason: text({ minLength: 1, maxLength: 240 }) },
+    ["reason"],
+    { ...uuidPath("order_id"), ...uuidPath("assignment_id") },
+  ),
+  operation(
+    "dependencies.create",
+    "POST",
+    "work-orders/{order_id}/task-dependencies",
+    MANAGE,
+    {
+      predecessor_task_id: uuid,
+      successor_task_id: uuid,
+      dependency_kind: { type: "string", enum: DEPENDENCY_KINDS },
+      dependency_type: { type: "string", enum: DEPENDENCY_TYPES },
+      lag_hours: numberSchema({ minimum: 0, maximum: 100000 }),
+    },
+    ["predecessor_task_id", "successor_task_id"],
+    uuidPath("order_id"),
+  ),
+  operation(
+    "dependencies.delete",
+    "DELETE",
+    "work-orders/{order_id}/task-dependencies/{dependency_id}",
+    MANAGE,
+    {},
+    [],
+    { ...uuidPath("order_id"), ...uuidPath("dependency_id") },
+  ),
+  operation(
+    "blockers.create",
+    "POST",
+    "work-orders/{order_id}/tasks/{task_id}/blockers",
+    VIEW,
+    {
+      reason: text({ minLength: 1, maxLength: 500 }),
+      owner_site_employee_id: uuid,
+      required_action: text({ minLength: 1, maxLength: 2000 }),
+      escalation_date: text(),
+    },
+    ["reason", "owner_site_employee_id", "required_action", "escalation_date"],
+    { ...uuidPath("order_id"), ...uuidPath("task_id") },
+  ),
+  operation(
+    "blockers.update",
+    "PATCH",
+    "work-orders/{order_id}/tasks/{task_id}/blockers/{blocker_id}",
+    VIEW,
+    {
+      reason: text({ minLength: 1, maxLength: 500 }),
+      owner_site_employee_id: uuid,
+      required_action: text({ minLength: 1, maxLength: 2000 }),
+      escalation_date: text(),
+    },
+    [],
+    {
+      ...uuidPath("order_id"),
+      ...uuidPath("task_id"),
+      ...uuidPath("blocker_id"),
+    },
+  ),
+  operation(
+    "blockers.resolve",
+    "POST",
+    "work-orders/{order_id}/tasks/{task_id}/blockers/{blocker_id}/resolve",
+    VIEW,
+    { resolution_notes: text({ maxLength: 2000 }) },
+    [],
+    {
+      ...uuidPath("order_id"),
+      ...uuidPath("task_id"),
+      ...uuidPath("blocker_id"),
+    },
+  ),
+  operation(
+    "labour_allocations.create",
+    "POST",
+    "work-orders/{order_id}/labour-allocations",
+    ASSIGN,
+    {
+      site_employee_id: uuid,
+      task_id: uuid,
+      planned_hours: numberSchema({ minimum: 0.01 }),
+      scheduled_start_at: dateTime,
+      scheduled_end_at: dateTime,
+    },
+    ["site_employee_id", "planned_hours"],
+    uuidPath("order_id"),
+  ),
+  operation(
+    "labour_allocations.update",
+    "PATCH",
+    "work-orders/{order_id}/labour-allocations/{allocation_id}",
+    ASSIGN,
+    {
+      site_employee_id: uuid,
+      task_id: uuid,
+      planned_hours: numberSchema({ minimum: 0.01 }),
+      scheduled_start_at: dateTime,
+      scheduled_end_at: dateTime,
+    },
+    [],
+    { ...uuidPath("order_id"), ...uuidPath("allocation_id") },
+  ),
+  operation(
+    "labour_allocations.delete",
+    "DELETE",
+    "work-orders/{order_id}/labour-allocations/{allocation_id}",
+    ASSIGN,
+    {},
+    [],
+    { ...uuidPath("order_id"), ...uuidPath("allocation_id") },
+  ),
+  operation(
+    "time_entries.start",
+    "POST",
+    "work-orders/{order_id}/tasks/{task_id}/time-entries/start",
+    VIEW,
+    { notes: text({ maxLength: 1000 }) },
+    [],
+    { ...uuidPath("order_id"), ...uuidPath("task_id") },
+  ),
+  operation(
+    "time_entries.pause",
+    "POST",
+    "work-orders/{order_id}/tasks/{task_id}/time-entries/pause",
+    VIEW,
+    { notes: text({ maxLength: 1000 }) },
+    [],
+    { ...uuidPath("order_id"), ...uuidPath("task_id") },
+  ),
+  operation(
+    "time_entries.log",
+    "POST",
+    "work-orders/{order_id}/tasks/{task_id}/time-entries",
+    VIEW,
+    {
+      started_at: dateTime,
+      ended_at: dateTime,
+      notes: text({ maxLength: 1000 }),
+    },
+    ["started_at", "ended_at"],
+    { ...uuidPath("order_id"), ...uuidPath("task_id") },
+  ),
+  operation(
+    "attachments.list",
+    "GET",
+    "work-orders/{order_id}/attachments",
+    VIEW,
+    {},
+    [],
+    uuidPath("order_id"),
+  ),
+  operation(
+    "attachments.upload",
+    "POST",
+    "work-orders/{order_id}/attachments",
+    VIEW,
+    {
+      file_name: text({ minLength: 1, maxLength: 255 }),
+      content_type: text({ minLength: 1, maxLength: 128 }),
+      kind: { type: "string", enum: ATTACHMENT_KINDS },
+      data_base64: text({ minLength: 1 }),
+    },
+    ["file_name", "content_type", "data_base64"],
+    uuidPath("order_id"),
+  ),
+  operation(
+    "attachments.delete",
+    "DELETE",
+    "work-orders/{order_id}/attachments/{attachment_id}",
+    MANAGE,
+    {},
+    [],
+    { ...uuidPath("order_id"), ...uuidPath("attachment_id") },
+  ),
+  operation(
+    "attachments.content",
+    "GET",
+    "work-orders/{order_id}/attachments/{attachment_id}/content",
+    VIEW,
+    {},
+    [],
+    { ...uuidPath("order_id"), ...uuidPath("attachment_id") },
+  ),
+  operation(
+    "attachments.thumbnail",
+    "GET",
+    "work-orders/{order_id}/attachments/{attachment_id}/thumbnail",
+    VIEW,
+    {},
+    [],
+    { ...uuidPath("order_id"), ...uuidPath("attachment_id") },
+  ),
+  operation(
+    "templates.apply",
+    "POST",
+    "work-orders/{order_id}/apply-template",
+    MANAGE,
+    { template_id: uuid },
+    ["template_id"],
+    uuidPath("order_id"),
+  ),
+  operation(
+    "templates.get",
+    "GET",
+    "templates/{template_id}",
+    VIEW,
+    {},
+    [],
+    uuidPath("template_id"),
+  ),
+  operation(
+    "templates.update",
+    "PATCH",
+    "templates/{template_id}",
+    MANAGE,
+    {
+      name: text({ minLength: 1, maxLength: 180 }),
+      description: text({ maxLength: 10000 }),
+      category: text({ minLength: 1, maxLength: 48 }),
+      default_priority: { type: "string", enum: PRIORITIES },
+      tasks: { type: "array" },
+      dependencies: { type: "array" },
+    },
+    [],
+    uuidPath("template_id"),
+  ),
+  operation(
+    "templates.delete",
+    "DELETE",
+    "templates/{template_id}",
+    MANAGE,
+    {},
+    [],
+    uuidPath("template_id"),
   ),
   operation("working_calendar.get", "GET", "work-orders/working-calendar", VIEW),
   operation(
@@ -328,7 +699,7 @@ export function workManagementManifest() {
   return {
     name: WORK_MANAGEMENT_PLUGIN,
     title: "Work Management",
-    version: "0.9.0",
+    version: "0.10.0",
     prefix: `/${WORK_MANAGEMENT_PLUGIN}`,
     supported_domains: domains,
     contributes: {
@@ -972,6 +1343,147 @@ export function makeForecast(
   };
 }
 
+export function makeAssignment(overrides: Json = {}) {
+  return {
+    id: WM_IDS.assignmentId,
+    work_order_id: WM_IDS.orderId,
+    task_id: null,
+    site_employee_id: WM_IDS.employeeId,
+    user_id: "user-maya",
+    user_name: "Maya Chen",
+    assignment_role: "task_owner",
+    assigned_by_user_id: "user-e2e",
+    assigned_at: "2026-12-29T10:00:00Z",
+    revoked_at: null,
+    revocation_reason: null,
+    ...overrides,
+  };
+}
+
+export function makeChecklistItem(overrides: Json = {}) {
+  return {
+    id: WM_IDS.checklistItemId,
+    work_order_id: WM_IDS.orderId,
+    task_id: WM_IDS.taskId,
+    label: "Confirm lift is isolated",
+    is_required: true,
+    is_done: false,
+    position: 0,
+    completed_by_user_id: null,
+    completed_at: null,
+    created_at: "2026-12-28T09:00:00Z",
+    updated_at: "2026-12-28T09:00:00Z",
+    ...overrides,
+  };
+}
+
+export function makeDependency(overrides: Json = {}) {
+  return {
+    id: WM_IDS.dependencyId,
+    work_order_id: WM_IDS.orderId,
+    predecessor_task_id: WM_IDS.taskId,
+    successor_task_id: WM_IDS.newTaskId,
+    dependency_kind: "hard",
+    dependency_type: "finish_to_start",
+    lag_hours: 0,
+    created_by_user_id: "user-e2e",
+    created_at: "2026-12-28T09:00:00Z",
+    ...overrides,
+  };
+}
+
+export function makeBlocker(overrides: Json = {}) {
+  return {
+    id: WM_IDS.blockerId,
+    work_order_id: WM_IDS.orderId,
+    task_id: WM_IDS.taskId,
+    reason: "Controller board unavailable",
+    owner_site_employee_id: WM_IDS.secondEmployeeId,
+    owner_name: "Daniel Okafor",
+    required_action: "Confirm delivery date with the supplier",
+    escalation_date: "2027-01-05",
+    resolved_by_user_id: null,
+    resolved_by_name: null,
+    resolved_at: null,
+    resolution_notes: null,
+    created_by_user_id: "user-e2e",
+    created_at: "2026-12-28T09:00:00Z",
+    updated_at: "2026-12-28T09:00:00Z",
+    ...overrides,
+  };
+}
+
+export function makeAllocation(overrides: Json = {}) {
+  return {
+    id: WM_IDS.allocationId,
+    work_order_id: WM_IDS.orderId,
+    task_id: null,
+    site_employee_id: WM_IDS.employeeId,
+    user_id: "user-maya",
+    user_name: "Maya Chen",
+    planned_hours: 2,
+    scheduled_start_at: null,
+    scheduled_end_at: null,
+    created_by_user_id: "user-e2e",
+    created_at: "2026-12-28T09:00:00Z",
+    updated_at: "2026-12-28T09:00:00Z",
+    ...overrides,
+  };
+}
+
+export function makeTimeEntry(overrides: Json = {}) {
+  return {
+    id: WM_IDS.timeEntryId,
+    work_order_id: WM_IDS.orderId,
+    task_id: WM_IDS.taskId,
+    site_employee_id: WM_IDS.employeeId,
+    user_id: "user-maya",
+    user_name: "Maya Chen",
+    started_at: "2026-12-29T09:00:00Z",
+    ended_at: "2026-12-29T09:30:00Z",
+    duration_minutes: 30,
+    is_running: false,
+    notes: "Checked controller fault codes.",
+    created_by_user_id: "user-e2e",
+    created_at: "2026-12-29T09:00:00Z",
+    updated_at: "2026-12-29T09:30:00Z",
+    ...overrides,
+  };
+}
+
+const SAMPLE_PNG_BASE64 =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+
+export function makeAttachment(overrides: Json = {}) {
+  return {
+    id: WM_IDS.attachmentId,
+    maintenance_request_id: "maintenance-request-1",
+    kind: "photo",
+    file_name: "lift-controller.png",
+    content_type: "image/png",
+    size_bytes: 68,
+    is_completion_evidence: false,
+    uploaded_by_party_id: null,
+    uploaded_by_site_admin_id: "admin-e2e",
+    created_at: "2026-12-29T09:00:00Z",
+    data_base64: SAMPLE_PNG_BASE64,
+    ...overrides,
+  };
+}
+
+export function makeActivity(overrides: Json = {}) {
+  return {
+    id: WM_IDS.activityId,
+    event_type: "comment",
+    message: "Tenant confirmed access for the lift engineer.",
+    data: null,
+    actor_type: "site_admin",
+    actor_name: "Harbour Admin",
+    occurred_at: "2026-12-29T09:00:00Z",
+    ...overrides,
+  };
+}
+
 export type CapturedRequest = {
   method: string;
   path: string;
@@ -1052,6 +1564,15 @@ function fixtureResponse(
     });
   }
   const isSuccess = status >= 200 && status < 300;
+  if (status === 204) {
+    return route.fulfill({
+      status,
+      headers: {
+        "access-control-allow-origin": origin || "*",
+        "access-control-allow-credentials": "true",
+      },
+    });
+  }
   return route.fulfill({
     status,
     json: isSuccess
@@ -1086,6 +1607,48 @@ function updateListOrder(state: WorkManagementState, id: string, patch: Json) {
   }
 }
 
+function recomputeDetail(detail: Json) {
+  const tasks = Array.isArray(detail.tasks) ? detail.tasks : [];
+  const checklist = Array.isArray(detail.checklist_items)
+    ? detail.checklist_items
+    : [];
+  const blockers = Array.isArray(detail.task_blockers)
+    ? detail.task_blockers
+    : [];
+  const activeBlockers = blockers.filter((blocker: Json) => !blocker.resolved_at);
+  for (const task of tasks) {
+    task.active_blocker_count = activeBlockers.filter(
+      (blocker: Json) => String(blocker.task_id) === String(task.id),
+    ).length;
+  }
+  detail.task_count = tasks.filter((task: Json) => task.status !== "cancelled").length;
+  detail.completed_task_count = tasks.filter(
+    (task: Json) => task.status === "completed",
+  ).length;
+  const completionBlockers: Record<string, string[]> = {};
+  const incompleteTasks = tasks
+    .filter(
+      (task: Json) => !["completed", "cancelled"].includes(String(task.status)),
+    )
+    .map((task: Json) => String(task.title));
+  if (incompleteTasks.length) completionBlockers.tasks = incompleteTasks;
+  const incompleteChecklist = checklist
+    .filter((item: Json) => item.is_required && !item.is_done)
+    .map((item: Json) => String(item.label));
+  if (incompleteChecklist.length) {
+    completionBlockers.checklist = incompleteChecklist;
+  }
+  detail.completion_blockers = completionBlockers;
+  return detail;
+}
+
+function employeeName(state: WorkManagementState, id: unknown, fallback = "Site employee") {
+  return (
+    state.workers.find((worker) => String(worker.id) === String(id))
+      ?.display_name ?? fallback
+  );
+}
+
 export async function installWorkManagementFixture(
   page: Page,
   state: WorkManagementState,
@@ -1094,45 +1657,43 @@ export async function installWorkManagementFixture(
     `${vmsConfig.apiOrigin}/workspace/context**`,
     async (route) => {
       await fixtureResponse(route, {
-        data: {
-          contract_version: "vmscore.context/v2",
-          organization_id: "org-harbour",
-          organization_use_case: "residential",
-          effective_use_case: "residential",
-          site_id: "site-harbour",
-          site_timezone: "Africa/Lagos",
-          place_id: WM_IDS.placeId,
-          context_scope: "administration",
-          modules: ["dashboard", "plugins"],
-          module_groups: [],
-          active_plugins: [WORK_MANAGEMENT_PLUGIN],
-          management: {
-            mode: "local",
-            management_required: true,
-            is_administrator: true,
-            effective_permissions: ["*"],
-            roles: [
-              {
-                id: "role-admin",
-                name: "Site Admin",
-                code: "site_admin",
-                permissions: ["*"],
-              },
-            ],
-            selected_site: {
-              id: "site-harbour",
-              name: "Harbour Court",
-              slug: "harbour-court",
-              use_case: "residential",
-              parent_site_id: null,
+        contract_version: "vmscore.context/v2",
+        organization_id: "org-harbour",
+        organization_use_case: "residential",
+        effective_use_case: "residential",
+        site_id: "site-harbour",
+        site_timezone: "Africa/Lagos",
+        place_id: WM_IDS.placeId,
+        context_scope: "administration",
+        modules: ["dashboard", "plugins"],
+        module_groups: [],
+        active_plugins: [WORK_MANAGEMENT_PLUGIN],
+        management: {
+          mode: "local",
+          management_required: true,
+          is_administrator: true,
+          effective_permissions: ["*"],
+          roles: [
+            {
+              id: "role-admin",
+              name: "Site Admin",
+              code: "site_admin",
+              permissions: ["*"],
             },
-            authoritative_site: {
-              id: "site-harbour",
-              name: "Harbour Court",
-              slug: "harbour-court",
-              use_case: "residential",
-              parent_site_id: null,
-            },
+          ],
+          selected_site: {
+            id: "site-harbour",
+            name: "Harbour Court",
+            slug: "harbour-court",
+            use_case: "residential",
+            parent_site_id: null,
+          },
+          authoritative_site: {
+            id: "site-harbour",
+            name: "Harbour Court",
+            slug: "harbour-court",
+            use_case: "residential",
+            parent_site_id: null,
           },
         },
       });
@@ -1140,17 +1701,15 @@ export async function installWorkManagementFixture(
   );
 
   await page.route(`${vmsConfig.apiOrigin}/admin/plugins**`, async (route) => {
-    await fixtureResponse(route, {
-      data: [
-        {
-          id: "plugin-work-management",
-          name: WORK_MANAGEMENT_PLUGIN,
-          version: "0.9.0",
-          enabled: true,
-          manifest: workManagementManifest(),
-        },
-      ],
-    });
+    await fixtureResponse(route, [
+      {
+        id: "plugin-work-management",
+        name: WORK_MANAGEMENT_PLUGIN,
+        version: "0.10.0",
+        enabled: true,
+        manifest: workManagementManifest(),
+      },
+    ]);
   });
 
   await page.route(
@@ -1322,6 +1881,649 @@ export async function installWorkManagementFixture(
         await fixtureResponse(route, created, 201);
         return;
       }
+      const templateDetailMatch = path.match(
+        /^\/templates\/([0-9a-f-]{36})$/i,
+      );
+      if (templateDetailMatch) {
+        const templateId = templateDetailMatch[1];
+        const index = state.templates.findIndex(
+          (template) => String(template.id) === templateId,
+        );
+        if (index < 0) {
+          await fixtureResponse(route, { detail: "Template not found" }, 404);
+          return;
+        }
+        if (method === "GET") {
+          await fixtureResponse(route, state.templates[index]);
+          return;
+        }
+        if (method === "PATCH") {
+          state.templates[index] = {
+            ...state.templates[index],
+            ...body,
+            updated_at: "2026-12-29T12:00:00Z",
+          };
+          await fixtureResponse(route, state.templates[index]);
+          return;
+        }
+        if (method === "DELETE") {
+          state.templates.splice(index, 1);
+          await fixtureResponse(route, null, 204);
+          return;
+        }
+      }
+      const applyTemplateMatch = path.match(
+        /^\/work-orders\/([0-9a-f-]{36})\/apply-template$/i,
+      );
+      if (method === "POST" && applyTemplateMatch) {
+        const orderId = applyTemplateMatch[1];
+        const detail = state.details[orderId];
+        const template = state.templates.find(
+          (item) => String(item.id) === String(body.template_id),
+        );
+        if (!detail || !template) {
+          await fixtureResponse(route, { detail: "Template not found" }, 404);
+          return;
+        }
+        const startIndex = detail.tasks?.length ?? 0;
+        const createdTasks = (template.tasks ?? []).map(
+          (task: Json, index: number) =>
+            makeTask({
+              id: `a0000000-0000-4000-8000-0000000000${String(startIndex + index + 10).padStart(2, "0")}`,
+              work_order_id: orderId,
+              title: task.title,
+              description: task.description ?? null,
+              status: "open",
+              estimated_hours: task.estimated_hours ?? null,
+              position: startIndex + index,
+              assignee_name: null,
+            }),
+        );
+        detail.tasks = [...(detail.tasks ?? []), ...createdTasks];
+        const createdChecklist = (template.tasks ?? []).flatMap(
+          (task: Json, taskIndex: number) =>
+            (task.checklist_items ?? []).map((item: Json, itemIndex: number) => ({
+              id: `a1000000-0000-4000-8000-${String(startIndex + taskIndex + itemIndex + 10).padStart(12, "0")}`,
+              work_order_id: orderId,
+              task_id: createdTasks[taskIndex]?.id ?? null,
+              label: item.label,
+              is_required: Boolean(item.is_required),
+              is_done: false,
+              position: (detail.checklist_items?.length ?? 0) + itemIndex,
+              completed_by_user_id: null,
+              completed_at: null,
+              created_at: "2026-12-29T12:00:00Z",
+              updated_at: "2026-12-29T12:00:00Z",
+            })),
+        );
+        detail.checklist_items = [
+          ...(detail.checklist_items ?? []),
+          ...createdChecklist,
+        ];
+        recomputeDetail(detail);
+        updateListOrder(state, orderId, {
+          task_count: detail.task_count,
+          completed_task_count: detail.completed_task_count,
+        });
+        await fixtureResponse(route, detail);
+        return;
+      }
+      const orderActionMatch = path.match(
+        /^\/work-orders\/([0-9a-f-]{36})\/(hold|resume|cancel)$/i,
+      );
+      if (method === "POST" && orderActionMatch) {
+        const orderId = orderActionMatch[1];
+        const action = orderActionMatch[2];
+        const detail = state.details[orderId];
+        if (!detail) {
+          await fixtureResponse(route, { detail: "Work order not found" }, 404);
+          return;
+        }
+        if (action === "hold") {
+          detail.is_on_hold = true;
+          detail.hold_reason = body.reason;
+        } else if (action === "resume") {
+          detail.is_on_hold = false;
+          detail.hold_reason = null;
+        } else {
+          detail.is_cancelled = true;
+          detail.cancelled_at = "2026-12-29T12:00:00Z";
+          detail.cancelled_by_user_id = "user-e2e";
+          detail.cancellation_reason = body.reason;
+          detail.is_on_hold = false;
+          detail.hold_reason = null;
+          detail.status = "closed";
+          detail.closed_at = "2026-12-29T12:00:00Z";
+        }
+        detail.updated_at = "2026-12-29T12:00:00Z";
+        recomputeDetail(detail);
+        updateListOrder(state, orderId, {
+          status: detail.status,
+          is_on_hold: detail.is_on_hold,
+          hold_reason: detail.hold_reason,
+          is_cancelled: detail.is_cancelled,
+          cancelled_at: detail.cancelled_at,
+          cancellation_reason: detail.cancellation_reason,
+          closed_at: detail.closed_at,
+          updated_at: detail.updated_at,
+        });
+        await fixtureResponse(route, detail);
+        return;
+      }
+      const completionMatch = path.match(
+        /^\/work-orders\/([0-9a-f-]{36})\/completion$/i,
+      );
+      if (method === "POST" && completionMatch) {
+        const orderId = completionMatch[1];
+        const detail = state.details[orderId];
+        if (!detail) {
+          await fixtureResponse(route, { detail: "Work order not found" }, 404);
+          return;
+        }
+        recomputeDetail(detail);
+        if (Object.keys(detail.completion_blockers ?? {}).length) {
+          await fixtureResponse(
+            route,
+            { detail: "Finish the plan before submitting completion." },
+            400,
+          );
+          return;
+        }
+        detail.review_status = "pending";
+        detail.completion_submitted_at = "2026-12-29T12:00:00Z";
+        detail.completion_submitted_by_user_id = "user-e2e";
+        detail.completion_notes = body.notes || null;
+        detail.updated_at = "2026-12-29T12:00:00Z";
+        updateListOrder(state, orderId, {
+          review_status: detail.review_status,
+          completion_submitted_at: detail.completion_submitted_at,
+          completion_submitted_by_user_id: detail.completion_submitted_by_user_id,
+          completion_notes: detail.completion_notes,
+          updated_at: detail.updated_at,
+        });
+        await fixtureResponse(route, detail);
+        return;
+      }
+      const reviewMatch = path.match(
+        /^\/work-orders\/([0-9a-f-]{36})\/review$/i,
+      );
+      if (method === "POST" && reviewMatch) {
+        const orderId = reviewMatch[1];
+        const detail = state.details[orderId];
+        if (!detail) {
+          await fixtureResponse(route, { detail: "Work order not found" }, 404);
+          return;
+        }
+        if (body.decision === "request_changes" && !String(body.notes ?? "").trim()) {
+          await fixtureResponse(
+            route,
+            { detail: "Explain what needs to change." },
+            400,
+          );
+          return;
+        }
+        detail.reviewed_at = "2026-12-29T12:00:00Z";
+        detail.reviewed_by_user_id = "user-e2e";
+        detail.review_notes = body.notes || null;
+        detail.updated_at = "2026-12-29T12:00:00Z";
+        if (body.decision === "approve") {
+          detail.review_status = "approved";
+          detail.status = "resolved";
+          detail.resolved_at = "2026-12-29T12:00:00Z";
+        } else {
+          detail.review_status = "changes_requested";
+        }
+        recomputeDetail(detail);
+        updateListOrder(state, orderId, {
+          status: detail.status,
+          review_status: detail.review_status,
+          reviewed_at: detail.reviewed_at,
+          reviewed_by_user_id: detail.reviewed_by_user_id,
+          review_notes: detail.review_notes,
+          resolved_at: detail.resolved_at ?? null,
+          updated_at: detail.updated_at,
+        });
+        await fixtureResponse(route, detail);
+        return;
+      }
+      const commentMatch = path.match(
+        /^\/work-orders\/([0-9a-f-]{36})\/comments$/i,
+      );
+      if (method === "POST" && commentMatch) {
+        const orderId = commentMatch[1];
+        const detail = state.details[orderId];
+        if (!detail) {
+          await fixtureResponse(route, { detail: "Work order not found" }, 404);
+          return;
+        }
+        const activity = makeActivity({
+          id: WM_IDS.activityId,
+          message: body.message,
+          actor_name: "Ada Okafor",
+          occurred_at: "2026-12-29T12:00:00Z",
+        });
+        detail.activities = [...(detail.activities ?? []), activity];
+        detail.updated_at = "2026-12-29T12:00:00Z";
+        updateListOrder(state, orderId, { updated_at: detail.updated_at });
+        await fixtureResponse(route, activity, 201);
+        return;
+      }
+      const assignmentsRevokeMatch = path.match(
+        /^\/work-orders\/([0-9a-f-]{36})\/assignments\/([0-9a-f-]{36})\/revoke$/i,
+      );
+      if (method === "POST" && assignmentsRevokeMatch) {
+        const orderId = assignmentsRevokeMatch[1];
+        const assignmentId = assignmentsRevokeMatch[2];
+        const detail = state.details[orderId];
+        const assignment = detail?.assignments?.find(
+          (item: Json) => String(item.id) === assignmentId,
+        );
+        if (!detail || !assignment) {
+          await fixtureResponse(route, { detail: "Assignment not found" }, 404);
+          return;
+        }
+        assignment.revoked_at = "2026-12-29T12:00:00Z";
+        assignment.revocation_reason = body.reason;
+        await fixtureResponse(route, assignment);
+        return;
+      }
+      const taskDeleteMatch = path.match(
+        /^\/work-orders\/([0-9a-f-]{36})\/tasks\/([0-9a-f-]{36})$/i,
+      );
+      if (method === "DELETE" && taskDeleteMatch) {
+        const orderId = taskDeleteMatch[1];
+        const taskId = taskDeleteMatch[2];
+        const detail = state.details[orderId];
+        if (!detail) {
+          await fixtureResponse(route, { detail: "Work order not found" }, 404);
+          return;
+        }
+        detail.tasks = (detail.tasks ?? []).filter(
+          (item: Json) => String(item.id) !== taskId,
+        );
+        recomputeDetail(detail);
+        updateListOrder(state, orderId, {
+          task_count: detail.task_count,
+          completed_task_count: detail.completed_task_count,
+        });
+        await fixtureResponse(route, null, 204);
+        return;
+      }
+      const checklistUpdateMatch = path.match(
+        /^\/work-orders\/([0-9a-f-]{36})\/checklist-items\/([0-9a-f-]{36})$/i,
+      );
+      if (checklistUpdateMatch) {
+        const orderId = checklistUpdateMatch[1];
+        const itemId = checklistUpdateMatch[2];
+        const detail = state.details[orderId];
+        const index = detail?.checklist_items?.findIndex(
+          (item: Json) => String(item.id) === itemId,
+        );
+        if (!detail || index === undefined || index < 0) {
+          await fixtureResponse(route, { detail: "Checklist item not found" }, 404);
+          return;
+        }
+        const item = detail.checklist_items[index];
+        if (method === "PATCH") {
+          Object.assign(item, body, {
+            completed_by_user_id: body.is_done ? "user-e2e" : null,
+            completed_at: body.is_done ? "2026-12-29T12:00:00Z" : null,
+            updated_at: "2026-12-29T12:00:00Z",
+          });
+          recomputeDetail(detail);
+          await fixtureResponse(route, item);
+          return;
+        }
+        if (method === "DELETE") {
+          detail.checklist_items.splice(index, 1);
+          recomputeDetail(detail);
+          await fixtureResponse(route, null, 204);
+          return;
+        }
+      }
+      const checklistCreateMatch = path.match(
+        /^\/work-orders\/([0-9a-f-]{36})\/checklist-items$/i,
+      );
+      if (method === "POST" && checklistCreateMatch) {
+        const orderId = checklistCreateMatch[1];
+        const detail = state.details[orderId];
+        if (!detail) {
+          await fixtureResponse(route, { detail: "Work order not found" }, 404);
+          return;
+        }
+        const checklist = detail.checklist_items ?? [];
+        const item = makeChecklistItem({
+          id: WM_IDS.newChecklistItemId,
+          work_order_id: orderId,
+          task_id: body.task_id ?? null,
+          label: body.label,
+          is_required: body.is_required ?? true,
+          is_done: false,
+          position: checklist.length,
+        });
+        detail.checklist_items = [...checklist, item];
+        recomputeDetail(detail);
+        await fixtureResponse(route, item, 201);
+        return;
+      }
+      const dependencyDeleteMatch = path.match(
+        /^\/work-orders\/([0-9a-f-]{36})\/task-dependencies\/([0-9a-f-]{36})$/i,
+      );
+      if (method === "DELETE" && dependencyDeleteMatch) {
+        const orderId = dependencyDeleteMatch[1];
+        const dependencyId = dependencyDeleteMatch[2];
+        const detail = state.details[orderId];
+        if (!detail) {
+          await fixtureResponse(route, { detail: "Work order not found" }, 404);
+          return;
+        }
+        detail.dependencies = (detail.dependencies ?? []).filter(
+          (item: Json) => String(item.id) !== dependencyId,
+        );
+        await fixtureResponse(route, null, 204);
+        return;
+      }
+      const dependencyCreateMatch = path.match(
+        /^\/work-orders\/([0-9a-f-]{36})\/task-dependencies$/i,
+      );
+      if (method === "POST" && dependencyCreateMatch) {
+        const orderId = dependencyCreateMatch[1];
+        const detail = state.details[orderId];
+        if (!detail) {
+          await fixtureResponse(route, { detail: "Work order not found" }, 404);
+          return;
+        }
+        const dependency = makeDependency({
+          id: WM_IDS.newDependencyId,
+          work_order_id: orderId,
+          predecessor_task_id: body.predecessor_task_id,
+          successor_task_id: body.successor_task_id,
+          dependency_kind: body.dependency_kind ?? "hard",
+          dependency_type: body.dependency_type ?? "finish_to_start",
+          lag_hours: Number(body.lag_hours ?? 0),
+        });
+        detail.dependencies = [...(detail.dependencies ?? []), dependency];
+        await fixtureResponse(route, dependency, 201);
+        return;
+      }
+      const blockerResolveMatch = path.match(
+        /^\/work-orders\/([0-9a-f-]{36})\/tasks\/([0-9a-f-]{36})\/blockers\/([0-9a-f-]{36})\/resolve$/i,
+      );
+      if (method === "POST" && blockerResolveMatch) {
+        const orderId = blockerResolveMatch[1];
+        const blockerId = blockerResolveMatch[3];
+        const detail = state.details[orderId];
+        const blocker = detail?.task_blockers?.find(
+          (item: Json) => String(item.id) === blockerId,
+        );
+        if (!detail || !blocker) {
+          await fixtureResponse(route, { detail: "Blocker not found" }, 404);
+          return;
+        }
+        blocker.resolved_by_user_id = "user-e2e";
+        blocker.resolved_by_name = "Ada Okafor";
+        blocker.resolved_at = "2026-12-29T12:00:00Z";
+        blocker.resolution_notes = body.resolution_notes ?? null;
+        blocker.updated_at = "2026-12-29T12:00:00Z";
+        recomputeDetail(detail);
+        await fixtureResponse(route, blocker);
+        return;
+      }
+      const blockerUpdateMatch = path.match(
+        /^\/work-orders\/([0-9a-f-]{36})\/tasks\/([0-9a-f-]{36})\/blockers\/([0-9a-f-]{36})$/i,
+      );
+      if (method === "PATCH" && blockerUpdateMatch) {
+        const orderId = blockerUpdateMatch[1];
+        const blockerId = blockerUpdateMatch[3];
+        const detail = state.details[orderId];
+        const blocker = detail?.task_blockers?.find(
+          (item: Json) => String(item.id) === blockerId,
+        );
+        if (!detail || !blocker) {
+          await fixtureResponse(route, { detail: "Blocker not found" }, 404);
+          return;
+        }
+        Object.assign(blocker, body, {
+          owner_name: body.owner_site_employee_id
+            ? employeeName(state, body.owner_site_employee_id)
+            : blocker.owner_name,
+          updated_at: "2026-12-29T12:00:00Z",
+        });
+        recomputeDetail(detail);
+        await fixtureResponse(route, blocker);
+        return;
+      }
+      const blockerCreateMatch = path.match(
+        /^\/work-orders\/([0-9a-f-]{36})\/tasks\/([0-9a-f-]{36})\/blockers$/i,
+      );
+      if (method === "POST" && blockerCreateMatch) {
+        const orderId = blockerCreateMatch[1];
+        const taskId = blockerCreateMatch[2];
+        const detail = state.details[orderId];
+        if (!detail) {
+          await fixtureResponse(route, { detail: "Work order not found" }, 404);
+          return;
+        }
+        const blocker = makeBlocker({
+          id: WM_IDS.newBlockerId,
+          work_order_id: orderId,
+          task_id: taskId,
+          reason: body.reason,
+          owner_site_employee_id: body.owner_site_employee_id,
+          owner_name: employeeName(state, body.owner_site_employee_id),
+          required_action: body.required_action,
+          escalation_date: body.escalation_date,
+        });
+        detail.task_blockers = [...(detail.task_blockers ?? []), blocker];
+        recomputeDetail(detail);
+        await fixtureResponse(route, blocker, 201);
+        return;
+      }
+      const allocationDeleteMatch = path.match(
+        /^\/work-orders\/([0-9a-f-]{36})\/labour-allocations\/([0-9a-f-]{36})$/i,
+      );
+      if (method === "DELETE" && allocationDeleteMatch) {
+        const orderId = allocationDeleteMatch[1];
+        const allocationId = allocationDeleteMatch[2];
+        const detail = state.details[orderId];
+        if (!detail) {
+          await fixtureResponse(route, { detail: "Work order not found" }, 404);
+          return;
+        }
+        detail.labour_allocations = (detail.labour_allocations ?? []).filter(
+          (item: Json) => String(item.id) !== allocationId,
+        );
+        await fixtureResponse(route, null, 204);
+        return;
+      }
+      const allocationCreateMatch = path.match(
+        /^\/work-orders\/([0-9a-f-]{36})\/labour-allocations$/i,
+      );
+      if (method === "POST" && allocationCreateMatch) {
+        const orderId = allocationCreateMatch[1];
+        const detail = state.details[orderId];
+        if (!detail) {
+          await fixtureResponse(route, { detail: "Work order not found" }, 404);
+          return;
+        }
+        const worker = state.workers.find(
+          (item) => String(item.id) === String(body.site_employee_id),
+        );
+        const allocation = makeAllocation({
+          id: WM_IDS.newAllocationId,
+          work_order_id: orderId,
+          task_id: body.task_id ?? null,
+          site_employee_id: body.site_employee_id,
+          user_id: worker?.user_id ?? null,
+          user_name: employeeName(state, body.site_employee_id),
+          planned_hours: Number(body.planned_hours),
+          scheduled_start_at: body.scheduled_start_at ?? null,
+          scheduled_end_at: body.scheduled_end_at ?? null,
+        });
+        detail.labour_allocations = [
+          ...(detail.labour_allocations ?? []),
+          allocation,
+        ];
+        await fixtureResponse(route, allocation, 201);
+        return;
+      }
+      const timeStartMatch = path.match(
+        /^\/work-orders\/([0-9a-f-]{36})\/tasks\/([0-9a-f-]{36})\/time-entries\/start$/i,
+      );
+      const timePauseMatch = path.match(
+        /^\/work-orders\/([0-9a-f-]{36})\/tasks\/([0-9a-f-]{36})\/time-entries\/pause$/i,
+      );
+      if (method === "POST" && (timeStartMatch || timePauseMatch)) {
+        const match = (timeStartMatch ?? timePauseMatch)!;
+        const orderId = match[1];
+        const taskId = match[2];
+        const detail = state.details[orderId];
+        const task = detail?.tasks?.find(
+          (item: Json) => String(item.id) === taskId,
+        );
+        if (!detail || !task) {
+          await fixtureResponse(route, { detail: "Task not found" }, 404);
+          return;
+        }
+        if (timeStartMatch) {
+          const entry = makeTimeEntry({
+            id: WM_IDS.newTimeEntryId,
+            work_order_id: orderId,
+            task_id: taskId,
+            started_at: "2026-12-29T12:00:00Z",
+            ended_at: null,
+            duration_minutes: null,
+            is_running: true,
+            notes: body.notes ?? null,
+          });
+          detail.time_entries = [...(detail.time_entries ?? []), entry];
+          task.running_time_entry_id = entry.id;
+          await fixtureResponse(route, entry, 201);
+          return;
+        }
+        const entry = (detail.time_entries ?? []).find(
+          (item: Json) => String(item.task_id) === taskId && item.is_running,
+        );
+        if (!entry) {
+          await fixtureResponse(route, { detail: "No running timer" }, 400);
+          return;
+        }
+        entry.ended_at = "2026-12-29T12:30:00Z";
+        entry.duration_minutes = 30;
+        entry.is_running = false;
+        task.running_time_entry_id = null;
+        task.actual_hours = Number(task.actual_hours ?? 0) + 0.5;
+        await fixtureResponse(route, entry);
+        return;
+      }
+      const timeLogMatch = path.match(
+        /^\/work-orders\/([0-9a-f-]{36})\/tasks\/([0-9a-f-]{36})\/time-entries$/i,
+      );
+      if (method === "POST" && timeLogMatch) {
+        const orderId = timeLogMatch[1];
+        const taskId = timeLogMatch[2];
+        const detail = state.details[orderId];
+        const task = detail?.tasks?.find(
+          (item: Json) => String(item.id) === taskId,
+        );
+        if (!detail || !task) {
+          await fixtureResponse(route, { detail: "Task not found" }, 404);
+          return;
+        }
+        const durationMinutes = Math.max(
+          1,
+          Math.round(
+            (Date.parse(String(body.ended_at)) - Date.parse(String(body.started_at))) /
+              60000,
+          ),
+        );
+        const entry = makeTimeEntry({
+          id: WM_IDS.timeEntryId,
+          work_order_id: orderId,
+          task_id: taskId,
+          started_at: body.started_at,
+          ended_at: body.ended_at,
+          duration_minutes: durationMinutes,
+          is_running: false,
+          notes: body.notes ?? null,
+        });
+        detail.time_entries = [...(detail.time_entries ?? []), entry];
+        task.actual_hours =
+          Number(task.actual_hours ?? 0) +
+          Math.round((durationMinutes / 60) * 100) / 100;
+        await fixtureResponse(route, entry, 201);
+        return;
+      }
+      const attachmentContentMatch = path.match(
+        /^\/work-orders\/([0-9a-f-]{36})\/attachments\/([0-9a-f-]{36})\/(content|thumbnail)$/i,
+      );
+      if (method === "GET" && attachmentContentMatch) {
+        const orderId = attachmentContentMatch[1];
+        const attachmentId = attachmentContentMatch[2];
+        const detail = state.details[orderId];
+        const attachment = detail?.attachments?.find(
+          (item: Json) => String(item.id) === attachmentId,
+        );
+        if (!detail || !attachment) {
+          await fixtureResponse(route, { detail: "Attachment not found" }, 404);
+          return;
+        }
+        await fixtureResponse(route, {
+          id: attachment.id,
+          file_name: attachment.file_name,
+          content_type: attachment.content_type,
+          size_bytes: attachment.size_bytes,
+          data_base64: attachment.data_base64 ?? SAMPLE_PNG_BASE64,
+        });
+        return;
+      }
+      const attachmentDetailMatch = path.match(
+        /^\/work-orders\/([0-9a-f-]{36})\/attachments\/([0-9a-f-]{36})$/i,
+      );
+      if (method === "DELETE" && attachmentDetailMatch) {
+        const orderId = attachmentDetailMatch[1];
+        const attachmentId = attachmentDetailMatch[2];
+        const detail = state.details[orderId];
+        if (!detail) {
+          await fixtureResponse(route, { detail: "Work order not found" }, 404);
+          return;
+        }
+        detail.attachments = (detail.attachments ?? []).filter(
+          (item: Json) => String(item.id) !== attachmentId,
+        );
+        await fixtureResponse(route, null, 204);
+        return;
+      }
+      const attachmentsMatch = path.match(
+        /^\/work-orders\/([0-9a-f-]{36})\/attachments$/i,
+      );
+      if (attachmentsMatch) {
+        const orderId = attachmentsMatch[1];
+        const detail = state.details[orderId];
+        if (!detail) {
+          await fixtureResponse(route, { detail: "Work order not found" }, 404);
+          return;
+        }
+        if (method === "GET") {
+          await fixtureResponse(route, detail.attachments ?? []);
+          return;
+        }
+        if (method === "POST") {
+          const decoded = Buffer.from(String(body.data_base64 ?? ""), "base64").length;
+          const attachment = makeAttachment({
+            id: WM_IDS.newAttachmentId,
+            kind: body.kind ?? "photo",
+            file_name: body.file_name,
+            content_type: body.content_type,
+            size_bytes: Math.max(1, decoded),
+            is_completion_evidence: body.kind === "completion_evidence",
+            data_base64: body.data_base64,
+          });
+          detail.attachments = [...(detail.attachments ?? []), attachment];
+          await fixtureResponse(route, attachment, 201);
+          return;
+        }
+      }
       const suggestionMatch = path.match(
         /^\/work-orders\/([0-9a-f-]{36})\/assignment-suggestions$/i,
       );
@@ -1383,10 +2585,7 @@ export async function installWorkManagementFixture(
           assignee_name: null,
         });
         detail.tasks = [...(detail.tasks ?? []), task];
-        detail.task_count = detail.tasks.length;
-        detail.completed_task_count = detail.tasks.filter(
-          (item: Json) => item.status === "completed",
-        ).length;
+        recomputeDetail(detail);
         updateListOrder(state, orderId, {
           task_count: detail.task_count,
           completed_task_count: detail.completed_task_count,
@@ -1415,10 +2614,9 @@ export async function installWorkManagementFixture(
               : task.completed_at,
           updated_at: "2026-12-29T12:00:00Z",
         });
-        detail.completed_task_count = detail.tasks.filter(
-          (item: Json) => item.status === "completed",
-        ).length;
+        recomputeDetail(detail);
         updateListOrder(state, orderId, {
+          task_count: detail.task_count,
           completed_task_count: detail.completed_task_count,
         });
         await fixtureResponse(route, task);
@@ -1467,6 +2665,7 @@ export async function installWorkManagementFixture(
           await fixtureResponse(route, { detail: "Work order not found" }, 404);
           return;
         }
+        recomputeDetail(detail);
         await fixtureResponse(route, detail);
         return;
       }
@@ -1484,7 +2683,14 @@ export async function installWorkManagementFixture(
           );
           if (place) patch.place_name = place.name;
         }
+        if (patch.status === "closed") {
+          patch.closed_at = "2026-12-29T12:00:00Z";
+        }
+        if (patch.status === "resolved") {
+          patch.resolved_at = "2026-12-29T12:00:00Z";
+        }
         Object.assign(detail, patch, { updated_at: "2026-12-29T12:00:00Z" });
+        recomputeDetail(detail);
         updateListOrder(state, orderId, patch);
         await fixtureResponse(route, detail);
         return;
@@ -1608,6 +2814,7 @@ export async function installWorkManagementFixture(
         });
         state.orders.unshift(detail);
         state.details[detail.id] = detail;
+        recomputeDetail(detail);
         await fixtureResponse(route, detail, 201);
         return;
       }
