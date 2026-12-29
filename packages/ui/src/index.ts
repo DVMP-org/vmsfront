@@ -41,6 +41,27 @@ export type {
   StatusTone,
 } from "./Display";
 export { Drawer, Modal, SlideOver, Tooltip, useConfirmAction } from "./Overlay";
+export { Tabs } from "./Tabs";
+export type { TabItem, TabsProps } from "./Tabs";
+export { Progress, ProgressRing, ProgressSteps } from "./Progress";
+export type {
+  ProgressProps,
+  ProgressRingProps,
+  ProgressStep,
+  ProgressStepsProps,
+  ProgressStepState,
+  ProgressTone,
+} from "./Progress";
+export {
+  AvatarGroup,
+  DefinitionItem,
+  DefinitionList,
+  Timeline,
+  TimelineItem,
+} from "./DataDisplay";
+export type { AvatarGroupPerson } from "./DataDisplay";
+export { ActionMenu } from "./ActionMenu";
+export type { ActionMenuItem, ActionMenuProps } from "./ActionMenu";
 export type { ModalProps, SlideOverProps, TooltipProps } from "./Overlay";
 export { useDialogFocus, useOverlayPresence } from "./overlay-hooks";
 export type { IconComponent } from "./utils";

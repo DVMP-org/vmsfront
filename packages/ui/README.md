@@ -30,6 +30,11 @@ own Tailwind layer over the same tokens.
 - `Avatar`, `Skeleton`, `EmptyState`
 - `Card`, `CardHeader`, `CardTitle`, `CardDescription`, `CardContent`, `CardFooter`
 - `Modal`, `SlideOver`, `Drawer`, `Tooltip`, `InfoHint`
+- `Tabs` (controlled tablist with roving focus and counts)
+- `Progress`, `ProgressRing`, `ProgressSteps` (linear, circular and lifecycle
+  progress indicators)
+- `DefinitionList`, `DefinitionItem`, `Timeline`, `TimelineItem`, `AvatarGroup`
+- `ActionMenu` (accessible menu for grouped actions and status changes)
 - `useOverlayPresence`, `useDialogFocus`, `useConfirmAction`
 - `ProductModule`, `brandVariables`, `contrastRatio`, `validateBrandKit`
 
