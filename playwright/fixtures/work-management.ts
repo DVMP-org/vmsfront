@@ -1051,9 +1051,17 @@ function fixtureResponse(
       },
     });
   }
+  const isSuccess = status >= 200 && status < 300;
   return route.fulfill({
     status,
-    json: payload,
+    json: isSuccess
+      ? {
+          success: true,
+          status_code: status,
+          message: "Success",
+          data: payload,
+        }
+      : payload,
     headers: {
       "access-control-allow-origin": origin || "*",
       "access-control-allow-credentials": "true",

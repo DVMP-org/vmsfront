@@ -23,6 +23,19 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** Core wraps every successful JSON body; plugins receive the operation payload. */
+function unwrapCoreEnvelope<TResponse>(value: unknown): TResponse {
+  if (
+    isRecord(value) &&
+    value.success === true &&
+    "status_code" in value &&
+    "data" in value
+  ) {
+    return value.data as TResponse;
+  }
+  return value as TResponse;
+}
+
 function validateBody(
   schema: PluginRequestSchema,
   body: Record<string, unknown>,
@@ -194,26 +207,33 @@ export async function dispatchPluginApiOperation<TResponse = unknown>({
   const url = buildOperationPath(pluginPrefix, operation, pathParameters);
 
   if (operation.method === "GET") {
-    return (await api.get<TResponse>(url, {
+    const response = await api.get<TResponse>(url, {
       params: Object.fromEntries(
         Object.entries(body).map(([key, value]) => [
           key,
           typeof value === "string" ? value : JSON.stringify(value),
         ]),
       ),
-    })) as TResponse;
+    });
+    return unwrapCoreEnvelope<TResponse>(response);
   }
   if (operation.method === "DELETE") {
-    return (await api.delete<TResponse>(url, { data: body })) as TResponse;
+    const response = await api.delete<TResponse>(url, { data: body });
+    return unwrapCoreEnvelope<TResponse>(response);
   }
   if (operation.method === "POST") {
-    if (operation.idempotent && typeof api.postIdempotent === "function") {
-      return api.postIdempotent<TResponse>(url, body);
-    }
-    return api.post<TResponse>(url, body);
+    const response =
+      operation.idempotent && typeof api.postIdempotent === "function"
+        ? await api.postIdempotent<TResponse>(url, body)
+        : await api.post<TResponse>(url, body);
+    return unwrapCoreEnvelope<TResponse>(response);
   }
-  if (operation.method === "PUT") return api.put<TResponse>(url, body);
-  return api.patch<TResponse>(url, body);
+  if (operation.method === "PUT") {
+    const response = await api.put<TResponse>(url, body);
+    return unwrapCoreEnvelope<TResponse>(response);
+  }
+  const response = await api.patch<TResponse>(url, body);
+  return unwrapCoreEnvelope<TResponse>(response);
 }
 
 export function toPluginOperationRequest(
