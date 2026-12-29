@@ -630,7 +630,7 @@ test("mounts installed plugin routes under plugin sections and root menus", asyn
         {
           id: "plugin-enfold",
           name: workManagementPlugin,
-          version: "0.8.0",
+          version: "0.9.0",
           enabled: true,
           manifest: workManagementManifest(),
         },

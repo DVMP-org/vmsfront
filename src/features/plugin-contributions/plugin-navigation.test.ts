@@ -177,6 +177,8 @@ describe("plugin sidebar navigation", () => {
         layout: "admin",
         exportName: "WorkOrdersPage",
         menu: "Operations",
+        menuIcon: "wrench",
+        icon: "clipboard-list",
       },
       {
         key: "work-management.work-calendar",
@@ -186,6 +188,8 @@ describe("plugin sidebar navigation", () => {
         layout: "admin",
         exportName: "WorkCalendarPage",
         menu: "Operations",
+        menuIcon: "wrench",
+        icon: "calendar-days",
       },
       {
         key: "work-management.work-reports",
@@ -195,6 +199,8 @@ describe("plugin sidebar navigation", () => {
         layout: "admin",
         exportName: "WorkReportsPage",
         menu: "Insights",
+        menuIcon: "gauge",
+        icon: "bar-chart-3",
       },
     ]);
 
@@ -210,19 +216,20 @@ describe("plugin sidebar navigation", () => {
       {
         key: "work-management:Operations",
         label: "Operations",
+        icon: "wrench",
         routes: [
           {
             key: "work-management.work-orders",
             label: "Work orders",
             href: "/plugins/work-management/work-orders",
-            icon: undefined,
+            icon: "clipboard-list",
             path: "work-orders",
           },
           {
             key: "work-management.work-calendar",
             label: "Work calendar",
             href: "/plugins/work-management/calendar",
-            icon: undefined,
+            icon: "calendar-days",
             path: "calendar",
           },
         ],
@@ -230,12 +237,13 @@ describe("plugin sidebar navigation", () => {
       {
         key: "work-management:Insights",
         label: "Insights",
+        icon: "gauge",
         routes: [
           {
             key: "work-management.work-reports",
             label: "Work reports",
             href: "/plugins/work-management/reports",
-            icon: undefined,
+            icon: "bar-chart-3",
             path: "reports",
           },
         ],
