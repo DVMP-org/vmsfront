@@ -33,17 +33,18 @@ describe("Breadcrumbs", () => {
       <PageHeader
         breadcrumbs={
           <Breadcrumbs
-            items={[
-              { label: "Overview", href: "/admin" },
-              { label: "Places" },
-            ]}
+            items={[{ label: "Overview", href: "/admin" }, { label: "Places" }]}
           />
         }
         title="Places"
       />,
     );
 
-    expect(screen.getByRole("navigation", { name: "Breadcrumb" })).toBeVisible();
-    expect(screen.getByRole("heading", { level: 1, name: "Places" })).toBeVisible();
+    expect(
+      screen.getByRole("navigation", { name: "Breadcrumb" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Places" }),
+    ).toBeVisible();
   });
 });

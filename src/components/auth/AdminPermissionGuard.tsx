@@ -179,10 +179,7 @@ export function AdminPermissionGuard({ children }: AdminPermissionGuardProps) {
   if (
     requiresManagementContext &&
     workspace.isError &&
-    (workspaceDenied ||
-      !workspace.data ||
-      !hasAccess ||
-      !managementAccess)
+    (workspaceDenied || !workspace.data || !hasAccess || !managementAccess)
   ) {
     return (
       <RequestErrorState

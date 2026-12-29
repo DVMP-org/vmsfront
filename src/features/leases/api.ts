@@ -193,9 +193,8 @@ export const leasesApi = {
   update: async (id: string, body: LeaseUpdateInput) =>
     (await apiClient.patch<ApiResponse<Lease>>(`${base}/${id}`, body)).data,
   renew: async (id: string, body: LeaseRenewalInput = {}) =>
-    (
-      await apiClient.post<ApiResponse<Lease>>(`${base}/${id}/renewal`, body)
-    ).data,
+    (await apiClient.post<ApiResponse<Lease>>(`${base}/${id}/renewal`, body))
+      .data,
   plan: async (id: string) =>
     (await apiClient.get<ApiResponse<LeasePlanPreview>>(`${base}/${id}/plan`))
       .data,

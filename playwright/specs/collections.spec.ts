@@ -53,8 +53,8 @@ test.describe("@canonical @collections Site Places register", () => {
     await expect(
       mobile
         ? page.getByRole("list", {
-          name: "Site place inventory row summaries",
-        })
+            name: "Site place inventory row summaries",
+          })
         : page.getByRole("table", { name: "Site place inventory" }),
     ).toBeVisible();
 
@@ -67,9 +67,7 @@ test.describe("@canonical @collections Site Places register", () => {
     await page.getByRole("textbox", { name: "Search Places" }).fill("Harbour");
     await expect(rows().getByText("Harbour 01", { exact: true })).toBeVisible();
     await expect(
-      page.getByText(
-        mobile ? /Page 1 of 2/ : /Showing 1 to 20 of 24 results/i,
-      ),
+      page.getByText(mobile ? /Page 1 of 2/ : /Showing 1 to 20 of 24 results/i),
     ).toBeVisible();
     if (mobile) {
       await page.getByRole("button", { name: "Next page" }).click();
@@ -87,7 +85,9 @@ test.describe("@canonical @collections Site Places register", () => {
 
     await structureFilter.selectOption("unit");
     await expect(rows().getByText("Harbour 02", { exact: true })).toBeVisible();
-    await expect(rows().getByText("Harbour 01", { exact: true })).toHaveCount(0);
+    await expect(rows().getByText("Harbour 01", { exact: true })).toHaveCount(
+      0,
+    );
     await statusFilter.selectOption("archived");
     await expect(rows().getByText("Harbour 04", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Clear filters" }).click();
@@ -111,15 +111,18 @@ test.describe("@canonical @collections Site Places register", () => {
       page.getByRole("button", { name: "Add first Place" }),
     ).toBeVisible();
 
-    await scenario.step("Open Add Place modal and confirm required name", async () => {
-      await page.getByRole("button", { name: "Add first Place" }).click();
-      const modal = page.getByRole("dialog", { name: "Add a Place" });
-      await expect(modal).toBeVisible();
-      await expect(modal.getByLabel("Place name")).toBeVisible();
-      await expect(
-        modal.getByRole("button", { name: "Add Place" }),
-      ).toBeDisabled();
-    });
+    await scenario.step(
+      "Open Add Place modal and confirm required name",
+      async () => {
+        await page.getByRole("button", { name: "Add first Place" }).click();
+        const modal = page.getByRole("dialog", { name: "Add a Place" });
+        await expect(modal).toBeVisible();
+        await expect(modal.getByLabel("Place name")).toBeVisible();
+        await expect(
+          modal.getByRole("button", { name: "Add Place" }),
+        ).toBeDisabled();
+      },
+    );
 
     await scenario.step("Create the first Place", async () => {
       const modal = page.getByRole("dialog", { name: "Add a Place" });
@@ -151,7 +154,9 @@ test.describe("@canonical @collections Site Places register", () => {
       page.getByRole("heading", { name: "Places", exact: true }),
     ).toBeVisible();
 
-    await page.getByRole("textbox", { name: "Search Places" }).fill("not-a-place");
+    await page
+      .getByRole("textbox", { name: "Search Places" })
+      .fill("not-a-place");
     await expect(
       page
         .getByText("Nothing matches the current search and filters.")
@@ -193,15 +198,13 @@ test.describe("@canonical @collections Site Places register", () => {
     await page.goto(placesURL(tenant));
     const rows = mobile
       ? page.getByRole("list", {
-        name: "Site place inventory row summaries",
-      })
+          name: "Site place inventory row summaries",
+        })
       : page.getByRole("table", { name: "Site place inventory" });
     await expect(rows.getByText("Harbour 01", { exact: true })).toBeVisible();
 
     failed = true;
-    await page
-      .getByRole("textbox", { name: "Search Places" })
-      .fill("Harbour");
+    await page.getByRole("textbox", { name: "Search Places" }).fill("Harbour");
     await expect(
       page.getByText("Results could not be loaded", { exact: true }),
     ).toBeVisible({ timeout: 20_000 });

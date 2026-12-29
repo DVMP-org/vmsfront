@@ -24,7 +24,7 @@ const detailFields: {
   label: string;
   autoComplete: string;
 }[] = [
-    {
+  {
     key: "address_line_2",
     label: "Building, floor or unit",
     autoComplete: "address-line2",
@@ -40,7 +40,7 @@ const detailFields: {
     autoComplete: "address-level1",
   },
   { key: "postal_code", label: "Postal code", autoComplete: "postal-code" },
-    { key: "country_code", label: "Country code", autoComplete: "country" },
+  { key: "country_code", label: "Country code", autoComplete: "country" },
 ];
 
 function coordinateValue(raw: string): number | null {
@@ -64,14 +64,14 @@ export function LocationFields({
   idPrefix: string;
   value: LocationDraft;
   onChange: (value: LocationDraft) => void;
-    /** The address is one field: the autocomplete input is also manual entry. */
-    formattedAddress: string;
-    onFormattedAddressChange: (value: string) => void;
+  /** The address is one field: the autocomplete input is also manual entry. */
+  formattedAddress: string;
+  onFormattedAddressChange: (value: string) => void;
   coordinateError?: string;
   countryError?: string;
-    addressError?: string;
+  addressError?: string;
   disabled?: boolean;
-    existingLocation?: LocationResponse | null;
+  existingLocation?: LocationResponse | null;
 }) {
   const [typedQuery, setTypedQuery] = useState("");
   const [suggestions, setSuggestions] = useState<LocationSuggestion[]>([]);
@@ -136,17 +136,17 @@ export function LocationFields({
       ...value,
       ...(replacingProviderLocation
         ? {
-          address_line_1: "",
-          address_line_2: "",
-          locality: "",
-          administrative_area: "",
-          postal_code: "",
-          country_code: "",
-          latitude: "",
-          longitude: "",
-          provider_reference: "",
-          provider_formatted_address: "",
-        }
+            address_line_1: "",
+            address_line_2: "",
+            locality: "",
+            administrative_area: "",
+            postal_code: "",
+            country_code: "",
+            latitude: "",
+            longitude: "",
+            provider_reference: "",
+            provider_formatted_address: "",
+          }
         : {}),
     });
   }
@@ -293,10 +293,11 @@ export function LocationFields({
                       id={`${idPrefix}-suggestion-${index}`}
                       role="option"
                       aria-selected={index === activeIndex}
-                      className={`block w-full px-3 py-2 text-left text-sm ${index === activeIndex
+                      className={`block w-full px-3 py-2 text-left text-sm ${
+                        index === activeIndex
                           ? "bg-[var(--vms-surface-muted)]"
                           : "hover:bg-[var(--vms-surface-muted)]"
-                        }`}
+                      }`}
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={() => void selectSuggestion(suggestion)}
                     >

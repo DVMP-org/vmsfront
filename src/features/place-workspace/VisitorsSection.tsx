@@ -334,7 +334,11 @@ export function VisitorsSection() {
               tone="warning"
               title="Showing the latest available visitors"
               action={
-                <Button size="sm" variant="outline" onClick={() => void query.refetch()}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void query.refetch()}
+                >
                   Retry
                 </Button>
               }
@@ -387,16 +391,25 @@ export function VisitorsSection() {
                   <th scope="col" className="py-2.5 pr-3 font-semibold">
                     Visitor
                   </th>
-                  <th scope="col" className="hidden py-2.5 pr-3 font-semibold md:table-cell">
+                  <th
+                    scope="col"
+                    className="hidden py-2.5 pr-3 font-semibold md:table-cell"
+                  >
                     Most recent visit
                   </th>
-                  <th scope="col" className="hidden py-2.5 pr-3 font-semibold md:table-cell">
+                  <th
+                    scope="col"
+                    className="hidden py-2.5 pr-3 font-semibold md:table-cell"
+                  >
                     Invitations
                   </th>
                   <th scope="col" className="py-2.5 pr-3 font-semibold">
                     Access status
                   </th>
-                  <th scope="col" className="hidden py-2.5 font-semibold md:table-cell">
+                  <th
+                    scope="col"
+                    className="hidden py-2.5 font-semibold md:table-cell"
+                  >
                     Host
                   </th>
                 </tr>

@@ -43,11 +43,11 @@ export default defineConfig({
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
   reporter: process.env.CI
     ? [
-      ["dot"],
-      ["list"],
-      ["github"],
-      ["html", { outputFolder: "playwright-report", open: "never" }],
-    ]
+        ["dot"],
+        ["list"],
+        ["github"],
+        ["html", { outputFolder: "playwright-report", open: "never" }],
+      ]
     : [["html", { open: "on-failure" }], ["list"]],
 
   timeout: 90_000,
@@ -65,8 +65,8 @@ export default defineConfig({
         "--disable-features=SameSiteByDefaultCookies,CookiesWithoutSameSiteMustBeSecure",
         ...(process.env.PLAYWRIGHT_HOST_RESOLVER_RULES
           ? [
-            `--host-resolver-rules=${process.env.PLAYWRIGHT_HOST_RESOLVER_RULES}`,
-          ]
+              `--host-resolver-rules=${process.env.PLAYWRIGHT_HOST_RESOLVER_RULES}`,
+            ]
           : []),
       ],
     },

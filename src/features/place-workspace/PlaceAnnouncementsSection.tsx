@@ -161,7 +161,8 @@ export function PlaceAnnouncementsSection() {
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-start">
             <ul className="min-w-0 space-y-2.5">
               {filtered.map((item) => {
-                const badge = announcementBadge[announcementTone(item.priority)];
+                const badge =
+                  announcementBadge[announcementTone(item.priority)];
                 const active = selected?.id === item.id;
                 return (
                   <li key={item.id}>
@@ -204,9 +205,7 @@ export function PlaceAnnouncementsSection() {
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge
                       variant={
-                        announcementBadge[
-                          announcementTone(selected.priority)
-                        ]
+                        announcementBadge[announcementTone(selected.priority)]
                       }
                     >
                       {announcementPriorityLabel(selected.priority)}
@@ -219,7 +218,8 @@ export function PlaceAnnouncementsSection() {
                     {selected.title}
                   </h2>
                   <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
-                    Published {formatDateTime(selected.published_at, site_timezone)} · by{" "}
+                    Published{" "}
+                    {formatDateTime(selected.published_at, site_timezone)} · by{" "}
                     {qualifiedPlaceName(place)} management
                   </p>
                   <div className="mt-4 space-y-3 border-t border-[var(--vms-line)] pt-4 text-sm leading-6 text-[var(--vms-ink)]">

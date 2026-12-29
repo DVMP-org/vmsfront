@@ -1,4 +1,11 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { VisitorsSection } from "./VisitorsSection";
@@ -103,7 +110,9 @@ describe("VisitorsSection", () => {
     );
 
     expect(await screen.findAllByText("Sam Expected")).not.toHaveLength(0);
-    mocks.list.mockRejectedValueOnce(new Error("Visitors are temporarily unavailable"));
+    mocks.list.mockRejectedValueOnce(
+      new Error("Visitors are temporarily unavailable"),
+    );
     await act(async () => {
       await client
         .refetchQueries({

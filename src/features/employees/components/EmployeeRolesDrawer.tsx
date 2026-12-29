@@ -116,9 +116,7 @@ function EmployeeRolesDrawerContent({
             >
               <Checkbox
                 checked={roleIds.includes(role.id)}
-                onChange={(event) =>
-                  toggleRole(role.id, event.target.checked)
-                }
+                onChange={(event) => toggleRole(role.id, event.target.checked)}
                 aria-label={role.name}
               />
               <span className="min-w-0">

@@ -25,10 +25,7 @@ const ErrorMessage = React.forwardRef<
       )}
       {...props}
     >
-      <CircleAlert
-        aria-hidden="true"
-        className="mt-0.5 h-3.5 w-3.5 shrink-0"
-      />
+      <CircleAlert aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
       <span>{body}</span>
     </p>
   );

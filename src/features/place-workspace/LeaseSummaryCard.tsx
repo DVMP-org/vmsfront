@@ -83,7 +83,7 @@ export function LeaseSummaryCard({
   const rent = lease.rent_amount
     ? `${formatMoney(lease.rent_amount, lease.currency)} for the term${
         lease.rent_cadence
-      ? ` · billed ${cadenceLabel(lease.rent_cadence).toLowerCase()}`
+          ? ` · billed ${cadenceLabel(lease.rent_cadence).toLowerCase()}`
           : ""
       }`
     : "Rent not set";

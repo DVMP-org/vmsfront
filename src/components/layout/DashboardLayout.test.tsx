@@ -5,14 +5,14 @@ import { DashboardLayout } from "./DashboardLayout";
 
 const assistantAvailability = vi.hoisted(() => ({
   data: { available: true } as
-    | { available: boolean; module_enabled?: boolean }
-    | undefined,
+    { available: boolean; module_enabled?: boolean } | undefined,
 }));
 
 vi.mock("next/dynamic", () => ({
-  default: () => function MockSidebar() {
-    return <nav aria-label="Workspace navigation">Site navigation</nav>;
-  },
+  default: () =>
+    function MockSidebar() {
+      return <nav aria-label="Workspace navigation">Site navigation</nav>;
+    },
 }));
 
 vi.mock("./Header", () => ({

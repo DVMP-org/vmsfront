@@ -15,9 +15,9 @@ describe("maintenance evidence upload rules", () => {
 
   it("rejects a type the server would refuse", () => {
     expect(validateAttachmentFile(file("image/gif", 1024))).toMatch(/PNG/);
-    expect(
-      validateAttachmentFile(file("application/zip", 1024)),
-    ).toMatch(/PDF/);
+    expect(validateAttachmentFile(file("application/zip", 1024))).toMatch(
+      /PDF/,
+    );
   });
 
   it("rejects a file over the server limit", () => {

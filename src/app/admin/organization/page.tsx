@@ -132,7 +132,9 @@ function OrganizationEditor({
   const fieldErrors = mappedErrors?.errors ?? {};
   const showFormError =
     Boolean(parsedError?.message) &&
-    (!mappedErrors || mappedErrors.hasUnmappedErrors || !Object.keys(fieldErrors).length);
+    (!mappedErrors ||
+      mappedErrors.hasUnmappedErrors ||
+      !Object.keys(fieldErrors).length);
 
   return (
     <form
@@ -149,7 +151,12 @@ function OrganizationEditor({
         className="grid gap-5 p-5 md:grid-cols-2"
         disabled={!editable || mutation.isPending}
       >
-        <Field id="organization-name" label="Name" required error={fieldErrors["organization-name"]}>
+        <Field
+          id="organization-name"
+          label="Name"
+          required
+          error={fieldErrors["organization-name"]}
+        >
           {(control) => (
             <input
               {...control}

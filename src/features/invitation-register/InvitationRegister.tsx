@@ -4,11 +4,7 @@ import type { QueryContext } from "@/lib/query-keys";
 import Link from "next/link";
 import { FormEvent, useEffect, useId, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Ban,
   CalendarDays,
@@ -331,21 +327,62 @@ export function InvitationRegister() {
       <MetricStrip
         label="Invitation summary"
         metrics={[
-          { icon: CalendarDays, label: "All invitations", value: summary.data?.all ?? "—", detail: "Every invitation recorded for this Site" },
-          { icon: Clock3, label: "Ready", value: summary.data?.ready ?? "—", detail: "Ready for check-in; no approval required" },
-          { icon: CheckCircle2, label: "Expired", value: summary.data?.expired ?? "—", detail: "Window closed before entry" },
-          { icon: Ban, label: "Cancelled", value: summary.data?.cancelled ?? "—", detail: "Cancelled before use" },
-          { icon: XCircle, label: "Revoked", value: summary.data?.revoked ?? "—", detail: "Withdrawn before entry" },
+          {
+            icon: CalendarDays,
+            label: "All invitations",
+            value: summary.data?.all ?? "—",
+            detail: "Every invitation recorded for this Site",
+          },
+          {
+            icon: Clock3,
+            label: "Ready",
+            value: summary.data?.ready ?? "—",
+            detail: "Ready for check-in; no approval required",
+          },
+          {
+            icon: CheckCircle2,
+            label: "Expired",
+            value: summary.data?.expired ?? "—",
+            detail: "Window closed before entry",
+          },
+          {
+            icon: Ban,
+            label: "Cancelled",
+            value: summary.data?.cancelled ?? "—",
+            detail: "Cancelled before use",
+          },
+          {
+            icon: XCircle,
+            label: "Revoked",
+            value: summary.data?.revoked ?? "—",
+            detail: "Withdrawn before entry",
+          },
         ].map((metric) => ({
           ...metric,
-          state: summary.isError && !summary.data ? "error" as const : summary.isPending && !summary.data ? "loading" as const : "ready" as const,
-          detail: summary.isError && summary.data ? "Last loaded; refresh failed" : metric.detail,
+          state:
+            summary.isError && !summary.data
+              ? ("error" as const)
+              : summary.isPending && !summary.data
+                ? ("loading" as const)
+                : ("ready" as const),
+          detail:
+            summary.isError && summary.data
+              ? "Last loaded; refresh failed"
+              : metric.detail,
         }))}
       />
       {summary.isError ? (
-        <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-[var(--vms-warning)]">
+        <div
+          role="alert"
+          className="flex flex-wrap items-center gap-2 text-sm text-[var(--vms-warning)]"
+        >
           Invitation totals could not be refreshed.
-          <Button type="button" variant="outline" size="sm" onClick={() => void summary.refetch()}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void summary.refetch()}
+          >
             Retry totals
           </Button>
         </div>
@@ -529,7 +566,9 @@ function CreateInvitationDrawer({
   const [guests, setGuests] = useState<GuestDraft[]>(() => [newGuestDraft()]);
   const [purpose, setPurpose] = useState("");
   const [maxUses, setMaxUses] = useState(1);
-  const [validFrom, setValidFrom] = useState(() => toDateTimeInputValue(new Date()));
+  const [validFrom, setValidFrom] = useState(() =>
+    toDateTimeInputValue(new Date()),
+  );
   const [validTo, setValidTo] = useState(() => {
     const value = new Date();
     value.setHours(value.getHours() + 4);
@@ -585,7 +624,9 @@ function CreateInvitationDrawer({
         ...mapped.errors,
         ...(guestErrors.length
           ? {
-              "invite-guests": guestErrors.map(([, message]) => message).join(" "),
+              "invite-guests": guestErrors
+                .map(([, message]) => message)
+                .join(" "),
             }
           : {}),
       };

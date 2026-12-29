@@ -77,7 +77,11 @@ describe("invitationSummary", () => {
         {
           id: "relationship-1",
           role: "resident_of",
-          place: { id: "place-1", name: "Apartment 4B", site_name: "Harbour Court" },
+          place: {
+            id: "place-1",
+            name: "Apartment 4B",
+            site_name: "Harbour Court",
+          },
         },
       ],
     } as unknown as CurrentUserContext);

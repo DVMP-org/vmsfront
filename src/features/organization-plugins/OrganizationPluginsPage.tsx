@@ -130,7 +130,7 @@ function OrganizationPlugins({ organizationId }: { organizationId: string }) {
 
   const selectedIsInstalled = selectedPlugin
     ? installedIds.has(selectedPlugin.id) ||
-    (selectedPlugin as MarketplacePlugin).installed === true
+      (selectedPlugin as MarketplacePlugin).installed === true
     : false;
 
   const openPlugin = (plugin: PluginRecord) => setSelectedId(plugin.id);
@@ -219,7 +219,11 @@ function OrganizationPlugins({ organizationId }: { organizationId: string }) {
                   tone="warning"
                   title="Showing saved plugins"
                   action={
-                    <Button variant="outline" size="sm" onClick={() => active.refetch()}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => active.refetch()}
+                    >
                       <RefreshCw aria-hidden="true" className="h-4 w-4" />
                       Retry
                     </Button>
@@ -284,7 +288,8 @@ function OrganizationPlugins({ organizationId }: { organizationId: string }) {
                     installedIds.has(plugin.id) ||
                     (plugin as MarketplacePlugin).installed === true;
                   const pending =
-                    action.isPending && action.variables?.pluginId === plugin.id;
+                    action.isPending &&
+                    action.variables?.pluginId === plugin.id;
                   return (
                     <PluginCard
                       key={plugin.id}
@@ -302,8 +307,8 @@ function OrganizationPlugins({ organizationId }: { organizationId: string }) {
           </section>
 
           {view === "catalog" &&
-            catalog.data &&
-            catalog.data.total_pages > 1 ? (
+          catalog.data &&
+          catalog.data.total_pages > 1 ? (
             <PaginationBar
               page={catalog.data.page}
               pageSize={catalog.data.page_size}

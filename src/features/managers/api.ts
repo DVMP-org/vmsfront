@@ -40,11 +40,7 @@ export type SiteRole = AdminRole;
 
 export type SiteRoleAudience = "admin" | "employee";
 export type EmployeeRoleDomain =
-  | "security"
-  | "cleaning"
-  | "maintenance"
-  | "hospitality"
-  | "general";
+  "security" | "cleaning" | "maintenance" | "hospitality" | "general";
 
 export type SiteRoleInput = {
   name: string;
@@ -108,12 +104,14 @@ export const managersApi = {
         }>
       >(`/admin/sites/${siteId}/people/manager/${assignmentId}`)
     ).data,
-  roles: async (params: {
-    page?: number;
-    pageSize?: number;
-    search?: string;
-    audience?: SiteRoleAudience;
-  } = {}) =>
+  roles: async (
+    params: {
+      page?: number;
+      pageSize?: number;
+      search?: string;
+      audience?: SiteRoleAudience;
+    } = {},
+  ) =>
     (
       await apiClient.get<ApiResponse<PaginatedResponse<SiteRole>>>(
         "/admin/site-roles",
@@ -135,9 +133,8 @@ export const managersApi = {
       )
     ).data,
   createRole: async (body: SiteRoleInput) =>
-    (
-      await apiClient.post<ApiResponse<SiteRole>>("/admin/site-roles", body)
-    ).data,
+    (await apiClient.post<ApiResponse<SiteRole>>("/admin/site-roles", body))
+      .data,
   updateRole: async (roleId: string, body: Partial<SiteRoleInput>) =>
     (
       await apiClient.put<ApiResponse<SiteRole>>(

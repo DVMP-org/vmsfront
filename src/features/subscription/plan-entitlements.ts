@@ -58,11 +58,13 @@ export function planEntitlements(
         used >= 0
       ) {
         const remaining = limit - used;
-        return [{
-          key,
-          label,
-          detail: `${used.toLocaleString()} used of ${limit.toLocaleString()} · ${remaining < 0 ? `${Math.abs(remaining).toLocaleString()} over limit` : `${remaining.toLocaleString()} available`}`,
-        }];
+        return [
+          {
+            key,
+            label,
+            detail: `${used.toLocaleString()} used of ${limit.toLocaleString()} · ${remaining < 0 ? `${Math.abs(remaining).toLocaleString()} over limit` : `${remaining.toLocaleString()} available`}`,
+          },
+        ];
       }
       return [{ key, label, detail: `${limit.toLocaleString()} included` }];
     }

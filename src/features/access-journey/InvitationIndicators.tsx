@@ -72,7 +72,9 @@ export function InvitationStatus({
   return (
     <StatusBadge
       tone={meta.tone}
-      icon={<span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />}
+      icon={
+        <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />
+      }
     >
       {meta.label}
     </StatusBadge>
@@ -101,7 +103,8 @@ export function VisitWindow({
         {dayLabel(start, siteTimezone)}
       </p>
       <p className="mt-0.5">
-        {timeLabel(start, siteTimezone)} – {timeLabel(end, siteTimezone)} ({hours}h)
+        {timeLabel(start, siteTimezone)} – {timeLabel(end, siteTimezone)} (
+        {hours}h)
       </p>
     </div>
   );

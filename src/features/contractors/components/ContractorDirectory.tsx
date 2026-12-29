@@ -384,7 +384,9 @@ export function ContractorDirectory() {
                       size="sm"
                       onClick={() => setManaged(row)}
                     >
-                      {canManage && row.status !== "revoked" ? "Manage" : "View"}
+                      {canManage && row.status !== "revoked"
+                        ? "Manage"
+                        : "View"}
                     </Button>
                   </div>
                 </div>

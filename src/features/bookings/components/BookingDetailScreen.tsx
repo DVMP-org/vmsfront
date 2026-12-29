@@ -96,8 +96,8 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
   const showExtensionTab = Boolean(
     siteAccess.allowed("hospitality_stays.list") &&
     data.domain === "hospitality" &&
-      data.hospitality_stay_id &&
-      (extensionRequests.data?.length || requestedTab === "extension-request"),
+    data.hospitality_stay_id &&
+    (extensionRequests.data?.length || requestedTab === "extension-request"),
   );
   const tabs: BookingDetailTab[] = showExtensionTab
     ? [...TABS, { key: "extension-request", label: "Extension request" }]
@@ -123,7 +123,8 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
         }
         description={
           <>
-            {data.requester_name} · {formatDate(data.check_in_at, siteAccess.siteTimezone)} →{" "}
+            {data.requester_name} ·{" "}
+            {formatDate(data.check_in_at, siteAccess.siteTimezone)} →{" "}
             {formatDate(data.check_out_at, siteAccess.siteTimezone)}
             {nights !== null
               ? ` · ${nights} ${nights === 1 ? "night" : "nights"}`
@@ -175,15 +176,34 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
             className="flex flex-col gap-4 p-4 sm:p-5"
           >
             {tab === "overview" ? (
-              <BookingOverviewSection booking={data} siteTimezone={siteAccess.siteTimezone} />
+              <BookingOverviewSection
+                booking={data}
+                siteTimezone={siteAccess.siteTimezone}
+              />
             ) : null}
-            {tab === "rooms" ? <BookingRoomsSection booking={data} siteTimezone={siteAccess.siteTimezone} /> : null}
-            {tab === "folio" ? <BookingFolioSection booking={data} siteTimezone={siteAccess.siteTimezone} /> : null}
+            {tab === "rooms" ? (
+              <BookingRoomsSection
+                booking={data}
+                siteTimezone={siteAccess.siteTimezone}
+              />
+            ) : null}
+            {tab === "folio" ? (
+              <BookingFolioSection
+                booking={data}
+                siteTimezone={siteAccess.siteTimezone}
+              />
+            ) : null}
             {tab === "payments" ? (
-              <BookingPaymentsSection booking={data} siteTimezone={siteAccess.siteTimezone} />
+              <BookingPaymentsSection
+                booking={data}
+                siteTimezone={siteAccess.siteTimezone}
+              />
             ) : null}
             {tab === "activity" ? (
-              <BookingActivitySection booking={data} siteTimezone={siteAccess.siteTimezone} />
+              <BookingActivitySection
+                booking={data}
+                siteTimezone={siteAccess.siteTimezone}
+              />
             ) : null}
             {tab === "extension-request" && data.hospitality_stay_id ? (
               <StayExtensionRequestsPanel

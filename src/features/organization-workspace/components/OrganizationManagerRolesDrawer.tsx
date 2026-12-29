@@ -88,10 +88,10 @@ export function OrganizationManagerRolesDrawer({
       isSubmitting={mutation.isPending}
       canSubmit={Boolean(
         manager &&
-          roles.length > 0 &&
-          selected.length > 0 &&
-          hasChanges &&
-          !mutation.isPending,
+        roles.length > 0 &&
+        selected.length > 0 &&
+        hasChanges &&
+        !mutation.isPending,
       )}
       error={errorMessage}
       footerNote="A manager must keep at least one role. Save activates only after the selection changes."
@@ -122,11 +122,17 @@ export function OrganizationManagerRolesDrawer({
             }
           >
             {rolesError}
-            {rolesStale ? " The last available role choices remain visible." : null}
+            {rolesStale
+              ? " The last available role choices remain visible."
+              : null}
           </InlineAlert>
         ) : null}
         {rolesLoading && roles.length === 0 ? (
-          <div className="space-y-2" role="status" aria-label="Loading Site roles">
+          <div
+            className="space-y-2"
+            role="status"
+            aria-label="Loading Site roles"
+          >
             {[0, 1, 2].map((row) => (
               <Skeleton key={row} className="h-[4.5rem] w-full" />
             ))}
@@ -158,8 +164,8 @@ export function OrganizationManagerRolesDrawer({
           </div>
         ) : !rolesError ? (
           <InlineAlert tone="warning" title="No Site roles configured">
-            Create a Site role before assigning a manager. No role grants can
-            be changed until the organization has a role catalog.
+            Create a Site role before assigning a manager. No role grants can be
+            changed until the organization has a role catalog.
           </InlineAlert>
         ) : null}
         {roles.length > 0 ? (

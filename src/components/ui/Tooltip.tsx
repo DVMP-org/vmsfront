@@ -25,66 +25,64 @@ export const TooltipProvider = TooltipPrimitive.Provider;
 const DEFAULT_DELAY_MS = 250;
 
 export interface TooltipProps {
-    /** Short, plain-language explanation. Keep it to one or two sentences. */
-    content: React.ReactNode;
-    children: React.ReactElement;
-    side?: "top" | "right" | "bottom" | "left";
-    align?: "start" | "center" | "end";
-    delayDuration?: number;
-    /** Hide the arrow when the tooltip is anchored to dense table controls. */
-    hideArrow?: boolean;
+  /** Short, plain-language explanation. Keep it to one or two sentences. */
+  content: React.ReactNode;
+  children: React.ReactElement;
+  side?: "top" | "right" | "bottom" | "left";
+  align?: "start" | "center" | "end";
+  delayDuration?: number;
+  /** Hide the arrow when the tooltip is anchored to dense table controls. */
+  hideArrow?: boolean;
 }
 
 export function Tooltip({
-    content,
-    children,
-    side = "top",
-    align = "center",
-    delayDuration = DEFAULT_DELAY_MS,
-    hideArrow = false,
+  content,
+  children,
+  side = "top",
+  align = "center",
+  delayDuration = DEFAULT_DELAY_MS,
+  hideArrow = false,
 }: TooltipProps) {
-    if (content === null || content === undefined || content === "") {
-        return children;
-    }
+  if (content === null || content === undefined || content === "") {
+    return children;
+  }
 
-    return (
-        // The provider lives here rather than at the app root so the primitive is
-        // safe to render in isolation: a tooltip that throws because a page forgot
-        // a provider is worse than a tooltip without shared hover timing.
-        <TooltipPrimitive.Provider
-            delayDuration={delayDuration}
-            skipDelayDuration={300}
-        >
-            <TooltipPrimitive.Root>
-                <TooltipPrimitive.Trigger asChild>
-                    {children}
-                </TooltipPrimitive.Trigger>
-                <TooltipPrimitive.Portal>
-                    <TooltipPrimitive.Content
-                        side={side}
-                        align={align}
-                        sideOffset={6}
-                        collisionPadding={8}
-                        className="z-[60] max-w-[19rem] rounded-lg bg-[var(--vms-ink)] px-2.5 py-1.5 text-xs font-medium leading-4 text-white shadow-[0_8px_24px_rgb(0_0_0_/_0.18)]"
-                    >
-                        {content}
-                        {hideArrow ? null : (
-                            <TooltipPrimitive.Arrow className="fill-[var(--vms-ink)]" />
-                        )}
-                    </TooltipPrimitive.Content>
-                </TooltipPrimitive.Portal>
-            </TooltipPrimitive.Root>
-        </TooltipPrimitive.Provider>
-    );
+  return (
+    // The provider lives here rather than at the app root so the primitive is
+    // safe to render in isolation: a tooltip that throws because a page forgot
+    // a provider is worse than a tooltip without shared hover timing.
+    <TooltipPrimitive.Provider
+      delayDuration={delayDuration}
+      skipDelayDuration={300}
+    >
+      <TooltipPrimitive.Root>
+        <TooltipPrimitive.Trigger asChild>{children}</TooltipPrimitive.Trigger>
+        <TooltipPrimitive.Portal>
+          <TooltipPrimitive.Content
+            side={side}
+            align={align}
+            sideOffset={6}
+            collisionPadding={8}
+            className="z-[60] max-w-[19rem] rounded-lg bg-[var(--vms-ink)] px-2.5 py-1.5 text-xs font-medium leading-4 text-white shadow-[0_8px_24px_rgb(0_0_0_/_0.18)]"
+          >
+            {content}
+            {hideArrow ? null : (
+              <TooltipPrimitive.Arrow className="fill-[var(--vms-ink)]" />
+            )}
+          </TooltipPrimitive.Content>
+        </TooltipPrimitive.Portal>
+      </TooltipPrimitive.Root>
+    </TooltipPrimitive.Provider>
+  );
 }
 
 export interface InfoHintProps {
-    /** The explanation shown on hover and keyboard focus. */
-    content: React.ReactNode;
-    /** Accessible name for the trigger; defaults to "More information". */
-    label?: string;
-    side?: TooltipProps["side"];
-    className?: string;
+  /** The explanation shown on hover and keyboard focus. */
+  content: React.ReactNode;
+  /** Accessible name for the trigger; defaults to "More information". */
+  label?: string;
+  side?: TooltipProps["side"];
+  className?: string;
 }
 
 /**
@@ -94,23 +92,23 @@ export interface InfoHintProps {
  * readers; the tooltip is the visual layer, `label` is the accessible name.
  */
 export function InfoHint({
-    content,
-    label = "More information",
-    side = "top",
-    className,
+  content,
+  label = "More information",
+  side = "top",
+  className,
 }: InfoHintProps) {
-    return (
-        <Tooltip content={content} side={side}>
-            <button
-                type="button"
-                aria-label={label}
-                className={cn(
-                    "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[var(--vms-ink-muted)] transition-colors hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] focus-visible:ring-offset-1",
-                    className,
-                )}
-            >
-                <Info className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-        </Tooltip>
-    );
+  return (
+    <Tooltip content={content} side={side}>
+      <button
+        type="button"
+        aria-label={label}
+        className={cn(
+          "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[var(--vms-ink-muted)] transition-colors hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] focus-visible:ring-offset-1",
+          className,
+        )}
+      >
+        <Info className="h-3.5 w-3.5" aria-hidden="true" />
+      </button>
+    </Tooltip>
+  );
 }

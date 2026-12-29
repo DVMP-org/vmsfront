@@ -47,7 +47,11 @@ function formatCalendar(
 
 /** `4 Nov 2026` for a date-only value. */
 export function formatCalendarDate(value: DateInput): string {
-  return formatCalendar(value, { day: "numeric", month: "short", year: "numeric" });
+  return formatCalendar(value, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 }
 
 /** `November 2026` for a date-only value. */
@@ -283,10 +287,7 @@ export function fromZonedDateTimeInputValue(
 }
 
 /** Resolve the first valid instant on a Site calendar date (usually midnight). */
-export function fromZonedDateInputValue(
-  value: string,
-  timeZone: string,
-): Date {
+export function fromZonedDateInputValue(value: string, timeZone: string): Date {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   if (!match) throw new Error("Choose a valid calendar date.");
   const [, year, month, day] = match.map(Number);
@@ -331,9 +332,7 @@ export function fromZonedDateEndInputValue(
   const nextDate = new Date(Date.UTC(year, month - 1, day + 1))
     .toISOString()
     .slice(0, 10);
-  return new Date(
-    fromZonedDateInputValue(nextDate, timeZone).getTime() - 1,
-  );
+  return new Date(fromZonedDateInputValue(nextDate, timeZone).getTime() - 1);
 }
 
 /**

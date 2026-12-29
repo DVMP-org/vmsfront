@@ -2,7 +2,10 @@ import type { PluginOperationRequest } from "@dvmp-org/plugin-sdk";
 import type { PluginApiOperationDeclaration } from "@/types/plugin";
 
 type ApiClient = {
-  get<T = unknown>(url: string, config?: { params?: Record<string, unknown> }): Promise<T>;
+  get<T = unknown>(
+    url: string,
+    config?: { params?: Record<string, unknown> },
+  ): Promise<T>;
   post<T = unknown>(url: string, body?: unknown): Promise<T>;
   postIdempotent?<T = unknown>(url: string, body?: unknown): Promise<T>;
   put<T = unknown>(url: string, body?: unknown): Promise<T>;
@@ -13,13 +16,17 @@ type ApiClient = {
 type PluginRequestSchema = PluginApiOperationDeclaration["request_schema"];
 export type PluginApiOperation = PluginApiOperationDeclaration;
 
-const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const uuidPattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function validateBody(schema: PluginRequestSchema, body: Record<string, unknown>) {
+function validateBody(
+  schema: PluginRequestSchema,
+  body: Record<string, unknown>,
+) {
   const properties = schema.properties ?? {};
   const errors: string[] = [];
   for (const key of schema.required ?? []) {
@@ -54,10 +61,16 @@ function validateBody(schema: PluginRequestSchema, body: Record<string, unknown>
       if (property.format === "date-time" && Number.isNaN(Date.parse(value))) {
         errors.push(`Argument '${key}' must be a date-time.`);
       }
-      if (typeof property.minLength === "number" && value.length < property.minLength) {
+      if (
+        typeof property.minLength === "number" &&
+        value.length < property.minLength
+      ) {
         errors.push(`Argument '${key}' is too short.`);
       }
-      if (typeof property.maxLength === "number" && value.length > property.maxLength) {
+      if (
+        typeof property.maxLength === "number" &&
+        value.length > property.maxLength
+      ) {
         errors.push(`Argument '${key}' is too long.`);
       }
     }
@@ -82,9 +95,7 @@ function buildOperationPath(
   pathParameters: Record<string, string>,
 ) {
   const normalizedPrefix = pluginPrefix.replace(/\/$/, "");
-  if (
-    !/^\/[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*$/.test(normalizedPrefix)
-  ) {
+  if (!/^\/[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*$/.test(normalizedPrefix)) {
     throw new Error("Plugin API prefix is invalid.");
   }
   if (
@@ -93,7 +104,9 @@ function buildOperationPath(
     operation.route.includes("?") ||
     operation.route.includes("#") ||
     operation.route.includes("://") ||
-    operation.route.split("/").some((part) => part === "" || part === "." || part === "..")
+    operation.route
+      .split("/")
+      .some((part) => part === "" || part === "." || part === "..")
   ) {
     throw new Error("Plugin operation route is invalid.");
   }
@@ -102,14 +115,17 @@ function buildOperationPath(
     throw new Error("Plugin operation route contains an unsupported segment.");
   }
 
-  const placeholders = [...operation.route.matchAll(/\{([a-z][a-z0-9_]*)\}/g)].map(
-    (match) => match[1],
-  );
+  const placeholders = [
+    ...operation.route.matchAll(/\{([a-z][a-z0-9_]*)\}/g),
+  ].map((match) => match[1]);
   const declared = Object.keys(operation.path_parameters);
   if (
     new Set(placeholders).size !== placeholders.length ||
     placeholders.length !== declared.length ||
-    placeholders.some((key) => !Object.prototype.hasOwnProperty.call(operation.path_parameters, key))
+    placeholders.some(
+      (key) =>
+        !Object.prototype.hasOwnProperty.call(operation.path_parameters, key),
+    )
   ) {
     throw new Error("Plugin operation path parameters do not match its route.");
   }
@@ -151,12 +167,21 @@ export async function dispatchPluginApiOperation<TResponse = unknown>({
   body: Record<string, unknown>;
   permissions: string[];
 }): Promise<TResponse> {
-  const operation = operations.find((candidate) => candidate.key === operationKey);
+  const operation = operations.find(
+    (candidate) => candidate.key === operationKey,
+  );
   if (!operation) {
-    throw new Error("This operation is not declared by the approved plugin manifest.");
+    throw new Error(
+      "This operation is not declared by the approved plugin manifest.",
+    );
   }
-  if (!permissions.includes("*") && !permissions.includes(operation.capability)) {
-    throw new Error("The active identity lacks the permission for this operation.");
+  if (
+    !permissions.includes("*") &&
+    !permissions.includes(operation.capability)
+  ) {
+    throw new Error(
+      "The active identity lacks the permission for this operation.",
+    );
   }
   if (!isRecord(pathParameters)) {
     throw new Error("Operation path parameters must be an object.");
@@ -202,7 +227,10 @@ export function toPluginOperationRequest(
   }
   const pathParameters = value.pathParameters ?? {};
   const body = value.body ?? {};
-  if (!isRecord(pathParameters) || Object.values(pathParameters).some((entry) => typeof entry !== "string")) {
+  if (
+    !isRecord(pathParameters) ||
+    Object.values(pathParameters).some((entry) => typeof entry !== "string")
+  ) {
     throw new Error("Operation path parameters must be string values.");
   }
   if (!isRecord(body)) throw new Error("Operation body must be an object.");

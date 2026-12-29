@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import OnboardingPage from "./page";
@@ -110,9 +116,7 @@ describe("employee invitation onboarding", () => {
     expect(within(details).getByText("Harbour Estate")).toBeVisible();
     expect(within(details).getByText("Harbour Court")).toBeVisible();
     expect(
-      within(details).getByText(
-        "Security officer · Maintenance technician",
-      ),
+      within(details).getByText("Security officer · Maintenance technician"),
     ).toBeVisible();
     expect(within(details).queryByText("Not specified")).toBeNull();
   });
@@ -129,9 +133,7 @@ describe("employee invitation onboarding", () => {
       "Profile",
     );
 
-    await waitFor(() =>
-      expect(mocks.verifyToken).toHaveBeenCalledTimes(1),
-    );
+    await waitFor(() => expect(mocks.verifyToken).toHaveBeenCalledTimes(1));
   });
 
   it("labels the control for returning to the profile step", async () => {

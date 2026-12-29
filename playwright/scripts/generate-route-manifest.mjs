@@ -10,8 +10,11 @@ const output = resolve(scriptDir, "../ROUTE_MANIFEST.md");
 const checkOnly = process.argv.includes("--check");
 const previousManifest = await readFile(output, "utf8").catch(() => "");
 const existingCoverage = new Map(
-  [...previousManifest.matchAll(/^\| `([^`]+)` \| [^|]+ \| ([^|]+) \| ([^|]+) \|/gm)]
-    .map(([, route, status, cases]) => [route, [status.trim(), cases.trim()]]),
+  [
+    ...previousManifest.matchAll(
+      /^\| `([^`]+)` \| [^|]+ \| ([^|]+) \| ([^|]+) \|/gm,
+    ),
+  ].map(([, route, status, cases]) => [route, [status.trim(), cases.trim()]]),
 );
 
 async function findPages(directory) {
@@ -28,7 +31,8 @@ async function findPages(directory) {
 
 function routeFor(file) {
   const relativeRoute = relative(appRoot, dirname(file));
-  const segments = relativeRoute === "." ? [] : relativeRoute.split(sep).filter(Boolean);
+  const segments =
+    relativeRoute === "." ? [] : relativeRoute.split(sep).filter(Boolean);
   const routeSegments = segments
     .filter((segment) => !/^\(.+\)$/.test(segment))
     .map((segment) => {
@@ -59,7 +63,9 @@ function audienceFor(route) {
 
 const pages = (await findPages(appRoot))
   .map((file) => ({ file, route: routeFor(file) }))
-  .sort((a, b) => a.route.localeCompare(b.route) || a.file.localeCompare(b.file));
+  .sort(
+    (a, b) => a.route.localeCompare(b.route) || a.file.localeCompare(b.file),
+  );
 
 const rows = pages.map(({ file, route }) => {
   const source = relative(projectRoot, file).split(sep).join("/");
@@ -109,5 +115,7 @@ if (checkOnly) {
   console.log(`ROUTE_MANIFEST.md matches ${pages.length} routes.`);
 } else {
   await writeFile(output, contents);
-  console.log(`Wrote ${pages.length} routes to ${relative(projectRoot, output)}`);
+  console.log(
+    `Wrote ${pages.length} routes to ${relative(projectRoot, output)}`,
+  );
 }

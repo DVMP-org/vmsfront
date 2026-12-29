@@ -57,18 +57,34 @@ function DetailSection({
   );
 }
 
-function Field({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
+function Field({
+  label,
+  value,
+  mono = false,
+}: {
+  label: string;
+  value: string;
+  mono?: boolean;
+}) {
   return (
     <div className="grid min-w-0 gap-1 border-b border-[var(--vms-line)] py-3 last:border-0 sm:[&:nth-last-child(2)]:border-0">
       <dt className="text-xs text-[var(--vms-ink-muted)]">{label}</dt>
-      <dd className={`m-0 break-words text-sm font-medium ${mono ? "font-mono text-xs" : ""}`}>
+      <dd
+        className={`m-0 break-words text-sm font-medium ${mono ? "font-mono text-xs" : ""}`}
+      >
         {value}
       </dd>
     </div>
   );
 }
 
-function EventSummary({ event, timeZone }: { event: Passage; timeZone?: string | null }) {
+function EventSummary({
+  event,
+  timeZone,
+}: {
+  event: Passage;
+  timeZone?: string | null;
+}) {
   const granted = event.outcome === "allowed";
   return (
     <section className="overflow-hidden rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface)]">
@@ -87,11 +103,14 @@ function EventSummary({ event, timeZone }: { event: Passage; timeZone?: string |
               </Badge>
             </div>
             <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
-              {event.direction === "entry" ? "Check in" : "Check out"} · {readable(event.subject_type)}
+              {event.direction === "entry" ? "Check in" : "Check out"} ·{" "}
+              {readable(event.subject_type)}
             </p>
             <p className="mt-2 flex items-center gap-1.5 text-xs text-[var(--vms-ink-muted)]">
               <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
-              <time dateTime={event.occurred_at}>{formatDateTime(event.occurred_at, timeZone)}</time>
+              <time dateTime={event.occurred_at}>
+                {formatDateTime(event.occurred_at, timeZone)}
+              </time>
             </p>
           </div>
         </div>
@@ -101,7 +120,10 @@ function EventSummary({ event, timeZone }: { event: Passage; timeZone?: string |
           </p>
           <p className="mt-2 flex items-center gap-2 text-sm font-semibold">
             {readable(event.state_before)}
-            <ArrowRight className="h-4 w-4 shrink-0 text-[var(--vms-ink-muted)]" aria-hidden="true" />
+            <ArrowRight
+              className="h-4 w-4 shrink-0 text-[var(--vms-ink-muted)]"
+              aria-hidden="true"
+            />
             {readable(event.state_after)}
           </p>
         </div>
@@ -109,14 +131,22 @@ function EventSummary({ event, timeZone }: { event: Passage; timeZone?: string |
       {!granted ? (
         <div className="flex items-start gap-2 border-t border-[var(--vms-line)] bg-[var(--vms-danger-subtle)] px-5 py-3 text-sm text-[var(--vms-danger)]">
           <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <p><strong>Access denied:</strong> {readable(event.reason_code)}</p>
+          <p>
+            <strong>Access denied:</strong> {readable(event.reason_code)}
+          </p>
         </div>
       ) : null}
     </section>
   );
 }
 
-function EventRecord({ event, timeZone }: { event: Passage; timeZone?: string | null }) {
+function EventRecord({
+  event,
+  timeZone,
+}: {
+  event: Passage;
+  timeZone?: string | null;
+}) {
   return (
     <div className="space-y-4">
       <DetailSection
@@ -124,14 +154,36 @@ function EventRecord({ event, timeZone }: { event: Passage; timeZone?: string | 
         description="Identity and credential reference associated with this access decision."
         icon={Fingerprint}
       >
-        <Field label="Person" value={event.person_name || "Unknown credential"} />
+        <Field
+          label="Person"
+          value={event.person_name || "Unknown credential"}
+        />
         <Field label="Person type" value={readable(event.subject_type)} />
         <Field label="Party ID" value={event.party_id || "Not linked"} mono />
-        <Field label="Credential type" value={readable(event.credential_type)} />
-        <Field label="Credential reference" value={event.credential_reference || "Redacted"} mono />
-        <Field label="Visit authorization ID" value={event.visit_authorization_id || "Not linked"} mono />
-        <Field label="Visit session ID" value={event.visit_session_id || "Not linked"} mono />
-        <Field label="Visit guest ID" value={event.visit_guest_id || "Not linked"} mono />
+        <Field
+          label="Credential type"
+          value={readable(event.credential_type)}
+        />
+        <Field
+          label="Credential reference"
+          value={event.credential_reference || "Redacted"}
+          mono
+        />
+        <Field
+          label="Visit authorization ID"
+          value={event.visit_authorization_id || "Not linked"}
+          mono
+        />
+        <Field
+          label="Visit session ID"
+          value={event.visit_session_id || "Not linked"}
+          mono
+        />
+        <Field
+          label="Visit guest ID"
+          value={event.visit_guest_id || "Not linked"}
+          mono
+        />
       </DetailSection>
 
       <DetailSection
@@ -140,17 +192,37 @@ function EventRecord({ event, timeZone }: { event: Passage; timeZone?: string | 
         icon={MapPin}
       >
         <Field label="Movement ID" value={event.id} mono />
-        <Field label="Organization ID" value={event.organization_id || "Not recorded"} mono />
-        <Field label="Occurred at" value={formatDateTime(event.occurred_at, timeZone)} />
-        <Field label="Recorded at" value={formatDateTime(event.created_at, timeZone)} />
-        <Field label="Direction" value={event.direction === "entry" ? "Check in" : "Check out"} />
+        <Field
+          label="Organization ID"
+          value={event.organization_id || "Not recorded"}
+          mono
+        />
+        <Field
+          label="Occurred at"
+          value={formatDateTime(event.occurred_at, timeZone)}
+        />
+        <Field
+          label="Recorded at"
+          value={formatDateTime(event.created_at, timeZone)}
+        />
+        <Field
+          label="Direction"
+          value={event.direction === "entry" ? "Check in" : "Check out"}
+        />
         <Field label="Place" value={event.place_name || "Unknown Place"} />
         <Field label="Place ID" value={event.place_id || "Not linked"} mono />
-        <Field label="Checkpoint" value={event.gate_name || "Unknown checkpoint"} />
+        <Field
+          label="Checkpoint"
+          value={event.gate_name || "Unknown checkpoint"}
+        />
         <Field label="Checkpoint ID" value={event.gate_id} mono />
         <Field label="Lane ID" value={event.lane_id || "Not recorded"} mono />
         <Field label="Next checkpoint" value={event.next_gate_name || "None"} />
-        <Field label="Next checkpoint ID" value={event.next_gate_id || "None"} mono />
+        <Field
+          label="Next checkpoint ID"
+          value={event.next_gate_id || "None"}
+          mono
+        />
       </DetailSection>
 
       <DetailSection
@@ -162,13 +234,41 @@ function EventRecord({ event, timeZone }: { event: Passage; timeZone?: string | 
         <Field label="Reason code" value={readable(event.reason_code)} />
         <Field label="State before" value={readable(event.state_before)} />
         <Field label="State after" value={readable(event.state_after)} />
-        <Field label="Policy version" value={event.policy_version == null ? "Not recorded" : String(event.policy_version)} />
-        <Field label="Operator" value={event.operator_name || "Device or system"} />
-        <Field label="Operator ID" value={event.operator_site_employee_id || "Not recorded"} mono />
-        <Field label="Device ID" value={event.device_id || "Not recorded"} mono />
-        <Field label="Manual override" value={event.manual_override ? "Yes" : "No"} />
-        <Field label="Override reason" value={event.override_reason || "Not supplied"} />
-        <Field label="Idempotency key" value={event.idempotency_key || "Not supplied"} mono />
+        <Field
+          label="Policy version"
+          value={
+            event.policy_version == null
+              ? "Not recorded"
+              : String(event.policy_version)
+          }
+        />
+        <Field
+          label="Operator"
+          value={event.operator_name || "Device or system"}
+        />
+        <Field
+          label="Operator ID"
+          value={event.operator_site_employee_id || "Not recorded"}
+          mono
+        />
+        <Field
+          label="Device ID"
+          value={event.device_id || "Not recorded"}
+          mono
+        />
+        <Field
+          label="Manual override"
+          value={event.manual_override ? "Yes" : "No"}
+        />
+        <Field
+          label="Override reason"
+          value={event.override_reason || "Not supplied"}
+        />
+        <Field
+          label="Idempotency key"
+          value={event.idempotency_key || "Not supplied"}
+          mono
+        />
         <Field label="Replayed request" value={event.replayed ? "Yes" : "No"} />
       </DetailSection>
     </div>
@@ -183,26 +283,48 @@ export function AccessEventDetail({ eventId }: { eventId: string }) {
   });
 
   if (query.isPending) {
-    return <main className="mx-auto w-full max-w-6xl space-y-5 pb-10" aria-busy="true">
-      <div className="h-4 w-36 animate-pulse motion-reduce:animate-none rounded bg-[var(--vms-surface-subtle)]" />
-      <div className="h-20 animate-pulse motion-reduce:animate-none rounded-lg bg-[var(--vms-surface-subtle)]" />
-      <div className="grid gap-4 lg:grid-cols-2">
-        <div className="h-64 animate-pulse motion-reduce:animate-none rounded-lg bg-[var(--vms-surface-subtle)]" />
-        <div className="h-64 animate-pulse motion-reduce:animate-none rounded-lg bg-[var(--vms-surface-subtle)]" />
-      </div>
-      <span className="sr-only" role="status">Loading movement details</span>
-    </main>;
+    return (
+      <main
+        className="mx-auto w-full max-w-6xl space-y-5 pb-10"
+        aria-busy="true"
+      >
+        <div className="h-4 w-36 animate-pulse motion-reduce:animate-none rounded bg-[var(--vms-surface-subtle)]" />
+        <div className="h-20 animate-pulse motion-reduce:animate-none rounded-lg bg-[var(--vms-surface-subtle)]" />
+        <div className="grid gap-4 lg:grid-cols-2">
+          <div className="h-64 animate-pulse motion-reduce:animate-none rounded-lg bg-[var(--vms-surface-subtle)]" />
+          <div className="h-64 animate-pulse motion-reduce:animate-none rounded-lg bg-[var(--vms-surface-subtle)]" />
+        </div>
+        <span className="sr-only" role="status">
+          Loading movement details
+        </span>
+      </main>
+    );
   }
 
   if (query.isError) {
     return (
       <main className="mx-auto w-full max-w-6xl space-y-5 pb-10">
-        <Link href="/admin/passages" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--vms-ink)] hover:underline">
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to movement logs
+        <Link
+          href="/admin/passages"
+          className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--vms-ink)] hover:underline"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to movement
+          logs
         </Link>
-        <InlineAlert tone="danger" title="Movement details could not be loaded" action={
-          <Button size="sm" variant="outline" isLoading={query.isFetching} onClick={() => void query.refetch()}>Retry</Button>
-        }>
+        <InlineAlert
+          tone="danger"
+          title="Movement details could not be loaded"
+          action={
+            <Button
+              size="sm"
+              variant="outline"
+              isLoading={query.isFetching}
+              onClick={() => void query.refetch()}
+            >
+              Retry
+            </Button>
+          }
+        >
           {parseApiError(query.error).message}
         </InlineAlert>
       </main>
@@ -216,13 +338,18 @@ export function AccessEventDetail({ eventId }: { eventId: string }) {
         href="/admin/passages"
         className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--vms-ink)] hover:underline"
       >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to movement logs
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to movement
+        logs
       </Link>
       <PageHeader
         eyebrow="Site administration · Access operations"
         title="Movement record"
         description="Complete access decision and audit information for this movement."
-        metadata={<Badge variant={event.outcome === "allowed" ? "success" : "danger"}>{readable(event.outcome)}</Badge>}
+        metadata={
+          <Badge variant={event.outcome === "allowed" ? "success" : "danger"}>
+            {readable(event.outcome)}
+          </Badge>
+        }
       />
       <EventSummary event={event} timeZone={siteTimezone} />
       <EventRecord event={event} timeZone={siteTimezone} />
@@ -233,7 +360,8 @@ export function AccessEventDetail({ eventId }: { eventId: string }) {
       ) : null}
       <div className="flex items-center gap-2 text-xs text-[var(--vms-ink-muted)]">
         <Check className="h-3.5 w-3.5" aria-hidden="true" />
-        Event data is read from the access history record and cannot be edited here.
+        Event data is read from the access history record and cannot be edited
+        here.
       </div>
     </main>
   );

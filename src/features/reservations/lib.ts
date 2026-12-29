@@ -152,5 +152,7 @@ export const RESERVATION_DIRECTORY_STATUSES: BookingStatus[] = [
 export function canConvertReservation(
   reservation: Pick<{ kind: string; status: string }, "kind" | "status">,
 ): boolean {
-  return reservation.kind === "reservation" && reservation.status === "requested";
+  return (
+    reservation.kind === "reservation" && reservation.status === "requested"
+  );
 }

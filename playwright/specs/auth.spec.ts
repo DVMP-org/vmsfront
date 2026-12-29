@@ -41,11 +41,7 @@ test.describe("@canonical authentication", () => {
     await installCanonicalApi(page);
     const tenant = await seedSession(context);
     await page.goto(`${tenant}/admin/places?site_id=site-harbour`);
-    await expect(page).toHaveURL(
-      /\/admin\/places\/?\?site_id=site-harbour$/,
-    );
-    await expect(
-      page.getByRole("heading", { name: "Places" }),
-    ).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/places\/?\?site_id=site-harbour$/);
+    await expect(page.getByRole("heading", { name: "Places" })).toBeVisible();
   });
 });

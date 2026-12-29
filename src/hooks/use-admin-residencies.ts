@@ -1,6 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { adminService } from "@/services/admin-service";
-import { ResidentUser, ResidentUserCreate, PaginatedResponse, Residency, ResidencyGroup, CreateResidencyGroupRequest, UpdateResidencyGroupRequest, Resident, ResidentResidency, ResidencyType } from "@/types";
+import {
+  ResidentUser,
+  ResidentUserCreate,
+  PaginatedResponse,
+  Residency,
+  ResidencyGroup,
+  CreateResidencyGroupRequest,
+  UpdateResidencyGroupRequest,
+  Resident,
+  ResidentResidency,
+  ResidencyType,
+} from "@/types";
 import { toast } from "sonner";
 import { parseApiError } from "@/lib/error-utils";
 

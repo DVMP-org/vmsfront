@@ -35,9 +35,7 @@ test.describe("@canonical @attention the attention board", () => {
       page.getByRole("button", { name: "Checkpoint decisions" }),
     ).toBeVisible();
 
-    await panel
-      .getByRole("link", { name: "Open attention board" })
-      .click();
+    await panel.getByRole("link", { name: "Open attention board" }).click();
 
     await expect(page).toHaveURL(/\/admin\/attention\/?(?:\?[^#]*)?$/);
     await expect(
@@ -51,9 +49,9 @@ test.describe("@canonical @attention the attention board", () => {
 
     await page.getByRole("button", { name: /^Billing/ }).click();
     await expect(page).toHaveURL(/kind=billing/);
-    await expect(
-      page.getByRole("region", { name: "Maintenance" }),
-    ).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Maintenance" })).toHaveCount(
+      0,
+    );
 
     await page.getByLabel("Search attention items").fill("no such item");
     await expect(page.getByText("No items match this view")).toBeVisible();

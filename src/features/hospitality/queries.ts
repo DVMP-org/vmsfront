@@ -45,10 +45,7 @@ export function useDecideStayExtensionRequest(contextKey: string) {
       requestId: string;
       decision: "approve" | "decline";
     }) =>
-      hospitalityApi.extensionRequests.decide(
-        input.requestId,
-        input.decision,
-      ),
+      hospitalityApi.extensionRequests.decide(input.requestId, input.decision),
     onSuccess: async (_result, input) => {
       toast.success(
         input.decision === "approve"
@@ -106,11 +103,14 @@ export function useHospitalityRooms(enabled = true) {
 export function useSaveHospitalityRoom(roomId?: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: Parameters<typeof hospitalityApi.rooms.create>[0] & {
-      status?: Parameters<typeof hospitalityApi.rooms.update>[1]["status"];
-    }) => roomId
-      ? hospitalityApi.rooms.update(roomId, body)
-      : hospitalityApi.rooms.create(body),
+    mutationFn: (
+      body: Parameters<typeof hospitalityApi.rooms.create>[0] & {
+        status?: Parameters<typeof hospitalityApi.rooms.update>[1]["status"];
+      },
+    ) =>
+      roomId
+        ? hospitalityApi.rooms.update(roomId, body)
+        : hospitalityApi.rooms.create(body),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: hospitalityRoomKeys.all });
       void queryClient.invalidateQueries({ queryKey: ["hospitality-rooms"] });
@@ -130,10 +130,7 @@ export const hospitalityPeopleKeys = {
  * drawer, and both need the same option list. Keeping it here means the drawer
  * has one supplier instead of each screen rebuilding it from relationships.
  */
-export function useHousekeepingAssignees(
-  contextKey: string,
-  enabled = true,
-) {
+export function useHousekeepingAssignees(contextKey: string, enabled = true) {
   const people = useQuery({
     queryKey: hospitalityPeopleKeys.list(contextKey),
     queryFn: hospitalityPeopleApi.list,
@@ -193,12 +190,15 @@ export function useCheckOutStay() {
 
 export const guestKeys = {
   all: ["hospitality", "guests"] as const,
-  list: (contextKey: string, params: {
-    page: number;
-    page_size: number;
-    search?: string;
-    status?: string;
-  }) => ["hospitality", "guests", contextKey, "list", params] as const,
+  list: (
+    contextKey: string,
+    params: {
+      page: number;
+      page_size: number;
+      search?: string;
+      status?: string;
+    },
+  ) => ["hospitality", "guests", contextKey, "list", params] as const,
   detail: (contextKey: string, partyId: string | null) =>
     ["hospitality", "guests", contextKey, "detail", partyId] as const,
 };
@@ -260,20 +260,23 @@ export function useHospitalityFolio(
 }
 
 /** Guests attached to this Site's stays, one row per person. */
-export function useHospitalityGuests(contextKey: string, params: {
-  page: number;
-  page_size: number;
-  search?: string;
-  status?: string;
-}, enabled = true) {
+export function useHospitalityGuests(
+  contextKey: string,
+  params: {
+    page: number;
+    page_size: number;
+    search?: string;
+    status?: string;
+  },
+  enabled = true,
+) {
   return useQuery({
     queryKey: guestKeys.list(contextKey, params),
     queryFn: async () => hospitalityApi.guests.list(params),
     enabled,
     placeholderData: (previousData, previousQuery) => {
       const previousParams = previousQuery?.queryKey[4] as
-        | typeof params
-        | undefined;
+        typeof params | undefined;
       if (!previousParams || previousQuery?.queryKey[2] !== contextKey)
         return undefined;
       return JSON.stringify({ ...previousParams, page: undefined }) ===

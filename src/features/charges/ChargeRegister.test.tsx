@@ -85,13 +85,24 @@ describe("charge register", () => {
       screen.getByRole("heading", { name: "Charge register" }),
     ).toBeVisible();
     expect(screen.getByText("Billed schedules")).toBeVisible();
-    expect(chargesApi.allSchedules).toHaveBeenCalledWith(1, undefined, undefined);
+    expect(chargesApi.allSchedules).toHaveBeenCalledWith(
+      1,
+      undefined,
+      undefined,
+    );
 
-    fireEvent.change(screen.getAllByRole("combobox", { name: "Filter by Status" })[0], {
-      target: { value: "paid" },
-    });
+    fireEvent.change(
+      screen.getAllByRole("combobox", { name: "Filter by Status" })[0],
+      {
+        target: { value: "paid" },
+      },
+    );
     await waitFor(() =>
-      expect(chargesApi.allSchedules).toHaveBeenCalledWith(1, "paid", undefined),
+      expect(chargesApi.allSchedules).toHaveBeenCalledWith(
+        1,
+        "paid",
+        undefined,
+      ),
     );
   });
 

@@ -10,30 +10,29 @@ import { AddChargeForm } from "./AddChargeForm";
  * rather than stacking a second overlay.
  */
 export function AddChargeDialog({
-    isOpen,
-    onClose,
-    bookingId,
-    currency,
+  isOpen,
+  onClose,
+  bookingId,
+  currency,
 }: {
-    isOpen: boolean;
-    onClose: () => void;
-    bookingId: string;
-    currency?: string;
+  isOpen: boolean;
+  onClose: () => void;
+  bookingId: string;
+  currency?: string;
 }) {
-    return (
-        <Drawer
-            isOpen={isOpen}
-            onClose={onClose}
-            title="Add a charge"
-            description="Something bought during the stay, added to the guest's bill"
-        >
-            <AddChargeForm
-                bookingId={bookingId}
-                currency={currency}
-                onDone={onClose}
-                onCancel={onClose}
-            />
-        </Drawer>
-    );
+  return (
+    <Drawer
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Add a charge"
+      description="Something bought during the stay, added to the guest's bill"
+    >
+      <AddChargeForm
+        bookingId={bookingId}
+        currency={currency}
+        onDone={onClose}
+        onCancel={onClose}
+      />
+    </Drawer>
+  );
 }
-

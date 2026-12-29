@@ -221,7 +221,10 @@ export function OrganizationShell({ children }: { children: React.ReactNode }) {
             <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--vms-ink-muted)]">
               Organization
             </p>
-            <p className="mt-1 line-clamp-2 break-words text-sm font-semibold" title={organization?.name || "Current organization"}>
+            <p
+              className="mt-1 line-clamp-2 break-words text-sm font-semibold"
+              title={organization?.name || "Current organization"}
+            >
               {organization?.name || "Current organization"}
             </p>
           </div>

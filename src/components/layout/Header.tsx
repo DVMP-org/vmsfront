@@ -240,9 +240,7 @@ export const Header = memo(function Header({
                     : null
                 }
                 contextKey={`${organization?.id}:${currentUser?.id}:${pathname}`}
-                navigate={(href) =>
-                  router.push(withSite(href, activeSiteId))
-                }
+                navigate={(href) => router.push(withSite(href, activeSiteId))}
               />
             </div>
           </div>
@@ -257,7 +255,11 @@ export const Header = memo(function Header({
                 type="button"
                 variant="ghost"
                 onClick={onAssistantToggle}
-                aria-label={assistantOpen ? "Close Enfold assistant" : "Open Enfold assistant"}
+                aria-label={
+                  assistantOpen
+                    ? "Close Enfold assistant"
+                    : "Open Enfold assistant"
+                }
                 aria-expanded={Boolean(assistantOpen)}
                 aria-controls="workspace-assistant-panel"
                 className="h-11 gap-2 px-3 text-white/90 hover:bg-white/10 hover:text-white focus-visible:ring-[var(--vms-coral-accent)]"

@@ -60,17 +60,20 @@ test.describe("@canonical @onboarding authoritative first-run flow", () => {
       );
     });
 
-    await scenario.step("Activate a plan and create the first Site", async () => {
-      await setup.activateFreePlan();
-      await setup.createFirstSite({
-        name: vmsConfig.siteName,
-        address: "19 Marina Road, Lagos",
-        description: "Synthetic E2E organization Site",
-      });
-      await expect(
-        page.getByRole("heading", { name: "Workspaces", exact: true }),
-      ).toBeVisible();
-    });
+    await scenario.step(
+      "Activate a plan and create the first Site",
+      async () => {
+        await setup.activateFreePlan();
+        await setup.createFirstSite({
+          name: vmsConfig.siteName,
+          address: "19 Marina Road, Lagos",
+          description: "Synthetic E2E organization Site",
+        });
+        await expect(
+          page.getByRole("heading", { name: "Workspaces", exact: true }),
+        ).toBeVisible();
+      },
+    );
   });
 
   test("login → organizations → create organization → plan → first Site → Workspaces", async ({
@@ -94,9 +97,7 @@ test.describe("@canonical @onboarding authoritative first-run flow", () => {
         slug,
       });
       await expect(page).toHaveURL(
-        new RegExp(
-          `${slug}\\.${vmsConfig.baseDomain}(?::\\d+)?/plans`,
-        ),
+        new RegExp(`${slug}\\.${vmsConfig.baseDomain}(?::\\d+)?/plans`),
       );
     });
 
@@ -239,7 +240,9 @@ test.describe("@canonical @onboarding authoritative first-run flow", () => {
       "adaeze.okafor@example.test",
     );
     await expect(page).not.toHaveURL(
-      new RegExp(`^${vmsConfig.webBaseURL.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/auth/onboarding`),
+      new RegExp(
+        `^${vmsConfig.webBaseURL.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/auth/onboarding`,
+      ),
     );
 
     await scenario.step("review the tenant invitation page", async () => {
@@ -258,9 +261,7 @@ test.describe("@canonical @onboarding authoritative first-run flow", () => {
       await page.getByRole("button", { name: "Continue to Security" }).click();
       await page.getByLabel("Create Password").fill("Welcome123!");
       await page.getByLabel("Confirm Password").fill("Welcome123!");
-      await page
-        .getByRole("button", { name: "Complete Activation" })
-        .click();
+      await page.getByRole("button", { name: "Complete Activation" }).click();
     });
 
     await expect(page).toHaveURL(/\/staff\/site-harbour\/?/);

@@ -1,6 +1,7 @@
 import { humanize } from "@/lib/strings";
 
-export type StaffWorkspaceKind = "checkpoints" | "maintenance" | "mixed" | "generic";
+export type StaffWorkspaceKind =
+  "checkpoints" | "maintenance" | "mixed" | "generic";
 
 export type StaffMovementLogScope = "assigned_gate" | "all_site";
 
@@ -25,7 +26,9 @@ export function permissionLabel(permission: string): string {
   if (permission === "*") return "Full Site access";
   const [resource, ...actions] = permission.split(".");
   const action = actions.join(" ");
-  return action ? `${humanize(resource)} · ${humanize(action)}` : humanize(resource);
+  return action
+    ? `${humanize(resource)} · ${humanize(action)}`
+    : humanize(resource);
 }
 
 /** Group effective permissions by resource for the generic access page. */
@@ -40,14 +43,18 @@ export function groupedPermissions(
     }
     const [resource, ...actions] = permission.split(".");
     const key = humanize(resource);
-    const action = actions.length ? humanize(actions.join(" ")) : humanize(resource);
+    const action = actions.length
+      ? humanize(actions.join(" "))
+      : humanize(resource);
     const existing = groups.get(key) ?? new Set<string>();
     existing.add(action);
     groups.set(key, existing);
   }
   return Array.from(groups, ([label, actions]) => ({
     label,
-    actions: Array.from(actions).sort((left, right) => left.localeCompare(right)),
+    actions: Array.from(actions).sort((left, right) =>
+      left.localeCompare(right),
+    ),
   }));
 }
 

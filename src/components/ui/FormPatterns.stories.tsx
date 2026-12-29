@@ -23,11 +23,30 @@ type Story = StoryObj<typeof meta>;
 export const Fields: Story = {
   render: () => (
     <div className="w-full max-w-xl space-y-5 rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-5">
-      <Field id="site-name" label="Site name" required description="Use the name residents and staff recognize." icon={Building2}>
+      <Field
+        id="site-name"
+        label="Site name"
+        required
+        description="Use the name residents and staff recognize."
+        icon={Building2}
+      >
         {(control) => <Input {...control} placeholder="e.g. Lakeside Court" />}
       </Field>
-      <Field id="contact-email" label="Contact email" hint="Used for operational notices and invitations." error="Enter a valid email address." icon={Mail}>
-        {(control) => <Input {...control} type="email" defaultValue="operations" placeholder="name@example.com" />}
+      <Field
+        id="contact-email"
+        label="Contact email"
+        hint="Used for operational notices and invitations."
+        error="Enter a valid email address."
+        icon={Mail}
+      >
+        {(control) => (
+          <Input
+            {...control}
+            type="email"
+            defaultValue="operations"
+            placeholder="name@example.com"
+          />
+        )}
       </Field>
       <Field id="operating-type" label="Operating type" required>
         {(control) => (
@@ -38,8 +57,14 @@ export const Fields: Story = {
           </SelectControl>
         )}
       </Field>
-      <Field id="password" label="Password" description="Use at least 12 characters.">
-        {(control) => <PasswordInput {...control} placeholder="Enter a password" />}
+      <Field
+        id="password"
+        label="Password"
+        description="Use at least 12 characters."
+      >
+        {(control) => (
+          <PasswordInput {...control} placeholder="Enter a password" />
+        )}
       </Field>
     </div>
   ),
@@ -60,7 +85,13 @@ export const SectionAndValidation: Story = {
         icon={Mail}
       >
         <Field id="billing-email" label="Billing email" required>
-          {(control) => <Input {...control} type="email" placeholder="finance@example.com" />}
+          {(control) => (
+            <Input
+              {...control}
+              type="email"
+              placeholder="finance@example.com"
+            />
+          )}
         </Field>
         <Field id="billing-cycle" label="Billing cycle" required>
           {(control) => (
@@ -82,7 +113,12 @@ export const SectionAndValidation: Story = {
 export const ValidatedField: Story = {
   render: () => (
     <div className="w-full max-w-md rounded-xl border border-[var(--vms-line)] bg-[var(--vms-surface)] p-5">
-      <Field id="organization-email" label="Organization email" required error="Enter a valid email address.">
+      <Field
+        id="organization-email"
+        label="Organization email"
+        required
+        error="Enter a valid email address."
+      >
         {(control) => <Input {...control} type="email" defaultValue="team" />}
       </Field>
     </div>

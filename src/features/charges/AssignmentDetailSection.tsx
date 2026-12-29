@@ -9,7 +9,10 @@ import { FacetPicker, type FacetItem } from "@/components/facets/FacetPicker";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { DataTable, type Column } from "@/components/ui/DataTable";
-import { FinancialAreaChart, type FinancialAreaPoint } from "@/components/ui/FinancialAreaChart";
+import {
+  FinancialAreaChart,
+  type FinancialAreaPoint,
+} from "@/components/ui/FinancialAreaChart";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { Modal } from "@/components/ui/Modal";
@@ -17,7 +20,16 @@ import { formatMoneyWithCode } from "@/lib/currency";
 import { formatCalendarDate, formatCalendarMonthYear } from "@/lib/datetime";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { chargesApi, type Assignment, type Schedule } from "./api";
-import { ActionPanel, Fact, InlineError, InlineFailure, PageSkeleton, RestrictedState, StaleRefreshNotice, TableSkeleton } from "./ChargeWorkspacePrimitives";
+import {
+  ActionPanel,
+  Fact,
+  InlineError,
+  InlineFailure,
+  PageSkeleton,
+  RestrictedState,
+  StaleRefreshNotice,
+  TableSkeleton,
+} from "./ChargeWorkspacePrimitives";
 import { BulkWaiverDrawer, ScheduleWaiverDrawer } from "./WaiverDrawers";
 import { scheduleStatusLabel } from "./chargeWorkspaceUtils";
 
@@ -323,151 +335,152 @@ export function AssignmentDetail({
                 </div>
               </div>
               {allow("schedule") ? (
-                      <p className="text-xs leading-5 text-[var(--vms-ink-muted)]">
-                        The payer acknowledges a frequency in their workspace, and
-                        that acknowledgement opens the billing run.
-                      </p>
+                <p className="text-xs leading-5 text-[var(--vms-ink-muted)]">
+                  The payer acknowledges a frequency in their workspace, and
+                  that acknowledgement opens the billing run.
+                </p>
               ) : null}
             </div>
           ) : (
             <div className="space-y-3 p-3 sm:p-4">
               {scheduleTrend.length ? (
-                        <div className="space-y-2">
-                          <div
-                            role="tablist"
-                            aria-label="Charge balance trend"
-                            className="inline-flex rounded-full border border-[var(--vms-line)] bg-[var(--vms-surface)] p-0.5"
-                          >
-                            {(
-                              [
-                                { key: "monthly", label: "By due month" },
-                                { key: "cumulative", label: "Cumulative" },
-                              ] as const
-                            ).map((view) => (
-                              <button
-                                key={view.key}
-                                type="button"
-                                role="tab"
-                                id={`charge-trend-tab-${view.key}`}
-                                aria-selected={trendView === view.key}
-                                aria-controls="charge-trend-panel"
-                                onClick={() => setTrendView(view.key)}
-                                className={`min-h-8 rounded-full px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] ${trendView === view.key
-                                  ? "bg-[var(--vms-ink)] text-white"
-                                  : "text-[var(--vms-ink-muted)] hover:text-[var(--vms-ink)]"
-                                  }`}
-                              >
-                                {view.label}
-                              </button>
-                            ))}
-                          </div>
-                          <div
-                            role="tabpanel"
-                            id="charge-trend-panel"
-                            aria-labelledby={`charge-trend-tab-${trendView}`}
-                          >
-                            <FinancialAreaChart
-                              title={
-                                trendView === "cumulative"
-                                  ? "Cumulative remaining across the term"
-                                  : "Remaining balance by due month"
-                              }
-                              description={
-                                trendView === "cumulative"
-                                  ? `Running total of what is still owed at each due month across the ${schedules.data?.items.length ?? 0} schedules on this page. The gap to the dashed line is what has been paid or waived.`
-                                  : `Outstanding balance against the billed total for each due month across the ${schedules.data?.items.length ?? 0} schedules on this page.`
-                              }
-                              points={
-                                trendView === "cumulative"
-                                  ? scheduleCumulative
-                                  : scheduleTrend
-                              }
-                              primaryLabel="Remaining"
-                              secondaryLabel="Billed"
-                              emptyMessage="Schedules on this page are fully settled, so there is no remaining balance to chart."
-                            />
-                          </div>
-                        </div>
+                <div className="space-y-2">
+                  <div
+                    role="tablist"
+                    aria-label="Charge balance trend"
+                    className="inline-flex rounded-full border border-[var(--vms-line)] bg-[var(--vms-surface)] p-0.5"
+                  >
+                    {(
+                      [
+                        { key: "monthly", label: "By due month" },
+                        { key: "cumulative", label: "Cumulative" },
+                      ] as const
+                    ).map((view) => (
+                      <button
+                        key={view.key}
+                        type="button"
+                        role="tab"
+                        id={`charge-trend-tab-${view.key}`}
+                        aria-selected={trendView === view.key}
+                        aria-controls="charge-trend-panel"
+                        onClick={() => setTrendView(view.key)}
+                        className={`min-h-8 rounded-full px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] ${
+                          trendView === view.key
+                            ? "bg-[var(--vms-ink)] text-white"
+                            : "text-[var(--vms-ink-muted)] hover:text-[var(--vms-ink)]"
+                        }`}
+                      >
+                        {view.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div
+                    role="tabpanel"
+                    id="charge-trend-panel"
+                    aria-labelledby={`charge-trend-tab-${trendView}`}
+                  >
+                    <FinancialAreaChart
+                      title={
+                        trendView === "cumulative"
+                          ? "Cumulative remaining across the term"
+                          : "Remaining balance by due month"
+                      }
+                      description={
+                        trendView === "cumulative"
+                          ? `Running total of what is still owed at each due month across the ${schedules.data?.items.length ?? 0} schedules on this page. The gap to the dashed line is what has been paid or waived.`
+                          : `Outstanding balance against the billed total for each due month across the ${schedules.data?.items.length ?? 0} schedules on this page.`
+                      }
+                      points={
+                        trendView === "cumulative"
+                          ? scheduleCumulative
+                          : scheduleTrend
+                      }
+                      primaryLabel="Remaining"
+                      secondaryLabel="Billed"
+                      emptyMessage="Schedules on this page are fully settled, so there is no remaining balance to chart."
+                    />
+                  </div>
+                </div>
               ) : null}
               <DataTable
-              data={schedules.data?.items || []}
-              columns={scheduleColumns}
-              searchable={false}
-              serverSide
-              pageSize={20}
-              total={schedules.data?.total || 0}
-              currentPage={schedules.data?.page ?? page}
-              onPageChange={setPage}
-                        selectable={allow("update")}
-                        getRowId={(schedule) => schedule.id}
-                        selectedRows={selectedSchedules}
-                        onSelectionChange={setSelectedSchedules}
-                        bulkActions={
-                          allow("update")
-                            ? [
-                              {
-                                label: "Waive selected",
-                                icon: Ban,
-                                variant: "secondary" as const,
-                                onClick: () => setBulkWaiverOpen(true),
-                              },
-                            ]
-                            : undefined
+                data={schedules.data?.items || []}
+                columns={scheduleColumns}
+                searchable={false}
+                serverSide
+                pageSize={20}
+                total={schedules.data?.total || 0}
+                currentPage={schedules.data?.page ?? page}
+                onPageChange={setPage}
+                selectable={allow("update")}
+                getRowId={(schedule) => schedule.id}
+                selectedRows={selectedSchedules}
+                onSelectionChange={setSelectedSchedules}
+                bulkActions={
+                  allow("update")
+                    ? [
+                        {
+                          label: "Waive selected",
+                          icon: Ban,
+                          variant: "secondary" as const,
+                          onClick: () => setBulkWaiverOpen(true),
+                        },
+                      ]
+                    : undefined
+                }
+                isLoading={schedules.isFetching && !schedules.data}
+                emptyMessage="No schedules yet. Generate a schedule when the assignment is ready to bill."
+                tableLabel="Charge schedules"
+                scrollHint="Scroll horizontally to compare due dates and balances."
+                isStale={schedules.isError && !!schedules.data}
+                onRetry={() => schedules.refetch()}
+                mobileSummary={(schedule) => (
+                  <div className="space-y-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="text-xs text-[var(--vms-ink-muted)]">
+                          Due date
+                        </p>
+                        <time
+                          dateTime={schedule.due_date}
+                          className="mt-1 block text-sm font-semibold"
+                        >
+                          {formatCalendarDate(schedule.due_date)}
+                        </time>
+                      </div>
+                      <Badge
+                        variant={
+                          schedule.status === "paid"
+                            ? "success"
+                            : schedule.status === "void"
+                              ? "danger"
+                              : "neutral"
                         }
-              isLoading={schedules.isFetching && !schedules.data}
-              emptyMessage="No schedules yet. Generate a schedule when the assignment is ready to bill."
-              tableLabel="Charge schedules"
-              scrollHint="Scroll horizontally to compare due dates and balances."
-              isStale={schedules.isError && !!schedules.data}
-              onRetry={() => schedules.refetch()}
-              mobileSummary={(schedule) => (
-                <div className="space-y-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="text-xs text-[var(--vms-ink-muted)]">
-                        Due date
-                      </p>
-                      <time
-                        dateTime={schedule.due_date}
-                        className="mt-1 block text-sm font-semibold"
                       >
-                        {formatCalendarDate(schedule.due_date)}
-                      </time>
+                        {scheduleStatusLabel(schedule)}
+                      </Badge>
                     </div>
-                    <Badge
-                      variant={
-                        schedule.status === "paid"
-                          ? "success"
-                          : schedule.status === "void"
-                            ? "danger"
-                            : "neutral"
-                      }
-                    >
-                      {scheduleStatusLabel(schedule)}
-                    </Badge>
+                    <dl className="grid grid-cols-2 gap-3 text-xs">
+                      <div>
+                        <dt className="text-[var(--vms-ink-muted)]">Amount</dt>
+                        <dd className="mt-1 font-semibold tabular-nums">
+                          {formatMoneyWithCode(
+                            schedule.amount,
+                            schedule.currency,
+                          )}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-[var(--vms-ink-muted)]">Balance</dt>
+                        <dd className="mt-1 font-semibold tabular-nums">
+                          {formatMoneyWithCode(
+                            schedule.balance,
+                            schedule.currency,
+                          )}
+                        </dd>
+                      </div>
+                    </dl>
                   </div>
-                  <dl className="grid grid-cols-2 gap-3 text-xs">
-                    <div>
-                      <dt className="text-[var(--vms-ink-muted)]">Amount</dt>
-                      <dd className="mt-1 font-semibold tabular-nums">
-                        {formatMoneyWithCode(
-                          schedule.amount,
-                          schedule.currency,
-                        )}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-[var(--vms-ink-muted)]">Balance</dt>
-                      <dd className="mt-1 font-semibold tabular-nums">
-                        {formatMoneyWithCode(
-                          schedule.balance,
-                          schedule.currency,
-                        )}
-                      </dd>
-                    </div>
-                  </dl>
-                </div>
-              )}
+                )}
               />
             </div>
           )}
@@ -649,4 +662,3 @@ export function AssignmentDetail({
     </>
   );
 }
-

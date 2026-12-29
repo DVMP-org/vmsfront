@@ -109,8 +109,8 @@ export function VisitorDetailDrawer({
                 <Badge variant={visitorStatusVariant(effectiveVisitorStatus)}>
                   {visitorStatusLabel({ status: effectiveVisitorStatus })}
                 </Badge>
-                {(invitation.status === "revoked" ||
-                  authorizationStatus === "revoked") ? (
+                {invitation.status === "revoked" ||
+                authorizationStatus === "revoked" ? (
                   <Badge variant="danger">Access revoked</Badge>
                 ) : null}
               </div>
@@ -118,7 +118,8 @@ export function VisitorDetailDrawer({
               (invitation.status === "revoked" ||
                 authorizationStatus === "revoked") ? (
                 <p className="mt-2 text-sm text-[var(--vms-ink-muted)]">
-                  Future access is blocked. The visitor remains on site until an exit is recorded.
+                  Future access is blocked. The visitor remains on site until an
+                  exit is recorded.
                 </p>
               ) : null}
             </div>
@@ -166,7 +167,10 @@ export function VisitorDetailDrawer({
                 label="Access ends"
                 value={formatDateTime(invitation.valid_to, siteTimezone)}
               />
-              <Fact label="Purpose" value={invitation.purpose || "Not stated"} />
+              <Fact
+                label="Purpose"
+                value={invitation.purpose || "Not stated"}
+              />
             </dl>
           </section>
 

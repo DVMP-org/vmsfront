@@ -28,14 +28,20 @@ describe("ResidentialRecentActivity", () => {
       />,
     );
 
-    expect(screen.getByRole("heading", { name: "Recent activity" })).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Recent activity" }),
+    ).toBeVisible();
     expect(screen.getByText("Maintenance request updated")).toBeVisible();
-    expect(screen.getByText("Leaking kitchen sink · Flat 2B · In progress")).toBeVisible();
+    expect(
+      screen.getByText("Leaking kitchen sink · Flat 2B · In progress"),
+    ).toBeVisible();
     expect(screen.getByRole("link", { name: "Maintenance" })).toHaveAttribute(
       "href",
       "/admin/residential/maintenance",
     );
-    expect(screen.queryByRole("link", { name: "Visitor access" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Visitor access" }),
+    ).not.toBeInTheDocument();
   });
 
   it("explains the empty state when announcements are unavailable", () => {
@@ -52,9 +58,8 @@ describe("ResidentialRecentActivity", () => {
         "No recent activity is available while announcements are offline.",
       ),
     ).toBeVisible();
-    expect(screen.getByRole("link", { name: "Visitor access" })).toHaveAttribute(
-      "href",
-      "/admin/invitations",
-    );
+    expect(
+      screen.getByRole("link", { name: "Visitor access" }),
+    ).toHaveAttribute("href", "/admin/invitations");
   });
 });

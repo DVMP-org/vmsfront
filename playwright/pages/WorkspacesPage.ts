@@ -6,9 +6,7 @@ export class WorkspacesPage {
   constructor(private readonly page: Page) {}
 
   async open(slug = vmsConfig.organizationSlug) {
-    await this.page.goto(
-      `${vmsConfig.tenantURL(slug)}/?lobby=1`,
-    );
+    await this.page.goto(`${vmsConfig.tenantURL(slug)}/?lobby=1`);
     await expect(
       this.page.getByRole("heading", { name: "Workspaces", exact: true }),
     ).toBeVisible();

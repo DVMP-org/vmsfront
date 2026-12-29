@@ -84,11 +84,14 @@ export function OrganizationMemberGuard({
     !isMembershipDenied &&
     isLoading
   ) {
-    return loadingFallback ?? (standalone ? (
-      <StandalonePageSkeleton label="Loading organization" />
-    ) : (
-      <PageSkeleton label="Loading organization" />
-    ));
+    return (
+      loadingFallback ??
+      (standalone ? (
+        <StandalonePageSkeleton label="Loading organization" />
+      ) : (
+        <PageSkeleton label="Loading organization" />
+      ))
+    );
   }
 
   if (verificationFailed && (!hasAccess || cannotUseCachedAccess)) {
@@ -111,7 +114,11 @@ export function OrganizationMemberGuard({
     );
   }
 
-  if (isMissingOrganization || isMembershipDenied || (!hasAccess && !isLoading)) {
+  if (
+    isMissingOrganization ||
+    isMembershipDenied ||
+    (!hasAccess && !isLoading)
+  ) {
     return (
       <div className="flex min-h-[60vh] flex-col bg-[var(--vms-canvas)]">
         <div className="flex-1 flex items-center justify-center px-4 py-8">

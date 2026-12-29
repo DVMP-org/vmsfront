@@ -1,9 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import {
-  dismissPwaInstallPrompt,
-  getPwaInstallPromptPreference,
-} from "./api";
+import { dismissPwaInstallPrompt, getPwaInstallPromptPreference } from "./api";
 
 export const pwaInstallPreferenceKeys = {
   byUser: (userId: string | null) =>

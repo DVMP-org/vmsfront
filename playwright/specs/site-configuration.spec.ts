@@ -26,9 +26,9 @@ test.describe("@canonical Site configuration", () => {
     await expect(
       section.locator("option", { hasText: "Gates & checkpoints" }),
     ).toHaveCount(1);
-    await expect(section.locator("option", { hasText: "Policies" })).toHaveCount(
-      1,
-    );
+    await expect(
+      section.locator("option", { hasText: "Policies" }),
+    ).toHaveCount(1);
     await expect(
       page.getByRole("link", { name: "Edit property details" }),
     ).toHaveCount(0);
@@ -49,17 +49,22 @@ test.describe("@canonical Site configuration", () => {
       await expect(page).toHaveURL(/tab=notifications/);
     });
 
-    await scenario.step("save an operational notification preference", async () => {
-      await page
-        .getByRole("checkbox", { name: /Weekly operations summary/ })
-        .check();
-      await page
-        .getByRole("button", { name: "Save notification preferences" })
-        .click();
-      await expect(
-        page.getByRole("status").filter({ hasText: "Notification preferences saved." }),
-      ).toBeVisible();
-    });
+    await scenario.step(
+      "save an operational notification preference",
+      async () => {
+        await page
+          .getByRole("checkbox", { name: /Weekly operations summary/ })
+          .check();
+        await page
+          .getByRole("button", { name: "Save notification preferences" })
+          .click();
+        await expect(
+          page
+            .getByRole("status")
+            .filter({ hasText: "Notification preferences saved." }),
+        ).toBeVisible();
+      },
+    );
   });
 
   test("keeps the compact section selector within a mobile viewport", async ({
@@ -84,7 +89,9 @@ test.describe("@canonical Site configuration", () => {
     ).toHaveValue("general");
     await expect
       .poll(() =>
-        page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+        page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        ),
       )
       .toBe(true);
   });

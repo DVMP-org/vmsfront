@@ -38,8 +38,14 @@ import { PendingHouseholdsPanel } from "./PendingHouseholdsPanel";
 import { descendantIds, flattenPlaces, residentialApi } from "./api";
 import { occupancyRoles, type Announcement } from "./contracts";
 import { titleCase } from "@/lib/strings";
-import { ResidentialRecentActivity, type ResidentialActivityEntry } from "./ResidentialRecentActivity";
-import { ResidentialUnitActivity, type ResidentialUnitActivityRow } from "./ResidentialUnitActivity";
+import {
+  ResidentialRecentActivity,
+  type ResidentialActivityEntry,
+} from "./ResidentialRecentActivity";
+import {
+  ResidentialUnitActivity,
+  type ResidentialUnitActivityRow,
+} from "./ResidentialUnitActivity";
 
 export default function ResidentialOverview() {
   const {
@@ -48,8 +54,7 @@ export default function ResidentialOverview() {
     siteTimezone,
     canManageUnits,
     canManageVisitors,
-  } =
-    useResidentialAccess();
+  } = useResidentialAccess();
   const placeId = selectedSite?.id || "";
   const tree = useQuery({
     queryKey: ["residential", contextKey, "tree"],
@@ -213,24 +218,24 @@ export default function ResidentialOverview() {
           ...(firstUse
             ? []
             : [
-              {
-                icon: UsersRound,
-                label: "Occupied",
-                value: relationshipsComplete
-                  ? occupiedUnitIds.size
-                  : `≥${occupiedUnitIds.size}`,
-                detail:
-                  occupancyPercent === null
-                    ? "Known occupied units; full rate unavailable"
-                    : `${occupancyPercent}% of units occupied`,
-                state:
-                  tree.isPending || relationships.isPending
-                    ? ("loading" as const)
-                    : tree.isError || relationships.isError
-                      ? ("error" as const)
-                      : ("ready" as const),
-              },
-            ]),
+                {
+                  icon: UsersRound,
+                  label: "Occupied",
+                  value: relationshipsComplete
+                    ? occupiedUnitIds.size
+                    : `≥${occupiedUnitIds.size}`,
+                  detail:
+                    occupancyPercent === null
+                      ? "Known occupied units; full rate unavailable"
+                      : `${occupancyPercent}% of units occupied`,
+                  state:
+                    tree.isPending || relationships.isPending
+                      ? ("loading" as const)
+                      : tree.isError || relationships.isError
+                        ? ("error" as const)
+                        : ("ready" as const),
+                },
+              ]),
           {
             icon: WalletCards,
             label: "Charges due",
@@ -254,23 +259,30 @@ export default function ResidentialOverview() {
                 : maintenanceAttentionCount
                   ? "Maintenance items in the site attention queue"
                   : "No maintenance items need attention",
-            state: attention.isPending && !attention.data
-              ? "loading"
-              : attention.isError && !attention.data
-                ? "error"
-                : "ready",
+            state:
+              attention.isPending && !attention.data
+                ? "loading"
+                : attention.isError && !attention.data
+                  ? "error"
+                  : "ready",
           },
         ]}
       />
 
-      <PluginDashboardSlot slot="site.dashboard.after_metrics" domain="residential" />
+      <PluginDashboardSlot
+        slot="site.dashboard.after_metrics"
+        domain="residential"
+      />
 
       <OperationsInsightRow
         useCase="residential"
         propertyName={selectedSite?.name || "this Site"}
       />
 
-      <PluginDashboardSlot slot="site.dashboard.after_insights" domain="residential" />
+      <PluginDashboardSlot
+        slot="site.dashboard.after_insights"
+        domain="residential"
+      />
 
       {hasLoadError ? (
         <section
@@ -558,14 +570,16 @@ function buildRecentActivity({
       tone: relationship.status === "pending" ? "warning" : "success",
     }),
   );
-  const maintenanceEntries: ResidentialActivityEntry[] = maintenance.map((request) => ({
-    id: `maintenance-${request.id}-${request.updated_at}`,
-    icon: Wrench,
-    title: "Maintenance request updated",
-    detail: `${request.title} · ${request.place.name} · ${titleCase(request.status)}`,
-    occurredAt: request.updated_at,
-    tone: request.priority === "urgent" ? "warning" : "info",
-  }));
+  const maintenanceEntries: ResidentialActivityEntry[] = maintenance.map(
+    (request) => ({
+      id: `maintenance-${request.id}-${request.updated_at}`,
+      icon: Wrench,
+      title: "Maintenance request updated",
+      detail: `${request.title} · ${request.place.name} · ${titleCase(request.status)}`,
+      occurredAt: request.updated_at,
+      tone: request.priority === "urgent" ? "warning" : "info",
+    }),
+  );
   const announcementEntries: ResidentialActivityEntry[] = announcements
     .filter((announcement) => announcement.published_at)
     .map((announcement) => ({

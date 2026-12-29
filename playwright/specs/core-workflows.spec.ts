@@ -16,29 +16,37 @@ test.describe("@canonical @workflows persisted domain workflows", () => {
       page.getByRole("heading", { name: "Places", exact: true }),
     ).toBeVisible();
 
-    await scenario.step("Open Add Place modal and confirm required name", async () => {
-      await page.getByRole("button", { name: "Add Place" }).click();
-      const modal = page.getByRole("dialog", { name: "Add a Place" });
-      await expect(modal).toBeVisible();
-      await expect(modal.getByLabel("Place name")).toBeVisible();
-      await expect(
-        modal.getByRole("button", { name: "Add Place" }),
-      ).toBeDisabled();
-    });
+    await scenario.step(
+      "Open Add Place modal and confirm required name",
+      async () => {
+        await page.getByRole("button", { name: "Add Place" }).click();
+        const modal = page.getByRole("dialog", { name: "Add a Place" });
+        await expect(modal).toBeVisible();
+        await expect(modal.getByLabel("Place name")).toBeVisible();
+        await expect(
+          modal.getByRole("button", { name: "Add Place" }),
+        ).toBeDisabled();
+      },
+    );
 
-    await scenario.step("Create Place and verify it in the register", async () => {
-      const modal = page.getByRole("dialog", { name: "Add a Place" });
-      await modal.getByLabel("Place name").fill("Riverside Warehouse");
-      await modal.getByLabel("Address", { exact: true }).fill("12 Riverside Way");
-      await modal.getByRole("button", { name: "Add Place" }).click();
-      await expect(modal).toHaveCount(0);
-      const inventory = page.getByRole("region", {
-        name: "Site place inventory",
-      });
-      await expect(
-        inventory.getByRole("link", { name: "Riverside Warehouse" }),
-      ).toBeVisible();
-    });
+    await scenario.step(
+      "Create Place and verify it in the register",
+      async () => {
+        const modal = page.getByRole("dialog", { name: "Add a Place" });
+        await modal.getByLabel("Place name").fill("Riverside Warehouse");
+        await modal
+          .getByLabel("Address", { exact: true })
+          .fill("12 Riverside Way");
+        await modal.getByRole("button", { name: "Add Place" }).click();
+        await expect(modal).toHaveCount(0);
+        const inventory = page.getByRole("region", {
+          name: "Site place inventory",
+        });
+        await expect(
+          inventory.getByRole("link", { name: "Riverside Warehouse" }),
+        ).toBeVisible();
+      },
+    );
 
     expect(api.mutations).toContain("place.create");
   });
@@ -54,9 +62,9 @@ test.describe("@canonical @workflows persisted domain workflows", () => {
       page.getByRole("heading", { name: "Places", exact: true }),
     ).toBeVisible();
     await page.getByRole("link", { name: /Harbour Court/ }).click();
-    await expect(
-      page,
-    ).toHaveURL(/\/admin\/places\/place-harbour\/?(?:\?site_id=site-harbour)?$/);
+    await expect(page).toHaveURL(
+      /\/admin\/places\/place-harbour\/?(?:\?site_id=site-harbour)?$/,
+    );
     await expect(
       page.getByRole("heading", { name: "Harbour Court", exact: true }),
     ).toBeVisible();
@@ -69,7 +77,9 @@ test.describe("@canonical @workflows persisted domain workflows", () => {
   }) => {
     await installCanonicalApi(page);
     const tenant = await seedSession(context);
-    await page.goto(`${tenant}/admin/places/place-harbour?site_id=site-harbour`);
+    await page.goto(
+      `${tenant}/admin/places/place-harbour?site_id=site-harbour`,
+    );
     await expect(
       page.getByRole("heading", { name: "Harbour Court", exact: true }),
     ).toBeVisible();
@@ -91,7 +101,9 @@ test.describe("@canonical @workflows persisted domain workflows", () => {
   }) => {
     const api = await installCanonicalApi(page);
     const tenant = await seedSession(context);
-    await page.goto(`${tenant}/admin/places/place-harbour?site_id=site-harbour`);
+    await page.goto(
+      `${tenant}/admin/places/place-harbour?site_id=site-harbour`,
+    );
     await expect(
       page.getByRole("heading", { name: "Harbour Court", exact: true }),
     ).toBeVisible();
@@ -133,18 +145,21 @@ test.describe("@canonical @workflows persisted domain workflows", () => {
     const access = new AccessOperationsPage(page);
 
     await access.openInvitations();
-    await scenario.step("Open and validate the New invitation drawer", async () => {
-      await page.getByRole("button", { name: "Create invitation" }).click();
-      const drawer = page.getByRole("dialog", { name: "New invitation" });
-      await expect(drawer).toBeVisible();
-      await expect(drawer.getByLabel("Host Party")).toBeVisible();
-      await expect(drawer.getByLabel("Destination Place")).toBeVisible();
-      await expect(drawer.getByLabel("Visitor full name")).toBeVisible();
-      await expect(drawer.getByLabel("Phone")).toBeVisible();
-      await expect(
-        drawer.getByRole("button", { name: "Create pass" }),
-      ).toBeVisible();
-    });
+    await scenario.step(
+      "Open and validate the New invitation drawer",
+      async () => {
+        await page.getByRole("button", { name: "Create invitation" }).click();
+        const drawer = page.getByRole("dialog", { name: "New invitation" });
+        await expect(drawer).toBeVisible();
+        await expect(drawer.getByLabel("Host Party")).toBeVisible();
+        await expect(drawer.getByLabel("Destination Place")).toBeVisible();
+        await expect(drawer.getByLabel("Visitor full name")).toBeVisible();
+        await expect(drawer.getByLabel("Phone")).toBeVisible();
+        await expect(
+          drawer.getByRole("button", { name: "Create pass" }),
+        ).toBeVisible();
+      },
+    );
     await scenario.step("Cancel the invalid invitation draft", async () => {
       await page
         .getByRole("dialog", { name: "New invitation" })
@@ -166,19 +181,24 @@ test.describe("@canonical @workflows persisted domain workflows", () => {
     const access = new AccessOperationsPage(page);
 
     await access.openCharges();
-    await scenario.step("Create a charge from the sectioned drawer", async () => {
-      await access.createCharge({
-        name: "Quarterly facilities charge",
-        amount: "45000",
-      });
-    });
+    await scenario.step(
+      "Create a charge from the sectioned drawer",
+      async () => {
+        await access.createCharge({
+          name: "Quarterly facilities charge",
+          amount: "45000",
+        });
+      },
+    );
 
     expect(api.mutations).toContain("charge.definition.create");
     await expect(page).toHaveURL(/\/admin\/charges\/definitions\/charge-/);
     await expect(
       page.getByRole("heading", { name: "Quarterly facilities charge" }),
     ).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Assignments" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Assignments" }),
+    ).toBeVisible();
     await expect(page.getByText(/45,000/).first()).toBeVisible();
   });
 
@@ -204,7 +224,10 @@ test.describe("@canonical @workflows persisted domain workflows", () => {
           target_place: { id: "place-harbour", name: "Harbour Court" },
           current_responsibility: {
             id: "charge-responsibility-active",
-            responsible_party: { id: "party-active", display_name: "Maya Okafor" },
+            responsible_party: {
+              id: "party-active",
+              display_name: "Maya Okafor",
+            },
           },
           outstanding_amount: "37000.00",
           status: "active",
@@ -255,39 +278,51 @@ test.describe("@canonical @workflows persisted domain workflows", () => {
     const access = new AccessOperationsPage(page);
 
     await access.openCharges();
-    await scenario.step("Open a charge definition with billed history", async () => {
-      await page
-        .getByRole("link", { name: /Monthly service charge/ })
-        .first()
-        .click();
-      await expect(page).toHaveURL(/\/admin\/charges\/definitions\/charge-e2e/);
-      await expect(
-        page.getByRole("heading", { name: "Billing activity" }),
-      ).toBeVisible();
-      await expect(page.getByText("1 settled · 1 part-paid")).toBeVisible();
-      await expect(
-        page.getByText("3 scheduled (1 part-paid) · 1 paid · 1 void"),
-      ).toBeVisible();
-      await expect(page.getByText("NGN 35,000")).toBeVisible();
-      await expect(page.getByText("NGN 52,000")).toBeVisible();
-      await expect(page.getByRole("columnheader", { name: "Status" })).toBeVisible();
-      await expect(page.getByRole("columnheader", { name: "Next due" })).toBeVisible();
-      await expect(page.getByText("Harbour Court").first()).toBeVisible();
-      await expect(page.getByText("Marina House").first()).toBeVisible();
-      await expect(page.getByText("2 Places")).toBeVisible();
-      await page.getByLabel("Filter by Status").selectOption("active");
-      await expect(page.getByText("1 of 2 Places")).toBeVisible();
-      await expect(page.getByText("Marina House")).toHaveCount(0);
-    });
+    await scenario.step(
+      "Open a charge definition with billed history",
+      async () => {
+        await page
+          .getByRole("link", { name: /Monthly service charge/ })
+          .first()
+          .click();
+        await expect(page).toHaveURL(
+          /\/admin\/charges\/definitions\/charge-e2e/,
+        );
+        await expect(
+          page.getByRole("heading", { name: "Billing activity" }),
+        ).toBeVisible();
+        await expect(page.getByText("1 settled · 1 part-paid")).toBeVisible();
+        await expect(
+          page.getByText("3 scheduled (1 part-paid) · 1 paid · 1 void"),
+        ).toBeVisible();
+        await expect(page.getByText("NGN 35,000")).toBeVisible();
+        await expect(page.getByText("NGN 52,000")).toBeVisible();
+        await expect(
+          page.getByRole("columnheader", { name: "Status" }),
+        ).toBeVisible();
+        await expect(
+          page.getByRole("columnheader", { name: "Next due" }),
+        ).toBeVisible();
+        await expect(page.getByText("Harbour Court").first()).toBeVisible();
+        await expect(page.getByText("Marina House").first()).toBeVisible();
+        await expect(page.getByText("2 Places")).toBeVisible();
+        await page.getByLabel("Filter by Status").selectOption("active");
+        await expect(page.getByText("1 of 2 Places")).toBeVisible();
+        await expect(page.getByText("Marina House")).toHaveCount(0);
+      },
+    );
 
-    await scenario.step("Search assignments by Place or responsible Party", async () => {
-      const search = page.getByLabel("Search Place or responsible Party");
-      await search.fill("Maya");
-      await expect(page.getByText("Harbour Court").first()).toBeVisible();
-      // The live count is the one that reads exactly "1 result"; the paging
-      // summary beside it spells out "Showing 1 to 1 of 1 results".
-      await expect(page.getByText("1 result", { exact: true })).toBeVisible();
-    });
+    await scenario.step(
+      "Search assignments by Place or responsible Party",
+      async () => {
+        const search = page.getByLabel("Search Place or responsible Party");
+        await search.fill("Maya");
+        await expect(page.getByText("Harbour Court").first()).toBeVisible();
+        // The live count is the one that reads exactly "1 result"; the paging
+        // summary beside it spells out "Showing 1 to 1 of 1 results".
+        await expect(page.getByText("1 result", { exact: true })).toBeVisible();
+      },
+    );
 
     await scenario.step("Clear the assignment search", async () => {
       const search = page.getByLabel("Search Place or responsible Party");

@@ -170,9 +170,9 @@ export function buildLocationRequest(
         ...draft,
         provider_reference: "",
         provider_formatted_address: "",
-      // The single address field is also the manual street line, so a
-      // hand-typed address keeps a complete structured record.
-      address_line_1: draft.address_line_1.trim() || trimmedAddress,
+        // The single address field is also the manual street line, so a
+        // hand-typed address keeps a complete structured record.
+        address_line_1: draft.address_line_1.trim() || trimmedAddress,
       };
   const built = buildManualLocation(manualDraft);
   if (built.coordinateError || built.countryError) return built;

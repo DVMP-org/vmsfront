@@ -44,7 +44,10 @@ export function DataTableBulkActions({
             }
           >
             {action.icon ? (
-              <action.icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
+              <action.icon
+                className="h-3.5 w-3.5 sm:h-4 sm:w-4"
+                aria-hidden="true"
+              />
             ) : null}
             <span className="hidden xs:inline">{action.label}</span>
             <span className="xs:hidden">{action.label.split(" ")[0]}</span>

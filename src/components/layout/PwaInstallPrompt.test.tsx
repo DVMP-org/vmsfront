@@ -1,4 +1,10 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({
@@ -31,9 +37,14 @@ vi.mock("@/features/pwa/queries", () => ({
 import { PwaInstallPrompt } from "./PwaInstallPrompt";
 
 function createInstallPrompt(outcome: "accepted" | "dismissed" = "accepted") {
-  const event = new Event("beforeinstallprompt", { cancelable: true }) as Event & {
+  const event = new Event("beforeinstallprompt", {
+    cancelable: true,
+  }) as Event & {
     prompt: () => Promise<void>;
-    userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
+    userChoice: Promise<{
+      outcome: "accepted" | "dismissed";
+      platform: string;
+    }>;
   };
   const prompt = vi.fn().mockResolvedValue(undefined);
   Object.assign(event, {
@@ -64,12 +75,18 @@ describe("PwaInstallPrompt", () => {
     const installPrompt = createInstallPrompt();
     act(() => window.dispatchEvent(installPrompt.event));
 
-    const promptPanel = screen.getByRole("complementary", { name: "Install Enfold" });
+    const promptPanel = screen.getByRole("complementary", {
+      name: "Install Enfold",
+    });
     expect(promptPanel).toBeVisible();
-    expect(screen.getByRole("heading", { name: "Install Enfold" })).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Install Enfold" }),
+    ).toBeVisible();
     expect(screen.getByRole("button", { name: "Install app" })).toBeVisible();
     expect(
-      screen.queryByText("Keep your workspace close and reopen it from your home screen."),
+      screen.queryByText(
+        "Keep your workspace close and reopen it from your home screen.",
+      ),
     ).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Install app" }));
@@ -89,7 +106,9 @@ describe("PwaInstallPrompt", () => {
     const installPrompt = createInstallPrompt("dismissed");
     act(() => window.dispatchEvent(installPrompt.event));
 
-    fireEvent.click(screen.getByRole("button", { name: "Dismiss install prompt" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Dismiss install prompt" }),
+    );
     await waitFor(() =>
       expect(
         screen.queryByRole("complementary", { name: "Install Enfold" }),
@@ -105,12 +124,16 @@ describe("PwaInstallPrompt", () => {
 
     const installPrompt = createInstallPrompt("dismissed");
     act(() => window.dispatchEvent(installPrompt.event));
-    fireEvent.click(screen.getByRole("button", { name: "Dismiss install prompt" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Dismiss install prompt" }),
+    );
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Could not save this preference. Try again.",
     );
-    expect(screen.getByRole("complementary", { name: "Install Enfold" })).toBeVisible();
+    expect(
+      screen.getByRole("complementary", { name: "Install Enfold" }),
+    ).toBeVisible();
   });
 
   it("does not display the prompt until the saved preference is loaded", () => {
@@ -126,7 +149,9 @@ describe("PwaInstallPrompt", () => {
 
     harness.preferencePending = false;
     view.rerender(<PwaInstallPrompt />);
-    expect(screen.getByRole("complementary", { name: "Install Enfold" })).toBeVisible();
+    expect(
+      screen.getByRole("complementary", { name: "Install Enfold" }),
+    ).toBeVisible();
   });
 
   it("does not show a prompt the account already dismissed", () => {
@@ -150,7 +175,9 @@ describe("PwaInstallPrompt", () => {
     });
     render(<PwaInstallPrompt />);
 
-    const prompt = screen.getByRole("complementary", { name: "Install Enfold" });
+    const prompt = screen.getByRole("complementary", {
+      name: "Install Enfold",
+    });
     const howToInstall = screen.getByRole("button", { name: "How to install" });
     expect(prompt).toBeVisible();
     expect(howToInstall).toHaveAttribute("aria-expanded", "false");

@@ -54,26 +54,26 @@ function renderPage() {
 
 describe("invitation register summary", () => {
   beforeEach(() => {
-    vi.mocked(invitationRegisterApi.list).mockImplementation(
-      async (input) => {
-        const status = typeof input === "string" ? input : input.status;
-        return {
-          items: [],
-          total: totals[status],
-          page: 1,
-          page_size: 1,
-          total_pages: 1,
-          has_next: false,
-          has_previous: false,
-        };
-      },
-    );
+    vi.mocked(invitationRegisterApi.list).mockImplementation(async (input) => {
+      const status = typeof input === "string" ? input : input.status;
+      return {
+        items: [],
+        total: totals[status],
+        page: 1,
+        page_size: 1,
+        total_pages: 1,
+        has_next: false,
+        has_previous: false,
+      };
+    });
   });
 
   it("uses the same status totals in the summary tiles and tabs", async () => {
     renderPage();
 
-    expect((await screen.findAllByText("All invitations")).length).toBeGreaterThan(0);
+    expect(
+      (await screen.findAllByText("All invitations")).length,
+    ).toBeGreaterThan(0);
     expect(await screen.findByText("Cancelled before use")).toBeVisible();
 
     for (const [status, label] of [

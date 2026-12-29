@@ -70,8 +70,7 @@ export function DashboardLayout({ children, type }: DashboardLayoutProps) {
     selectedSite?.id ?? "",
   ].join(":");
   const assistantFeatureEnabled =
-    type === "admin" &&
-    process.env.NEXT_PUBLIC_AI_ASSISTANT_ENABLED === "true";
+    type === "admin" && process.env.NEXT_PUBLIC_AI_ASSISTANT_ENABLED === "true";
   const assistantAvailability = useAssistantAvailability(
     assistantFeatureEnabled,
   );
@@ -284,11 +283,7 @@ export function DashboardLayout({ children, type }: DashboardLayoutProps) {
           size="full"
           bodyClassName="px-4 py-3 sm:px-5 sm:py-4"
         >
-          <AiAssistant
-            key={assistantScopeKey}
-            layout="panel"
-            hideHeader
-          />
+          <AiAssistant key={assistantScopeKey} layout="panel" hideHeader />
         </SlideOver>
       ) : null}
     </div>

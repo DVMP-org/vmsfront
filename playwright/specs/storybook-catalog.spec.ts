@@ -3,7 +3,10 @@ import { expect, test } from "../fixtures/test";
 const storybookBaseUrl = process.env.STORYBOOK_BASE_URL;
 
 test.describe("@storybook component and feature catalog", () => {
-  test.skip(!storybookBaseUrl, "Set STORYBOOK_BASE_URL to the running Storybook server.");
+  test.skip(
+    !storybookBaseUrl,
+    "Set STORYBOOK_BASE_URL to the running Storybook server.",
+  );
 
   test("renders the financial alert chart story", async ({ page }) => {
     await page.goto(
@@ -14,8 +17,12 @@ test.describe("@storybook component and feature catalog", () => {
     await expect(
       preview.getByRole("heading", { name: "Outstanding balance trend" }),
     ).toBeVisible();
-    await expect(preview.getByText("Collected", { exact: true }).first()).toBeVisible();
-    await expect(preview.getByText("View chart data", { exact: true })).toHaveCount(0);
+    await expect(
+      preview.getByText("Collected", { exact: true }).first(),
+    ).toBeVisible();
+    await expect(
+      preview.getByText("View chart data", { exact: true }),
+    ).toHaveCount(0);
   });
 
   test("registers a play function on every story", async ({ page }) => {
@@ -46,7 +53,9 @@ test.describe("@storybook component and feature catalog", () => {
     ).toBeVisible();
   });
 
-  test("runs the play function for every registered story", async ({ page }) => {
+  test("runs the play function for every registered story", async ({
+    page,
+  }) => {
     test.setTimeout(240_000);
     const response = await page.request.get(`${storybookBaseUrl}/index.json`);
     expect(response.ok()).toBeTruthy();
@@ -82,6 +91,8 @@ test.describe("@storybook component and feature catalog", () => {
     );
 
     const preview = page.frameLocator("#storybook-preview-iframe");
-    await expect(preview.getByText("Additional filters", { exact: true })).toBeVisible();
+    await expect(
+      preview.getByText("Additional filters", { exact: true }),
+    ).toBeVisible();
   });
 });

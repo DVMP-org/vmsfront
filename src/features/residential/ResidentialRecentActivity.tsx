@@ -32,22 +32,22 @@ export function ResidentialRecentActivity({
       description="Latest unit, household and operations updates."
       footer={
         <div className="flex flex-wrap gap-4">
-        <Link
-          href="/admin/residential/maintenance"
-          className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold underline-offset-4 hover:underline"
-        >
-          Maintenance
-          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-        </Link>
-        {canManageVisitors ? (
           <Link
-            href="/admin/invitations"
+            href="/admin/residential/maintenance"
             className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold underline-offset-4 hover:underline"
           >
-            Visitor access
+            Maintenance
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
-        ) : null}
+          {canManageVisitors ? (
+            <Link
+              href="/admin/invitations"
+              className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold underline-offset-4 hover:underline"
+            >
+              Visitor access
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          ) : null}
         </div>
       }
     >

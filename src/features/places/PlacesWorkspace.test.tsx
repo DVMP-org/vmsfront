@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -187,9 +193,7 @@ describe("organization Site register", () => {
   it("shows only the organization Site register in organization context", async () => {
     mount();
 
-    expect(
-      await screen.findByRole("heading", { name: "Sites" }),
-    ).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Sites" })).toBeVisible();
     expect(
       (await screen.findAllByText("Harbour Estate")).length,
     ).toBeGreaterThan(0);

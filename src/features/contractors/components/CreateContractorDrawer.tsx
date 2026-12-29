@@ -102,11 +102,7 @@ export function CreateContractorDrawer({
     setDraft((current) => ({ ...current, [key]: value }));
     setErrors((current) => {
       const fieldId = FIELD_IDS[key as keyof typeof FIELD_IDS];
-      if (
-        !current[key] &&
-        (!fieldId || !current[fieldId]) &&
-        !current.form
-      ) {
+      if (!current[key] && (!fieldId || !current[fieldId]) && !current.form) {
         return current;
       }
       const next = { ...current };

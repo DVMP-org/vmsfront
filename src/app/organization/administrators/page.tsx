@@ -25,7 +25,13 @@ import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { Modal } from "@/components/ui/Modal";
 import { SlideOver } from "@/components/ui/SlideOver";
-import { useAdminRoles, useAdmins, useCreateAdmin, useDeleteAdmin, useUpdateAdminRole } from "@/hooks/use-admin-access";
+import {
+  useAdminRoles,
+  useAdmins,
+  useCreateAdmin,
+  useDeleteAdmin,
+  useUpdateAdminRole,
+} from "@/hooks/use-admin-access";
 import { parseApiError } from "@/lib/error-utils";
 import { hasAdminPermission } from "@/lib/permissions";
 import { initials } from "@/lib/strings";
@@ -362,7 +368,11 @@ export default function OrganizationAdministratorsPage() {
         }
       />
 
-      <div role="tablist" aria-label="Members and roles" className="flex gap-1 border-b border-[var(--vms-line)]">
+      <div
+        role="tablist"
+        aria-label="Members and roles"
+        className="flex gap-1 border-b border-[var(--vms-line)]"
+      >
         <button
           ref={membersTabRef}
           id="organization-administrators-tab"
@@ -382,369 +392,402 @@ export default function OrganizationAdministratorsPage() {
         >
           Administrators
         </button>
-        {canListRoles ? <button
-          ref={rolesTabRef}
-          id="organization-roles-tab"
-          type="button"
-          role="tab"
-          aria-selected={section === "roles"}
-          aria-controls="organization-roles-panel"
-          tabIndex={section === "roles" ? 0 : -1}
-          onClick={() => selectSection("roles")}
-          onKeyDown={(event) => {
-            if (event.key === "ArrowLeft") {
-              event.preventDefault();
-              selectSection("members");
-            }
-          }}
-          className={`px-4 py-3 text-sm font-medium transition-colors ${section === "roles" ? "border-b-2 border-[var(--vms-ink)] text-[var(--vms-ink)]" : "text-[var(--vms-ink-muted)] hover:text-[var(--vms-ink)]"}`}
-        >
-          Roles
-        </button> : null}
+        {canListRoles ? (
+          <button
+            ref={rolesTabRef}
+            id="organization-roles-tab"
+            type="button"
+            role="tab"
+            aria-selected={section === "roles"}
+            aria-controls="organization-roles-panel"
+            tabIndex={section === "roles" ? 0 : -1}
+            onClick={() => selectSection("roles")}
+            onKeyDown={(event) => {
+              if (event.key === "ArrowLeft") {
+                event.preventDefault();
+                selectSection("members");
+              }
+            }}
+            className={`px-4 py-3 text-sm font-medium transition-colors ${section === "roles" ? "border-b-2 border-[var(--vms-ink)] text-[var(--vms-ink)]" : "text-[var(--vms-ink-muted)] hover:text-[var(--vms-ink)]"}`}
+          >
+            Roles
+          </button>
+        ) : null}
       </div>
 
-      {section === "roles" ? <div role="tabpanel" id="organization-roles-panel" aria-labelledby="organization-roles-tab"><OrganizationRolesPanel canCreate={canCreateRole} canUpdate={canUpdateRole} canDelete={canDeleteRole} /></div> : <div role="tabpanel" id="organization-administrators-panel" aria-labelledby="organization-administrators-tab" className="space-y-5">
-
-      {notice ? (
+      {section === "roles" ? (
         <div
-          role="status"
-          className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-success)] bg-[var(--vms-success-subtle)] px-4 py-3 text-sm text-[var(--vms-success)]"
+          role="tabpanel"
+          id="organization-roles-panel"
+          aria-labelledby="organization-roles-tab"
         >
-          {notice}
+          <OrganizationRolesPanel
+            canCreate={canCreateRole}
+            canUpdate={canUpdateRole}
+            canDelete={canDeleteRole}
+          />
         </div>
-      ) : null}
+      ) : (
+        <div
+          role="tabpanel"
+          id="organization-administrators-panel"
+          aria-labelledby="organization-administrators-tab"
+          className="space-y-5"
+        >
+          {notice ? (
+            <div
+              role="status"
+              className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-success)] bg-[var(--vms-success-subtle)] px-4 py-3 text-sm text-[var(--vms-success)]"
+            >
+              {notice}
+            </div>
+          ) : null}
 
-      {readOnly && profile.isSuccess ? (
-        <div className="flex gap-3 rounded-[var(--vms-radius-surface)] border border-[var(--vms-warning)] bg-[var(--vms-warning-subtle)] p-4 text-sm text-[var(--vms-warning)]">
-          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <p>
-            You can review administrators, but your role does not allow changes.
-          </p>
-        </div>
-      ) : null}
+          {readOnly && profile.isSuccess ? (
+            <div className="flex gap-3 rounded-[var(--vms-radius-surface)] border border-[var(--vms-warning)] bg-[var(--vms-warning-subtle)] p-4 text-sm text-[var(--vms-warning)]">
+              <ShieldAlert
+                className="mt-0.5 h-4 w-4 shrink-0"
+                aria-hidden="true"
+              />
+              <p>
+                You can review administrators, but your role does not allow
+                changes.
+              </p>
+            </div>
+          ) : null}
 
-      <DataTable
-        data={items}
-        columns={columns}
-        tableLabel="Organization administrators"
-        searchPlaceholder="Search name or email"
-        initialSearch={search}
-        initialSort="created_at:desc"
-        onSearchChange={(value) => {
-          setSearch(value.trim());
-          setPage(1);
-        }}
-        onSortChange={(value) =>
-          setSort(value ? value.replace(":", "|") : "created_at|desc")
-        }
-        serverSide
-        total={admins.data?.total ?? 0}
-        currentPage={admins.data?.page ?? page}
-        onPageChange={setPage}
-        pageSize={PAGE_SIZE}
-        pageSizeOptions={[PAGE_SIZE]}
-        isLoading={profile.isPending || admins.isPending}
-        isFetching={admins.isFetching}
-        errorMessage={
-          profile.isError
-            ? parseApiError(profile.error).message
-            : admins.isError && !admins.data
-              ? parseApiError(admins.error).message
-              : undefined
-        }
-        isStale={admins.isError && !!admins.data}
-        onRetry={() => {
-          if (profile.isError) void profile.refetch();
-          if (admins.isError) void admins.refetch();
-        }}
-        emptyMessage={
-          search
-            ? "No administrators match this search."
-            : canCreate
-              ? "No organization administrators are listed yet. Use Add administrator above to delegate organization-level access."
-              : "No organization administrators are listed yet. Ask an organization administrator with member-creation access to add one."
-        }
-        selectable
-        getRowId={(admin) => admin.id}
-        bulkActions={bulkActions}
-        mobileSummary={(admin) => (
-          <div className="flex items-start gap-3">
-            <Avatar admin={admin} />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold">
-                {displayName(admin)}
-              </p>
-              <p className="mt-0.5 truncate text-xs text-[var(--vms-ink-muted)]">
-                {admin.user?.email}
-              </p>
-              <div className="mt-3 grid gap-2">
-                <Detail label="Role" value={roleLabel(admin)} />
-                <Detail
-                  label="Access"
-                  value={
-                    isProtected(admin)
-                      ? "Protected owner"
-                      : `${admin.effective_permissions?.length ?? admin.role?.permissions_parsed.length ?? 0} effective grants`
-                  }
-                />
-              </div>
-              {canUpdate || canDelete ? (
-                <div className="mt-3 flex gap-2">
-                  {canUpdate && !isProtected(admin) ? (
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => setEditingAdmin(admin)}
-                    >
-                      Change role
-                    </Button>
-                  ) : null}
-                  {canDelete && !isProtected(admin) ? (
-                    <Button
-                      size="sm"
-                      variant="destructive-outlined"
-                      onClick={() => setDeletingAdmin(admin)}
-                    >
-                      Remove
-                    </Button>
+          <DataTable
+            data={items}
+            columns={columns}
+            tableLabel="Organization administrators"
+            searchPlaceholder="Search name or email"
+            initialSearch={search}
+            initialSort="created_at:desc"
+            onSearchChange={(value) => {
+              setSearch(value.trim());
+              setPage(1);
+            }}
+            onSortChange={(value) =>
+              setSort(value ? value.replace(":", "|") : "created_at|desc")
+            }
+            serverSide
+            total={admins.data?.total ?? 0}
+            currentPage={admins.data?.page ?? page}
+            onPageChange={setPage}
+            pageSize={PAGE_SIZE}
+            pageSizeOptions={[PAGE_SIZE]}
+            isLoading={profile.isPending || admins.isPending}
+            isFetching={admins.isFetching}
+            errorMessage={
+              profile.isError
+                ? parseApiError(profile.error).message
+                : admins.isError && !admins.data
+                  ? parseApiError(admins.error).message
+                  : undefined
+            }
+            isStale={admins.isError && !!admins.data}
+            onRetry={() => {
+              if (profile.isError) void profile.refetch();
+              if (admins.isError) void admins.refetch();
+            }}
+            emptyMessage={
+              search
+                ? "No administrators match this search."
+                : canCreate
+                  ? "No organization administrators are listed yet. Use Add administrator above to delegate organization-level access."
+                  : "No organization administrators are listed yet. Ask an organization administrator with member-creation access to add one."
+            }
+            selectable
+            getRowId={(admin) => admin.id}
+            bulkActions={bulkActions}
+            mobileSummary={(admin) => (
+              <div className="flex items-start gap-3">
+                <Avatar admin={admin} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold">
+                    {displayName(admin)}
+                  </p>
+                  <p className="mt-0.5 truncate text-xs text-[var(--vms-ink-muted)]">
+                    {admin.user?.email}
+                  </p>
+                  <div className="mt-3 grid gap-2">
+                    <Detail label="Role" value={roleLabel(admin)} />
+                    <Detail
+                      label="Access"
+                      value={
+                        isProtected(admin)
+                          ? "Protected owner"
+                          : `${admin.effective_permissions?.length ?? admin.role?.permissions_parsed.length ?? 0} effective grants`
+                      }
+                    />
+                  </div>
+                  {canUpdate || canDelete ? (
+                    <div className="mt-3 flex gap-2">
+                      {canUpdate && !isProtected(admin) ? (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => setEditingAdmin(admin)}
+                        >
+                          Change role
+                        </Button>
+                      ) : null}
+                      {canDelete && !isProtected(admin) ? (
+                        <Button
+                          size="sm"
+                          variant="destructive-outlined"
+                          onClick={() => setDeletingAdmin(admin)}
+                        >
+                          Remove
+                        </Button>
+                      ) : null}
+                    </div>
                   ) : null}
                 </div>
-              ) : null}
-            </div>
-          </div>
-        )}
-      />
-
-      <Modal
-        isOpen={createOpen}
-        onClose={closeCreate}
-        title="Add organization administrator"
-        description="This grants tenant administration. It does not grant a Site workspace or occupancy relationship."
-        size="lg"
-        footer={
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button type="button" variant="secondary" onClick={closeCreate}>
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              form="create-organization-administrator-form"
-              isLoading={createAdmin.isPending}
-              loadingLabel="Adding administrator"
-            >
-              Add administrator
-            </Button>
-          </div>
-        }
-      >
-        <form id="create-organization-administrator-form" className="space-y-5" onSubmit={submitCreate} noValidate>
-          <FormErrorSummary errors={errors} />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field
-              id="admin_first_name"
-              label="First name"
-              required
-              error={errors.admin_first_name}
-            >
-              {(control) => (
-                <input
-                  {...control}
-                  autoComplete="given-name"
-                  value={draft.first_name}
-                  onChange={(event) =>
-                    setDraft((current) => ({
-                      ...current,
-                      first_name: event.target.value,
-                    }))
-                  }
-                  className={fieldControlClassName}
-                />
-              )}
-            </Field>
-            <Field
-              id="admin_last_name"
-              label="Last name"
-              required
-              error={errors.admin_last_name}
-            >
-              {(control) => (
-                <input
-                  {...control}
-                  autoComplete="family-name"
-                  value={draft.last_name}
-                  onChange={(event) =>
-                    setDraft((current) => ({
-                      ...current,
-                      last_name: event.target.value,
-                    }))
-                  }
-                  className={fieldControlClassName}
-                />
-              )}
-            </Field>
-          </div>
-          <Field
-            id="admin_email"
-            label="Work email"
-            required
-            description="An onboarding email is queued when this identity is new."
-            error={errors.admin_email}
-          >
-            {(control) => (
-              <input
-                {...control}
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-                value={draft.email}
-                onChange={(event) =>
-                  setDraft((current) => ({
-                    ...current,
-                    email: event.target.value,
-                  }))
-                }
-                className={fieldControlClassName}
-              />
+              </div>
             )}
-          </Field>
-          <Field
-            id="admin_confirm_email"
-            label="Confirm email"
-            required
-            error={errors.admin_confirm_email}
-          >
-            {(control) => (
-              <input
-                {...control}
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-                value={draft.confirmEmail}
-                onChange={(event) =>
-                  setDraft((current) => ({
-                    ...current,
-                    confirmEmail: event.target.value,
-                  }))
-                }
-                className={fieldControlClassName}
-              />
-            )}
-          </Field>
-          <Field
-            id="admin_role"
-            label="Role"
-            required
-            error={errors.admin_role}
-          >
-            {(control) => (
-              <select
-                {...control}
-                value={draft.role_id}
-                onChange={(event) =>
-                  setDraft((current) => ({
-                    ...current,
-                    role_id: event.target.value,
-                  }))
-                }
-                className={fieldControlClassName}
-              >
-                <option value="">Select a role</option>
-                {roleItems.map((role) => (
-                  <option key={role.id} value={role.id}>
-                    {role.name}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
-          {roles.isError ? (
-            <p role="alert" className="text-sm text-[var(--vms-danger)]">
-              Roles could not be loaded. Retry before adding an administrator.
-            </p>
-          ) : null}
-          {createAdmin.isError ? (
-            <p
-              role="alert"
-              className="rounded-[var(--vms-radius-control)] bg-[var(--vms-danger-subtle)] p-3 text-sm text-[var(--vms-danger)]"
-            >
-              {parseApiError(createAdmin.error).message}
-            </p>
-          ) : null}
-        </form>
-      </Modal>
-
-      <SlideOver
-        isOpen={!!editingAdmin}
-        onClose={() => setEditingAdmin(null)}
-        title="Change administrator role"
-        description={editingAdmin ? displayName(editingAdmin) : undefined}
-        size="sm"
-      >
-        {editingAdmin ? (
-          <RoleAssignmentForm
-            admin={editingAdmin}
-            roles={roleItems}
-            busy={updateRole.isPending}
-            error={updateRole.error}
-            onCancel={() => setEditingAdmin(null)}
-            onSubmit={(roleId) => {
-              updateRole.mutate(
-                { adminId: editingAdmin.id, roleId },
-                {
-                  onSuccess: () => {
-                    setNotice(
-                      `The role for ${displayName(editingAdmin)} was updated.`,
-                    );
-                    setEditingAdmin(null);
-                  },
-                },
-              );
-            }}
           />
-        ) : null}
-      </SlideOver>
 
-      <Modal
-        isOpen={!!deletingAdmin}
-        onClose={() => setDeletingAdmin(null)}
-        title="Remove organization administrator?"
-        description={
-          deletingAdmin
-            ? `${displayName(deletingAdmin)} will lose organization administration access. Site workspaces and occupancy relationships are not removed automatically.`
-            : undefined
-        }
-        size="sm"
-      >
-        {deleteAdmin.isError ? (
-          <p role="alert" className="mb-4 text-sm text-[var(--vms-danger)]">
-            {parseApiError(deleteAdmin.error).message}
-          </p>
-        ) : null}
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button variant="secondary" onClick={() => setDeletingAdmin(null)}>
-            Cancel
-          </Button>
-          <Button
-            variant="destructive"
-            isLoading={deleteAdmin.isPending}
-            loadingLabel="Removing"
-            onClick={() => {
-              if (!deletingAdmin) return;
-              deleteAdmin.mutate(deletingAdmin.id, {
-                onSuccess: () => {
-                  setNotice(
-                    `${displayName(deletingAdmin)} was removed from organization administration.`,
-                  );
-                  setDeletingAdmin(null);
-                },
-              });
-            }}
+          <Modal
+            isOpen={createOpen}
+            onClose={closeCreate}
+            title="Add organization administrator"
+            description="This grants tenant administration. It does not grant a Site workspace or occupancy relationship."
+            size="lg"
+            footer={
+              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <Button type="button" variant="secondary" onClick={closeCreate}>
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  form="create-organization-administrator-form"
+                  isLoading={createAdmin.isPending}
+                  loadingLabel="Adding administrator"
+                >
+                  Add administrator
+                </Button>
+              </div>
+            }
           >
-            Remove administrator
-          </Button>
+            <form
+              id="create-organization-administrator-form"
+              className="space-y-5"
+              onSubmit={submitCreate}
+              noValidate
+            >
+              <FormErrorSummary errors={errors} />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field
+                  id="admin_first_name"
+                  label="First name"
+                  required
+                  error={errors.admin_first_name}
+                >
+                  {(control) => (
+                    <input
+                      {...control}
+                      autoComplete="given-name"
+                      value={draft.first_name}
+                      onChange={(event) =>
+                        setDraft((current) => ({
+                          ...current,
+                          first_name: event.target.value,
+                        }))
+                      }
+                      className={fieldControlClassName}
+                    />
+                  )}
+                </Field>
+                <Field
+                  id="admin_last_name"
+                  label="Last name"
+                  required
+                  error={errors.admin_last_name}
+                >
+                  {(control) => (
+                    <input
+                      {...control}
+                      autoComplete="family-name"
+                      value={draft.last_name}
+                      onChange={(event) =>
+                        setDraft((current) => ({
+                          ...current,
+                          last_name: event.target.value,
+                        }))
+                      }
+                      className={fieldControlClassName}
+                    />
+                  )}
+                </Field>
+              </div>
+              <Field
+                id="admin_email"
+                label="Work email"
+                required
+                description="An onboarding email is queued when this identity is new."
+                error={errors.admin_email}
+              >
+                {(control) => (
+                  <input
+                    {...control}
+                    type="email"
+                    inputMode="email"
+                    autoComplete="email"
+                    value={draft.email}
+                    onChange={(event) =>
+                      setDraft((current) => ({
+                        ...current,
+                        email: event.target.value,
+                      }))
+                    }
+                    className={fieldControlClassName}
+                  />
+                )}
+              </Field>
+              <Field
+                id="admin_confirm_email"
+                label="Confirm email"
+                required
+                error={errors.admin_confirm_email}
+              >
+                {(control) => (
+                  <input
+                    {...control}
+                    type="email"
+                    inputMode="email"
+                    autoComplete="email"
+                    value={draft.confirmEmail}
+                    onChange={(event) =>
+                      setDraft((current) => ({
+                        ...current,
+                        confirmEmail: event.target.value,
+                      }))
+                    }
+                    className={fieldControlClassName}
+                  />
+                )}
+              </Field>
+              <Field
+                id="admin_role"
+                label="Role"
+                required
+                error={errors.admin_role}
+              >
+                {(control) => (
+                  <select
+                    {...control}
+                    value={draft.role_id}
+                    onChange={(event) =>
+                      setDraft((current) => ({
+                        ...current,
+                        role_id: event.target.value,
+                      }))
+                    }
+                    className={fieldControlClassName}
+                  >
+                    <option value="">Select a role</option>
+                    {roleItems.map((role) => (
+                      <option key={role.id} value={role.id}>
+                        {role.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+              {roles.isError ? (
+                <p role="alert" className="text-sm text-[var(--vms-danger)]">
+                  Roles could not be loaded. Retry before adding an
+                  administrator.
+                </p>
+              ) : null}
+              {createAdmin.isError ? (
+                <p
+                  role="alert"
+                  className="rounded-[var(--vms-radius-control)] bg-[var(--vms-danger-subtle)] p-3 text-sm text-[var(--vms-danger)]"
+                >
+                  {parseApiError(createAdmin.error).message}
+                </p>
+              ) : null}
+            </form>
+          </Modal>
+
+          <SlideOver
+            isOpen={!!editingAdmin}
+            onClose={() => setEditingAdmin(null)}
+            title="Change administrator role"
+            description={editingAdmin ? displayName(editingAdmin) : undefined}
+            size="sm"
+          >
+            {editingAdmin ? (
+              <RoleAssignmentForm
+                admin={editingAdmin}
+                roles={roleItems}
+                busy={updateRole.isPending}
+                error={updateRole.error}
+                onCancel={() => setEditingAdmin(null)}
+                onSubmit={(roleId) => {
+                  updateRole.mutate(
+                    { adminId: editingAdmin.id, roleId },
+                    {
+                      onSuccess: () => {
+                        setNotice(
+                          `The role for ${displayName(editingAdmin)} was updated.`,
+                        );
+                        setEditingAdmin(null);
+                      },
+                    },
+                  );
+                }}
+              />
+            ) : null}
+          </SlideOver>
+
+          <Modal
+            isOpen={!!deletingAdmin}
+            onClose={() => setDeletingAdmin(null)}
+            title="Remove organization administrator?"
+            description={
+              deletingAdmin
+                ? `${displayName(deletingAdmin)} will lose organization administration access. Site workspaces and occupancy relationships are not removed automatically.`
+                : undefined
+            }
+            size="sm"
+          >
+            {deleteAdmin.isError ? (
+              <p role="alert" className="mb-4 text-sm text-[var(--vms-danger)]">
+                {parseApiError(deleteAdmin.error).message}
+              </p>
+            ) : null}
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button
+                variant="secondary"
+                onClick={() => setDeletingAdmin(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="destructive"
+                isLoading={deleteAdmin.isPending}
+                loadingLabel="Removing"
+                onClick={() => {
+                  if (!deletingAdmin) return;
+                  deleteAdmin.mutate(deletingAdmin.id, {
+                    onSuccess: () => {
+                      setNotice(
+                        `${displayName(deletingAdmin)} was removed from organization administration.`,
+                      );
+                      setDeletingAdmin(null);
+                    },
+                  });
+                }}
+              >
+                Remove administrator
+              </Button>
+            </div>
+          </Modal>
         </div>
-      </Modal>
-      </div>}
+      )}
     </div>
   );
 }

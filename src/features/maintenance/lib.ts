@@ -26,8 +26,7 @@ export const ATTACHMENT_KIND_LABELS: Record<MaintenanceAttachmentKind, string> =
 
 export function kindLabel(kind: string): string {
   return (
-    ATTACHMENT_KIND_LABELS[kind as MaintenanceAttachmentKind] ??
-    humanize(kind)
+    ATTACHMENT_KIND_LABELS[kind as MaintenanceAttachmentKind] ?? humanize(kind)
   );
 }
 

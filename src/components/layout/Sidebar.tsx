@@ -34,7 +34,9 @@ import { workspacePermissions } from "@/features/context/api";
 import {
   buildPluginNavigationGroups,
   findActivePluginNavigation,
+  type PluginNavigationGroup,
   type PluginNavigationLayout,
+  type PluginNavigationRoute,
 } from "@/features/plugin-contributions/plugin-navigation";
 import { canOpenManagementDashboard } from "@/features/workspaces/catalog";
 import { contextualAdminLinks } from "@/config/admin-routes";
@@ -120,9 +122,7 @@ const SidebarLink = memo(function SidebarLink({
       className={cn(
         "flex min-h-11 items-center rounded-[var(--vms-radius-control)] text-sm font-medium transition-colors duration-[var(--vms-motion)] lg:min-h-10",
         "group relative mt-0.5",
-        isMobile || !collapsed
-          ? "gap-3 px-3 py-2"
-          : "justify-center px-2 py-2",
+        isMobile || !collapsed ? "gap-3 px-3 py-2" : "justify-center px-2 py-2",
         isActive
           ? isAdmin
             ? "font-semibold text-[var(--vms-ink)]"
@@ -172,9 +172,6 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
   const [collapsed, setCollapsed] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const [expandedPlugins, setExpandedPlugins] = useState<Set<string>>(
-    new Set(),
-  );
   const [expandedMenus, setExpandedMenus] = useState<Set<string>>(new Set());
   const [plugins, setPlugins] = useState<LoadedPlugin[]>([]);
   const pathname = usePathname();
@@ -201,7 +198,6 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
         ? (JSON.parse(stored) as {
             collapsed?: unknown;
             expandedMenus?: unknown;
-            expandedPlugins?: unknown;
           })
         : {};
       const savedCollapsed =
@@ -213,21 +209,13 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
             (item): item is string => typeof item === "string",
           )
         : [];
-      const savedPlugins = Array.isArray(preferences.expandedPlugins)
-        ? preferences.expandedPlugins.filter(
-            (item): item is string => typeof item === "string",
-          )
-        : [];
-
       collapsedPreference.current = savedCollapsed;
       setCollapsed(window.innerWidth < 1024 ? false : savedCollapsed);
       setExpandedMenus(new Set(savedMenus));
-      setExpandedPlugins(new Set(savedPlugins));
     } catch {
       collapsedPreference.current = false;
       setCollapsed(false);
       setExpandedMenus(new Set());
-      setExpandedPlugins(new Set());
     }
 
     setPreferencesLoadedFor(preferenceKey);
@@ -244,7 +232,6 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
         JSON.stringify({
           collapsed: collapsedPreference.current,
           expandedMenus: [...expandedMenus],
-          expandedPlugins: [...expandedPlugins],
         }),
       );
     } catch {
@@ -252,7 +239,6 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
     }
   }, [
     expandedMenus,
-    expandedPlugins,
     collapsed,
     mounted,
     preferenceKey,
@@ -537,18 +523,6 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
     }
   };
 
-  const togglePlugin = (pluginName: string) => {
-    setExpandedPlugins((prev) => {
-      const newSet = new Set(prev);
-      if (newSet.has(pluginName)) {
-        newSet.delete(pluginName);
-      } else {
-        newSet.add(pluginName);
-      }
-      return newSet;
-    });
-  };
-
   const toggleMenu = (label: string) => {
     setExpandedMenus((prev) => {
       const newSet = new Set(prev);
@@ -572,11 +546,11 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
   useEffect(() => {
     if (!pathname || (pluginGroups.length === 0 && links.length === 0)) return;
 
-    if (activePluginNavigation) {
-      setExpandedPlugins((previous) => {
-        if (previous.has(activePluginNavigation.pluginName)) return previous;
+    if (activePluginNavigation?.menuKey) {
+      setExpandedMenus((previous) => {
+        if (previous.has(activePluginNavigation.menuKey!)) return previous;
         const next = new Set(previous);
-        next.add(activePluginNavigation.pluginName);
+        next.add(activePluginNavigation.menuKey!);
         return next;
       });
     }
@@ -603,36 +577,12 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
     activeLink?.href,
   ]);
 
-  return (
-    <aside
-      style={{
-        width: !isMobile && collapsed ? 72 : 256,
-        minWidth: !isMobile && collapsed ? 72 : 256,
-      }}
-      className={cn(
-        "sticky top-0 flex flex-col overflow-hidden border-r border-[var(--vms-line)] bg-[var(--vms-surface)] transition-[width,min-width] duration-[var(--vms-motion)]",
-        "h-full flex-shrink-0 z-30",
-      )}
-    >
-      <div className="border-b border-[var(--vms-line)]">
-        <WorkspaceSwitcher
-          collapsed={collapsed}
-          onToggleCollapse={!isMobile ? toggleCollapse : undefined}
-          onMobileClose={onMobileClose}
-          isMobile={isMobile}
-        />
-      </div>
+  const renderLink = (
+    link: any,
+    index: number,
+    siblings: any[],
+  ) => {
 
-      <nav
-        className={cn(
-          "flex-1 min-h-0 space-y-1.5 overflow-y-auto overflow-x-hidden custom-scrollbar",
-          isMobile || !collapsed ? "p-3" : "py-4 px-0",
-        )}
-      >
-        {showNavigationSkeleton ? (
-          <NavigationSkeleton collapsed={collapsed} isMobile={isMobile} />
-        ) : (
-          links.map((link: any, index: number) => {
             const Icon = link.icon;
             const isParentActive =
               activeLink?.href === link.href ||
@@ -655,7 +605,7 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
                 <div key={linkKey} className="mb-0.5">
                   {actualType === "admin" &&
                     (!collapsed || isMobile) &&
-                    link.group !== (links[index - 1] as any)?.group && (
+                    link.group !== (siblings[index - 1] as any)?.group && (
                       <p className="px-3 pb-1 pt-4 text-xs font-medium text-[var(--vms-ink-muted)]">
                         {link.group}
                       </p>
@@ -691,7 +641,8 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
                       <Icon
                         className={cn(
                           "h-[18px] w-[18px] flex-shrink-0",
-                          (activeChild || isActive) && actualType !== "admin" &&
+                          (activeChild || isActive) &&
+                            actualType !== "admin" &&
                             "text-[var(--vms-focus)]",
                         )}
                       />
@@ -776,7 +727,7 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
               <div key={linkKey}>
                 {actualType === "admin" &&
                   (!collapsed || isMobile) &&
-                  link.group !== (links[index - 1] as any)?.group && (
+                  link.group !== (siblings[index - 1] as any)?.group && (
                     <p className="px-3 pb-1 pt-4 text-xs font-medium text-[var(--vms-ink-muted)]">
                       {link.group}
                     </p>
@@ -791,135 +742,193 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
                 />
               </div>
             );
-          })
-        )}
-        <>
-          {pluginGroups.map((plugin) => {
-            const isExpanded = expandedPlugins.has(plugin.name);
-            const hasActiveRoute =
-              activePluginNavigation?.pluginName === plugin.name;
-            const pluginIcon = plugin.icon
-              ? `fa fa-${plugin.icon}`
-              : "fa fa-cube";
+  };
 
-            return (
-              <div
-                key={plugin.name}
-                className="mb-0.5"
-                data-plugin-navigation={plugin.name}
+  const renderPluginSection = (plugin: PluginNavigationGroup) => {
+    const renderRoute = (route: PluginNavigationRoute) => {
+      const isActive =
+        activePluginNavigation?.pluginName === plugin.name &&
+        activePluginNavigation.routeKey === route.key;
+      const routeIcon = route.icon || "circle";
+      return (
+        <li key={route.key} className="pl-3 py-0.5">
+          <Link
+            onClick={handleLinkClick}
+            aria-current={isActive ? "page" : undefined}
+            className={cn(
+              "flex min-h-11 items-center rounded-[var(--vms-radius-control)] text-[13px] font-medium transition-colors duration-[var(--vms-motion)] lg:min-h-9",
+              "group relative",
+              "gap-3 px-3 py-2",
+              isActive
+                ? actualType === "admin"
+                  ? "border-l-2 border-[var(--vms-active-accent)] pl-[10px] font-semibold text-[var(--vms-ink)]"
+                  : "border-l-2 border-[var(--vms-active-accent)] bg-[var(--vms-coral-soft)] pl-[10px] font-semibold text-[var(--vms-focus)]"
+                : "text-[var(--vms-ink-muted)] hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)]",
+            )}
+            href={withSite(route.href, activeSiteId)}
+          >
+            <i
+              aria-hidden="true"
+              className={cn(
+                "h-[18px] w-[18px] flex-shrink-0",
+                `fa fa-${routeIcon}`,
+                isActive && "text-[var(--vms-focus)]",
+              )}
+            />
+            <span className="min-w-0 flex-1 line-clamp-2 break-words leading-5">
+              {route.label}
+            </span>
+          </Link>
+        </li>
+      );
+    };
+
+    return (
+      <div
+        key={plugin.name}
+        className="mb-0.5"
+        data-plugin-navigation={plugin.name}
+      >
+        {isMobile || !collapsed ? (
+          <p className="px-3 pb-1 pt-4 text-xs font-medium text-[var(--vms-ink-muted)]">
+            {plugin.label}
+          </p>
+        ) : null}
+        {plugin.routes.length ? (
+          <ul className="ml-4 mt-1 space-y-0.5 border-l border-[var(--vms-line)]">
+            {plugin.routes.map(renderRoute)}
+          </ul>
+        ) : null}
+        {plugin.menus.map((menu) => {
+          const isExpanded = expandedMenus.has(menu.key);
+          const hasActiveRoute =
+            activePluginNavigation?.pluginName === plugin.name &&
+            (activePluginNavigation.menuKey === menu.key ||
+              menu.routes.some(
+                (route) => route.key === activePluginNavigation.routeKey,
+              ));
+          return (
+            <div key={menu.key} data-plugin-menu={menu.label}>
+              <button
+                type="button"
+                onClick={() => toggleMenu(menu.key)}
+                aria-expanded={isExpanded}
+                title={collapsed && !isMobile ? menu.label : undefined}
+                className={cn(
+                  "flex min-h-11 w-full items-center rounded-[var(--vms-radius-control)] text-sm font-medium transition-colors duration-[var(--vms-motion)] lg:min-h-10",
+                  "group relative",
+                  isMobile || !collapsed
+                    ? "gap-3 px-3 py-2.5 justify-between"
+                    : "justify-center px-2 py-2.5",
+                  hasActiveRoute
+                    ? actualType === "admin"
+                      ? "font-semibold text-[var(--vms-ink)]"
+                      : "bg-[var(--vms-coral-soft)] font-semibold text-[var(--vms-focus)]"
+                    : "text-[var(--vms-ink-muted)] hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)]",
+                )}
               >
-                {/* Plugin Dropdown Header */}
-                <button
-                  onClick={() => togglePlugin(plugin.name)}
-                  aria-expanded={isExpanded}
-                  aria-label={plugin.label}
+                <div
                   className={cn(
-                    "flex min-h-11 w-full items-center rounded-[var(--vms-radius-control)] text-sm font-medium transition-colors duration-[var(--vms-motion)] lg:min-h-10",
-                    "group relative",
-                    isMobile || !collapsed
-                      ? "gap-3 px-3 py-2.5 justify-between"
-                      : "justify-center px-2 py-2.5",
-                    hasActiveRoute
-                      ? actualType === "admin"
-                        ? "font-semibold text-[var(--vms-ink)]"
-                        : "bg-[var(--vms-coral-soft)] font-semibold text-[var(--vms-focus)]"
-                      : "text-[var(--vms-ink-muted)] hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)]",
+                    "flex items-center gap-3 min-w-0",
+                    (isMobile || !collapsed) && "flex-1",
                   )}
-                  title={collapsed && !isMobile ? plugin.label : undefined}
                 >
-                  <div
+                  <i
+                    aria-hidden="true"
                     className={cn(
-                      "flex items-center gap-3 min-w-0",
-                      (isMobile || !collapsed) && "flex-1",
+                      "h-[18px] w-[18px] flex-shrink-0 fa fa-folder",
+                      hasActiveRoute && "text-[var(--vms-action)]",
                     )}
-                  >
-                    <i
-                      className={cn(
-                        "h-[18px] w-[18px] flex-shrink-0",
-                        pluginIcon,
-                        hasActiveRoute && "text-[var(--vms-action)]",
-                      )}
-                    />
-                    {(isMobile || !collapsed) && (
-                      <span
-                        className={cn(
-                          "min-w-0 flex-1 line-clamp-2 break-words text-left leading-5",
-                          hasActiveRoute && "font-semibold",
-                        )}
-                      >
-                        {plugin.label}
-                      </span>
-                    )}
-                  </div>
+                  />
                   {(isMobile || !collapsed) && (
-                    <motion.div
-                      animate={{ rotate: isExpanded ? 180 : 0 }}
-                      className="flex-shrink-0"
+                    <span
+                      className={cn(
+                        "min-w-0 flex-1 line-clamp-2 break-words text-left leading-5",
+                        hasActiveRoute && "font-semibold",
+                      )}
                     >
-                      <ChevronDown className="h-3.5 w-3.5 text-[var(--vms-ink-muted)]" />
-                    </motion.div>
+                      {menu.label}
+                    </span>
                   )}
-                </button>
+                </div>
+                {(isMobile || !collapsed) && (
+                  <motion.div
+                    aria-hidden="true"
+                    animate={{ rotate: isExpanded ? 180 : 0 }}
+                    className="flex-shrink-0"
+                  >
+                    <ChevronDown className="h-3.5 w-3.5 text-[var(--vms-ink-muted)]" />
+                  </motion.div>
+                )}
+              </button>
+              <AnimatePresence>
+                {isExpanded && (isMobile || !collapsed) && (
+                  <motion.ul
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{
+                      type: "spring",
+                      stiffness: 300,
+                      damping: 35,
+                      mass: 0.5,
+                    }}
+                    className="ml-4 mt-1 space-y-0.5 overflow-hidden border-l border-[var(--vms-line)]"
+                  >
+                    {menu.routes.map(renderRoute)}
+                  </motion.ul>
+                )}
+              </AnimatePresence>
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
 
-                {/* Plugin Routes Submenu */}
-                <AnimatePresence>
-                  {isExpanded && (isMobile || !collapsed) && (
-                    <motion.ul
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: "auto", opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      transition={{
-                        type: "spring",
-                        stiffness: 300,
-                        damping: 35,
-                        mass: 0.5,
-                      }}
-                      className="ml-4 mt-1 space-y-0.5 overflow-hidden border-l border-[var(--vms-line)]"
-                    >
-                      {plugin.routes.map((route) => {
-                        const isActive =
-                          activePluginNavigation?.pluginName ===
-                            plugin.name &&
-                          activePluginNavigation.routeKey === route.key;
-                        const routeIcon = route.icon || "circle";
-                        return (
-                          <li key={route.key} className="pl-3 py-0.5">
-                            <Link
-                              onClick={handleLinkClick}
-                              aria-current={isActive ? "page" : undefined}
-                              className={cn(
-                                "flex min-h-11 items-center rounded-[var(--vms-radius-control)] text-[13px] font-medium transition-colors duration-[var(--vms-motion)] lg:min-h-9",
-                                "group relative",
-                                "gap-3 px-3 py-2",
-                                isActive
-                                  ? actualType === "admin"
-                                    ? "border-l-2 border-[var(--vms-active-accent)] pl-[10px] font-semibold text-[var(--vms-ink)]"
-                                    : "border-l-2 border-[var(--vms-active-accent)] bg-[var(--vms-coral-soft)] pl-[10px] font-semibold text-[var(--vms-focus)]"
-                                  : "text-[var(--vms-ink-muted)] hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)]",
-                              )}
-                              href={formatAdminHref(route.href)}
-                            >
-                              <i
-                                className={cn(
-                                  "h-[18px] w-[18px] flex-shrink-0",
-                                  `fa fa-${routeIcon}`,
-                                  isActive && "text-[var(--vms-focus)]",
-                                )}
-                              />
-                              <span className="min-w-0 flex-1 line-clamp-2 break-words leading-5">
-                                {route.label}
-                              </span>
-                            </Link>
-                          </li>
-                        );
-                      })}
-                    </motion.ul>
-                  )}
-                </AnimatePresence>
-              </div>
-            );
-          })}
-        </>
+  return (
+    <aside
+      style={{
+        width: !isMobile && collapsed ? 72 : 256,
+        minWidth: !isMobile && collapsed ? 72 : 256,
+      }}
+      className={cn(
+        "sticky top-0 flex flex-col overflow-hidden border-r border-[var(--vms-line)] bg-[var(--vms-surface)] transition-[width,min-width] duration-[var(--vms-motion)]",
+        "h-full flex-shrink-0 z-30",
+      )}
+    >
+      <div className="border-b border-[var(--vms-line)]">
+        <WorkspaceSwitcher
+          collapsed={collapsed}
+          onToggleCollapse={!isMobile ? toggleCollapse : undefined}
+          onMobileClose={onMobileClose}
+          isMobile={isMobile}
+        />
+      </div>
+
+      <nav
+        className={cn(
+          "flex-1 min-h-0 space-y-1.5 overflow-y-auto overflow-x-hidden custom-scrollbar",
+          isMobile || !collapsed ? "p-3" : "py-4 px-0",
+        )}
+      >
+        {showNavigationSkeleton ? (
+          <NavigationSkeleton collapsed={collapsed} isMobile={isMobile} />
+        ) : (
+          <>
+            {links
+              .filter((link: any) => link.group !== "Account")
+              .map((link: any, index: number, siblings: any[]) =>
+                renderLink(link, index, siblings),
+              )}
+            {pluginGroups.map((plugin) => renderPluginSection(plugin))}
+            {links
+              .filter((link: any) => link.group === "Account")
+              .map((link: any, index: number, siblings: any[]) =>
+                renderLink(link, index, siblings),
+              )}
+          </>
+        )}
       </nav>
 
       {actualType === "admin" && (isMobile || !collapsed) ? (

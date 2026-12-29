@@ -111,8 +111,27 @@ export const hospitalityApi = {
       ).data,
   },
   serviceRequests: {
-    list: async (status = "all") => (await apiClient.get<ApiResponse<GuestServiceRequest[]>>(`${moduleBase}/service-requests`, { params: { status } })).data,
-    act: async (id: string, body: { action: "quote" | "decline" | "fulfill"; quote_description?: string; quoted_amount?: string }) => (await apiClient.patch<ApiResponse<GuestServiceRequest>>(`${moduleBase}/service-requests/${id}`, body)).data,
+    list: async (status = "all") =>
+      (
+        await apiClient.get<ApiResponse<GuestServiceRequest[]>>(
+          `${moduleBase}/service-requests`,
+          { params: { status } },
+        )
+      ).data,
+    act: async (
+      id: string,
+      body: {
+        action: "quote" | "decline" | "fulfill";
+        quote_description?: string;
+        quoted_amount?: string;
+      },
+    ) =>
+      (
+        await apiClient.patch<ApiResponse<GuestServiceRequest>>(
+          `${moduleBase}/service-requests/${id}`,
+          body,
+        )
+      ).data,
   },
   /**
    * The vocabulary a room's amenities are chosen from.

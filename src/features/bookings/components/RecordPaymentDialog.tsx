@@ -10,33 +10,32 @@ import { RecordPaymentForm } from "./RecordPaymentForm";
  * rather than stacking a second overlay on top of the first.
  */
 export function RecordPaymentDialog({
-    isOpen,
-    onClose,
-    bookingId,
-    currency,
-    balance,
+  isOpen,
+  onClose,
+  bookingId,
+  currency,
+  balance,
 }: {
-    isOpen: boolean;
-    onClose: () => void;
-    bookingId: string;
-    currency?: string;
-    balance: string | null;
+  isOpen: boolean;
+  onClose: () => void;
+  bookingId: string;
+  currency?: string;
+  balance: string | null;
 }) {
-    return (
-        <Drawer
-            isOpen={isOpen}
-            onClose={onClose}
-            title="Record payment"
-            description="Cash, transfer or POS taken outside the online checkout"
-        >
-            <RecordPaymentForm
-                bookingId={bookingId}
-                currency={currency}
-                balance={balance}
-                onDone={onClose}
-                onCancel={onClose}
-            />
-        </Drawer>
-    );
+  return (
+    <Drawer
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Record payment"
+      description="Cash, transfer or POS taken outside the online checkout"
+    >
+      <RecordPaymentForm
+        bookingId={bookingId}
+        currency={currency}
+        balance={balance}
+        onDone={onClose}
+        onCancel={onClose}
+      />
+    </Drawer>
+  );
 }
-

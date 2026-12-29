@@ -86,8 +86,8 @@ export function SiteDirectoryTable({
   onToggle: (siteId: string) => void;
   allowed: (action: string) => boolean;
   onCreateChild: (site: OrganizationSiteSummary) => void;
-    onManagePolicies: (site: OrganizationSiteSummary) => void;
-    canManagePolicies: boolean;
+  onManagePolicies: (site: OrganizationSiteSummary) => void;
+  canManagePolicies: boolean;
   basePath: string;
 }) {
   const router = useRouter();

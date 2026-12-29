@@ -8,14 +8,14 @@ import {
 
 function pluginWithRoutes(
   routes: PluginRouteDeclaration[],
-  name = "enfold-work-management",
+  name = "work-management",
 ): LoadedPlugin {
   return {
     name,
     basePath: `/${name}`,
     manifest: {
       name,
-      title: "Enfold Work Management",
+      title: "Work Management",
       icon: "hammer",
       frontend: { basePath: `/${name}` },
       contributes: { routes },
@@ -30,26 +30,26 @@ function pluginWithRoutes(
 
 const workOrderRoutes: PluginRouteDeclaration[] = [
   {
-    key: "enfold-work-management.work-orders",
+    key: "work-management.work-orders",
     title: "Work orders",
     path: "/work-orders",
-    permission: "enfold-work-management.work_orders.view",
+    permission: "work-management.work_orders.view",
     layout: "admin",
     exportName: "WorkOrdersPage",
   },
   {
-    key: "enfold-work-management.work-order-detail",
+    key: "work-management.work-order-detail",
     title: "Work order detail",
     path: "/work-orders/:orderId",
-    permission: "enfold-work-management.work_orders.view",
+    permission: "work-management.work_orders.view",
     layout: "admin",
     exportName: "WorkOrderDetailPage",
   },
   {
-    key: "enfold-work-management.workspace",
+    key: "work-management.workspace",
     title: "Work order workspace",
     path: "/workspace",
-    permission: "enfold-work-management.work_orders.view",
+    permission: "work-management.work_orders.view",
     layout: "workspace",
     exportName: "WorkOrderWorkspacePage",
   },
@@ -62,31 +62,32 @@ describe("plugin sidebar navigation", () => {
     const groups = buildPluginNavigationGroups([plugin], {
       layout: "site_admin",
       activePlugins: [plugin.name],
-      permissions: ["enfold-work-management.work_orders.view"],
+      permissions: ["work-management.work_orders.view"],
       domain: "residential",
     });
 
     expect(groups).toHaveLength(1);
-    expect(groups[0].label).toBe("Enfold Work Management");
+    expect(groups[0].label).toBe("Work Management");
     expect(groups[0].routes).toEqual([
       {
-        key: "enfold-work-management.work-orders",
+        key: "work-management.work-orders",
         label: "Work orders",
-        href: "/plugins/enfold-work-management/work-orders",
+        href: "/plugins/work-management/work-orders",
         icon: undefined,
         path: "work-orders",
       },
     ]);
+    expect(groups[0].menus).toEqual([]);
   });
 
   it("ignores inactive plugins, unauthorized routes and mismatched domains", () => {
     const plugin = pluginWithRoutes([
       ...workOrderRoutes,
       {
-        key: "enfold-work-management.restricted",
+        key: "work-management.restricted",
         title: "Restricted",
         path: "/restricted",
-        permission: "enfold-work-management.restricted.view",
+        permission: "work-management.restricted.view",
         layout: "admin",
         exportName: "RestrictedPage",
         domains: ["hospitality"],
@@ -160,25 +161,120 @@ describe("plugin sidebar navigation", () => {
             path: "admin",
           },
         ],
+        menus: [],
       },
     ]);
+  });
+
+
+  it("groups routes into multiple root menus and reports the active menu", () => {
+    const plugin = pluginWithRoutes([
+      {
+        key: "work-management.work-orders",
+        title: "Work orders",
+        path: "/work-orders",
+        permission: "work-management.work_orders.view",
+        layout: "admin",
+        exportName: "WorkOrdersPage",
+        menu: "Operations",
+      },
+      {
+        key: "work-management.work-calendar",
+        title: "Work calendar",
+        path: "/calendar",
+        permission: "work-management.work_orders.view",
+        layout: "admin",
+        exportName: "WorkCalendarPage",
+        menu: "Operations",
+      },
+      {
+        key: "work-management.work-reports",
+        title: "Work reports",
+        path: "/reports",
+        permission: "work-management.work_orders.view",
+        layout: "admin",
+        exportName: "WorkReportsPage",
+        menu: "Insights",
+      },
+    ]);
+
+    const groups = buildPluginNavigationGroups([plugin], {
+      layout: "site_admin",
+      activePlugins: [plugin.name],
+      permissions: ["*"],
+    });
+
+    expect(groups).toHaveLength(1);
+    expect(groups[0].routes).toEqual([]);
+    expect(groups[0].menus).toEqual([
+      {
+        key: "work-management:Operations",
+        label: "Operations",
+        routes: [
+          {
+            key: "work-management.work-orders",
+            label: "Work orders",
+            href: "/plugins/work-management/work-orders",
+            icon: undefined,
+            path: "work-orders",
+          },
+          {
+            key: "work-management.work-calendar",
+            label: "Work calendar",
+            href: "/plugins/work-management/calendar",
+            icon: undefined,
+            path: "calendar",
+          },
+        ],
+      },
+      {
+        key: "work-management:Insights",
+        label: "Insights",
+        routes: [
+          {
+            key: "work-management.work-reports",
+            label: "Work reports",
+            href: "/plugins/work-management/reports",
+            icon: undefined,
+            path: "reports",
+          },
+        ],
+      },
+    ]);
+    expect(
+      findActivePluginNavigation(groups, "/plugins/work-management/calendar"),
+    ).toEqual({
+      pluginName: "work-management",
+      routeKey: "work-management.work-calendar",
+      menuKey: "work-management:Operations",
+    });
+    expect(
+      findActivePluginNavigation(
+        groups,
+        "/plugins/work-management/work-orders/123",
+      ),
+    ).toEqual({
+      pluginName: "work-management",
+      routeKey: "work-management.work-orders",
+      menuKey: "work-management:Operations",
+    });
   });
 
   it("resolves the most specific active route for nested plugin paths", () => {
     const plugin = pluginWithRoutes([
       {
-        key: "enfold-work-management.work-orders",
+        key: "work-management.work-orders",
         title: "Work orders",
         path: "/work-orders",
-        permission: "enfold-work-management.work_orders.view",
+        permission: "work-management.work_orders.view",
         layout: "admin",
         exportName: "WorkOrdersPage",
       },
       {
-        key: "enfold-work-management.work-orders-new",
+        key: "work-management.work-orders-new",
         title: "New work order",
         path: "/work-orders/new",
-        permission: "enfold-work-management.work_orders.manage",
+        permission: "work-management.work_orders.manage",
         layout: "admin",
         exportName: "NewWorkOrderPage",
       },
@@ -192,23 +288,21 @@ describe("plugin sidebar navigation", () => {
     expect(
       findActivePluginNavigation(
         groups,
-        "/plugins/enfold-work-management/work-orders/123",
+        "/plugins/work-management/work-orders/123",
       ),
     ).toEqual({
-      pluginName: "enfold-work-management",
-      routeKey: "enfold-work-management.work-orders",
+      pluginName: "work-management",
+      routeKey: "work-management.work-orders",
     });
     expect(
       findActivePluginNavigation(
         groups,
-        "/plugins/enfold-work-management/work-orders/new",
+        "/plugins/work-management/work-orders/new",
       ),
     ).toEqual({
-      pluginName: "enfold-work-management",
-      routeKey: "enfold-work-management.work-orders-new",
+      pluginName: "work-management",
+      routeKey: "work-management.work-orders-new",
     });
-    expect(
-      findActivePluginNavigation(groups, "/admin/plugins"),
-    ).toBeNull();
+    expect(findActivePluginNavigation(groups, "/admin/plugins")).toBeNull();
   });
 });

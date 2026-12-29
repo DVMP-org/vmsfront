@@ -68,12 +68,11 @@ function GeneratedMobileSummary<T extends Record<string, any>>({
   row: T;
   columns: Column<T>[];
 }) {
-  const summaryColumns = columns.filter((column) => !column.mobileHide).slice(0, 4);
+  const summaryColumns = columns
+    .filter((column) => !column.mobileHide)
+    .slice(0, 4);
   const actionColumns = columns.filter(
-    (column) =>
-      column.mobileHide &&
-      column.accessor &&
-      column.mobileAction,
+    (column) => column.mobileHide && column.accessor && column.mobileAction,
   );
   const inferredActions =
     actionColumns.length > 0
@@ -284,24 +283,38 @@ export function DataTableResults<T extends Record<string, any>>({
                       key={column.key}
                       sticky={Boolean(
                         column.sticky ||
-                          (stickyFirstColumn && columnIndex === 0),
+                        (stickyFirstColumn && columnIndex === 0),
                       )}
                       className={cn(
                         column.className,
-                        column.responsiveHide === "sm" && "hidden sm:table-cell",
-                        column.responsiveHide === "md" && "hidden md:table-cell",
-                        column.responsiveHide === "lg" && "hidden lg:table-cell",
-                        column.responsiveHide === "xl" && "hidden xl:table-cell",
+                        column.responsiveHide === "sm" &&
+                          "hidden sm:table-cell",
+                        column.responsiveHide === "md" &&
+                          "hidden md:table-cell",
+                        column.responsiveHide === "lg" &&
+                          "hidden lg:table-cell",
+                        column.responsiveHide === "xl" &&
+                          "hidden xl:table-cell",
                       )}
-                      style={column.minWidth ? { minWidth: column.minWidth } : undefined}
+                      style={
+                        column.minWidth
+                          ? { minWidth: column.minWidth }
+                          : undefined
+                      }
                       aria-sort={
                         sortState.column === column.key && sortState.direction
-                          ? sortState.direction === "asc" ? "ascending" : "descending"
-                          : column.sortable ? "none" : undefined
+                          ? sortState.direction === "asc"
+                            ? "ascending"
+                            : "descending"
+                          : column.sortable
+                            ? "none"
+                            : undefined
                       }
                     >
                       <div className="flex items-center gap-1.5 sm:gap-2">
-                        <span className="whitespace-nowrap">{column.header}</span>
+                        <span className="whitespace-nowrap">
+                          {column.header}
+                        </span>
                         {column.sortable ? (
                           <button
                             type="button"
@@ -310,7 +323,11 @@ export function DataTableResults<T extends Record<string, any>>({
                             aria-label={`Sort by ${column.header}`}
                           >
                             {sortState.column === column.key ? (
-                              sortState.direction === "asc" ? <ArrowUp className="h-4 w-4" /> : <ArrowDown className="h-4 w-4" />
+                              sortState.direction === "asc" ? (
+                                <ArrowUp className="h-4 w-4" />
+                              ) : (
+                                <ArrowDown className="h-4 w-4" />
+                              )
                             ) : (
                               <ArrowUpDown className="h-4 w-4 text-[var(--vms-ink-muted)]" />
                             )}
@@ -324,7 +341,10 @@ export function DataTableResults<T extends Record<string, any>>({
               <TableBody>
                 {data.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={visibleColumns.length + (selectable ? 1 : 0)} className="text-center">
+                    <TableCell
+                      colSpan={visibleColumns.length + (selectable ? 1 : 0)}
+                      className="text-center"
+                    >
                       {empty}
                     </TableCell>
                   </TableRow>
@@ -359,7 +379,10 @@ export function DataTableResults<T extends Record<string, any>>({
                                 ) {
                                   return;
                                 }
-                                if (event.key === "Enter" || event.key === " ") {
+                                if (
+                                  event.key === "Enter" ||
+                                  event.key === " "
+                                ) {
                                   event.preventDefault();
                                   onRowClick(row);
                                 }
@@ -371,9 +394,12 @@ export function DataTableResults<T extends Record<string, any>>({
                           "transition-colors hover:bg-[color-mix(in_srgb,var(--vms-surface-subtle)_50%,transparent)]",
                           onRowClick &&
                             "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--vms-focus)]",
-                          enableRowStriping && index % 2 === 0 && "bg-[color-mix(in_srgb,var(--vms-surface-subtle)_30%,transparent)]",
+                          enableRowStriping &&
+                            index % 2 === 0 &&
+                            "bg-[color-mix(in_srgb,var(--vms-surface-subtle)_30%,transparent)]",
                           rowClassName?.(row),
-                          isSelected && "bg-[color-mix(in_srgb,var(--vms-action)_8%,transparent)]",
+                          isSelected &&
+                            "bg-[color-mix(in_srgb,var(--vms-action)_8%,transparent)]",
                         )}
                       >
                         {selectable ? (
@@ -382,9 +408,15 @@ export function DataTableResults<T extends Record<string, any>>({
                               type="button"
                               onClick={() => onToggleRowSelection(rowId)}
                               className="flex min-h-9 min-w-9 items-center justify-center rounded p-1 transition-colors hover:bg-[var(--vms-surface-subtle)]"
-                              aria-label={isSelected ? "Deselect row" : "Select row"}
+                              aria-label={
+                                isSelected ? "Deselect row" : "Select row"
+                              }
                             >
-                              {isSelected ? <CheckSquare className="h-4 w-4 text-[var(--vms-action)]" /> : <Square className="h-4 w-4 text-[var(--vms-ink-muted)]" />}
+                              {isSelected ? (
+                                <CheckSquare className="h-4 w-4 text-[var(--vms-action)]" />
+                              ) : (
+                                <Square className="h-4 w-4 text-[var(--vms-ink-muted)]" />
+                              )}
                             </button>
                           </TableCell>
                         ) : null}
@@ -393,19 +425,29 @@ export function DataTableResults<T extends Record<string, any>>({
                             key={column.key}
                             sticky={Boolean(
                               column.sticky ||
-                                (stickyFirstColumn && columnIndex === 0),
+                              (stickyFirstColumn && columnIndex === 0),
                             )}
                             className={cn(
                               column.className,
                               density === "compact" && "py-1.5",
-                              column.responsiveHide === "sm" && "hidden sm:table-cell",
-                              column.responsiveHide === "md" && "hidden md:table-cell",
-                              column.responsiveHide === "lg" && "hidden lg:table-cell",
-                              column.responsiveHide === "xl" && "hidden xl:table-cell",
+                              column.responsiveHide === "sm" &&
+                                "hidden sm:table-cell",
+                              column.responsiveHide === "md" &&
+                                "hidden md:table-cell",
+                              column.responsiveHide === "lg" &&
+                                "hidden lg:table-cell",
+                              column.responsiveHide === "xl" &&
+                                "hidden xl:table-cell",
                             )}
-                            style={column.minWidth ? { minWidth: column.minWidth } : undefined}
+                            style={
+                              column.minWidth
+                                ? { minWidth: column.minWidth }
+                                : undefined
+                            }
                           >
-                            {column.accessor ? column.accessor(row) : String(row[column.key] ?? "-")}
+                            {column.accessor
+                              ? column.accessor(row)
+                              : String(row[column.key] ?? "-")}
                           </TableCell>
                         ))}
                       </TableRow>
@@ -417,7 +459,10 @@ export function DataTableResults<T extends Record<string, any>>({
           </div>
 
           <ul
-            className={cn("grid gap-3 md:hidden", viewMode === "cards" && "hidden")}
+            className={cn(
+              "grid gap-3 md:hidden",
+              viewMode === "cards" && "hidden",
+            )}
             aria-label={`${tableLabel} row summaries`}
           >
             {data.length === 0 ? (
@@ -433,7 +478,8 @@ export function DataTableResults<T extends Record<string, any>>({
                     key={rowId || index}
                     className={cn(
                       "rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4",
-                      isSelected && "border-[var(--vms-ink)] bg-[var(--vms-surface-subtle)]",
+                      isSelected &&
+                        "border-[var(--vms-ink)] bg-[var(--vms-surface-subtle)]",
                     )}
                   >
                     {selectable ? (
@@ -447,7 +493,14 @@ export function DataTableResults<T extends Record<string, any>>({
                         Select row
                       </label>
                     ) : null}
-                    {mobileSummary ? mobileSummary(row) : <GeneratedMobileSummary row={row} columns={visibleColumns} />}
+                    {mobileSummary ? (
+                      mobileSummary(row)
+                    ) : (
+                      <GeneratedMobileSummary
+                        row={row}
+                        columns={visibleColumns}
+                      />
+                    )}
                   </li>
                 );
               })
@@ -455,7 +508,11 @@ export function DataTableResults<T extends Record<string, any>>({
           </ul>
 
           {viewMode === "cards" ? (
-            <div role="list" aria-label={`${tableLabel} cards`} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <div
+              role="list"
+              aria-label={`${tableLabel} cards`}
+              className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
+            >
               {data.length === 0 ? (
                 <div className="rounded-lg border border-dashed border-[var(--vms-line)] bg-[var(--vms-surface)] sm:col-span-2 xl:col-span-3">
                   {empty}
@@ -470,16 +527,31 @@ export function DataTableResults<T extends Record<string, any>>({
                       key={rowId || index}
                       className={cn(
                         "rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4",
-                        isSelected && "border-[var(--vms-ink)] bg-[var(--vms-surface-subtle)]",
+                        isSelected &&
+                          "border-[var(--vms-ink)] bg-[var(--vms-surface-subtle)]",
                       )}
                     >
                       {selectable ? (
                         <label className="mb-3 flex min-h-11 items-center gap-2 text-xs font-medium">
-                          <input type="checkbox" checked={isSelected} onChange={() => onToggleRowSelection(rowId)} className="h-5 w-5 rounded border-[var(--vms-line-strong)]" />
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onChange={() => onToggleRowSelection(rowId)}
+                            className="h-5 w-5 rounded border-[var(--vms-line-strong)]"
+                          />
                           Select row
                         </label>
                       ) : null}
-                      {renderCard ? renderCard(row) : mobileSummary ? mobileSummary(row) : <GeneratedMobileSummary row={row} columns={visibleColumns} />}
+                      {renderCard ? (
+                        renderCard(row)
+                      ) : mobileSummary ? (
+                        mobileSummary(row)
+                      ) : (
+                        <GeneratedMobileSummary
+                          row={row}
+                          columns={visibleColumns}
+                        />
+                      )}
                     </article>
                   );
                 })

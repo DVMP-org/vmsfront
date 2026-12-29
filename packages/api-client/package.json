@@ -7,7 +7,10 @@
     "url": "https://github.com/DVMP-org/vmsfront.git",
     "directory": "packages/api-client"
   },
-  "files": ["dist", "src"],
+  "files": [
+    "dist",
+    "src"
+  ],
   "publishConfig": {
     "registry": "https://npm.pkg.github.com",
     "access": "restricted"

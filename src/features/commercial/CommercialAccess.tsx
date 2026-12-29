@@ -72,7 +72,7 @@ export default function CommercialAccess() {
     profile,
     canManageAccess,
     canReadInvitations,
-  siteTimezone,
+    siteTimezone,
   } = useCommercialAccess();
   const client = useQueryClient();
   const placeId = selectedSite?.id || "";
@@ -216,9 +216,7 @@ export default function CommercialAccess() {
       minWidth: 148,
       accessor: (row) =>
         row.ends
-          ? `${formatDate(row.ends, siteTimezone)} · ${titleCase(
-              row.state,
-            )}`
+          ? `${formatDate(row.ends, siteTimezone)} · ${titleCase(row.state)}`
           : "Open ended",
     },
     {
@@ -317,11 +315,12 @@ export default function CommercialAccess() {
         ? "loading"
         : "ready";
   const summaryStale = tree.isError || relationships.isError;
-  const invitationState: MetricDefinition["state"] = invitations.isError && !invitations.data
-    ? "error"
-    : invitations.isPending
-      ? "loading"
-      : "ready";
+  const invitationState: MetricDefinition["state"] =
+    invitations.isError && !invitations.data
+      ? "error"
+      : invitations.isPending
+        ? "loading"
+        : "ready";
 
   return (
     <CommercialShell
@@ -363,9 +362,10 @@ export default function CommercialAccess() {
                   icon: DoorOpen,
                   label: "Ready invitations",
                   value: invitations.data?.total ?? 0,
-                  detail: invitations.isError && invitations.data
-                    ? "Last loaded; refresh failed"
-                    : "Invitations ready for checkpoint entry",
+                  detail:
+                    invitations.isError && invitations.data
+                      ? "Last loaded; refresh failed"
+                      : "Invitations ready for checkpoint entry",
                   state: invitationState,
                 },
               ]
@@ -471,7 +471,9 @@ export default function CommercialAccess() {
         open={createOpen}
         spaces={spaces}
         contextKey={contextKey}
-        timeZone={siteTimezone || Intl.DateTimeFormat().resolvedOptions().timeZone}
+        timeZone={
+          siteTimezone || Intl.DateTimeFormat().resolvedOptions().timeZone
+        }
         onClose={() => setCreateOpen(false)}
         onSaved={async () => {
           setCreateOpen(false);
@@ -547,7 +549,7 @@ function AssignAccessModal({
       });
       setErrors({
         ...mapped.errors,
-        ...((mapped.hasUnmappedErrors || !Object.keys(mapped.errors).length)
+        ...(mapped.hasUnmappedErrors || !Object.keys(mapped.errors).length
           ? { form: parsed.message }
           : {}),
       });

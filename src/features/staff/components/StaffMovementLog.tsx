@@ -99,9 +99,7 @@ export function StaffMovementLog({
                     </p>
                   </div>
                   <Badge
-                    variant={
-                      event.outcome === "allowed" ? "success" : "danger"
-                    }
+                    variant={event.outcome === "allowed" ? "success" : "danger"}
                   >
                     {humanize(event.outcome)}
                   </Badge>

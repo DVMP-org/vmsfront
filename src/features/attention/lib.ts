@@ -16,6 +16,7 @@ import type { LucideIcon } from "lucide-react";
 
 import { formatMoney } from "@/lib/currency";
 import { formatDateTime } from "@/lib/datetime";
+import { withSite } from "@/lib/site-context";
 import { humanize } from "@/lib/strings";
 import type { ToneName } from "@/lib/tone";
 import type {
@@ -208,7 +209,7 @@ function maintenanceHref(
 
 /** Where an operator resolves this exact item. */
 export function attentionItemHref(item: AttentionItem, useCase: string) {
-  if (item.href) return item.href;
+  if (item.href) return withSite(item.href, item.site_id);
   if (item.code === "stay.extension_requested") {
     return item.booking_id
       ? `/admin/bookings/${item.booking_id}?tab=extension-request`
@@ -268,9 +269,7 @@ export function attentionDueState(
       tone: "danger",
       days,
       label:
-        days === -1
-          ? "Overdue by a day"
-          : `Overdue by ${Math.abs(days)} days`,
+        days === -1 ? "Overdue by a day" : `Overdue by ${Math.abs(days)} days`,
     };
   }
   if (days === 0) return { tone: "warning", days, label: "Due today" };
@@ -298,7 +297,9 @@ export function attentionKindCount(
   kind: string,
 ) {
   if (!queue) return null;
-  return queue.categories.find((category) => category.kind === kind)?.count ?? 0;
+  return (
+    queue.categories.find((category) => category.kind === kind)?.count ?? 0
+  );
 }
 
 /** Categories with work, most consequential first; plugin categories follow. */
@@ -373,7 +374,9 @@ export function attentionDistribution(categories: AttentionCategory[]) {
   return categories.map((category) => ({
     category,
     kind: attentionCategoryMeta(category),
-    percent: total ? Math.max(2, Math.round((category.count / total) * 100)) : 0,
+    percent: total
+      ? Math.max(2, Math.round((category.count / total) * 100))
+      : 0,
   }));
 }
 

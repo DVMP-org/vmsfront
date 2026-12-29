@@ -39,8 +39,7 @@ export function useBookings(params: BookingListParams = {}, enabled = true) {
     enabled,
     placeholderData: (previousData, previousQuery) => {
       const previousParams = previousQuery?.queryKey[2] as
-        | BookingListParams
-        | undefined;
+        BookingListParams | undefined;
       if (!previousParams) return undefined;
       return JSON.stringify({ ...previousParams, page: undefined }) ===
         JSON.stringify({ ...params, page: undefined })

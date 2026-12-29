@@ -219,11 +219,16 @@ export function useCreateLease(siteId?: string | null) {
 export function useCreateLeaseRenewal(siteId?: string | null) {
   const invalidate = useInvalidateLeases(siteId);
   return useMutation({
-    mutationFn: ({ leaseId, ...input }: LeaseRenewalInput & { leaseId: string }) =>
+    mutationFn: ({
+      leaseId,
+      ...input
+    }: LeaseRenewalInput & { leaseId: string }) =>
       leasesApi.renew(leaseId, input),
     onSuccess: async () => {
       await invalidate();
-      toast.success("Renewal draft created. Review its term and charges before sending it.");
+      toast.success(
+        "Renewal draft created. Review its term and charges before sending it.",
+      );
     },
     onError: (error) => toast.error(parseApiError(error).message),
   });

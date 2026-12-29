@@ -102,7 +102,10 @@ export function RoomDetailsPanel({
             )
           }
         />
-        <Fact label="Last updated" value={formatDateTime(room.updated_at, siteTimezone)} />
+        <Fact
+          label="Last updated"
+          value={formatDateTime(room.updated_at, siteTimezone)}
+        />
       </dl>
 
       <div className="flex flex-col gap-1">

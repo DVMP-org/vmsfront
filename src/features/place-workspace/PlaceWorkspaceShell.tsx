@@ -87,15 +87,27 @@ export function PlaceWorkspaceShell({
         assistantEnabled={assistantEnabled}
         logoHref="/?lobby=1"
       />
-      <div className={cn("lg:grid", isHome ? "lg:grid-cols-[212px_minmax(0,1fr)]" : "lg:grid-cols-[248px_minmax(0,1fr)]")}>
+      <div
+        className={cn(
+          "lg:grid",
+          isHome
+            ? "lg:grid-cols-[212px_minmax(0,1fr)]"
+            : "lg:grid-cols-[248px_minmax(0,1fr)]",
+        )}
+      >
         <aside className="sticky top-14 hidden h-[calc(100dvh-56px)] overflow-y-auto border-r border-[var(--vms-line)] bg-[var(--vms-surface)] lg:block">
           {!open && sidebar}
         </aside>
         <main
           id="place-workspace-content"
-          className={cn("min-w-0 px-4 py-5 sm:px-6 lg:py-7", isHome ? "lg:px-9" : "lg:px-8")}
+          className={cn(
+            "min-w-0 px-4 py-5 sm:px-6 lg:py-7",
+            isHome ? "lg:px-9" : "lg:px-8",
+          )}
         >
-          <div className={cn("mx-auto", isHome ? "max-w-[1260px]" : "max-w-6xl")}>
+          <div
+            className={cn("mx-auto", isHome ? "max-w-[1260px]" : "max-w-6xl")}
+          >
             {query.isPending ? (
               <PlaceContentSkeleton />
             ) : query.isError ? (

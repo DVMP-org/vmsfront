@@ -774,7 +774,9 @@ export function DataTable<T extends Record<string, any>>({
     serverSide && total !== undefined ? total : sortedData.length;
 
   const pageRowIds = paginatedData.map((row) => rowIdOf(row));
-  const selectedOnPage = pageRowIds.filter((rowId) => selected.has(rowId)).length;
+  const selectedOnPage = pageRowIds.filter((rowId) =>
+    selected.has(rowId),
+  ).length;
   const allSelected =
     pageRowIds.length > 0 && selectedOnPage === pageRowIds.length;
   const someSelected = selectedOnPage > 0 && !allSelected;
@@ -1068,12 +1070,7 @@ export function DataTable<T extends Record<string, any>>({
   };
 
   return (
-    <div
-      className={cn(
-        "w-full space-y-4",
-        className,
-      )}
-    >
+    <div className={cn("w-full space-y-4", className)}>
       {confirmationDialog}
       <DataTableToolbar
         tableLabel={tableLabel}
@@ -1098,11 +1095,13 @@ export function DataTable<T extends Record<string, any>>({
         cardViewEnabled={cardViewEnabled}
         viewMode={viewMode}
         onViewModeChange={() =>
-          setViewMode((current) => current === "table" ? "cards" : "table")
+          setViewMode((current) => (current === "table" ? "cards" : "table"))
         }
         density={density}
         onDensityChange={() =>
-          setDensity((current) => current === "comfortable" ? "compact" : "comfortable")
+          setDensity((current) =>
+            current === "comfortable" ? "compact" : "comfortable",
+          )
         }
       />
 
@@ -1161,7 +1160,10 @@ export function DataTable<T extends Record<string, any>>({
       />
 
       {selectable && selected.size > 0 ? (
-        <p className="border-t border-[var(--vms-line)] pt-3 text-xs text-[var(--vms-ink-muted)]" aria-live="polite">
+        <p
+          className="border-t border-[var(--vms-line)] pt-3 text-xs text-[var(--vms-ink-muted)]"
+          aria-live="polite"
+        >
           {selected.size} row{selected.size !== 1 ? "s" : ""} selected
         </p>
       ) : null}

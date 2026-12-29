@@ -60,8 +60,7 @@ export function PlaceMaintenanceSection() {
       maintenance_tab: {
         defaultValue: "open",
         deserialize: (value: string | null) =>
-          value &&
-          ["open", "in_progress", "resolved", "all"].includes(value)
+          value && ["open", "in_progress", "resolved", "all"].includes(value)
             ? value
             : "open",
       },
@@ -74,9 +73,7 @@ export function PlaceMaintenanceSection() {
     config: queryConfig,
     skipInitialSync: true,
   });
-  const [page, setPage] = useState(
-    () => initializeFromUrl("maintenance_page"),
-  );
+  const [page, setPage] = useState(() => initializeFromUrl("maintenance_page"));
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<"open" | "in_progress" | "resolved" | "all">(
     () => initializeFromUrl("maintenance_tab") || "open",
@@ -311,7 +308,10 @@ export function PlaceMaintenanceSection() {
                           {titleCase(item.category)}
                         </td>
                         <td className="hidden whitespace-nowrap px-3 py-2.5 text-xs text-[var(--vms-ink-muted)] md:table-cell">
-                          {formatDateTime(item.created_at, context.site_timezone)}
+                          {formatDateTime(
+                            item.created_at,
+                            context.site_timezone,
+                          )}
                         </td>
                         <td className="px-3 py-2.5">
                           <StatusPill status={item.status} />

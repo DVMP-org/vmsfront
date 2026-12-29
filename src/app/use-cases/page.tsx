@@ -4,7 +4,10 @@ import Image from "next/image";
 import { ArrowUpRight, ArrowRight } from "lucide-react";
 import { Eyebrow, MarketingFrame } from "@/components/marketing/MarketingFrame";
 import { MarketingPageIllustration } from "@/components/marketing/MarketingPageIllustration";
-import { MarketingPropertyImage, type PropertyImageKind } from "@/components/marketing/MarketingPropertyImage";
+import {
+  MarketingPropertyImage,
+  type PropertyImageKind,
+} from "@/components/marketing/MarketingPropertyImage";
 
 export const metadata: Metadata = {
   title: "Property Operations Use Cases | Enfold",
@@ -154,7 +157,9 @@ export default function UseCasesPage() {
                     fill
                     sizes="(max-width: 760px) 100vw, 50vw"
                   />
-                  <span className="mk-property-image-caption">Portfolio operations</span>
+                  <span className="mk-property-image-caption">
+                    Portfolio operations
+                  </span>
                 </div>
               ) : (
                 <MarketingPageIllustration

@@ -10,9 +10,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { PaginationBar } from "@/components/ui/PaginationBar";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { OrganizationAdminHeader } from "@/features/organization-admin/OrganizationAdminHeader";
-import {
-  useWorkspaceContext,
-} from "@/features/context/use-workspace-context";
+import { useWorkspaceContext } from "@/features/context/use-workspace-context";
 import { workspacePermissions } from "@/features/context/api";
 import { useAdminProfile } from "@/hooks/use-admin-profile";
 import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
@@ -60,9 +58,9 @@ function OrgAdminPlugins({ organizationId }: { organizationId: string }) {
   const canManage = hasAdminPermission(profile.data, "admins.list");
   const workspace = useWorkspaceContext();
   const siteAuthority = workspacePermissions(workspace.data).includes("*")
-    ? workspace.data?.management?.selected_site ??
-    workspace.data?.management?.authoritative_site ??
-    null
+    ? (workspace.data?.management?.selected_site ??
+      workspace.data?.management?.authoritative_site ??
+      null)
     : null;
   const siteOnlyMode = !canManage && Boolean(siteAuthority);
 
@@ -109,7 +107,8 @@ function OrgAdminPlugins({ organizationId }: { organizationId: string }) {
     { page, pageSize: PAGE_SIZE, search: debouncedSearch, category },
     canManage && view === "catalog",
   );
-  const categories = useMarketplaceCategories(canManage); const action = usePluginAction(organizationId);
+  const categories = useMarketplaceCategories(canManage);
+  const action = usePluginAction(organizationId);
 
   const installedIds = useMemo(
     () => new Set((installed.data ?? []).map((plugin) => plugin.id)),
@@ -130,7 +129,8 @@ function OrgAdminPlugins({ organizationId }: { organizationId: string }) {
     view === "installed" ? installedRows : catalogRows;
   const active = view === "installed" ? installed : catalog;
   const hasPluginFilters =
-    Boolean(debouncedSearch.trim()) || (view === "catalog" && Boolean(category));
+    Boolean(debouncedSearch.trim()) ||
+    (view === "catalog" && Boolean(category));
 
   const selectedPlugin: PluginRecord | undefined =
     installed.data?.find((plugin) => plugin.id === selectedId) ??
@@ -143,7 +143,7 @@ function OrgAdminPlugins({ organizationId }: { organizationId: string }) {
 
   const selectedIsInstalled = selectedPlugin
     ? installedIds.has(selectedPlugin.id) ||
-    (selectedPlugin as MarketplacePlugin).installed === true
+      (selectedPlugin as MarketplacePlugin).installed === true
     : false;
 
   const openPlugin = (plugin: PluginRecord) => setSelectedId(plugin.id);
@@ -238,7 +238,11 @@ function OrgAdminPlugins({ organizationId }: { organizationId: string }) {
                   tone="warning"
                   title="Showing saved plugins"
                   action={
-                    <Button variant="outline" size="sm" onClick={() => active.refetch()}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => active.refetch()}
+                    >
                       <RefreshCw aria-hidden="true" className="h-4 w-4" />
                       Retry
                     </Button>
@@ -307,7 +311,8 @@ function OrgAdminPlugins({ organizationId }: { organizationId: string }) {
                     installedIds.has(plugin.id) ||
                     (plugin as MarketplacePlugin).installed === true;
                   const pending =
-                    action.isPending && action.variables?.pluginId === plugin.id;
+                    action.isPending &&
+                    action.variables?.pluginId === plugin.id;
                   return (
                     <PluginCard
                       key={plugin.id}
@@ -325,8 +330,8 @@ function OrgAdminPlugins({ organizationId }: { organizationId: string }) {
           </section>
 
           {view === "catalog" &&
-            catalog.data &&
-            catalog.data.total_pages > 1 ? (
+          catalog.data &&
+          catalog.data.total_pages > 1 ? (
             <PaginationBar
               page={catalog.data.page}
               pageSize={catalog.data.page_size}

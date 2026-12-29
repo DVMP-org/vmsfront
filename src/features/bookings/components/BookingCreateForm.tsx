@@ -8,7 +8,10 @@ import { useWorkspaceContext } from "@/features/context/use-workspace-context";
 import { PanelState } from "@/features/dashboard/DashboardPrimitives";
 import { placeRelationshipsApi, placesApi } from "@/features/places/api";
 import type { Place } from "@/features/places/api";
-import { fromZonedDateTimeInputValue, toZonedDateTimeInputValue } from "@/lib/datetime";
+import {
+  fromZonedDateTimeInputValue,
+  toZonedDateTimeInputValue,
+} from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
 import { advanceCalendarDate } from "../lib";
 import { useCreateBooking } from "../queries";
@@ -25,7 +28,10 @@ const KINDS_BY_DOMAIN: Record<string, string[]> = {
 const HOST_ROLES = ["resident", "owner", "tenant", "household_member"];
 
 function defaultWindow(siteTimezone: string) {
-  const today = toZonedDateTimeInputValue(new Date(), siteTimezone).slice(0, 10);
+  const today = toZonedDateTimeInputValue(new Date(), siteTimezone).slice(
+    0,
+    10,
+  );
   return {
     checkIn: `${advanceCalendarDate(today, 1)}T09:00`,
     checkOut: `${advanceCalendarDate(today, 3)}T10:00`,
@@ -119,7 +125,11 @@ export function BookingCreateForm({
 
   if (context.isPending) {
     return (
-      <PanelState kind="loading" title="Loading this Site" description="Preparing booking options and local times." />
+      <PanelState
+        kind="loading"
+        title="Loading this Site"
+        description="Preparing booking options and local times."
+      />
     );
   }
 
@@ -156,14 +166,22 @@ export function BookingCreateForm({
           start = fromZonedDateTimeInputValue(checkIn, siteTimezone);
           setCheckInError("");
         } catch (cause) {
-          setCheckInError(cause instanceof Error ? cause.message : "Enter a valid arrival time.");
+          setCheckInError(
+            cause instanceof Error
+              ? cause.message
+              : "Enter a valid arrival time.",
+          );
           return;
         }
         try {
           end = fromZonedDateTimeInputValue(checkOut, siteTimezone);
           setCheckOutError("");
         } catch (cause) {
-          setCheckOutError(cause instanceof Error ? cause.message : "Enter a valid departure time.");
+          setCheckOutError(
+            cause instanceof Error
+              ? cause.message
+              : "Enter a valid departure time.",
+          );
           return;
         }
         create.mutate(
@@ -280,7 +298,12 @@ export function BookingCreateForm({
       ) : null}
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field id="booking-check-in" label="Arriving" error={checkInError} required>
+        <Field
+          id="booking-check-in"
+          label="Arriving"
+          error={checkInError}
+          required
+        >
           {(control) => (
             <input
               {...control}
@@ -288,11 +311,24 @@ export function BookingCreateForm({
               className={fieldControlClassName}
               value={checkIn}
               disabled={!siteTimezone}
-              onChange={(event) => { setCheckIn(event.target.value); setCheckInError(""); }}
+              onChange={(event) => {
+                setCheckIn(event.target.value);
+                setCheckInError("");
+              }}
             />
           )}
         </Field>
-        <Field id="booking-check-out" label="Leaving" error={checkOutError || (checkIn && checkOut && checkOut <= checkIn ? "Leaving must be after arriving." : "")} required>
+        <Field
+          id="booking-check-out"
+          label="Leaving"
+          error={
+            checkOutError ||
+            (checkIn && checkOut && checkOut <= checkIn
+              ? "Leaving must be after arriving."
+              : "")
+          }
+          required
+        >
           {(control) => (
             <input
               {...control}
@@ -300,15 +336,27 @@ export function BookingCreateForm({
               className={fieldControlClassName}
               value={checkOut}
               disabled={!siteTimezone}
-              onChange={(event) => { setCheckOut(event.target.value); setCheckOutError(""); }}
+              onChange={(event) => {
+                setCheckOut(event.target.value);
+                setCheckOutError("");
+              }}
             />
           )}
         </Field>
       </div>
       <p className="text-xs text-[var(--vms-ink-muted)]">
-        {siteTimezone ? `Times use the Site time zone: ${siteTimezone}.` : (
-          <>Site time zone unavailable. Booking dates are disabled.{" "}
-            <button type="button" className="font-medium text-[var(--vms-ink)] underline underline-offset-2" onClick={() => void context.refetch()}>Retry Site context</button>
+        {siteTimezone ? (
+          `Times use the Site time zone: ${siteTimezone}.`
+        ) : (
+          <>
+            Site time zone unavailable. Booking dates are disabled.{" "}
+            <button
+              type="button"
+              className="font-medium text-[var(--vms-ink)] underline underline-offset-2"
+              onClick={() => void context.refetch()}
+            >
+              Retry Site context
+            </button>
           </>
         )}
       </p>

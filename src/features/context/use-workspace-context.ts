@@ -56,7 +56,10 @@ export function useWorkspaceContext() {
 
   useEffect(() => {
     if (!resolvedSiteId) return;
-    if (selectedSiteId === resolvedSiteId && selectedSiteName === resolvedSiteName) {
+    if (
+      selectedSiteId === resolvedSiteId &&
+      selectedSiteName === resolvedSiteName
+    ) {
       return;
     }
     setSelectedSite({ id: resolvedSiteId, name: resolvedSiteName ?? "" });

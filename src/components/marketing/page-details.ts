@@ -167,7 +167,10 @@ export const solutionDetails: Record<string, MarketingEnrichment> = {
     ],
     related: [
       { label: "Hospitality workflows", href: "/use-cases" },
-      { label: "Guest and place records", href: "/features/occupancy-management" },
+      {
+        label: "Guest and place records",
+        href: "/features/occupancy-management",
+      },
       {
         label: "Connected infrastructure",
         href: "/platform/connected-infrastructure",

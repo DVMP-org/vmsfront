@@ -1,7 +1,7 @@
 PNPM ?= pnpm
 APP ?= admin
 
-.PHONY: install serve dev-app build build-apps lint lint-apps typecheck typecheck-app test test-apps test-e2e verify clean heroku-release
+.PHONY: install serve dev-app build build-apps lint lint-fix format lint-apps typecheck typecheck-app test test-apps test-e2e verify clean heroku-release
 
 install:
 	$(PNPM) install --frozen-lockfile
@@ -20,6 +20,12 @@ build-apps:
 
 lint:
 	$(PNPM) lint
+
+lint-fix:
+	$(PNPM) exec next lint --fix
+
+format:
+	$(PNPM) exec prettier --write src apps packages playwright scripts --ignore-unknown
 
 lint-apps:
 	$(PNPM) lint:apps

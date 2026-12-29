@@ -103,7 +103,9 @@ export function PlaceSidebar({
                       )}
                     >
                       <Icon aria-hidden className="h-4 w-4 shrink-0" />
-                      <span className="min-w-0 line-clamp-2 break-words leading-5">{item.label}</span>
+                      <span className="min-w-0 line-clamp-2 break-words leading-5">
+                        {item.label}
+                      </span>
                     </Link>
                   </li>
                 );
@@ -133,7 +135,9 @@ export function PlaceSidebar({
                       )}
                     >
                       <Zap aria-hidden className="h-4 w-4 shrink-0" />
-                      <span className="min-w-0 line-clamp-2 break-words leading-5">{item.label}</span>
+                      <span className="min-w-0 line-clamp-2 break-words leading-5">
+                        {item.label}
+                      </span>
                     </Link>
                   </li>
                 );

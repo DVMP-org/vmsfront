@@ -48,7 +48,9 @@ const baseAnalytics: AnalyticsSummary = {
   },
 };
 
-function mount(overrides: Partial<Parameters<typeof OperationsPulsePanel>[0]> = {}) {
+function mount(
+  overrides: Partial<Parameters<typeof OperationsPulsePanel>[0]> = {},
+) {
   return render(
     <OperationsPulsePanel
       analytics={baseAnalytics}
@@ -82,9 +84,9 @@ describe("domain resources", () => {
   });
 
   it("tolerates missing or malformed series", () => {
-    expect(buildResourceSeries({ ...baseAnalytics, time_series: null }, 14)).toEqual(
-      [],
-    );
+    expect(
+      buildResourceSeries({ ...baseAnalytics, time_series: null }, 14),
+    ).toEqual([]);
     expect(
       buildResourceSeries(
         {
@@ -104,7 +106,11 @@ describe("domain resources", () => {
 
   it("names the same series for each domain", () => {
     expect(resourceCopy("residential")).toEqual(
-      expect.objectContaining({ places: "Units & places", parties: "People in directory", relationships: "Occupancies" }),
+      expect.objectContaining({
+        places: "Units & places",
+        parties: "People in directory",
+        relationships: "Occupancies",
+      }),
     );
     expect(resourceCopy("commercial")).toEqual(
       expect.objectContaining({
@@ -114,7 +120,11 @@ describe("domain resources", () => {
       }),
     );
     expect(resourceCopy("hospitality")).toEqual(
-      expect.objectContaining({ places: "Rooms & places", visitors: "Invited visitors", parties: "People in directory" }),
+      expect.objectContaining({
+        places: "Rooms & places",
+        visitors: "Invited visitors",
+        parties: "People in directory",
+      }),
     );
     expect(resourceCopy("Mixed use").places).toBe("Places");
   });
@@ -140,11 +150,12 @@ describe("OperationsPulsePanel", () => {
     expect(
       screen.getByRole("button", { name: "People in directory" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Invitations" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Visit sessions" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(
+      screen.getByRole("button", { name: "Invitations" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Visit sessions" }),
+    ).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByTestId("chart")).toBeInTheDocument();
   });
 
@@ -172,17 +183,23 @@ describe("OperationsPulsePanel", () => {
     expect(invitations).toHaveAttribute("aria-pressed", "false");
     expect(chart).not.toHaveAccessibleName(/Invitations/);
 
-    for (const name of ["Places", "Visit sessions", "Place relationships", "Invited visitors"]) {
+    for (const name of [
+      "Places",
+      "Visit sessions",
+      "Place relationships",
+      "Invited visitors",
+    ]) {
       fireEvent.click(screen.getByRole("button", { name }));
     }
-    fireEvent.click(screen.getByRole("button", { name: "Checkpoint decisions" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Checkpoint decisions" }),
+    );
     expect(
       screen.getByRole("button", { name: "Checkpoint decisions" }),
     ).toHaveAttribute("aria-pressed", "false");
-    expect(screen.getByRole("button", { name: "People in directory" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(
+      screen.getByRole("button", { name: "People in directory" }),
+    ).toHaveAttribute("aria-pressed", "true");
   });
 
   it("shows an empty state when the period has no activity", () => {

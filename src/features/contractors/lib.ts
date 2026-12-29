@@ -64,8 +64,11 @@ export function contractorExtendedAccessEnd(
   days: number,
   timeZone?: string | null,
 ) {
-  const baseDate = currentEnd.slice(0, 10) ||
-    (timeZone ? toZonedDateTimeInputValue(new Date(), timeZone).slice(0, 10) : "");
+  const baseDate =
+    currentEnd.slice(0, 10) ||
+    (timeZone
+      ? toZonedDateTimeInputValue(new Date(), timeZone).slice(0, 10)
+      : "");
   if (!baseDate) return "";
   const [year, month, day] = baseDate.split("-").map(Number);
   const departureDate = new Date(Date.UTC(year, month - 1, day + days));

@@ -43,8 +43,8 @@ export default function FeaturesPage() {
           <Eyebrow>Product features</Eyebrow>
           <h1>Everyday property workflows, brought together.</h1>
           <p className="mk-lead">
-            Explore how Enfold helps teams keep site, people, access, charge
-            and maintenance work in context.
+            Explore how Enfold helps teams keep site, people, access, charge and
+            maintenance work in context.
           </p>
         </section>
         <div className="mk-feature-index-grid">

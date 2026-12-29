@@ -5,7 +5,11 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { QueryClient, QueryClientProvider, useMutation } from "@tanstack/react-query";
+import {
+  QueryClient,
+  QueryClientProvider,
+  useMutation,
+} from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RoomEditor } from "./RoomEditor";
@@ -46,15 +50,21 @@ vi.mock("../queries", () => ({
     isPending: false,
     isError: false,
   }),
-  useCreateRoomCategory: () => useMutation({
-    mutationFn: ({ name, siteId }: { name: string; siteId: string }) =>
-      mocks.createCategory({ site_id: siteId, name, description: null, place_ids: [] }),
-  }),
-  useSaveHospitalityRoom: (roomId?: string) => useMutation({
-    mutationFn: (body: unknown) => roomId
-      ? mocks.updateRoom(roomId, body)
-      : mocks.createRoom(body),
-  }),
+  useCreateRoomCategory: () =>
+    useMutation({
+      mutationFn: ({ name, siteId }: { name: string; siteId: string }) =>
+        mocks.createCategory({
+          site_id: siteId,
+          name,
+          description: null,
+          place_ids: [],
+        }),
+    }),
+  useSaveHospitalityRoom: (roomId?: string) =>
+    useMutation({
+      mutationFn: (body: unknown) =>
+        roomId ? mocks.updateRoom(roomId, body) : mocks.createRoom(body),
+    }),
 }));
 
 vi.mock("@/features/place-groups/api", () => ({
@@ -169,7 +179,11 @@ describe("room category in the editor", () => {
   });
 
   it("uses Enter in the inline category editor without saving the room", async () => {
-    mocks.createCategory.mockResolvedValue({ id: "group-new", name: "Suite", places: [] });
+    mocks.createCategory.mockResolvedValue({
+      id: "group-new",
+      name: "Suite",
+      places: [],
+    });
     mount();
     fireEvent.click(screen.getByRole("button", { name: /New category/ }));
     const name = screen.getByLabelText("New category name");

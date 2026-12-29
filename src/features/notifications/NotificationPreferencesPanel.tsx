@@ -14,7 +14,10 @@ import { Switch } from "@/components/ui/Switch";
 import { useAppStore } from "@/store/app-store";
 import { useAuthStore } from "@/store/auth-store";
 import { parseApiError } from "@/lib/error-utils";
-import { useNotificationPreferences, useSaveNotificationPreference } from "./queries";
+import {
+  useNotificationPreferences,
+  useSaveNotificationPreference,
+} from "./queries";
 import { useWebPush } from "./OneSignalWebPush";
 
 const channels = [
@@ -43,7 +46,8 @@ const events = [
   {
     id: "visitor_checkpoint_entered",
     label: "Visitor entered a checkpoint",
-    description: "A visitor passed an entry checkpoint on the way to or within the Site.",
+    description:
+      "A visitor passed an entry checkpoint on the way to or within the Site.",
   },
   {
     id: "visitor_checkpoint_exited",
@@ -82,7 +86,11 @@ export function NotificationPreferencesPanel() {
 
   if (preferences.isPending && !preferences.data) {
     return (
-      <div className="space-y-3" role="status" aria-label="Loading notification preferences">
+      <div
+        className="space-y-3"
+        role="status"
+        aria-label="Loading notification preferences"
+      >
         {[0, 1, 2].map((item) => (
           <Skeleton key={item} className="h-24 w-full" />
         ))}
@@ -181,7 +189,10 @@ export function NotificationPreferencesPanel() {
             Visitor access updates
           </h2>
           <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
-            Choose which optional channels can reach you. SMS and WhatsApp preferences apply when your Organization sends through those channels. When a policy enables push, an in-app copy is also kept in your inbox.
+            Choose which optional channels can reach you. SMS and WhatsApp
+            preferences apply when your Organization sends through those
+            channels. When a policy enables push, an in-app copy is also kept in
+            your inbox.
           </p>
         </div>
         <div className="divide-y divide-[var(--vms-line)]">
@@ -208,7 +219,10 @@ export function NotificationPreferencesPanel() {
                     save.variables?.channel === channel.id;
                   return (
                     <div key={channel.id} className="flex items-center gap-2">
-                      <Icon aria-hidden="true" className="h-4 w-4 text-[var(--vms-ink-muted)]" />
+                      <Icon
+                        aria-hidden="true"
+                        className="h-4 w-4 text-[var(--vms-ink-muted)]"
+                      />
                       <Switch
                         id={`notification-${event.id}-${channel.id}`}
                         label={label}
@@ -222,7 +236,9 @@ export function NotificationPreferencesPanel() {
                           })
                         }
                       />
-                      {pending ? <span className="sr-only">Saving {channel.label}</span> : null}
+                      {pending ? (
+                        <span className="sr-only">Saving {channel.label}</span>
+                      ) : null}
                     </div>
                   );
                 })}
@@ -242,7 +258,8 @@ export function NotificationPreferencesPanel() {
         </p>
       ) : null}
       <p className="text-xs leading-5 text-[var(--vms-ink-muted)]">
-        Site and Organization notification rules may require certain operational alerts. Required alerts can’t be disabled here.
+        Site and Organization notification rules may require certain operational
+        alerts. Required alerts can’t be disabled here.
       </p>
     </div>
   );

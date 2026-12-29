@@ -43,7 +43,9 @@ describe("transaction detail", () => {
   it("formats the amount in the transaction currency", () => {
     render(<TransactionDetailPage />);
 
-    expect(screen.getByRole("heading", { name: /TRX-USD-001/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /TRX-USD-001/ }),
+    ).toBeInTheDocument();
     expect(screen.getByText("$25,000")).toBeInTheDocument();
     expect(screen.getByText("USD")).toBeInTheDocument();
   });

@@ -24,7 +24,8 @@ export const Playground: Story = {};
 export const FirstUse: Story = {
   args: {
     title: "Add your first property",
-    description: "Create a Site to organize its Places, people, and operations.",
+    description:
+      "Create a Site to organize its Places, people, and operations.",
     illustration: "property",
   },
 };

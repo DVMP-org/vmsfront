@@ -22,8 +22,9 @@ vi.mock("sonner", () => ({
 }));
 
 vi.mock("@/store/app-store", () => ({
-  useAppStore: (selector: (state: { organization: { id: string } }) => unknown) =>
-    selector({ organization: { id: "org" } }),
+  useAppStore: (
+    selector: (state: { organization: { id: string } }) => unknown,
+  ) => selector({ organization: { id: "org" } }),
 }));
 
 vi.mock("@/store/auth-store", () => ({
@@ -188,7 +189,13 @@ describe("AccessWorkspace", () => {
       status: "cancelled",
       valid_from: new Date(Date.now() - 86_400_000).toISOString(),
       valid_to: new Date(Date.now() - 43_200_000).toISOString(),
-      guests: [{ ...invitation.guests[0], id: "closed-guest", display_name_snapshot: "Closed Visitor" }],
+      guests: [
+        {
+          ...invitation.guests[0],
+          id: "closed-guest",
+          display_name_snapshot: "Closed Visitor",
+        },
+      ],
     };
     vi.mocked(accessJourneyApi.list).mockResolvedValue({
       items: [invitation, closedInvitation],

@@ -39,18 +39,22 @@ export function DefinitionActivity({
   const isLeaseDefinition =
     Boolean(query.data?.assignment_count) &&
     query.data?.lease_assignment_count === query.data?.assignment_count;
-  const hasMultipleSchedules = monthlyActivity.reduce(
-    (count, point) => count + point.count,
-    0,
-  ) > 1;
+  const hasMultipleSchedules =
+    monthlyActivity.reduce((count, point) => count + point.count, 0) > 1;
   const showTrend =
     !isLeaseDefinition ||
     ((query.data?.assignment_count ?? 0) > 1 && hasMultipleSchedules);
 
   return (
-    <section className="space-y-3" aria-labelledby="definition-activity-heading">
+    <section
+      className="space-y-3"
+      aria-labelledby="definition-activity-heading"
+    >
       <div>
-        <h2 id="definition-activity-heading" className="text-base font-semibold">
+        <h2
+          id="definition-activity-heading"
+          className="text-base font-semibold"
+        >
           Billing activity
         </h2>
         <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
@@ -70,7 +74,11 @@ export function DefinitionActivity({
           tone="danger"
           title="Billing activity is unavailable"
           action={
-            <Button variant="outline" size="sm" onClick={() => void query.refetch()}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void query.refetch()}
+            >
               Retry
             </Button>
           }
@@ -84,7 +92,11 @@ export function DefinitionActivity({
               tone="warning"
               title="Showing the last activity snapshot"
               action={
-                <Button variant="outline" size="sm" onClick={() => void query.refetch()}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void query.refetch()}
+                >
                   Refresh
                 </Button>
               }

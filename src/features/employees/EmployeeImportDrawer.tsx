@@ -142,7 +142,9 @@ export function EmployeeImportDrawer({
     Boolean(importId) &&
     !runQuery.isError &&
     (!result || result.status === "queued" || result.status === "running");
-  const terminal = Boolean(result && result.status !== "queued" && result.status !== "running");
+  const terminal = Boolean(
+    result && result.status !== "queued" && result.status !== "running",
+  );
 
   const selectedFileSize = useMemo(() => {
     if (!file) return "";
@@ -158,7 +160,8 @@ export function EmployeeImportDrawer({
       ? parseApiError(runQuery.error).message
       : null;
 
-  const canSubmit = Boolean(siteId && file) && !importId && !startImport.isPending;
+  const canSubmit =
+    Boolean(siteId && file) && !importId && !startImport.isPending;
 
   function resetForAnother() {
     setImportId(null);
@@ -317,14 +320,18 @@ export function EmployeeImportDrawer({
                     >
                       <span className="min-w-0">
                         <span className="flex items-center gap-2 text-sm font-medium text-[var(--vms-ink)]">
-                          <History className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <History
+                            className="h-3.5 w-3.5 shrink-0"
+                            aria-hidden="true"
+                          />
                           <span className="truncate">
                             {item.file_name || "Employee import"}
                           </span>
                         </span>
                         <span className="mt-0.5 block text-xs text-[var(--vms-ink-muted)]">
                           {formatDateTime(item.created_at)} ·{" "}
-                          {item.successful_rows} imported, {item.failed_rows} failed
+                          {item.successful_rows} imported, {item.failed_rows}{" "}
+                          failed
                         </span>
                       </span>
                       <Badge
@@ -356,7 +363,10 @@ export function EmployeeImportDrawer({
       {importId && waiting ? (
         <InlineAlert tone="info" title="Import in progress">
           <span className="flex items-center gap-2">
-            <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+            <Loader2
+              className="h-4 w-4 animate-spin motion-reduce:animate-none"
+              aria-hidden="true"
+            />
             Processing the file in the background. Results appear here
             automatically.
           </span>
@@ -371,7 +381,9 @@ export function EmployeeImportDrawer({
         </InlineAlert>
       ) : null}
 
-      {result?.status === "completed" ? <ImportResultPanel result={result} /> : null}
+      {result?.status === "completed" ? (
+        <ImportResultPanel result={result} />
+      ) : null}
 
       {terminal ? (
         <Button

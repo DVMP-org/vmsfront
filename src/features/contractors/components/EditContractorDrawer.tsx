@@ -134,7 +134,8 @@ export function EditContractorDrawer({
       ...current,
       access_from:
         current.access_from === priorFrom ? persistedFrom : current.access_from,
-      access_to: current.access_to === priorTo ? persistedTo : current.access_to,
+      access_to:
+        current.access_to === priorTo ? persistedTo : current.access_to,
     }));
     // The zone may resolve just after the drawer opens. Reformat only the
     // persisted access window; resetting the whole draft makes the open panel
@@ -145,11 +146,7 @@ export function EditContractorDrawer({
     setDraft((current) => ({ ...current, [key]: value }));
     setErrors((current) => {
       const fieldId = FIELD_IDS[key as keyof typeof FIELD_IDS];
-      if (
-        !current[key] &&
-        (!fieldId || !current[fieldId]) &&
-        !current.form
-      ) {
+      if (!current[key] && (!fieldId || !current[fieldId]) && !current.form) {
         return current;
       }
       const next = { ...current };

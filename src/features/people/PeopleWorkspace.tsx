@@ -3,13 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  CheckCircle2,
-  KeyRound,
-  Mail,
-  Plus,
-  ShieldCheck,
-} from "lucide-react";
+import { CheckCircle2, KeyRound, Mail, Plus, ShieldCheck } from "lucide-react";
 
 import { PlacePicker } from "@/components/sites/PlacePicker";
 import { Badge } from "@/components/ui/Badge";
@@ -105,7 +99,9 @@ export default function PeopleWorkspace() {
       header: "Party role",
       sortable: true,
       minWidth: 130,
-      accessor: (person) => <Badge variant="default">{humanize(person.role)}</Badge>,
+      accessor: (person) => (
+        <Badge variant="default">{humanize(person.role)}</Badge>
+      ),
     },
     {
       key: "place",
@@ -175,12 +171,14 @@ export default function PeopleWorkspace() {
         eyebrow={`${organization?.name || "Organization"} / ${selectedSite?.name || "Select a Site"}`}
         title="People"
         description="Every person here is a Party attached to a non-Site Place in the selected Site. Site managers are administered separately and may also hold a Place relationship."
-        primaryAction={canManage ? (
-              <Button onClick={() => setAddOpen(true)}>
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                Add party
-              </Button>
-        ) : undefined}
+        primaryAction={
+          canManage ? (
+            <Button onClick={() => setAddOpen(true)}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Add party
+            </Button>
+          ) : undefined
+        }
       />
 
       {notice ? (
@@ -211,7 +209,6 @@ export default function PeopleWorkspace() {
         </InlineAlert>
       ) : (
         <section className="space-y-3">
-
           <DataTable
             data={rows}
             columns={columns}

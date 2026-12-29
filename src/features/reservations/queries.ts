@@ -50,8 +50,7 @@ export function useReservations(params: ReservationListParams = {}) {
     queryFn: async () => unwrap(await reservationsService.list(params)),
     placeholderData: (previousData, previousQuery) => {
       const previousParams = previousQuery?.queryKey[2] as
-        | ReservationListParams
-        | undefined;
+        ReservationListParams | undefined;
       if (!previousParams) return undefined;
       return JSON.stringify({ ...previousParams, page: undefined }) ===
         JSON.stringify({ ...params, page: undefined })

@@ -16,11 +16,7 @@ vi.mock("./api", async () => {
   };
 });
 
-function PermissionsProbe({
-  audience,
-}: {
-  audience: "admin" | "employee";
-}) {
+function PermissionsProbe({ audience }: { audience: "admin" | "employee" }) {
   const query = useSiteRolePermissions("site-1", true, audience);
   return (
     <p data-testid="permissions">

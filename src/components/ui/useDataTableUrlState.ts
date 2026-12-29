@@ -1,11 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type {
-  Column,
-  FilterConfig,
-  FilterDefinition,
-} from "./DataTable";
+import type { Column, FilterConfig, FilterDefinition } from "./DataTable";
 
 export type TableSortDirection = "asc" | "desc" | null;
 export type TableSortState = {
@@ -138,10 +134,7 @@ export function useDataTableUrlState<T>({
       ) {
         return;
       }
-      if (
-        definition.type === "date" &&
-        !/^\d{4}-\d{2}-\d{2}$/.test(value)
-      ) {
+      if (definition.type === "date" && !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
         return;
       }
       filterValues[definition.field] = value;
@@ -151,9 +144,7 @@ export function useDataTableUrlState<T>({
     const sortMatch = sortValue?.match(/^([^:]+):(asc|desc)$/);
     const safeSort =
       sortMatch &&
-      columns.some(
-        (column) => column.key === sortMatch[1] && column.sortable,
-      )
+      columns.some((column) => column.key === sortMatch[1] && column.sortable)
         ? sortMatch
         : null;
     const requestedPage = Number(params.get(prefix + "page") || 1);
@@ -181,7 +172,14 @@ export function useDataTableUrlState<T>({
           ? ("cards" as const)
           : ("table" as const),
     };
-  }, [availableFilters, canShowCards, columns, pageSize, pageSizeOptions, prefix]);
+  }, [
+    availableFilters,
+    canShowCards,
+    columns,
+    pageSize,
+    pageSizeOptions,
+    prefix,
+  ]);
 
   const refs = useRef({
     setSearch,
@@ -257,9 +255,7 @@ export function useDataTableUrlState<T>({
         hadQueryStateRef.current = false;
         setQueryStateActive(false);
         current.setSearch(wasActive ? "" : current.initialSearch);
-        current.setFilters(
-          wasActive ? {} : current.getInitialFilterValues(),
-        );
+        current.setFilters(wasActive ? {} : current.getInitialFilterValues());
         if (!wasActive && current.initialSort) {
           const [column, direction] = current.initialSort.split(":");
           current.setSort({
@@ -304,9 +300,7 @@ export function useDataTableUrlState<T>({
       if (key.startsWith(prefix)) params.delete(key);
     }
     const activeSort =
-      sort.column && sort.direction
-        ? sort.column + ":" + sort.direction
-        : null;
+      sort.column && sort.direction ? sort.column + ":" + sort.direction : null;
     const hasState =
       Boolean(search) ||
       Object.keys(filters).length > 0 ||
@@ -344,9 +338,7 @@ export function useDataTableUrlState<T>({
       (query ? "?" + query : "") +
       window.location.hash;
     const currentUrl =
-      window.location.pathname +
-      window.location.search +
-      window.location.hash;
+      window.location.pathname + window.location.search + window.location.hash;
     if (nextUrl !== currentUrl) {
       window.history.replaceState(window.history.state, "", nextUrl);
     }

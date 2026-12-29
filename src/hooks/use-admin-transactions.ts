@@ -17,8 +17,7 @@ export function useAdminTransactions(params: {
     },
     placeholderData: (previousData, previousQuery) => {
       const previousParams = previousQuery?.queryKey[2] as
-        | typeof params
-        | undefined;
+        typeof params | undefined;
       if (!previousParams) return undefined;
       return JSON.stringify({ ...previousParams, page: undefined }) ===
         JSON.stringify({ ...params, page: undefined })

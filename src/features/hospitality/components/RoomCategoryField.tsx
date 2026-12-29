@@ -45,15 +45,18 @@ export function RoomCategoryField({
   function submit() {
     const trimmed = name.trim();
     if (!trimmed || !siteId || create.isPending) return;
-    create.mutate({ siteId, name: trimmed }, {
-      onSuccess: (created) => {
-        onChange(created.id);
-        setCreating(false);
-        setName("");
-        setError(null);
+    create.mutate(
+      { siteId, name: trimmed },
+      {
+        onSuccess: (created) => {
+          onChange(created.id);
+          setCreating(false);
+          setName("");
+          setError(null);
+        },
+        onError: (cause) => setError(parseApiError(cause).message),
       },
-      onError: (cause) => setError(parseApiError(cause).message),
-    });
+    );
   }
 
   const noneYet = !isLoading && categories.length === 0;
@@ -104,9 +107,7 @@ export function RoomCategoryField({
       </p>
 
       {creating ? (
-        <div
-          className="flex flex-col gap-2 rounded-lg border border-[var(--vms-border)] bg-[var(--vms-surface-muted)] p-3"
-        >
+        <div className="flex flex-col gap-2 rounded-lg border border-[var(--vms-border)] bg-[var(--vms-surface-muted)] p-3">
           <Input
             label="New category name"
             name="new_category"

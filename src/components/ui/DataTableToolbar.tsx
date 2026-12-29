@@ -161,7 +161,10 @@ export function DataTableToolbar({
                 <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
                 Filters
                 {activeFilterCount ? (
-                  <span aria-hidden="true" className="grid min-h-5 min-w-5 place-items-center rounded-full bg-[var(--vms-ink)] px-1 text-[10px] text-[var(--vms-surface)]">
+                  <span
+                    aria-hidden="true"
+                    className="grid min-h-5 min-w-5 place-items-center rounded-full bg-[var(--vms-ink)] px-1 text-[10px] text-[var(--vms-surface)]"
+                  >
                     {activeFilterCount}
                   </span>
                 ) : null}
@@ -170,10 +173,16 @@ export function DataTableToolbar({
               {additionalFilters.length ? (
                 <details className="relative hidden md:block">
                   <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-sm font-medium text-[var(--vms-ink)] hover:bg-[var(--vms-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] md:min-h-9 [&::-webkit-details-marker]:hidden">
-                    <SlidersHorizontal className="h-4 w-4 text-[var(--vms-ink-muted)]" aria-hidden="true" />
+                    <SlidersHorizontal
+                      className="h-4 w-4 text-[var(--vms-ink-muted)]"
+                      aria-hidden="true"
+                    />
                     More filters
                     {activeAdditionalFilterCount ? (
-                      <span aria-label={`${activeAdditionalFilterCount} active additional filters`} className="grid min-h-5 min-w-5 place-items-center rounded-full bg-[var(--vms-ink)] px-1 text-[10px] text-white">
+                      <span
+                        aria-label={`${activeAdditionalFilterCount} active additional filters`}
+                        className="grid min-h-5 min-w-5 place-items-center rounded-full bg-[var(--vms-ink)] px-1 text-[10px] text-white"
+                      >
                         {activeAdditionalFilterCount}
                       </span>
                     ) : null}
@@ -181,8 +190,12 @@ export function DataTableToolbar({
                   <div className="absolute left-0 top-full z-30 mt-2 w-[min(36rem,calc(100vw-2rem))] rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4 shadow-[var(--vms-shadow-overlay)]">
                     <div className="mb-4 flex items-start justify-between gap-4">
                       <div>
-                        <h3 className="text-sm font-semibold">Additional filters</h3>
-                        <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">Narrow the results by less common criteria.</p>
+                        <h3 className="text-sm font-semibold">
+                          Additional filters
+                        </h3>
+                        <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
+                          Narrow the results by less common criteria.
+                        </p>
                       </div>
                       {activeAdditionalFilterCount ? (
                         <Button
@@ -192,7 +205,11 @@ export function DataTableToolbar({
                           className="shrink-0"
                           onClick={() => {
                             filterChips
-                              .filter((chip) => additionalFilters.some((filter) => filter.field === chip.key))
+                              .filter((chip) =>
+                                additionalFilters.some(
+                                  (filter) => filter.field === chip.key,
+                                ),
+                              )
                               .forEach((chip) => chip.onRemove());
                           }}
                         >
@@ -202,7 +219,9 @@ export function DataTableToolbar({
                     </div>
                     <div className="grid max-h-[60dvh] gap-3 overflow-y-auto sm:grid-cols-2">
                       {additionalFilters.map((filter) => (
-                        <div key={filter.field}>{renderFilterControl(filter)}</div>
+                        <div key={filter.field}>
+                          {renderFilterControl(filter)}
+                        </div>
                       ))}
                     </div>
                   </div>

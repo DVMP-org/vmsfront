@@ -37,8 +37,7 @@ export function useResidentialAccess() {
       can("forum_posts.create") ||
       can("places.update"),
     canManageVisitors:
-      can("visit_authorizations.create") ||
-      can("visit_authorizations.revoke"),
+      can("visit_authorizations.create") || can("visit_authorizations.revoke"),
   };
 }
 
@@ -46,7 +45,7 @@ export function ResidentialShell({
   title,
   description,
   primaryAction,
-  children
+  children,
 }: {
   title: string;
   description: string;
@@ -58,7 +57,6 @@ export function ResidentialShell({
 
   return (
     <main className="space-y-5 pb-10 text-[var(--vms-ink)]">
-
       <PageHeader
         breadcrumbs={
           selectedSite ? (

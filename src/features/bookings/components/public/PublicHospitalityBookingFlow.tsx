@@ -400,7 +400,6 @@ function PublicHotelHero({
             {site.site_address}
           </p>
         ) : null}
-
       </div>
     </section>
   );
@@ -441,18 +440,18 @@ function PublicRoomPreview({
                     className="size-full object-cover"
                   />
                 ) : (
-                    <Image
-                      src={
-                        index % 2 === 0
-                          ? "/images/hospitality/room-demo.webp"
-                          : "/images/hospitality/suite-demo.webp"
-                      }
-                      alt="Illustrative room interior"
-                      fill
-                      unoptimized
-                      sizes="(max-width: 640px) 100vw, 208px"
-                      className="object-cover"
-                    />
+                  <Image
+                    src={
+                      index % 2 === 0
+                        ? "/images/hospitality/room-demo.webp"
+                        : "/images/hospitality/suite-demo.webp"
+                    }
+                    alt="Illustrative room interior"
+                    fill
+                    unoptimized
+                    sizes="(max-width: 640px) 100vw, 208px"
+                    className="object-cover"
+                  />
                 )}
                 {!category.images?.[0] ? (
                   <span className="absolute bottom-2 left-2 rounded bg-black/70 px-2 py-1 text-[10px] text-white">

@@ -167,17 +167,16 @@ export function GateConfigureDrawer({
                     <span className="min-w-0">
                       <strong className="block truncate text-sm">
                         {assignment.site_employee.user.name ||
-                      [
-                        assignment.site_employee.user.first_name,
-                        assignment.site_employee.user.last_name,
-                      ]
-                        .filter(Boolean)
-                        .join(" ") ||
-                      assignment.site_employee.user.email}
+                          [
+                            assignment.site_employee.user.first_name,
+                            assignment.site_employee.user.last_name,
+                          ]
+                            .filter(Boolean)
+                            .join(" ") ||
+                          assignment.site_employee.user.email}
                       </strong>
                       <span className="block truncate text-xs text-[var(--vms-ink-muted)]">
-                        {assignment.site_employee.user.email ||
-                      "Site employee"}
+                        {assignment.site_employee.user.email || "Site employee"}
                       </span>
                     </span>
                     <Users

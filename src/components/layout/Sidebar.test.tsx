@@ -4,7 +4,7 @@ import type { LoadedPlugin } from "@/types/plugin";
 
 const m = vi.hoisted(() => ({
   pathname: "/admin",
-  activePlugins: ["enfold-work-management"],
+  activePlugins: ["work-management"],
   loadPlugins: vi.fn(),
   store: {
     selectedResidency: null,
@@ -18,7 +18,7 @@ const m = vi.hoisted(() => ({
       effective_use_case: "residential",
       modules: ["dashboard", "plugins"],
       module_groups: [],
-      active_plugins: ["enfold-work-management"],
+      active_plugins: ["work-management"],
       management: {
         is_administrator: true,
         roles: [{ code: "site_admin", permissions: ["*"] }],
@@ -83,28 +83,29 @@ vi.mock("framer-motion", async () => {
 import { Sidebar } from "./Sidebar";
 
 const plugin: LoadedPlugin = {
-  name: "enfold-work-management",
-  basePath: "/enfold-work-management",
+  name: "work-management",
+  basePath: "/work-management",
   manifest: {
-    name: "enfold-work-management",
-    title: "Enfold Work Management",
-    frontend: { basePath: "/enfold-work-management" },
+    name: "work-management",
+    title: "Work Management",
+    frontend: { basePath: "/work-management" },
     contributes: {
       routes: [
         {
-          key: "enfold-work-management.work-orders",
+          key: "work-management.work-orders",
           title: "Work orders",
           path: "/work-orders",
-          permission: "enfold-work-management.work_orders.view",
+          permission: "work-management.work_orders.view",
           layout: "admin",
           exportName: "WorkOrdersPage",
+          menu: "Operations",
         },
       ],
     },
   },
   contributions: {
     routes: {
-      "enfold-work-management.work-orders": () => null,
+      "work-management.work-orders": () => null,
     },
   },
 };
@@ -112,42 +113,54 @@ const plugin: LoadedPlugin = {
 beforeEach(() => {
   vi.clearAllMocks();
   m.pathname = "/admin";
-  m.activePlugins = ["enfold-work-management"];
+  m.activePlugins = ["work-management"];
   m.workspace.data.active_plugins = m.activePlugins;
   m.loadPlugins.mockResolvedValue([plugin]);
 });
 
 describe("Sidebar plugin navigation", () => {
-  it("renders the active plugin as a main menu with its route submenu", async () => {
-    m.pathname = "/plugins/enfold-work-management/work-orders";
+  it("renders a plugin section with root menus and Site-scoped child links", async () => {
+    m.pathname = "/plugins/work-management/work-orders";
 
     render(<Sidebar type="admin" />);
 
-    const pluginMenu = await screen.findByRole("button", {
-      name: "Enfold Work Management",
+    expect(await screen.findByText("Work Management")).toBeVisible();
+    const rootMenu = await screen.findByRole("button", {
+      name: "Operations",
     });
-    await waitFor(() => expect(pluginMenu).toHaveAttribute("aria-expanded", "true"));
+    await waitFor(() =>
+      expect(rootMenu).toHaveAttribute("aria-expanded", "true"),
+    );
 
     const routeLink = await screen.findByRole("link", { name: "Work orders" });
     expect(routeLink).toHaveAttribute(
       "href",
-      "/plugins/enfold-work-management/work-orders?site_id=site-harbour",
+      "/plugins/work-management/work-orders?site_id=site-harbour",
     );
     expect(routeLink).toHaveAttribute("aria-current", "page");
 
-    fireEvent.click(pluginMenu);
-    expect(pluginMenu).toHaveAttribute("aria-expanded", "false");
+    const pluginSection = document.querySelector(
+      '[data-plugin-navigation="work-management"]',
+    );
+    const profileLink = screen.getByRole("link", { name: "Profile" });
+    expect(pluginSection).not.toBeNull();
+    expect(
+      pluginSection!.compareDocumentPosition(profileLink) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    fireEvent.click(rootMenu);
+    expect(rootMenu).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("does not render a plugin menu when the Site has not activated it", async () => {
+  it("does not render a plugin section when the Site has not activated it", async () => {
     m.activePlugins = [];
     m.workspace.data.active_plugins = [];
 
     render(<Sidebar type="admin" />);
 
     await waitFor(() => expect(m.loadPlugins).toHaveBeenCalled());
-    expect(
-      screen.queryByRole("button", { name: "Enfold Work Management" }),
-    ).toBeNull();
+    expect(screen.queryByText("Work Management")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Operations" })).toBeNull();
   });
 });

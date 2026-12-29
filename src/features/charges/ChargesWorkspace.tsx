@@ -5,7 +5,14 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, FileText, Landmark, Plus, ReceiptText, RefreshCw } from "lucide-react";
+import {
+  CheckCircle2,
+  FileText,
+  Landmark,
+  Plus,
+  ReceiptText,
+  RefreshCw,
+} from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { DataTable, type Column } from "@/components/ui/DataTable";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -15,7 +22,13 @@ import { formatMoneyWithCode } from "@/lib/currency";
 import { useSiteAccess } from "@/features/context/use-site-access";
 import { useAppStore } from "@/store/app-store";
 import { chargesApi, type Definition, type Schedule } from "./api";
-import { InlineFailure, PageState, PageSkeleton, StatusBadge, TableSkeleton } from "./ChargeWorkspacePrimitives";
+import {
+  InlineFailure,
+  PageState,
+  PageSkeleton,
+  StatusBadge,
+  TableSkeleton,
+} from "./ChargeWorkspacePrimitives";
 import { NewDefinition } from "./NewDefinitionDrawer";
 import { DefinitionDetail } from "./DefinitionDetailSection";
 import { AssignmentDetail } from "./AssignmentDetailSection";
@@ -65,7 +78,9 @@ export default function ChargesWorkspace({
     <main className="space-y-5 pb-10 text-[var(--vms-ink)]">
       <ChargeHeader
         action={action === "new" ? undefined : action}
-        showScheduleRegister={action !== "definition" && action !== "assignment" && allow("list")}
+        showScheduleRegister={
+          action !== "definition" && action !== "assignment" && allow("list")
+        }
       />
       {action === "new" ? (
         <Directory
@@ -104,7 +119,6 @@ export default function ChargesWorkspace({
     </main>
   );
 }
-
 
 function ChargeHeader({
   action,
@@ -159,7 +173,6 @@ function ChargeHeader({
     />
   );
 }
-
 
 function Directory({
   contextKey,
@@ -245,25 +258,53 @@ function Directory({
       <MetricStrip
         label="Charge definitions summary"
         metrics={[
-          { label: "Site definitions", value: query.data?.total ?? "—", detail: "Across all result pages in this Site", icon: FileText },
-          { label: "Active definitions", value: query.data ? activeOnPage : "—", detail: "On the current result page", icon: CheckCircle2 },
-          { label: "Inactive definitions", value: query.data ? query.data.items.length - activeOnPage : "—", detail: "On the current result page", icon: Landmark },
+          {
+            label: "Site definitions",
+            value: query.data?.total ?? "—",
+            detail: "Across all result pages in this Site",
+            icon: FileText,
+          },
+          {
+            label: "Active definitions",
+            value: query.data ? activeOnPage : "—",
+            detail: "On the current result page",
+            icon: CheckCircle2,
+          },
+          {
+            label: "Inactive definitions",
+            value: query.data ? query.data.items.length - activeOnPage : "—",
+            detail: "On the current result page",
+            icon: Landmark,
+          },
         ].map((metric) => ({
           ...metric,
-          state: query.isError && !query.data ? "error" as const : query.isPending && !query.data ? "loading" as const : "ready" as const,
-          detail: query.isError && query.data ? "Last loaded; refresh failed" : metric.detail,
+          state:
+            query.isError && !query.data
+              ? ("error" as const)
+              : query.isPending && !query.data
+                ? ("loading" as const)
+                : ("ready" as const),
+          detail:
+            query.isError && query.data
+              ? "Last loaded; refresh failed"
+              : metric.detail,
         }))}
       />
       {query.isError ? (
         <p role="status" className="text-sm text-[var(--vms-warning)]">
-          {query.data ? "Showing the last available definition counts." : "Definition counts are unavailable."}
+          {query.data
+            ? "Showing the last available definition counts."
+            : "Definition counts are unavailable."}
         </p>
       ) : null}
 
       <section aria-labelledby="charge-definitions-heading" className="min-w-0">
         <div className="flex flex-col gap-3 border-b border-[var(--vms-line)] py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 id="charge-definitions-heading" className="text-lg font-semibold">
+            <h2
+              id="charge-definitions-heading"
+              className="text-lg font-semibold"
+            >
               Definitions in this Site
             </h2>
             <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
@@ -365,4 +406,3 @@ function Directory({
     </div>
   );
 }
-

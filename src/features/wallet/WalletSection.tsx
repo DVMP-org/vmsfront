@@ -13,26 +13,26 @@ import { WalletSummaryCard } from "./WalletSummaryCard";
  * then the immutable journal history.
  */
 export function WalletSection() {
-    const context = usePlaceWorkspace();
-    const placeId = context.place.id;
-    const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const context = usePlaceWorkspace();
+  const placeId = context.place.id;
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
 
-    return (
-        <div className="space-y-5 [--vms-action:#ff6b4a] [--vms-action-hover:#e85d3f] [--vms-on-action:#1f2933]">
-            <WalletSummaryCard
-                placeId={placeId}
-                variant="full"
-                timezone={context.site_timezone}
-                selectedDate={selectedDate}
-                onSelectDate={setSelectedDate}
-            />
-            <WalletPendingTopUps placeId={placeId} />
-            <WalletActivityList
-                placeId={placeId}
-                selectedDate={selectedDate}
-                timezone={context.site_timezone || "UTC"}
-                onClearSelectedDate={() => setSelectedDate(null)}
-            />
-        </div>
-    );
+  return (
+    <div className="space-y-5 [--vms-action:#ff6b4a] [--vms-action-hover:#e85d3f] [--vms-on-action:#1f2933]">
+      <WalletSummaryCard
+        placeId={placeId}
+        variant="full"
+        timezone={context.site_timezone}
+        selectedDate={selectedDate}
+        onSelectDate={setSelectedDate}
+      />
+      <WalletPendingTopUps placeId={placeId} />
+      <WalletActivityList
+        placeId={placeId}
+        selectedDate={selectedDate}
+        timezone={context.site_timezone || "UTC"}
+        onClearSelectedDate={() => setSelectedDate(null)}
+      />
+    </div>
+  );
 }

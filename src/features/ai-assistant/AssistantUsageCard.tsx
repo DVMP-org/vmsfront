@@ -39,7 +39,10 @@ export function AssistantUsageCard() {
         </div>
       ) : usageQuery.isError ? (
         <div className="mt-4">
-          <InlineAlert tone="danger" title="Assistant usage could not be loaded">
+          <InlineAlert
+            tone="danger"
+            title="Assistant usage could not be loaded"
+          >
             {parseApiError(usageQuery.error).message}
           </InlineAlert>
         </div>
@@ -50,16 +53,22 @@ export function AssistantUsageCard() {
             {formatDate(data.usage.period_end)}
           </p>
           {!data.entitled ? (
-            <InlineAlert tone="warning" title="AI assistant is not included in the current plan">
+            <InlineAlert
+              tone="warning"
+              title="AI assistant is not included in the current plan"
+            >
               {data.entitlement.plan_name
                 ? `${data.entitlement.plan_name} does not include the AI assistant.`
                 : "Activate a plan that includes the AI assistant to use these tools."}
             </InlineAlert>
           ) : null}
           {data.entitled && !data.provider_configured ? (
-            <InlineAlert tone="warning" title="AI Chat Model integration is not configured">
-              Enable and configure the organization AI Chat Model integration before using the
-              assistant.
+            <InlineAlert
+              tone="warning"
+              title="AI Chat Model integration is not configured"
+            >
+              Enable and configure the organization AI Chat Model integration
+              before using the assistant.
             </InlineAlert>
           ) : null}
           <dl className="grid gap-3 sm:grid-cols-2">
@@ -89,9 +98,9 @@ export function AssistantUsageCard() {
             </div>
           </dl>
           <p className="text-xs text-[var(--vms-ink-muted)]">
-            Rate limits: {data.rate_limits.user_requests_per_minute} requests per user and{" "}
-            {data.rate_limits.organization_requests_per_minute} per organization every{" "}
-            {data.rate_limits.window_seconds} seconds.
+            Rate limits: {data.rate_limits.user_requests_per_minute} requests
+            per user and {data.rate_limits.organization_requests_per_minute} per
+            organization every {data.rate_limits.window_seconds} seconds.
           </p>
         </div>
       ) : null}

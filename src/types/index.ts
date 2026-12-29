@@ -922,7 +922,8 @@ export interface AdminDashboard {
 export type AttentionKind =
   "access" | "billing" | "maintenance" | "stay" | "lease" | "documents";
 
-export type AttentionTone = "neutral" | "info" | "success" | "warning" | "danger";
+export type AttentionTone =
+  "neutral" | "info" | "success" | "warning" | "danger";
 
 export interface AttentionItem {
   code: string;

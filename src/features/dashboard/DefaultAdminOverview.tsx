@@ -12,7 +12,11 @@ import {
 } from "@/features/dashboard/DashboardPrimitives";
 import { OperationsDashboard } from "@/features/dashboard/OperationsDashboard";
 import { useWorkspaceContext } from "@/features/context/use-workspace-context";
-import { useAdminAnalyticsSummary, useAdminDashboard, useOperationsAttention } from "@/hooks/use-admin-analytics";
+import {
+  useAdminAnalyticsSummary,
+  useAdminDashboard,
+  useOperationsAttention,
+} from "@/hooks/use-admin-analytics";
 import { parseApiError } from "@/lib/error-utils";
 import { humanize } from "@/lib/strings";
 import { useAppStore } from "@/store/app-store";
@@ -106,8 +110,7 @@ export default function DefaultAdminOverview() {
     );
   }
 
-  const useCase =
-    humanize(context.data.effective_use_case) || "Operations";
+  const useCase = humanize(context.data.effective_use_case) || "Operations";
   const pluginWidgetContext: PluginWidgetHostContext = {
     organizationId: context.data.organization_id,
     siteId: selectedSite.id,

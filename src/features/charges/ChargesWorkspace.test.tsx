@@ -294,7 +294,9 @@ describe("charge routes", () => {
     ).toBeGreaterThan(0);
     await waitFor(() =>
       expect(
-        screen.getAllByRole("alert").some((node) => node === document.activeElement),
+        screen
+          .getAllByRole("alert")
+          .some((node) => node === document.activeElement),
       ).toBe(true),
     );
     expect(mocks.create).not.toHaveBeenCalled();
@@ -306,11 +308,21 @@ describe("charge routes", () => {
       name: "Create a charge",
     });
 
-    expect(within(drawer).getByRole("heading", { name: "Charge details" })).toBeVisible();
-    expect(within(drawer).getByRole("heading", { name: "Amount and cadence" })).toBeVisible();
-    expect(within(drawer).getByRole("heading", { name: "Billing window" })).toBeVisible();
-    expect(within(drawer).getByRole("button", { name: "Cancel" })).toBeVisible();
-    expect(within(drawer).getByRole("button", { name: "Create charge" })).toBeVisible();
+    expect(
+      within(drawer).getByRole("heading", { name: "Charge details" }),
+    ).toBeVisible();
+    expect(
+      within(drawer).getByRole("heading", { name: "Amount and cadence" }),
+    ).toBeVisible();
+    expect(
+      within(drawer).getByRole("heading", { name: "Billing window" }),
+    ).toBeVisible();
+    expect(
+      within(drawer).getByRole("button", { name: "Cancel" }),
+    ).toBeVisible();
+    expect(
+      within(drawer).getByRole("button", { name: "Create charge" }),
+    ).toBeVisible();
   });
 
   it("creates a definition and opens its detail route", async () => {
@@ -419,7 +431,9 @@ describe("charge routes", () => {
     expect(await screen.findByText(/18,000/)).toBeVisible();
     expect(await screen.findByText(/37,000/)).toBeVisible();
     expect(screen.getByRole("columnheader", { name: "Status" })).toBeVisible();
-    expect(screen.getByRole("columnheader", { name: "Next due" })).toBeVisible();
+    expect(
+      screen.getByRole("columnheader", { name: "Next due" }),
+    ).toBeVisible();
     expect(mocks.definitionActivity).toHaveBeenCalledWith("charge");
   });
 
@@ -569,11 +583,12 @@ describe("charge routes", () => {
       }),
     ).toBeInTheDocument();
     expect(screen.getByText("Place", { selector: "dt" })).toBeInTheDocument();
-    expect(screen.getAllByText("Responsible Party", { selector: "dt" }).length).toBeGreaterThan(0);
-    expect(screen.getByRole("link", { name: "Open definition" })).toHaveAttribute(
-      "href",
-      "/admin/charges/definitions/charge",
-    );
+    expect(
+      screen.getAllByText("Responsible Party", { selector: "dt" }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getByRole("link", { name: "Open definition" }),
+    ).toHaveAttribute("href", "/admin/charges/definitions/charge");
     expect(screen.getAllByText("Ade Resident").length).toBeGreaterThan(0);
     expect(screen.getAllByText(/15,000/).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Scheduled").length).toBeGreaterThan(0);
@@ -582,9 +597,7 @@ describe("charge routes", () => {
         name: "Remaining balance by due month",
       }),
     ).toBeVisible();
-    expect(
-      document.querySelector('path[stroke="#ff6b4a"]'),
-    ).not.toBeNull();
+    expect(document.querySelector('path[stroke="#ff6b4a"]')).not.toBeNull();
   });
 
   it("waives several selected schedules with one shared reason", async () => {
@@ -697,11 +710,16 @@ describe("charge routes", () => {
         name: "Cumulative remaining across the term",
       }),
     ).toBeVisible();
-    expect(
-      screen.getByRole("tab", { name: "Cumulative" }),
-    ).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Cumulative" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
     expect(screen.queryByText("View chart data")).toBeNull();
-    expect(screen.queryByRole("table", { name: /remaining across the term values/i })).toBeNull();
+    expect(
+      screen.queryByRole("table", {
+        name: /remaining across the term values/i,
+      }),
+    ).toBeNull();
   });
 
   it("reviews and transfers an unpaid responsibility", async () => {
@@ -762,7 +780,9 @@ describe("charge routes", () => {
     fireEvent.change(within(drawer).getByLabelText("Reason"), {
       target: { value: "Approved rent concession" },
     });
-    fireEvent.click(within(drawer).getByRole("button", { name: "Record waiver" }));
+    fireEvent.click(
+      within(drawer).getByRole("button", { name: "Record waiver" }),
+    );
 
     await waitFor(() =>
       expect(mocks.waiveSchedule).toHaveBeenCalledWith("schedule", {
@@ -809,7 +829,9 @@ describe("charge routes", () => {
     fireEvent.change(within(drawer).getByLabelText("Reason for reversal"), {
       target: { value: "Original concession was entered in error" },
     });
-    fireEvent.click(within(drawer).getByRole("button", { name: "Reverse waiver" }));
+    fireEvent.click(
+      within(drawer).getByRole("button", { name: "Reverse waiver" }),
+    );
 
     await waitFor(() =>
       expect(mocks.reverseScheduleWaiver).toHaveBeenCalledWith(

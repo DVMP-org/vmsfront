@@ -173,9 +173,7 @@ it("opens one shortcut dialog when existing layouts mount multiple headers", () 
   );
   expect(new Set(ids).size).toBe(ids.length);
   fireEvent.keyDown(window, { key: "k", ctrlKey: true });
-  fireEvent.click(
-    screen.getAllByRole("button", { name: /Search Enfold/ })[1],
-  );
+  fireEvent.click(screen.getAllByRole("button", { name: /Search Enfold/ })[1]);
   fireEvent.keyDown(window, { key: "k", ctrlKey: true });
   expect(document.querySelectorAll("dialog[open]")).toHaveLength(0);
 });

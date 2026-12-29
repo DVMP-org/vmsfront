@@ -29,7 +29,9 @@ export interface OneSignalWebSdk {
     appId: string;
     serviceWorkerPath: string;
     serviceWorkerParam: { scope: string };
-    promptOptions: { slidedown: { prompts: Array<{ type: "push"; autoPrompt: false }> } };
+    promptOptions: {
+      slidedown: { prompts: Array<{ type: "push"; autoPrompt: false }> };
+    };
   }): Promise<void>;
   login(externalId: string): Promise<void>;
   logout(): Promise<void>;
@@ -93,7 +95,9 @@ export function initializeOneSignal(appId: string): Promise<OneSignalWebSdk> {
   if (sdkPromise) {
     if (sdkAppId !== appId) {
       return Promise.reject(
-        new Error("Only one OneSignal app can be initialized per website origin."),
+        new Error(
+          "Only one OneSignal app can be initialized per website origin.",
+        ),
       );
     }
     return sdkPromise;
@@ -129,7 +133,8 @@ export function initializeOneSignal(appId: string): Promise<OneSignalWebSdk> {
     );
     if (!script) {
       script = document.createElement("script");
-      script.src = "https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js";
+      script.src =
+        "https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js";
       script.async = true;
       script.dataset.onesignalWebSdk = "true";
       script.onerror = () => {

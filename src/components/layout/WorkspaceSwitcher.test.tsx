@@ -82,21 +82,21 @@ vi.mock("@/features/workspaces/catalog", () => ({
     }>,
     managementPlace?: { id: string; name: string } | null,
   ) => [
-      ...(managementPlace
-        ? [
+    ...(managementPlace
+      ? [
           {
-          key: `management:${managementPlace.id}`,
-          area: "management",
-          title: `${managementPlace.name} management`,
-          subtitle: "Property operations",
-          roleLabel: "Administrator",
-          href: "/admin",
-          place: managementPlace,
-        },
+            key: `management:${managementPlace.id}`,
+            area: "management",
+            title: `${managementPlace.name} management`,
+            subtitle: "Property operations",
+            roleLabel: "Administrator",
+            href: "/admin",
+            place: managementPlace,
+          },
         ]
-        : []),
-      ...relationships.map((relationship) => ({
-        key: `guest:${relationship.id}`,
+      : []),
+    ...relationships.map((relationship) => ({
+      key: `guest:${relationship.id}`,
       area: "guest",
       title: `Stay at ${relationship.place.name}`,
       subtitle: "Guest stay",
@@ -122,9 +122,7 @@ describe("WorkspaceSwitcher", () => {
   it("lists only place-backed management and personal access for the active Site", () => {
     render(<WorkspaceSwitcher />);
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "Harbour Offices" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Harbour Offices" }));
 
     expect(screen.getByText("Harbour Offices management")).toBeInTheDocument();
     expect(screen.getByText("Stay at Harbour Hotel")).toBeInTheDocument();
@@ -137,9 +135,7 @@ describe("WorkspaceSwitcher", () => {
 
   it("sets the selected property before opening management", () => {
     render(<WorkspaceSwitcher />);
-    fireEvent.click(
-      screen.getByRole("button", { name: "Harbour Offices" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Harbour Offices" }));
     fireEvent.click(
       screen.getByRole("button", { name: /Harbour Offices management/i }),
     );
@@ -162,9 +158,7 @@ describe("WorkspaceSwitcher", () => {
 
   it("keeps the Site context when opening a place workspace", () => {
     render(<WorkspaceSwitcher />);
-    fireEvent.click(
-      screen.getByRole("button", { name: "Harbour Offices" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Harbour Offices" }));
     fireEvent.click(
       screen.getByRole("button", { name: /Stay at Harbour Hotel/i }),
     );

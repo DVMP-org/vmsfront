@@ -1,12 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  BadgeCheck,
-  ChevronDown,
-  FileSignature,
-  FileText,
-} from "lucide-react";
+import { BadgeCheck, ChevronDown, FileSignature, FileText } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { Field, SelectControl } from "@/components/ui/form/Field";
@@ -33,7 +28,9 @@ function LeaseTerms({ lease }: { lease: LeaseAgreement }) {
   return (
     <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
       <div className="min-w-0">
-        <dt className="text-xs font-medium text-[var(--vms-ink-muted)]">Term</dt>
+        <dt className="text-xs font-medium text-[var(--vms-ink-muted)]">
+          Term
+        </dt>
         <dd className="mt-0.5 text-sm font-medium leading-5 text-[var(--vms-ink)]">
           {lease.ends_at
             ? formatDateRange(lease.starts_at, lease.ends_at)
@@ -129,9 +126,7 @@ function CadenceSelection({
           <div className="mt-3 space-y-3">
             {lines.map((line) => {
               const value =
-                choices[line.id] ??
-                line.accepted_recurrence ??
-                line.recurrence;
+                choices[line.id] ?? line.accepted_recurrence ?? line.recurrence;
               const id = `lease-cadence-${lease.id}-${line.id}`;
               return (
                 <Field
@@ -255,11 +250,11 @@ export function AgreementCard({
   const hasAgreements = Boolean(agreements.data && leases.length > 0);
   const hasOpenTask = leases.some(
     (lease) =>
-      (!lease.accepted_at ||
-        (lease.documents ?? []).some(
-          (document) =>
-            document.requires_acknowledgement && !document.acknowledged_at,
-        )),
+      !lease.accepted_at ||
+      (lease.documents ?? []).some(
+        (document) =>
+          document.requires_acknowledgement && !document.acknowledged_at,
+      ),
   );
   const [isExpanded, setIsExpanded] = useState(true);
   const [cadenceChoices, setCadenceChoices] = useState<
@@ -273,9 +268,7 @@ export function AgreementCard({
       .map((line) => ({
         line_id: line.id,
         cadence:
-          choices[line.id] ??
-          line.accepted_recurrence ??
-          line.recurrence,
+          choices[line.id] ?? line.accepted_recurrence ?? line.recurrence,
       }));
     accept.mutate(
       lease.cadence_selection === "party_selectable"
@@ -308,7 +301,9 @@ export function AgreementCard({
       <section className="rounded-2xl border border-[var(--vms-line)] bg-white px-5 py-4 shadow-sm sm:px-6">
         <h2 className="text-xl font-semibold tracking-[-0.025em]">Agreement</h2>
         <p className="mt-1 text-sm text-[var(--vms-ink-muted)]">
-          {agreements.isError ? "Agreement details are unavailable." : "No agreement is available for this Place."}
+          {agreements.isError
+            ? "Agreement details are unavailable."
+            : "No agreement is available for this Place."}
         </p>
       </section>
     );
@@ -317,11 +312,17 @@ export function AgreementCard({
   return (
     <SectionCard
       title={compact ? "Agreement" : "Your agreement"}
-      description={compact ? "Your lease agreement and next steps." : "Lease terms, documents and next steps for this Place."}
+      description={
+        compact
+          ? "Your lease agreement and next steps."
+          : "Lease terms, documents and next steps for this Place."
+      }
       className={compact ? "rounded-2xl shadow-sm" : undefined}
       action={
         <div className="flex shrink-0 items-center gap-2">
-          {leases.length === 1 ? <StatusPill status={leases[0].status} /> : null}
+          {leases.length === 1 ? (
+            <StatusPill status={leases[0].status} />
+          ) : null}
           {alwaysExpanded ? null : (
             <button
               type="button"
@@ -394,7 +395,8 @@ export function AgreementCard({
                   </p>
                   {lease.rent_cadence ? (
                     <p className="text-xs text-[var(--vms-ink-muted)]">
-                      for the term · billed {cadence(lease.rent_cadence).toLowerCase()}
+                      for the term · billed{" "}
+                      {cadence(lease.rent_cadence).toLowerCase()}
                     </p>
                   ) : null}
                 </div>

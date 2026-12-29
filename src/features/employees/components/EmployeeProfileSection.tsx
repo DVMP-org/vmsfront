@@ -86,9 +86,7 @@ export function EmployeeProfileSection({
             End date
           </dt>
           <dd className="mt-0.5 text-sm font-medium">
-            {employee.ended_at
-              ? formatDate(employee.ended_at, timeZone)
-              : "—"}
+            {employee.ended_at ? formatDate(employee.ended_at, timeZone) : "—"}
           </dd>
         </div>
         <div>

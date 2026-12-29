@@ -13,13 +13,18 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "off",
     launchOptions: {
-      args: ["--disable-features=SameSiteByDefaultCookies,CookiesWithoutSameSiteMustBeSecure"],
+      args: [
+        "--disable-features=SameSiteByDefaultCookies,CookiesWithoutSameSiteMustBeSecure",
+      ],
     },
   },
   projects: [
     {
       name: "desktop-chromium",
-      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 1000 } },
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 1440, height: 1000 },
+      },
     },
   ],
   outputDir: "./evidence/artifacts/storybook",

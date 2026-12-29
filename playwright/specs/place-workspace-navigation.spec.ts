@@ -133,9 +133,7 @@ test.describe("@canonical @workspace Place navigation", () => {
         });
       },
     );
-    await page.goto(
-      `${tenant}/workspace/${placeId}/forums/topic/${topic.id}`,
-    );
+    await page.goto(`${tenant}/workspace/${placeId}/forums/topic/${topic.id}`);
   });
 
   test("switches from a Place topic to another Site's management and keeps it on reload", async ({
@@ -150,7 +148,9 @@ test.describe("@canonical @workspace Place navigation", () => {
     await page
       .getByRole("button", { name: /Cedar Block - Apartment A1/ })
       .click();
-    const target = page.getByRole("button", { name: /Harbour Court management/ });
+    const target = page.getByRole("button", {
+      name: /Harbour Court management/,
+    });
     await expect(target).toBeVisible();
     await expect(
       page.getByRole("button", { name: /Elm Grove management/ }),
@@ -226,25 +226,26 @@ test.describe("@canonical @workspace Place navigation", () => {
     const dialog = page.getByRole("dialog", { name: "Place workspace" });
     await expect(dialog).toBeVisible();
     await expect(dialog).toHaveAttribute("aria-modal", "true");
-    await expect(dialog.getByRole("link", { name: "Community forum" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    await expect(
+      dialog.getByRole("link", { name: "Community forum" }),
+    ).toHaveAttribute("aria-current", "page");
     await expect(
       dialog.getByRole("link", { name: "Home overview" }),
     ).not.toHaveAttribute("aria-current", "page");
-    const backgroundIsolated = await page.locator("body > *").evaluateAll(
-      (elements) =>
+    const backgroundIsolated = await page
+      .locator("body > *")
+      .evaluateAll((elements) =>
         elements
           .filter(
-            (element) =>
-              !element.matches("script, style, [data-overlay-root]"),
+            (element) => !element.matches("script, style, [data-overlay-root]"),
           )
           .every((element) => (element as HTMLElement).inert),
-    );
+      );
     expect(backgroundIsolated).toBe(true);
     await page.keyboard.press("Shift+Tab");
-    await expect(dialog.getByRole("link", { name: "All workspaces" })).toBeFocused();
+    await expect(
+      dialog.getByRole("link", { name: "All workspaces" }),
+    ).toBeFocused();
     await expect(page.locator("body")).toHaveCSS("overflow", "hidden");
 
     await page.keyboard.press("Escape");

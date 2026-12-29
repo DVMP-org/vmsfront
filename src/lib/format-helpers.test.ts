@@ -13,7 +13,12 @@ import {
   toDateInputValue,
   toDateTimeInputValue,
 } from "@/lib/datetime";
-import { formatAmount, formatCompactAmount, formatMoney, sumAmounts } from "@/lib/currency";
+import {
+  formatAmount,
+  formatCompactAmount,
+  formatMoney,
+  sumAmounts,
+} from "@/lib/currency";
 import {
   humanize,
   initials,

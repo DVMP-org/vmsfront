@@ -228,12 +228,18 @@ export function MixedUseOverview() {
           metrics={summaryMetrics}
         />
       )}
-      <PluginDashboardSlot slot="site.dashboard.after_metrics" domain="mixed_use" />
+      <PluginDashboardSlot
+        slot="site.dashboard.after_metrics"
+        domain="mixed_use"
+      />
       <OperationsInsightRow
         useCase="mixed_use"
         propertyName={selectedSite?.name || "this Site"}
       />
-      <PluginDashboardSlot slot="site.dashboard.after_insights" domain="mixed_use" />
+      <PluginDashboardSlot
+        slot="site.dashboard.after_insights"
+        domain="mixed_use"
+      />
       {tree.data?.length ? (
         <ReportPanel
           title="Place structure"

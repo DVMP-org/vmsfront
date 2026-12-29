@@ -42,9 +42,15 @@ export class AccessOperationsPage {
     await this.page.getByRole("button", { name: "Create charge" }).click();
     const drawer = this.page.getByRole("dialog", { name: "Create a charge" });
     await expect(drawer).toBeVisible();
-    await expect(drawer.getByRole("heading", { name: "Charge details" })).toBeVisible();
-    await expect(drawer.getByRole("heading", { name: "Amount and cadence" })).toBeVisible();
-    await expect(drawer.getByRole("heading", { name: "Billing window" })).toBeVisible();
+    await expect(
+      drawer.getByRole("heading", { name: "Charge details" }),
+    ).toBeVisible();
+    await expect(
+      drawer.getByRole("heading", { name: "Amount and cadence" }),
+    ).toBeVisible();
+    await expect(
+      drawer.getByRole("heading", { name: "Billing window" }),
+    ).toBeVisible();
     await drawer
       .getByRole("textbox", { name: "Name (required)", exact: true })
       .fill(name);
@@ -57,7 +63,10 @@ export class AccessOperationsPage {
       .fill(amount);
     await drawer.getByRole("button", { name: "Create charge" }).click();
     await expect(
-      this.page.getByRole("heading", { name: "Charge definition", exact: true }),
+      this.page.getByRole("heading", {
+        name: "Charge definition",
+        exact: true,
+      }),
     ).toBeVisible();
   }
 

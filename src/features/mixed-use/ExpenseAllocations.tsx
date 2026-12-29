@@ -488,13 +488,36 @@ export function ExpenseAllocations() {
       <MetricStrip
         label="Expense allocation summary"
         metrics={[
-          { label: "Recorded in view", value: totalAllocated.length ? totalAllocated.join(" · ") : "—", detail: "Current allocation page · grouped by currency", icon: Scale },
-          { label: "Approved", value: approvedTotal.length ? approvedTotal.join(" · ") : "—", detail: "Current page · approved allocations", icon: CircleDollarSign },
-          { label: "Drafts", value: query.data ? draftCount : "—", detail: "Current allocation page", icon: ReceiptText },
+          {
+            label: "Recorded in view",
+            value: totalAllocated.length ? totalAllocated.join(" · ") : "—",
+            detail: "Current allocation page · grouped by currency",
+            icon: Scale,
+          },
+          {
+            label: "Approved",
+            value: approvedTotal.length ? approvedTotal.join(" · ") : "—",
+            detail: "Current page · approved allocations",
+            icon: CircleDollarSign,
+          },
+          {
+            label: "Drafts",
+            value: query.data ? draftCount : "—",
+            detail: "Current allocation page",
+            icon: ReceiptText,
+          },
         ].map((metric) => ({
           ...metric,
-          state: query.isError && !query.data ? "error" as const : query.isPending && !query.data ? "loading" as const : "ready" as const,
-          detail: query.isError && query.data ? "Last loaded; refresh failed" : metric.detail,
+          state:
+            query.isError && !query.data
+              ? ("error" as const)
+              : query.isPending && !query.data
+                ? ("loading" as const)
+                : ("ready" as const),
+          detail:
+            query.isError && query.data
+              ? "Last loaded; refresh failed"
+              : metric.detail,
         }))}
       />
 
@@ -540,8 +563,7 @@ export function ExpenseAllocations() {
           }
           onFiltersChange={(filters) => {
             const status = filters.find(
-              (filter) =>
-                filter.field === "status" && filter.operator === "eq",
+              (filter) => filter.field === "status" && filter.operator === "eq",
             );
             setStatusFilter(status ? String(status.value) : undefined);
             setPage(1);

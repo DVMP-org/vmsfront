@@ -237,10 +237,14 @@ export function ManagersWorkspace() {
               <div className="flex flex-wrap gap-1">
                 {manager.roles.length ? (
                   manager.roles.map((role) => (
-                    <Badge key={role.id} variant="neutral">{role.name}</Badge>
+                    <Badge key={role.id} variant="neutral">
+                      {role.name}
+                    </Badge>
                   ))
                 ) : (
-                  <span className="text-xs text-[var(--vms-ink-muted)]">No roles assigned</span>
+                  <span className="text-xs text-[var(--vms-ink-muted)]">
+                    No roles assigned
+                  </span>
                 )}
               </div>
               <p className="text-xs text-[var(--vms-ink-muted)]">
@@ -251,7 +255,13 @@ export function ManagersWorkspace() {
               {canEditRoles || canRemove ? (
                 <div className="flex flex-wrap gap-2 border-t border-[var(--vms-line)] pt-2">
                   {canEditRoles ? (
-                    <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={() => setEditing(manager)}>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="min-h-11"
+                      onClick={() => setEditing(manager)}
+                    >
                       Roles
                     </Button>
                   ) : null}
@@ -311,7 +321,9 @@ export function ManagersWorkspace() {
       />
       <Modal
         isOpen={Boolean(removing)}
-        onClose={() => (removeManager.isPending ? undefined : setRemoving(null))}
+        onClose={() =>
+          removeManager.isPending ? undefined : setRemoving(null)
+        }
         title="Remove Site manager"
       >
         <div className="space-y-4 p-1">
@@ -432,7 +444,8 @@ function AddManagerModal({
   function submit(event: FormEvent) {
     event.preventDefault();
     const next: Partial<Record<"displayName" | "email", string>> = {};
-    if (!displayName.trim()) next.displayName = "Enter the manager’s full name.";
+    if (!displayName.trim())
+      next.displayName = "Enter the manager’s full name.";
     const cleanEmail = email.trim();
     if (!cleanEmail) {
       next.email = "Enter the manager’s email address.";
@@ -483,7 +496,9 @@ function AddManagerModal({
           id="manager-name"
           label="Full name"
           required
-          error={errors.displayName ?? mappedRequestErrors.errors["manager-name"]}
+          error={
+            errors.displayName ?? mappedRequestErrors.errors["manager-name"]
+          }
         >
           {(control) => (
             <input
@@ -494,7 +509,10 @@ function AddManagerModal({
               value={displayName}
               onChange={(event) => {
                 setDisplayName(event.target.value);
-                setErrors((current) => ({ ...current, displayName: undefined }));
+                setErrors((current) => ({
+                  ...current,
+                  displayName: undefined,
+                }));
                 if (mutation.isError) mutation.reset();
               }}
               autoComplete="name"
@@ -571,7 +589,9 @@ function AddManagerModal({
               }
               className="space-y-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
             >
-              <legend className="sr-only">Site roles for the new manager</legend>
+              <legend className="sr-only">
+                Site roles for the new manager
+              </legend>
               {roles.map((role) => (
                 <div
                   key={role.id}
@@ -615,7 +635,8 @@ function AddManagerModal({
             </fieldset>
           ) : (
             <p className="text-sm text-[var(--vms-ink-muted)]">
-              No Site roles are available yet. The default Site administrator role will be assigned.
+              No Site roles are available yet. The default Site administrator
+              role will be assigned.
             </p>
           )}
         </FormSection>

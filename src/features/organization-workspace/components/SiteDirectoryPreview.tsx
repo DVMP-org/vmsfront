@@ -41,49 +41,49 @@ export function SiteDirectoryPreview({
         <>
           <ul className="divide-y divide-[var(--vms-line)]">
             {preview.map((site) => (
-            <li
-              key={site.id}
-              className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5"
-            >
-              <div className="flex min-w-0 items-start gap-3">
-                <SiteMark site={site} />
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-[var(--vms-ink)]">
-                    {site.name}
-                  </p>
-                  <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[var(--vms-ink-muted)]">
-                    <span>{operatingTypeLabel(site.use_case)}</span>
-                    <span aria-hidden="true">·</span>
-                    <span className="inline-flex items-center gap-1">
-                      <MapPin className="h-3 w-3" aria-hidden="true" />
-                      {site.address || site.slug}
-                    </span>
-                    {site.parent_site_name ? (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span className="inline-flex items-center gap-1">
-                          <Building2 className="h-3 w-3" aria-hidden="true" />
-                          {site.parent_site_name}
-                        </span>
-                      </>
-                    ) : null}
-                  </p>
+              <li
+                key={site.id}
+                className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+              >
+                <div className="flex min-w-0 items-start gap-3">
+                  <SiteMark site={site} />
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-[var(--vms-ink)]">
+                      {site.name}
+                    </p>
+                    <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[var(--vms-ink-muted)]">
+                      <span>{operatingTypeLabel(site.use_case)}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin className="h-3 w-3" aria-hidden="true" />
+                        {site.address || site.slug}
+                      </span>
+                      {site.parent_site_name ? (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="inline-flex items-center gap-1">
+                            <Building2 className="h-3 w-3" aria-hidden="true" />
+                            {site.parent_site_name}
+                          </span>
+                        </>
+                      ) : null}
+                    </p>
+                  </div>
                 </div>
-              </div>
-              <div className="flex items-center gap-3 sm:justify-end">
-                <span className="text-[11px] tabular-nums text-[var(--vms-ink-muted)]">
-                  {site.place_count} place{site.place_count === 1 ? "" : "s"}
-                </span>
-                <SiteStatusBadge site={site} />
-                <Link
-                  href={`/organization/sites/${site.id}`}
-                  className="inline-flex min-h-9 items-center gap-1 rounded-[var(--vms-radius-control)] px-2 text-xs font-semibold text-[var(--vms-ink)] transition-colors hover:bg-[var(--vms-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
-                >
-                  Open
-                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
-              </div>
-            </li>
+                <div className="flex items-center gap-3 sm:justify-end">
+                  <span className="text-[11px] tabular-nums text-[var(--vms-ink-muted)]">
+                    {site.place_count} place{site.place_count === 1 ? "" : "s"}
+                  </span>
+                  <SiteStatusBadge site={site} />
+                  <Link
+                    href={`/organization/sites/${site.id}`}
+                    className="inline-flex min-h-9 items-center gap-1 rounded-[var(--vms-radius-control)] px-2 text-xs font-semibold text-[var(--vms-ink)] transition-colors hover:bg-[var(--vms-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+                  >
+                    Open
+                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                </div>
+              </li>
             ))}
           </ul>
           <p className="border-t border-[var(--vms-line)] px-4 py-2.5 text-[11px] text-[var(--vms-ink-muted)] sm:px-5">

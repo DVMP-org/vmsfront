@@ -43,7 +43,8 @@ export function GuestStayAttention({
 
   if (!departures.length) return null;
   const hasOverstay = departures.some(
-    (stay) => stay.is_overstay || new Date(stay.planned_check_out).getTime() <= now,
+    (stay) =>
+      stay.is_overstay || new Date(stay.planned_check_out).getTime() <= now,
   );
 
   return (
@@ -113,7 +114,9 @@ function DepartureItem({
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!siteTimezone) {
-      setDateError("The hotel's time zone is unavailable. Reload this page or contact reception.");
+      setDateError(
+        "The hotel's time zone is unavailable. Reload this page or contact reception.",
+      );
       return;
     }
     let requested: Date;
@@ -121,7 +124,9 @@ function DepartureItem({
       requested = fromZonedDateTimeInputValue(requestedDeparture, siteTimezone);
     } catch (error) {
       setDateError(
-        error instanceof Error ? error.message : "Enter a valid hotel departure time.",
+        error instanceof Error
+          ? error.message
+          : "Enter a valid hotel departure time.",
       );
       return;
     }
@@ -144,22 +149,29 @@ function DepartureItem({
             {overdue ? "Access expired" : "Your stay ends soon"}
           </p>
           <p className="mt-1 text-sm leading-6 text-[var(--vms-ink-muted)]">
-              {overdue ? stay.status === "checked_in" ? (
-              <>
-                Your hotel access ended at the planned departure time of{" "}
-                <strong className="font-semibold text-[var(--vms-ink)]">
-                  {formatDateTime(stay.planned_check_out, siteTimezone)}
-                </strong>
-                . You can remain on this dashboard and request an extension
-                from hotel staff.
-              </>
+            {overdue ? (
+              stay.status === "checked_in" ? (
+                <>
+                  Your hotel access ended at the planned departure time of{" "}
+                  <strong className="font-semibold text-[var(--vms-ink)]">
+                    {formatDateTime(stay.planned_check_out, siteTimezone)}
+                  </strong>
+                  . You can remain on this dashboard and request an extension
+                  from hotel staff.
+                </>
               ) : (
-                <>Your confirmed hotel stay's access window ended at {formatDateTime(stay.planned_check_out, siteTimezone)}. Check-in is no longer available until hotel staff updates your stay dates.</>
+                <>
+                  Your confirmed hotel stay's access window ended at{" "}
+                  {formatDateTime(stay.planned_check_out, siteTimezone)}.
+                  Check-in is no longer available until hotel staff updates your
+                  stay dates.
+                </>
+              )
             ) : (
               <>
-                Your hotel departure is {relativeTime(stay.planned_check_out)}{" "}
-                ({formatDateTime(stay.planned_check_out, siteTimezone)}). Request an extension
-                here or complete hotel check-out at reception.
+                Your hotel departure is {relativeTime(stay.planned_check_out)} (
+                {formatDateTime(stay.planned_check_out, siteTimezone)}). Request
+                an extension here or complete hotel check-out at reception.
               </>
             )}
           </p>
@@ -194,11 +206,13 @@ function DepartureItem({
 
       {extension?.status === "approved" ? (
         <p className="mt-3 text-sm font-medium text-[var(--vms-success)]">
-          Your extension was approved. New departure: {formatDateTime(extension.requested_check_out, siteTimezone)}.
+          Your extension was approved. New departure:{" "}
+          {formatDateTime(extension.requested_check_out, siteTimezone)}.
         </p>
       ) : extension?.status === "declined" ? (
         <p className="mt-3 text-sm text-[var(--vms-ink-muted)]">
-          Your last extension request was declined. Contact hotel reception for help.
+          Your last extension request was declined. Contact hotel reception for
+          help.
         </p>
       ) : null}
 
@@ -222,9 +236,14 @@ function DepartureItem({
                 {...control}
                 required
                 type="datetime-local"
-                min={siteTimezone
-                  ? toZonedDateTimeInputValue(new Date(now + 60_000), siteTimezone)
-                  : toDateTimeInputValue(new Date(now + 60_000))}
+                min={
+                  siteTimezone
+                    ? toZonedDateTimeInputValue(
+                        new Date(now + 60_000),
+                        siteTimezone,
+                      )
+                    : toDateTimeInputValue(new Date(now + 60_000))
+                }
                 value={requestedDeparture}
                 onChange={(event) => setRequestedDeparture(event.target.value)}
                 disabled={!siteTimezone || request.isPending}

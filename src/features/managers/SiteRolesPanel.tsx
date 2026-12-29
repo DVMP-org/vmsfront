@@ -111,11 +111,7 @@ export function SiteRolesPanel({
       accessor: (role) => (
         <div className="flex justify-end gap-1">
           {canUpdate ? (
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => openEditor(role)}
-            >
+            <Button size="sm" variant="ghost" onClick={() => openEditor(role)}>
               Edit
             </Button>
           ) : null}
@@ -278,7 +274,7 @@ export function SiteRolesPanel({
       )}
 
       <SiteRoleEditor
-        key={editing === "new" ? `new-${audience}` : editing?.id ?? "closed"}
+        key={editing === "new" ? `new-${audience}` : (editing?.id ?? "closed")}
         siteId={siteId}
         role={editing}
         audience={audience}

@@ -1,14 +1,28 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowUpRight, CalendarClock, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Copy, Plus, Search } from "lucide-react";
+import {
+  ArrowUpRight,
+  CalendarClock,
+  CalendarDays,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Plus,
+  Search,
+} from "lucide-react";
 import { toast } from "sonner";
 import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 import { parseApiError } from "@/lib/error-utils";
 import { cn } from "@/lib/utils";
 import { fieldControlClassName } from "@/components/ui/form/Field";
 import type { WorkspaceRelationship } from "@/types";
-import { useInvitationSiteTimezone, usePlaceInvitations, useRevokeInvitation } from "./queries";
+import {
+  useInvitationSiteTimezone,
+  usePlaceInvitations,
+  useRevokeInvitation,
+} from "./queries";
 import {
   PAGE_SIZE,
   MAX_INVITATION_GUESTS,
@@ -19,7 +33,12 @@ import {
   type StatusFilter,
   type VisitDateFilter,
 } from "./lib";
-import { InvitationStatus, VisitorCell, VisitWindow, statusMeta } from "./InvitationIndicators";
+import {
+  InvitationStatus,
+  VisitorCell,
+  VisitWindow,
+  statusMeta,
+} from "./InvitationIndicators";
 import { InvitationComposer } from "./InvitationComposerDrawer";
 import { InvitationDetail } from "./InvitationDetailDrawer";
 import { LoadingRows } from "./InvitationFeedback";
@@ -60,7 +79,8 @@ export function AccessWorkspace({
         defaultValue: "all",
         deserialize: (value: string | null) =>
           value &&
-          (value === "all" || Object.prototype.hasOwnProperty.call(statusMeta, value))
+          (value === "all" ||
+            Object.prototype.hasOwnProperty.call(statusMeta, value))
             ? value
             : "all",
       },
@@ -75,9 +95,7 @@ export function AccessWorkspace({
   const [tab, setTab] = useState<InvitationTab>(
     () => initializeFromUrl("tab") || "upcoming",
   );
-  const [search, setSearch] = useState(
-    () => initializeFromUrl("search") || "",
-  );
+  const [search, setSearch] = useState(() => initializeFromUrl("search") || "");
   const [visitDate, setVisitDate] = useState<VisitDateFilter>(
     () => initializeFromUrl("visitDate") || "all",
   );
@@ -323,10 +341,16 @@ export function AccessWorkspace({
                     <th scope="col" className="py-2.5 pr-3 font-semibold">
                       Visitor(s)
                     </th>
-                    <th scope="col" className="hidden py-2.5 pr-3 font-semibold md:table-cell">
+                    <th
+                      scope="col"
+                      className="hidden py-2.5 pr-3 font-semibold md:table-cell"
+                    >
                       Visit window
                     </th>
-                    <th scope="col" className="hidden py-2.5 pr-3 font-semibold md:table-cell">
+                    <th
+                      scope="col"
+                      className="hidden py-2.5 pr-3 font-semibold md:table-cell"
+                    >
                       Host
                     </th>
                     <th scope="col" className="py-2.5 pr-3 font-semibold">

@@ -263,9 +263,10 @@ function CommercialFinanceView({ view }: { view: "register" | "arrears" }) {
       },
     },
   ];
-  const summaryQueries = view === "arrears"
-    ? [tree, relationships, assignments]
-    : [tree, assignments];
+  const summaryQueries =
+    view === "arrears"
+      ? [tree, relationships, assignments]
+      : [tree, assignments];
   const summaryState: MetricDefinition["state"] = summaryQueries.some(
     (query) => query.isError && !query.data,
   )
@@ -474,17 +475,27 @@ function CommercialFinanceView({ view }: { view: "register" | "arrears" }) {
                       </dd>
                     </div>
                     <div className="min-w-0">
-                      <dt className="text-[var(--vms-ink-muted)]">Assignment</dt>
+                      <dt className="text-[var(--vms-ink-muted)]">
+                        Assignment
+                      </dt>
                       <dd className="mt-0.5 truncate font-medium">
                         {titleCase(row.status)}
                       </dd>
                     </div>
                   </dl>
                   <div className="border-t border-[var(--vms-line)] pt-2">
-                    <Button asChild variant="outline" size="sm" className="min-h-11">
+                    <Button
+                      asChild
+                      variant="outline"
+                      size="sm"
+                      className="min-h-11"
+                    >
                       <Link href={`/admin/charges/assignments/${row.id}`}>
                         Open assignment
-                        <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
+                        <ArrowRight
+                          className="ml-2 h-4 w-4"
+                          aria-hidden="true"
+                        />
                       </Link>
                     </Button>
                   </div>
