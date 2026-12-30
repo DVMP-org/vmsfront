@@ -139,8 +139,8 @@ test("creates a work order from the Work orders register", async ({
 
   await scenario.step("Open the created work order detail", async () => {
     await page
-      .getByRole("link", { name: /Replace corridor lights/ })
-      .first()
+      .getByRole("row", { name: /Replace corridor lights/ })
+      .getByRole("link")
       .click();
     const detail = page.locator("[data-plugin-page='work-management.work-order-detail']");
     await expect(detail).toBeVisible();
@@ -893,7 +893,7 @@ test("allocates and removes planned labour", async ({
   await scenario.step("Allocate planned labour to a task", async () => {
     await page.getByRole("tab", { name: /Time & labour/ }).click();
     await expect(
-      page.getByRole("heading", { name: "Labour allocations" }),
+      page.getByRole("heading", { name: "Labour allocations", exact: true }),
     ).toBeVisible();
     await page.getByRole("button", { name: "Allocate labour" }).click();
     const drawer = page.getByRole("dialog", { name: "Allocate labour" });
@@ -933,7 +933,7 @@ test("allocates and removes planned labour", async ({
     await expect(
       page.getByRole("status").filter({ hasText: "Labour allocation removed." }),
     ).toBeVisible();
-    await expect(page.getByText("No planned labour allocations.")).toBeVisible();
+    await expect(page.getByText("No planned labour allocations")).toBeVisible();
     expect(
       detailRequests(
         state,
@@ -1039,9 +1039,7 @@ test("posts a comment and shows activity history", async ({
   await scenario.step("Post a comment on the work order", async () => {
     await page.getByRole("tab", { name: /Activity/ }).click();
     await expect(page.getByText("Activity and history")).toBeVisible();
-    await expect(
-      page.getByText("No comments, Core activity, or lifecycle events yet."),
-    ).toBeVisible();
+    await expect(page.getByText("No activity yet")).toBeVisible();
     await page
       .getByRole("textbox", { name: /Add comment/ })
       .fill("Controller board ordered; engineer booked for tomorrow.");
