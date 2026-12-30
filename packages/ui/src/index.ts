@@ -16,6 +16,8 @@ export {
   Textarea,
 } from "./Form";
 export type { FieldControlProps, FieldProps, InputProps } from "./Form";
+export { MetricCard } from "./MetricCard";
+export type { MetricCardProps } from "./MetricCard";
 export {
   Avatar,
   Badge,

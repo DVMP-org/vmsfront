@@ -779,6 +779,62 @@ textarea.vms-ui-control {
   margin-top: 1rem;
 }
 
+.vms-ui-metric-card {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 0.875rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--vms-line);
+  border-radius: var(--vms-radius-surface);
+  background: var(--vms-surface);
+  color: var(--vms-ink);
+}
+
+.vms-ui-metric-card__icon {
+  display: inline-flex;
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0.125rem;
+  color: var(--vms-ink-muted);
+}
+
+.vms-ui-metric-card__icon .vms-ui-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.vms-ui-metric-card__content {
+  display: grid;
+  min-width: 0;
+  gap: 0.25rem;
+}
+
+.vms-ui-metric-card__label {
+  color: var(--vms-ink-muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  line-height: 1rem;
+  text-transform: uppercase;
+}
+
+.vms-ui-metric-card__value {
+  font-size: 1.5rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.75rem;
+}
+
+.vms-ui-metric-card__hint {
+  color: var(--vms-ink-muted);
+  font-size: 0.6875rem;
+  line-height: 1rem;
+}
+
 .vms-ui-card {
   width: 100%;
   min-width: 0;

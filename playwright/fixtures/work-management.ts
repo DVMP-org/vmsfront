@@ -699,7 +699,7 @@ export function workManagementManifest() {
   return {
     name: WORK_MANAGEMENT_PLUGIN,
     title: "Work Management",
-    version: "0.12.1",
+    version: "0.13.0",
     prefix: `/${WORK_MANAGEMENT_PLUGIN}`,
     supported_domains: domains,
     contributes: {
@@ -1705,7 +1705,7 @@ export async function installWorkManagementFixture(
       {
         id: "plugin-work-management",
         name: WORK_MANAGEMENT_PLUGIN,
-        version: "0.12.1",
+        version: "0.13.0",
         enabled: true,
         manifest: workManagementManifest(),
       },

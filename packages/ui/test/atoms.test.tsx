@@ -25,6 +25,7 @@ import {
   Field,
   InlineAlert,
   Input,
+  MetricCard,
   Modal,
   Progress,
   ProgressRing,
@@ -41,6 +42,10 @@ import {
   Tooltip,
   useConfirmAction,
 } from "../src";
+
+function TestMetricIcon({ className }: { className?: string }) {
+  return <svg className={className} aria-hidden="true" />;
+}
 
 describe("@dvmp-org/ui atoms", () => {
   it("renders controls, status labels and empty states", () => {
@@ -62,6 +67,12 @@ describe("@dvmp-org/ui atoms", () => {
         <Avatar name="Amina Okafor" />
         <Skeleton />
         <EmptyState title="No work orders" description="Nothing scheduled." />
+        <MetricCard
+          icon={TestMetricIcon}
+          label="Avg response"
+          value="3.4h"
+          hint="First response after intake"
+        />
         <Card>
           <CardContent>
             <CardTitle>Summary</CardTitle>
@@ -101,6 +112,9 @@ describe("@dvmp-org/ui atoms", () => {
       "AO",
     );
     expect(screen.getByText("No work orders")).toBeVisible();
+    expect(screen.getByText("Avg response")).toBeVisible();
+    expect(screen.getByText("3.4h")).toBeVisible();
+    expect(screen.getByText("First response after intake")).toBeVisible();
     expect(screen.getByText("Summary")).toBeVisible();
     expect(screen.getByRole("textbox", { name: "Target date" })).toBeVisible();
     expect(screen.getByRole("tooltip")).toHaveTextContent(
