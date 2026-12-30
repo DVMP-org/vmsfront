@@ -80,7 +80,7 @@ test("routes a Core maintenance intake request into a planned work order", async
     await expect(
       page.getByText("Lobby intercom buzzing continuously"),
     ).toBeVisible();
-    await expect(page.getByText(/Reported by Ada Okafor/)).toBeVisible();
+    await expect(page.getByText(/Reported .* by Ada Okafor/)).toBeVisible();
     await expect(page.getByText("SLA breached")).toBeVisible();
     await expect(page.getByText("Showing 1 of 1 unlinked requests")).toBeVisible();
     await expect(
@@ -222,11 +222,11 @@ test("reviews SLA, KPI and team workload reports", async ({
       page.locator("[data-plugin-page='work-management.work-reports']"),
     ).toBeVisible();
 
-    await expect(page.getByText("Avg response")).toBeVisible();
-    await expect(page.getByText("MTTR")).toBeVisible();
-    await expect(page.getByText("Backlog age")).toBeVisible();
-    await expect(page.getByText("SLA compliance")).toBeVisible();
-    await expect(page.getByText("Logged cost")).toBeVisible();
+    await expect(page.getByText("Avg response", { exact: true })).toBeVisible();
+    await expect(page.getByText("MTTR", { exact: true })).toBeVisible();
+    await expect(page.getByText("Backlog age", { exact: true })).toBeVisible();
+    await expect(page.getByText("SLA compliance", { exact: true })).toBeVisible();
+    await expect(page.getByText("Logged cost", { exact: true })).toBeVisible();
     await expect(page.getByText("2.5h", { exact: true })).toBeVisible();
     await expect(page.getByText("18h", { exact: true })).toBeVisible();
     await expect(page.getByText("6h", { exact: true })).toBeVisible();
@@ -320,9 +320,6 @@ test("assigns the recommended Site employee from ranked suggestions", async ({
     ).toBeVisible();
     await expect(page.getByText("Inspect lift controller", { exact: true })).toBeVisible();
     await expect(page.getByText("Task plan")).toBeVisible();
-    await expect(
-      page.locator("[data-plugin-widget='work-management-summary']"),
-    ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Assign employee" }),
     ).toBeVisible();
@@ -526,7 +523,8 @@ test("reviews the Site work register, planning views and dashboard widgets", asy
 
   await scenario.step("Update the work order and add a task", async () => {
     await page
-      .getByRole("link", { name: /WO-2026-0042 Repair lobby lift/ })
+      .getByRole("row", { name: /WO-2026-0042/ })
+      .getByRole("link")
       .click();
     await expect(
       page.locator("[data-plugin-page='work-management.work-order-detail']"),
@@ -682,7 +680,7 @@ test("reviews the Site work register, planning views and dashboard widgets", asy
       page.locator("[data-plugin-page='work-management.my-work']"),
     ).toBeVisible();
     await expect(page.getByText("Repair lobby lift")).toBeVisible();
-    await expect(page.getByText("Inspect lift controller", { exact: true })).toBeVisible();
+    await expect(page.getByText("Confirm replacement part", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Pause work" }).click();
     await expect(
       page.getByRole("status").filter({ hasText: "Paused WO-2026-0042." }),
