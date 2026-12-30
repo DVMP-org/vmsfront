@@ -217,13 +217,13 @@ test("moves a work order through lifecycle statuses", async ({
     await expect(page.getByText("Triaged", { exact: true }).first()).toBeVisible();
   });
 
-  await scenario.step("Move the work order to In Progress", async () => {
+  await scenario.step("Move the work order to In progress", async () => {
     await page.getByRole("button", { name: "Change work-order status" }).click();
-    await page.getByRole("menuitem", { name: /In Progress/ }).click();
+    await page.getByRole("menuitem", { name: /In progress/ }).click();
     await expect(
-      page.getByRole("status").filter({ hasText: "Work order moved to In Progress." }),
+      page.getByRole("status").filter({ hasText: "Work order moved to In progress." }),
     ).toBeVisible();
-    await expect(page.getByText("In Progress", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText("In progress", { exact: true }).first()).toBeVisible();
     const updates = detailRequests(state, "PATCH", `/work-orders/${WM_IDS.orderId}`);
     expect(updates.map((request) => request.body.status)).toEqual([
       "triaged",
@@ -438,9 +438,22 @@ test("adds a task, updates it and removes it from the plan", async ({
     });
   });
 
-  await scenario.step("Complete the new task and record actual hours", async () => {
+  await scenario.step("Record actual hours and complete the new task", async () => {
     const group = page.getByRole("group", { name: "Replace corridor lamps" });
     await expect(group).toBeVisible();
+    await page
+      .getByRole("button", { name: "Change status for Replace corridor lamps" })
+      .click();
+    await page.getByRole("menuitem", { name: "In progress", exact: true }).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: "Task moved to In progress." }),
+    ).toBeVisible();
+    const hours = page.getByLabel("Actual hours for Replace corridor lamps");
+    await hours.fill("2.5");
+    await group.getByRole("button", { name: "Save hours" }).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: "Task hours updated." }),
+    ).toBeVisible();
     await page
       .getByRole("button", { name: "Change status for Replace corridor lamps" })
       .click();
@@ -449,13 +462,6 @@ test("adds a task, updates it and removes it from the plan", async ({
       page.getByRole("status").filter({ hasText: "Task moved to Completed." }),
     ).toBeVisible();
     await expect(page.getByText("1 / 2 complete")).toBeVisible();
-    const hours = page.getByLabel("Actual hours for Replace corridor lamps");
-    await hours.fill("2.5");
-    const taskGroup = page.getByRole("group", { name: "Replace corridor lamps" });
-    await taskGroup.getByRole("button", { name: "Save hours" }).click();
-    await expect(
-      page.getByRole("status").filter({ hasText: "Task hours updated." }),
-    ).toBeVisible();
     expect(
       detailRequests(
         state,
@@ -554,7 +560,17 @@ test("adds and removes a task dependency", async ({
     ],
   });
 
-  await page.getByRole("button", { name: "Add dependency" }).click();
+  await page
+    .getByRole("button", { name: "More work-order actions" })
+    .click();
+  await page.getByRole("menuitem", { name: /Task dependencies/ }).click();
+  const dependenciesDrawer = page.getByRole("dialog", {
+    name: "Task dependencies",
+  });
+  await expect(dependenciesDrawer).toBeVisible();
+  await dependenciesDrawer
+    .getByRole("button", { name: "Add dependency" })
+    .click();
   const drawer = page.getByRole("dialog", { name: "Add task dependency" });
   await expect(drawer).toBeVisible();
 
@@ -575,9 +591,16 @@ test("adds and removes a task dependency", async ({
     await expect(
       page.getByRole("status").filter({ hasText: "Dependency added." }),
     ).toBeVisible();
-    await expect(page.getByText("must start before")).toBeVisible();
-    await expect(page.getByText("Start to start").first()).toBeVisible();
-    await expect(page.getByText("+2h lag")).toBeVisible();
+    await page
+      .getByRole("button", { name: "More work-order actions" })
+      .click();
+    await page.getByRole("menuitem", { name: /Task dependencies/ }).click();
+    await expect(dependenciesDrawer).toBeVisible();
+    await expect(dependenciesDrawer.getByText("must start before")).toBeVisible();
+    await expect(
+      dependenciesDrawer.getByText("Start to start").first(),
+    ).toBeVisible();
+    await expect(dependenciesDrawer.getByText("+2h lag")).toBeVisible();
     expect(
       detailRequests(state, "POST", `/work-orders/${WM_IDS.orderId}/task-dependencies`),
     ).toContainEqual({
@@ -595,7 +618,9 @@ test("adds and removes a task dependency", async ({
   });
 
   await scenario.step("Remove the dependency", async () => {
-    await page.getByRole("button", { name: "Remove", exact: true }).click();
+    await dependenciesDrawer
+      .getByRole("button", { name: "Remove", exact: true })
+      .click();
     const dialog = page.getByRole("dialog", { name: "Remove dependency?" });
     await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "Remove dependency" }).click();
@@ -603,7 +628,9 @@ test("adds and removes a task dependency", async ({
     await expect(
       page.getByRole("status").filter({ hasText: "Dependency removed." }),
     ).toBeVisible();
-    await expect(page.getByText("No dependencies between tasks.")).toBeVisible();
+    await expect(
+      dependenciesDrawer.getByText("No dependencies between tasks."),
+    ).toBeVisible();
     expect(
       detailRequests(
         state,
