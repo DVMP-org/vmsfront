@@ -701,6 +701,32 @@ test("reviews the Site work register, planning views and dashboard widgets", asy
     ).toBe(true);
   });
 
+  await scenario.step("Switch My work between board and table views", async () => {
+    await expect(page.getByRole("tab", { name: /Board/ })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(
+      page.getByRole("heading", { name: "Assigned", level: 2 }),
+    ).toBeVisible();
+    await page.getByRole("tab", { name: /Table/ }).click();
+    await expect(page.getByRole("tab", { name: /Table/ })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(page.getByRole("table")).toBeVisible();
+    await expect(
+      page.getByRole("cell", { name: /WO-2026-0042/ }).first(),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/view=table/);
+    await page.getByRole("tab", { name: /Board/ }).click();
+    await expect(page.getByRole("tab", { name: /Board/ })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(page).not.toHaveURL(/view=table/);
+  });
+
   await scenario.step(
     "Render Work Management widgets in the Site dashboard slots",
     async () => {

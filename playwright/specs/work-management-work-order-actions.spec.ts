@@ -1049,14 +1049,12 @@ test("shows completion blockers while required work remains", async ({
   });
 
   await scenario.step("Confirm completion is blocked in the UI", async () => {
-    await expect(page.getByText("Finish this work order")).toBeVisible();
-    await expect(page.getByText("Completion is blocked")).toBeVisible();
     await expect(page.getByText("Inspect lift controller").first()).toBeVisible();
     await expect(page.getByText("Confirm lift is isolated").first()).toBeVisible();
-    const buttons = page.getByRole("button", { name: "Submit completion" });
-    await expect(buttons).toHaveCount(2);
-    await expect(buttons.first()).toBeDisabled();
-    await expect(buttons.last()).toBeDisabled();
+    const submit = page.getByRole("button", { name: "Submit completion" });
+    await expect(submit).toBeVisible();
+    await expect(submit).toBeDisabled();
+    await expect(submit).toHaveAttribute("title", /Completion is blocked/);
     expect(state.requests.some((request) => request.path.endsWith("/completion"))).toBe(
       false,
     );
