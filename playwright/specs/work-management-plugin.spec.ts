@@ -222,23 +222,31 @@ test("reviews SLA, KPI and team workload reports", async ({
       page.locator("[data-plugin-page='work-management.work-reports']"),
     ).toBeVisible();
 
-    await expect(page.getByText("KPI summary")).toBeVisible();
-    await expect(page.getByText("8 completed · 1 cancelled")).toBeVisible();
+    await expect(page.getByText("Avg response")).toBeVisible();
+    await expect(page.getByText("MTTR")).toBeVisible();
+    await expect(page.getByText("Backlog age")).toBeVisible();
+    await expect(page.getByText("SLA compliance")).toBeVisible();
+    await expect(page.getByText("Logged cost")).toBeVisible();
     await expect(page.getByText("2.5h", { exact: true })).toBeVisible();
     await expect(page.getByText("18h", { exact: true })).toBeVisible();
     await expect(page.getByText("6h", { exact: true })).toBeVisible();
-    await expect(page.getByText(/487500\.00/)).toBeVisible();
+    await expect(page.getByText("Oldest 52h")).toBeVisible();
+    await expect(page.getByText("75%", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText("NGN 487500")).toBeVisible();
 
-    await expect(page.getByText("SLA performance")).toBeVisible();
-    await expect(page.getByText("87.5%", { exact: true })).toBeVisible();
-    await expect(page.getByText("62.5%", { exact: true })).toBeVisible();
-    await expect(page.getByText("8 met · 2 breached · 0 pending")).toBeVisible();
-    await expect(page.getByText("Response 80%", { exact: true }).first()).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "SLA activity" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("4 of 5 response met · Resolution 3 of 4").first(),
+    ).toBeVisible();
+    await expect(page.getByText("Resolution 75%").first()).toBeVisible();
+    await expect(page.getByText("Response 75% · Resolution 67%")).toBeVisible();
 
     await expect(
       page.getByRole("heading", { name: "Team workload" }),
     ).toBeVisible();
-    await expect(page.getByText("Maya Chen · EMP-001")).toBeVisible();
+    await expect(page.getByText("Maya Chen", { exact: true })).toBeVisible();
     await expect(page.getByText("Over capacity next week.")).toBeVisible();
     await expect(page.getByText("16h planned", { exact: true })).toBeVisible();
     await expect(
@@ -251,10 +259,11 @@ test("reviews SLA, KPI and team workload reports", async ({
     await page.getByRole("textbox", { name: /Category/ }).fill("plumbing");
     await page.getByRole("button", { name: "Apply" }).click();
 
-    await expect(page.getByText("2 completed · 0 cancelled")).toBeVisible();
+    await expect(page.getByText("1.5h", { exact: true })).toBeVisible();
     await expect(page.getByText("9h", { exact: true })).toBeVisible();
     await expect(page.getByText("3h", { exact: true })).toBeVisible();
     await expect(page.getByText("100%", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText("Response 100% · Resolution 50%")).toBeVisible();
     expect(
       state.requests.some(
         (request) =>
@@ -427,7 +436,7 @@ test("reviews the Site work register, planning views and dashboard widgets", asy
       await expect(
         page.getByRole("cell", { name: "Harbour Court · Lobby" }).first(),
       ).toBeVisible();
-      await expect(page.getByText("Open work").first()).toBeVisible();
+      await expect(page.getByText("Active work orders")).toBeVisible();
       await expect(page.getByRole("tab", { name: /Overdue/ })).toBeVisible();
       await expect(
         page.locator("[data-plugin-page='work-management.work-orders']"),
@@ -581,21 +590,24 @@ test("reviews the Site work register, planning views and dashboard widgets", asy
     await expect(
       page.getByRole("heading", { name: "Work calendar", level: 1 }),
     ).toBeVisible();
-    await expect(page.getByText("Working calendar")).toBeVisible();
-    await expect(page.getByRole("textbox", { name: /Timezone/ })).toHaveValue(
-      "Africa/Lagos",
-    );
+    await expect(
+      page.getByRole("heading", { name: "Working week" }),
+    ).toBeVisible();
     await expect(
       page.getByRole("link", { name: /WO-2026-0042/ }).first(),
     ).toBeVisible();
-    await expect(page.getByText("Upcoming dated work")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Upcoming" })).toBeVisible();
+    await page.getByText("Timezone, hours & holidays").click();
+    await expect(page.getByRole("textbox", { name: /Timezone/ })).toHaveValue(
+      "Africa/Lagos",
+    );
   });
 
   await scenario.step("Save the Site working calendar", async () => {
     await page
       .getByRole("textbox", { name: /Holidays/ })
       .fill("2026-12-25\n2026-12-31");
-    await page.getByRole("button", { name: "Save calendar" }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(
       page.getByRole("status").filter({ hasText: "Working calendar saved." }),
     ).toBeVisible();
@@ -622,7 +634,7 @@ test("reviews the Site work register, planning views and dashboard widgets", asy
     await page
       .getByPlaceholder("When should a planner use this template?")
       .fill("Standard replacement for corridor light fittings.");
-    await page.getByRole("textbox", { name: /^Title/ }).fill("Replace corridor lamps");
+    await page.getByRole("textbox", { name: "Task title" }).fill("Replace corridor lamps");
     await page.getByRole("button", { name: "Create template" }).click();
     await expect(
       page.getByRole("status").filter({ hasText: "Template created." }),
@@ -649,7 +661,9 @@ test("reviews the Site work register, planning views and dashboard widgets", asy
     await expect(
       page.getByRole("heading", { name: "Repair lobby lift", level: 1 }),
     ).toBeVisible();
-    await expect(page.getByText("Task timeline")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Scheduled sequence" }),
+    ).toBeVisible();
     await expect(
       page.getByText("Replace controller board").first(),
     ).toBeVisible();

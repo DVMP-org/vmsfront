@@ -381,7 +381,7 @@ test("assigns a Site employee to a task and revokes the assignment", async ({
     await expect(
       page.getByRole("status").filter({ hasText: "Assignment revoked." }),
     ).toBeVisible();
-    await expect(page.getByText("No active assignments.")).toBeVisible();
+    await expect(page.getByText("No active assignments")).toBeVisible();
     expect(
       detailRequests(
         state,
@@ -629,7 +629,7 @@ test("adds and removes a task dependency", async ({
       page.getByRole("status").filter({ hasText: "Dependency removed." }),
     ).toBeVisible();
     await expect(
-      dependenciesDrawer.getByText("No dependencies between tasks."),
+      dependenciesDrawer.getByText("No dependencies between tasks"),
     ).toBeVisible();
     expect(
       detailRequests(
@@ -705,7 +705,7 @@ test("reports and resolves a task blocker", async ({
     await expect(
       page.getByRole("status").filter({ hasText: "Blocker resolved." }),
     ).toBeVisible();
-    await expect(page.getByText("No active blockers.")).toBeVisible();
+    await expect(page.getByText("No active blockers")).toBeVisible();
     await expect(page.getByText("Resolved blockers (1)")).toBeVisible();
     expect(
       detailRequests(
@@ -799,7 +799,7 @@ test("adds, completes and removes a checklist item", async ({
     await expect(
       page.getByRole("status").filter({ hasText: "Checklist item removed." }),
     ).toBeVisible();
-    await expect(page.getByText("No checklist items yet.")).toBeVisible();
+    await expect(page.getByText("No checklist items yet")).toBeVisible();
     expect(
       detailRequests(
         state,
@@ -953,7 +953,7 @@ test("uploads, previews, downloads and removes an evidence attachment", async ({
 
   await scenario.step("Upload an evidence photo", async () => {
     await page.getByRole("tab", { name: /Evidence/ }).click();
-    await expect(page.getByText("No attachments yet.")).toBeVisible();
+    await expect(page.getByText("No attachments yet")).toBeVisible();
     await page.getByRole("button", { name: "Upload attachment" }).click();
     const drawer = page.getByRole("dialog", { name: "Upload attachment" });
     await expect(drawer).toBeVisible();
@@ -1015,7 +1015,7 @@ test("uploads, previews, downloads and removes an evidence attachment", async ({
     await expect(
       page.getByRole("status").filter({ hasText: "Attachment removed." }),
     ).toBeVisible();
-    await expect(page.getByText("No attachments yet.")).toBeVisible();
+    await expect(page.getByText("No attachments yet")).toBeVisible();
     expect(
       detailRequests(
         state,

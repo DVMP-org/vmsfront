@@ -29,6 +29,7 @@ own Tailwind layer over the same tokens.
 - `Badge`, `StatusBadge`, `InlineAlert`
 - `Avatar`, `Skeleton`, `EmptyState`
 - `Card`, `CardHeader`, `CardTitle`, `CardDescription`, `CardContent`, `CardFooter`
+- `MetricCard` (stateless metric tile with icon, label, value and hint)
 - `Modal`, `SlideOver`, `Drawer`, `Tooltip`, `InfoHint`
 - `Tabs` (controlled tablist with roving focus and counts)
 - `Progress`, `ProgressRing`, `ProgressSteps` (linear, circular and lifecycle
