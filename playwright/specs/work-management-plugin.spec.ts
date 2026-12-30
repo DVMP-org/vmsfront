@@ -356,7 +356,7 @@ test("assigns the recommended Site employee from ranked suggestions", async ({
       page.getByRole("status").filter({ hasText: "Assignment added." }),
     ).toBeVisible();
     await expect(page.getByText("Maya Chen", { exact: true }).last()).toBeVisible();
-    await expect(page.getByText("Task Owner", { exact: true })).toBeVisible();
+    await expect(page.getByText("Task owner", { exact: true })).toBeVisible();
     expect(
       state.requests.some(
         (request) =>
@@ -525,19 +525,15 @@ test("reviews the Site work register, planning views and dashboard widgets", asy
     await expect(
       page.getByRole("heading", { name: "Repair lobby lift", level: 1 }),
     ).toBeVisible();
-    await expect(
-      page.locator(
-        "[data-plugin-widget-slot='site.work_order.summary'] [data-plugin-widget='work-management-summary']",
-      ),
-    ).toBeVisible();
+    await expect(page.getByText("Work order pulse")).toHaveCount(0);
     await page
       .getByRole("button", { name: "Change work-order status" })
       .click();
     await page
-      .getByRole("menuitem", { name: /In Progress/ })
+      .getByRole("menuitem", { name: /In progress/ })
       .click();
     await expect(
-      page.getByRole("status").filter({ hasText: "Work order moved to In Progress" }),
+      page.getByRole("status").filter({ hasText: "Work order moved to In progress" }),
     ).toBeVisible();
     await page
       .getByRole("button", { name: "Change status for Inspect lift controller" })
