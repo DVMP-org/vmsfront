@@ -2,6 +2,7 @@
 import type { FrontendPlugin } from "@/types/plugin";
 import plugin0 from "./camera";
 import plugin1 from "./electricity";
-import plugin2 from "./work-management";
+import plugin2 from "./studio-example";
+import plugin3 from "./work-management";
 
-export const GENERATED_PLUGINS: FrontendPlugin[] = [plugin0, plugin1, plugin2];
+export const GENERATED_PLUGINS: FrontendPlugin[] = [plugin0, plugin1, plugin2, plugin3];
