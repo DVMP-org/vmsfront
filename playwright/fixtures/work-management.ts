@@ -699,7 +699,7 @@ export function workManagementManifest() {
   return {
     name: WORK_MANAGEMENT_PLUGIN,
     title: "Work Management",
-    version: "0.13.0",
+    version: "0.14.0",
     prefix: `/${WORK_MANAGEMENT_PLUGIN}`,
     supported_domains: domains,
     contributes: {
@@ -1705,7 +1705,7 @@ export async function installWorkManagementFixture(
       {
         id: "plugin-work-management",
         name: WORK_MANAGEMENT_PLUGIN,
-        version: "0.13.0",
+        version: "0.14.0",
         enabled: true,
         manifest: workManagementManifest(),
       },
@@ -2430,6 +2430,22 @@ export async function installWorkManagementFixture(
           await fixtureResponse(route, { detail: "Task not found" }, 404);
           return;
         }
+        if ((detail.time_entries ?? []).some((entry: Json) => entry.is_running)) {
+          const message =
+            "Pause the running time entry before logging manual time.";
+          await fixtureResponse(
+            route,
+            {
+              success: false,
+              message,
+              status_code: 400,
+              data: { message, error: "BadRequestException" },
+              errors: {},
+            },
+            400,
+          );
+          return;
+        }
         const durationMinutes = Math.max(
           1,
           Math.round(
@@ -2630,6 +2646,28 @@ export async function installWorkManagementFixture(
         const detail = state.details[orderId];
         if (!detail) {
           await fixtureResponse(route, { detail: "Work order not found" }, 404);
+          return;
+        }
+        const duplicate = (detail.assignments ?? []).find(
+          (item: Json) =>
+            !item.revoked_at &&
+            String(item.site_employee_id) === String(body.site_employee_id) &&
+            String(item.assignment_role) === String(body.assignment_role) &&
+            (item.task_id ?? null) === (body.task_id ?? null),
+        );
+        if (duplicate) {
+          const message = "This employee already holds that assignment.";
+          await fixtureResponse(
+            route,
+            {
+              success: false,
+              message,
+              status_code: 400,
+              data: { message, error: "BadRequestException" },
+              errors: {},
+            },
+            400,
+          );
           return;
         }
         const worker = state.workers.find(

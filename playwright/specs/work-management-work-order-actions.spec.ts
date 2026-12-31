@@ -139,8 +139,8 @@ test("creates a work order from the Work orders register", async ({
 
   await scenario.step("Open the created work order detail", async () => {
     await page
-      .getByRole("link", { name: /Replace corridor lights/ })
-      .first()
+      .getByRole("row", { name: /Replace corridor lights/ })
+      .getByRole("link")
       .click();
     const detail = page.locator("[data-plugin-page='work-management.work-order-detail']");
     await expect(detail).toBeVisible();
@@ -367,6 +367,26 @@ test("assigns a Site employee to a task and revokes the assignment", async ({
         assignment_role: "reviewer",
       },
     });
+  });
+
+  await scenario.step("Surface duplicate assignment errors from the API", async () => {
+    await page.getByRole("button", { name: "Assign employee" }).click();
+    const drawer = page.getByRole("dialog", { name: "Assign Site employee" });
+    await expect(drawer).toBeVisible();
+    await drawer
+      .getByRole("combobox", { name: /Site employee/ })
+      .selectOption(WM_IDS.secondEmployeeId);
+    await drawer
+      .getByRole("combobox", { name: /Assignment role/ })
+      .selectOption("reviewer");
+    await drawer.getByRole("combobox", { name: /Task/ }).selectOption(WM_IDS.taskId);
+    await drawer.getByRole("button", { name: "Assign employee" }).click();
+    await expect(drawer).toBeVisible();
+    await expect(drawer.getByRole("alert")).toHaveText(
+      "This employee already holds that assignment.",
+    );
+    await drawer.getByRole("button", { name: "Cancel" }).click();
+    await expect(drawer).toBeHidden();
   });
 
   await scenario.step("Revoke the assignment", async () => {
@@ -829,6 +849,18 @@ test("starts, pauses and logs time against a task", async ({
       }),
     ).toBeVisible();
     await expect(page.getByText("Timer running")).toBeVisible();
+    await page
+      .getByRole("button", { name: "Actions for Inspect lift controller" })
+      .click();
+    await page.getByRole("menuitem", { name: /Log time/ }).click();
+    const runningDrawer = page.getByRole("dialog", { name: "Log time" });
+    await expect(runningDrawer).toBeVisible();
+    await runningDrawer.getByRole("button", { name: "Log time", exact: true }).click();
+    await expect(runningDrawer.getByRole("alert")).toHaveText(
+      "Pause the running time entry before logging manual time.",
+    );
+    await runningDrawer.getByRole("button", { name: "Cancel" }).click();
+    await expect(runningDrawer).toBeHidden();
     await page.getByRole("button", { name: "Pause timer" }).click();
     await expect(
       page.getByRole("status").filter({
@@ -860,7 +892,11 @@ test("starts, pauses and logs time against a task", async ({
     const drawer = page.getByRole("dialog", { name: "Log time" });
     await expect(drawer).toBeVisible();
     await drawer.getByLabel(/Started at/).fill("2026-12-29T10:00");
-    await drawer.getByLabel(/Ended at/).fill("2026-12-29T11:30");
+    const presets = drawer.getByRole("group", {
+      name: "Log time duration presets",
+    });
+    await presets.getByRole("button", { name: "2 hours" }).click();
+    await expect(drawer.getByLabel(/Ended at/)).toHaveValue("2026-12-29T12:00");
     await drawer.getByRole("textbox", { name: /Notes/ }).fill("Replaced controller fuse.");
     await drawer.getByRole("button", { name: "Log time", exact: true }).click();
     await expect(drawer).toBeHidden();
@@ -869,7 +905,7 @@ test("starts, pauses and logs time against a task", async ({
     ).toBeVisible();
     await page.getByRole("tab", { name: /Time & labour/ }).click();
     await expect(page.getByText("Time entries")).toBeVisible();
-    await expect(page.getByText("2h logged")).toBeVisible();
+    await expect(page.getByText("2h 30m logged")).toBeVisible();
     await expect(page.getByText("Replaced controller fuse.")).toBeVisible();
     await expect(page.getByText("Running", { exact: true })).toHaveCount(0);
     const logRequest = detailRequests(
@@ -880,6 +916,10 @@ test("starts, pauses and logs time against a task", async ({
     expect(logRequest.body.notes).toBe("Replaced controller fuse.");
     expect(typeof logRequest.body.started_at).toBe("string");
     expect(typeof logRequest.body.ended_at).toBe("string");
+    expect(
+      Date.parse(String(logRequest.body.ended_at)) -
+        Date.parse(String(logRequest.body.started_at)),
+    ).toBe(2 * 60 * 60 * 1000);
   });
 });
 
@@ -893,7 +933,7 @@ test("allocates and removes planned labour", async ({
   await scenario.step("Allocate planned labour to a task", async () => {
     await page.getByRole("tab", { name: /Time & labour/ }).click();
     await expect(
-      page.getByRole("heading", { name: "Labour allocations" }),
+      page.getByRole("heading", { name: "Labour allocations", exact: true }),
     ).toBeVisible();
     await page.getByRole("button", { name: "Allocate labour" }).click();
     const drawer = page.getByRole("dialog", { name: "Allocate labour" });
@@ -902,26 +942,32 @@ test("allocates and removes planned labour", async ({
       WM_IDS.employeeId,
     );
     await drawer.getByRole("combobox", { name: /^Task/ }).selectOption(WM_IDS.taskId);
-    await drawer.getByLabel(/Planned hours/).fill("4");
+    await drawer.getByLabel(/Scheduled start/).fill("2026-12-29T09:00");
+    const presets = drawer.getByRole("group", {
+      name: "Allocation duration presets",
+    });
+    await presets.getByRole("button", { name: "2 hours" }).click();
+    await expect(drawer.getByLabel(/Planned hours/)).toHaveValue("2");
+    await expect(drawer.getByLabel(/Scheduled end/)).toHaveValue("2026-12-29T11:00");
     await drawer.getByRole("button", { name: "Allocate labour" }).click();
     await expect(drawer).toBeHidden();
     await expect(
       page.getByRole("status").filter({ hasText: "Labour allocation added." }),
     ).toBeVisible();
     await expect(page.getByText("Maya Chen", { exact: true }).first()).toBeVisible();
-    await expect(page.getByText("4h planned · Inspect lift controller")).toBeVisible();
+    await expect(page.getByText("2h planned · Inspect lift controller")).toBeVisible();
+    const allocationRequest = detailRequests(
+      state,
+      "POST",
+      `/work-orders/${WM_IDS.orderId}/labour-allocations`,
+    )[0];
+    expect(allocationRequest.body.site_employee_id).toBe(WM_IDS.employeeId);
+    expect(allocationRequest.body.task_id).toBe(WM_IDS.taskId);
+    expect(allocationRequest.body.planned_hours).toBe(2);
     expect(
-      detailRequests(state, "POST", `/work-orders/${WM_IDS.orderId}/labour-allocations`),
-    ).toContainEqual({
-      method: "POST",
-      path: `/${plugin}/work-orders/${WM_IDS.orderId}/labour-allocations`,
-      query: {},
-      body: {
-        site_employee_id: WM_IDS.employeeId,
-        task_id: WM_IDS.taskId,
-        planned_hours: 4,
-      },
-    });
+      Date.parse(String(allocationRequest.body.scheduled_end_at)) -
+        Date.parse(String(allocationRequest.body.scheduled_start_at)),
+    ).toBe(2 * 60 * 60 * 1000);
   });
 
   await scenario.step("Remove the labour allocation", async () => {
@@ -933,7 +979,7 @@ test("allocates and removes planned labour", async ({
     await expect(
       page.getByRole("status").filter({ hasText: "Labour allocation removed." }),
     ).toBeVisible();
-    await expect(page.getByText("No planned labour allocations.")).toBeVisible();
+    await expect(page.getByText("No planned labour allocations")).toBeVisible();
     expect(
       detailRequests(
         state,
@@ -1039,9 +1085,7 @@ test("posts a comment and shows activity history", async ({
   await scenario.step("Post a comment on the work order", async () => {
     await page.getByRole("tab", { name: /Activity/ }).click();
     await expect(page.getByText("Activity and history")).toBeVisible();
-    await expect(
-      page.getByText("No comments, Core activity, or lifecycle events yet."),
-    ).toBeVisible();
+    await expect(page.getByText("No activity yet")).toBeVisible();
     await page
       .getByRole("textbox", { name: /Add comment/ })
       .fill("Controller board ordered; engineer booked for tomorrow.");
