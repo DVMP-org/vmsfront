@@ -137,16 +137,16 @@ describe("WorkspacePageGuideHost", () => {
     });
     expect(
       await screen.findByRole("dialog", {
-        name: /Properties.*Start with the property list/,
+        name: /Residencies & units.*Start with the unit directory/,
       }),
     ).toBeVisible();
-    expect(screen.getByText("Step 1 of 3")).toBeVisible();
+    expect(screen.getByText("Step 1 of 5")).toBeVisible();
 
     fireEvent.click(screen.getByRole("button", { name: /Next/ }));
     expect(
-      screen.getByRole("dialog", { name: /Properties.*Add a new property/ }),
+      screen.getByRole("dialog", { name: /Residencies & units.*Add a residence or unit/ }),
     ).toBeVisible();
-    expect(screen.getByText("Step 2 of 3")).toBeVisible();
+    expect(screen.getByText("Step 2 of 5")).toBeVisible();
 
     fireEvent.click(screen.getByRole("button", { name: "Skip guide" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -161,6 +161,27 @@ describe("WorkspacePageGuideHost", () => {
         },
       ),
     );
+  });
+
+  it("opens directly at the create step for onboarding requests", async () => {
+    mount();
+    await waitFor(() => expect(m.preferenceGet).toHaveBeenCalled());
+
+    act(() => {
+      useWorkspaceGuideUi
+        .getState()
+        .requestPageGuide("/admin/places?site_id=site-1", {
+          auto: false,
+          startAt: "create",
+        });
+    });
+    expect(
+      await screen.findByRole("dialog", {
+        name: /Residencies & units.*Add a residence or unit/,
+      }),
+    ).toBeVisible();
+    expect(screen.getByText("Step 2 of 5")).toBeVisible();
+    expect(useWorkspaceGuideUi.getState().pageGuideRequest).toBeNull();
   });
 
   it("waits until navigation reaches the requested page", async () => {
@@ -181,7 +202,7 @@ describe("WorkspacePageGuideHost", () => {
     rerender();
     expect(
       await screen.findByRole("dialog", {
-        name: /Properties.*Start with the property list/,
+        name: /Residencies & units.*Start with the unit directory/,
       }),
     ).toBeVisible();
     expect(useWorkspaceGuideUi.getState().pageGuideRequest).toBeNull();
@@ -214,10 +235,10 @@ describe("WorkspacePageGuideHost", () => {
     });
     expect(
       await screen.findByRole("dialog", {
-        name: /Properties.*Start with the property list/,
+        name: /Residencies & units.*Start with the unit directory/,
       }),
     ).toBeVisible();
-    expect(screen.getByText("Step 1 of 3")).toBeVisible();
+    expect(screen.getByText("Step 1 of 5")).toBeVisible();
   });
 
   it("resumes a dismissed guide manually and saves completion", async () => {
@@ -247,11 +268,16 @@ describe("WorkspacePageGuideHost", () => {
       useWorkspaceGuideUi.getState().requestPageGuide("/admin/places");
     });
     expect(
-      await screen.findByRole("dialog", { name: /Properties.*Add a new property/ }),
+      await screen.findByRole("dialog", { name: /Residencies & units.*Add a residence or unit/ }),
     ).toBeVisible();
-    expect(screen.getByText("Step 2 of 3")).toBeVisible();
+    expect(screen.getByText("Step 2 of 5")).toBeVisible();
 
     fireEvent.click(screen.getByRole("button", { name: /Next/ }));
+    expect(screen.getByText("Step 3 of 5")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: /Next/ }));
+    expect(screen.getByText("Step 4 of 5")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: /Next/ }));
+    expect(screen.getByText("Step 5 of 5")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     await waitFor(() =>
       expect(m.preferenceSet).toHaveBeenLastCalledWith(

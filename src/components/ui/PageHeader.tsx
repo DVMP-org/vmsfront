@@ -50,12 +50,16 @@ export function PageHeader({
           {metadata ? <div className="mt-3">{metadata}</div> : null}
         </div>
         {primaryAction || secondaryActions ? (
-          <div
-            data-guide-target="page:primary-action"
-            className="flex flex-wrap items-center gap-2"
-          >
+          <div className="flex flex-wrap items-center gap-2">
             {secondaryActions}
-            {primaryAction}
+            {primaryAction ? (
+              <span
+                data-guide-target="page:primary-action"
+                className="inline-flex items-center"
+              >
+                {primaryAction}
+              </span>
+            ) : null}
           </div>
         ) : null}
       </div>

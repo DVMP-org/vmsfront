@@ -39,6 +39,7 @@ vi.mock("@/features/user-preferences/api", () => ({
 import { WORKSPACE_GUIDE_PREFERENCE_KEY } from "./state";
 import { useWorkspaceGuideUi } from "./store";
 import { WorkspaceGuideHost } from "./WorkspaceGuideHost";
+import { WorkspacePageGuideHost } from "./WorkspacePageGuideHost";
 
 function siteContext(overrides: { isAdministrator?: boolean } = {}) {
   const site = {
@@ -143,6 +144,20 @@ function mount() {
   return { view, rerender: () => view.rerender(tree()) };
 }
 
+function mountBothGuides() {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const tree = () => (
+    <QueryClientProvider client={client}>
+      <WorkspaceGuideHost />
+      <WorkspacePageGuideHost />
+    </QueryClientProvider>
+  );
+  const view = render(tree());
+  return { view, rerender: () => view.rerender(tree()) };
+}
+
 beforeEach(() => {
   m.pathname = "/admin";
   m.userId = "user-1";
@@ -164,6 +179,7 @@ beforeEach(() => {
   useWorkspaceGuideUi.setState({
     requestedKey: null,
     pageGuideRequest: null,
+    activeGuide: null,
   });
 });
 
@@ -180,7 +196,9 @@ describe("WorkspaceGuideHost", () => {
     );
     expect(m.activation).toHaveBeenCalledWith("site-1");
 
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "See what this workspace can do" }),
+    );
 
     expect(
       screen.getByRole("heading", {
@@ -197,7 +215,9 @@ describe("WorkspaceGuideHost", () => {
     mount();
     await screen.findByRole("dialog");
 
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "See what this workspace can do" }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Skip guide" }));
 
     await waitFor(() =>
@@ -238,7 +258,9 @@ describe("WorkspaceGuideHost", () => {
     mount();
     await screen.findByRole("dialog");
 
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "See what this workspace can do" }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(screen.getByText("Step 3 of 3")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
@@ -258,7 +280,9 @@ describe("WorkspaceGuideHost", () => {
     mount();
     await screen.findByRole("dialog");
 
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "See what this workspace can do" }),
+    );
     fireEvent.click(
       screen.getByRole("link", { name: /Property management/ }),
     );
@@ -266,6 +290,24 @@ describe("WorkspaceGuideHost", () => {
     expect(useWorkspaceGuideUi.getState().pageGuideRequest).toEqual({
       href: "/admin/residential/units?site_id=site-1",
       auto: false,
+    });
+  });
+
+  it("opens the next setup item's real create flow from Next", async () => {
+    mount();
+    await screen.findByRole("dialog");
+
+    const next = screen.getByRole("link", { name: /Next/ });
+    expect(next).toHaveAttribute(
+      "href",
+      "/admin/residential/occupancies?site_id=site-1",
+    );
+    fireEvent.click(next);
+
+    expect(useWorkspaceGuideUi.getState().pageGuideRequest).toEqual({
+      href: "/admin/residential/occupancies?site_id=site-1",
+      auto: false,
+      startAt: "create",
     });
   });
 
@@ -345,5 +387,52 @@ describe("WorkspaceGuideHost", () => {
     expect(await screen.findByRole("dialog")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Skip setup" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("keeps the setup wizard and module page guide mutually exclusive", async () => {
+    m.pathname = "/admin/places";
+    mountBothGuides();
+    await waitFor(() => expect(m.preferenceGet).toHaveBeenCalled());
+
+    act(() => {
+      useWorkspaceGuideUi.getState().requestOpen("site:site-1");
+    });
+    expect(await screen.findByRole("dialog")).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Set up Hillcrest Site" }),
+    ).toBeVisible();
+    expect(useWorkspaceGuideUi.getState().activeGuide).toBe("workspace");
+
+    act(() => {
+      useWorkspaceGuideUi
+        .getState()
+        .requestPageGuide("/admin/places", { auto: false });
+    });
+    expect(
+      await screen.findByRole("dialog", {
+        name: /Residencies & units.*Start with the unit directory/,
+      }),
+    ).toBeVisible();
+    await waitFor(() =>
+      expect(screen.getAllByRole("dialog")).toHaveLength(1),
+    );
+    expect(useWorkspaceGuideUi.getState().activeGuide).toBe("page");
+    expect(
+      screen.queryByRole("heading", { name: "Set up Hillcrest Site" }),
+    ).toBeNull();
+
+    act(() => {
+      useWorkspaceGuideUi.getState().requestOpen("site:site-1");
+    });
+    expect(
+      await screen.findByRole("heading", { name: "Set up Hillcrest Site" }),
+    ).toBeVisible();
+    await waitFor(() =>
+      expect(screen.getAllByRole("dialog")).toHaveLength(1),
+    );
+    expect(useWorkspaceGuideUi.getState().activeGuide).toBe("workspace");
+    expect(
+      screen.queryByRole("dialog", { name: /Residencies & units/ }),
+    ).toBeNull();
   });
 });

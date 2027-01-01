@@ -16,7 +16,7 @@ const m = vi.hoisted(() => ({
       organization_id: "org-harbour",
       site_id: "site-harbour",
       effective_use_case: "residential",
-      modules: ["dashboard", "plugins"],
+      modules: ["dashboard", "plugins", "properties"],
       module_groups: [],
       active_plugins: ["work-management"],
       management: {
@@ -199,6 +199,7 @@ describe("Sidebar workspace guide entry", () => {
     useWorkspaceGuideUi.setState({
       requestedKey: null,
       pageGuideRequest: null,
+      activeGuide: null,
     });
     render(<Sidebar type="admin" />);
     await waitFor(() => expect(m.loadPlugins).toHaveBeenCalled());

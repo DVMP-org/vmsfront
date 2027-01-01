@@ -57,7 +57,10 @@ export function WorkspaceGuideModal({
   onDismiss: (lastStep: number) => void;
   onComplete: () => void;
   /** Called with the Site-scoped destination when a guide link opens a page. */
-  onOpenDestination?: (href: string) => void;
+  onOpenDestination?: (
+    href: string,
+    options?: { create?: boolean },
+  ) => void;
 }) {
   const [step, setStep] = useState(() =>
     Math.min(Math.max(Math.trunc(initialStep), 0), DONE_STEP),
@@ -72,10 +75,22 @@ export function WorkspaceGuideModal({
   const allDone = guide.total > 0 && guide.completed >= guide.total;
   const domainLabel = guide.domain ? operatingTypeLabel(guide.domain) : null;
   const destination = (href: string) => withSite(href, siteId);
-  const openDestination = (href: string) => {
+  const openDestination = (
+    href: string,
+    options?: { create?: boolean },
+  ) => {
     close();
-    onOpenDestination?.(destination(href));
+    if (options) {
+      onOpenDestination?.(destination(href), options);
+    } else {
+      onOpenDestination?.(destination(href));
+    }
   };
+  const nextSetupAction =
+    step === SETUP_STEP && guide.workspace.kind === "site"
+      ? (guide.steps.find((item) => !item.complete && item.action)?.action ??
+        null)
+      : null;
 
   const title =
     step === SETUP_STEP
@@ -137,7 +152,12 @@ export function WorkspaceGuideModal({
             <SetupChecklist
               guide={guide}
               destination={destination}
-              onOpen={openDestination}
+              onOpen={(href) =>
+                openDestination(href, {
+                  create: guide.workspace.kind === "site",
+                })
+              }
+              onShowCapabilities={() => setStep(CAPABILITIES_STEP)}
             />
           ) : null}
           {step === CAPABILITIES_STEP ? (
@@ -176,7 +196,16 @@ export function WorkspaceGuideModal({
           }
           onSkip={close}
           onBack={step > SETUP_STEP ? () => setStep(step - 1) : undefined}
-          onNext={step < DONE_STEP ? () => setStep(step + 1) : undefined}
+          onNext={
+            nextSetupAction
+              ? () => openDestination(nextSetupAction.href, { create: true })
+              : step < DONE_STEP
+                ? () => setStep(step + 1)
+                : undefined
+          }
+          nextHref={
+            nextSetupAction ? destination(nextSetupAction.href) : undefined
+          }
           onDone={onComplete}
           last={step === DONE_STEP}
         />
@@ -217,10 +246,12 @@ function SetupChecklist({
   guide,
   destination,
   onOpen,
+  onShowCapabilities,
 }: {
   guide: WorkspaceGuide;
   destination: (href: string) => string;
   onOpen: (href: string) => void;
+  onShowCapabilities: () => void;
 }) {
   if (!guide.steps.length) {
     return (
@@ -230,64 +261,112 @@ function SetupChecklist({
     );
   }
   return (
-    <ol className="space-y-2">
-      {guide.steps.map((item, index) => {
-        const current = !item.complete && item.key === guide.nextStep;
-        const action = item.action;
-        return (
-          <StepCard
-            key={item.key}
-            current={current}
-            complete={item.complete}
-            label={
-              <span
-                className={cn(
-                  "mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-semibold",
-                  item.complete
-                    ? "bg-[var(--vms-success-subtle)] text-[var(--vms-success)]"
-                    : current
-                      ? "bg-[var(--vms-ink)] text-[var(--vms-surface)]"
-                      : "bg-[var(--vms-surface-subtle)] text-[var(--vms-ink-muted)]",
-                )}
-              >
-                {item.complete ? (
-                  <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                ) : (
-                  index + 1
-                )}
-                {item.complete ? <span className="sr-only">Done</span> : null}
-              </span>
-            }
-          >
-            <p
-              className={cn(
-                "text-sm font-semibold leading-5",
-                item.complete
-                  ? "text-[var(--vms-ink-muted)]"
-                  : "text-[var(--vms-ink)]",
-              )}
+    <div className="space-y-4">
+      {guide.playbookSummary ? (
+        <p className="text-xs leading-5 text-[var(--vms-ink-muted)]">
+          {guide.playbookSummary}
+        </p>
+      ) : null}
+      <ol className="space-y-2">
+        {guide.steps.map((item, index) => {
+          const current = !item.complete && item.key === guide.nextStep;
+          const action = item.action;
+          return (
+            <StepCard
+              key={item.key}
+              current={current}
+              complete={item.complete}
+              label={
+                <span
+                  className={cn(
+                    "mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-semibold",
+                    item.complete
+                      ? "bg-[var(--vms-success-subtle)] text-[var(--vms-success)]"
+                      : current
+                        ? "bg-[var(--vms-ink)] text-[var(--vms-surface)]"
+                        : "bg-[var(--vms-surface-subtle)] text-[var(--vms-ink-muted)]",
+                  )}
+                >
+                  {item.complete ? (
+                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    index + 1
+                  )}
+                  {item.complete ? <span className="sr-only">Done</span> : null}
+                </span>
+              }
             >
-              {item.label}
-            </p>
-            {item.description ? (
-              <p className="mt-0.5 text-xs leading-5 text-[var(--vms-ink-muted)]">
-                {item.description}
-              </p>
-            ) : null}
-            {!item.complete && action ? (
-              <Link
-                href={destination(action.href)}
-                onClick={() => onOpen(action.href)}
-                className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-[var(--vms-ink)] underline decoration-[var(--vms-line-strong)] underline-offset-4 transition-colors hover:decoration-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+              <p
+                className={cn(
+                  "text-sm font-semibold leading-5",
+                  item.complete
+                    ? "text-[var(--vms-ink-muted)]"
+                    : "text-[var(--vms-ink)]",
+                )}
               >
-                {action.label}
-                <ArrowRight className="h-3 w-3" aria-hidden="true" />
-              </Link>
-            ) : null}
-          </StepCard>
-        );
-      })}
-    </ol>
+                {item.label}
+              </p>
+              {item.description ? (
+                <p className="mt-0.5 text-xs leading-5 text-[var(--vms-ink-muted)]">
+                  {item.description}
+                </p>
+              ) : null}
+              {!item.complete && action ? (
+                <Link
+                  href={destination(action.href)}
+                  onClick={() => onOpen(action.href)}
+                  className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-[var(--vms-ink)] underline decoration-[var(--vms-line-strong)] underline-offset-4 transition-colors hover:decoration-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+                >
+                  {action.label}
+                  <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                </Link>
+              ) : null}
+            </StepCard>
+          );
+        })}
+      </ol>
+      <button
+        type="button"
+        onClick={onShowCapabilities}
+        className="inline-flex items-center gap-1 text-xs font-medium text-[var(--vms-ink-muted)] underline decoration-[var(--vms-line-strong)] underline-offset-4 transition-colors hover:text-[var(--vms-ink)] hover:decoration-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+      >
+        See what this workspace can do
+        <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+      </button>
+      {guide.operations?.length ? (
+        <section aria-labelledby="guide-operations-heading">
+          <h3
+            id="guide-operations-heading"
+            className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--vms-ink-muted)]"
+          >
+            Then run day-to-day operations
+          </h3>
+          <ul className="space-y-2">
+            {guide.operations.map((operation) => (
+              <li
+                key={operation.key}
+                className="rounded-[10px] border border-[var(--vms-line)] p-3"
+              >
+                <Link
+                  href={destination(operation.href)}
+                  onClick={() => onOpen(operation.href)}
+                  className="flex items-start justify-between gap-2 text-sm font-medium leading-5 text-[var(--vms-ink)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+                >
+                  <span>{operation.label}</span>
+                  <ArrowRight
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--vms-ink-muted)]"
+                    aria-hidden="true"
+                  />
+                </Link>
+                <p className="mt-1 text-xs leading-5 text-[var(--vms-ink-muted)]">
+                  {operation.description}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </div>
   );
 }
 

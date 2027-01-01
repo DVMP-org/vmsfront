@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 
 import { useWorkspaceContext } from "@/features/context/use-workspace-context";
@@ -38,6 +38,8 @@ export function WorkspacePageGuideHost() {
   const userId = useAuthStore((state) => state.user?.id ?? null);
   const context = workspace.data;
   const siteId = context?.site_id ?? null;
+  const useCase = context?.effective_use_case ?? null;
+  const modules = context?.modules;
   const isEligible =
     !!siteId &&
     !!userId &&
@@ -49,17 +51,22 @@ export function WorkspacePageGuideHost() {
   const clearRequest = useWorkspaceGuideUi(
     (state) => state.clearPageGuideRequest,
   );
+  const activeGuide = useWorkspaceGuideUi((state) => state.activeGuide);
+  const claimGuide = useWorkspaceGuideUi((state) => state.claimGuide);
+  const releaseGuide = useWorkspaceGuideUi((state) => state.releaseGuide);
   const [open, setOpen] = useState<{
     key: string;
     guide: PageGuideSpec;
     start: number;
+    autoActivate: boolean;
   } | null>(null);
+  const lastStepRef = useRef(0);
   const record = useWorkspaceGuideRecorder(open?.key ?? null, userId);
 
   useEffect(() => {
     if (!isEligible || !siteId || !request) return;
     if (!preference.isSuccess && !preference.isError) return;
-    const guide = pageGuideForPath(request.href);
+    const guide = pageGuideForPath(request.href, { useCase, modules });
     if (!guide) {
       clearRequest();
       return;
@@ -69,8 +76,19 @@ export function WorkspacePageGuideHost() {
     const stored = preference.isSuccess ? preference.data[key] : undefined;
     clearRequest();
     if (request.auto && moduleGuideAlreadySeen(stored)) return;
-    const start = stored?.completedAt ? 0 : (stored?.lastStep ?? 0);
-    setOpen({ key, guide, start });
+    const createIndex =
+      request.startAt === "create"
+        ? guide.steps.findIndex((item) => item.key === "create")
+        : -1;
+    const opensCreate = createIndex >= 0;
+    const start = opensCreate
+      ? createIndex
+      : stored?.completedAt
+        ? 0
+        : (stored?.lastStep ?? 0);
+    lastStepRef.current = start;
+    claimGuide("page");
+    setOpen({ key, guide, start, autoActivate: opensCreate });
   }, [
     isEligible,
     siteId,
@@ -79,7 +97,10 @@ export function WorkspacePageGuideHost() {
     preference.isError,
     preference.data,
     pathname,
+    useCase,
+    modules,
     clearRequest,
+    claimGuide,
   ]);
 
   const onGuidePage =
@@ -94,13 +115,31 @@ export function WorkspacePageGuideHost() {
     }
   }, [open, onGuidePage]);
 
-  if (!open || !onGuidePage || !isEligible) return null;
+  useEffect(() => {
+    if (!open || !activeGuide || activeGuide === "page") return;
+    setOpen(null);
+    record({ lastStep: lastStepRef.current });
+  }, [open, activeGuide, record]);
+
+  useEffect(() => {
+    if (!open) releaseGuide("page");
+  }, [open, releaseGuide]);
+
+  useEffect(() => () => releaseGuide("page"), [releaseGuide]);
+
+  if (!open || !onGuidePage || !isEligible || activeGuide !== "page") {
+    return null;
+  }
 
   return (
     <PageGuide
       key={`${open.key}:${open.start}`}
       guide={open.guide}
       initialStep={open.start}
+      autoActivate={open.autoActivate}
+      onStepChange={(index) => {
+        lastStepRef.current = index;
+      }}
       onDismiss={(index) => {
         setOpen(null);
         record({

@@ -86,6 +86,7 @@ export function SlideOver({
       <section
         ref={panelRef}
         role="dialog"
+        data-guide-target="overlay:form"
         aria-modal="true"
         aria-labelledby={title ? titleId : undefined}
         aria-label={title ? undefined : ariaLabel}

@@ -50,9 +50,13 @@ export function useWorkspaceGuideSession({
   const preference = useWorkspaceGuidePreference(userId, isEligible);
   const requestedKey = useWorkspaceGuideUi((state) => state.requestedKey);
   const clearRequest = useWorkspaceGuideUi((state) => state.clearRequest);
+  const activeGuide = useWorkspaceGuideUi((state) => state.activeGuide);
+  const claimGuide = useWorkspaceGuideUi((state) => state.claimGuide);
+  const releaseGuide = useWorkspaceGuideUi((state) => state.releaseGuide);
   const [openKey, setOpenKey] = useState<string | null>(null);
   const autoOpenedFor = useRef<string | null>(null);
   const record = useWorkspaceGuideRecorder(workspaceKey, userId);
+  const isOpen = isEligible && !!workspaceKey && openKey === workspaceKey;
 
   useEffect(() => {
     if (!workspaceKey || !isHome || !isEligible) return;
@@ -82,8 +86,27 @@ export function useWorkspaceGuideSession({
     clearRequest();
   }, [workspaceKey, requestedKey, isEligible, clearRequest]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    if (activeGuide && activeGuide !== "workspace") {
+      setOpenKey(null);
+      return;
+    }
+    if (activeGuide !== "workspace") {
+      claimGuide("workspace");
+    }
+  }, [isOpen, activeGuide, claimGuide]);
+
+  useEffect(() => {
+    if (!isOpen) {
+      releaseGuide("workspace");
+    }
+  }, [isOpen, releaseGuide]);
+
+  useEffect(() => () => releaseGuide("workspace"), [releaseGuide]);
+
   return {
-    isOpen: isEligible && !!workspaceKey && openKey === workspaceKey,
+    isOpen,
     lastStep: workspaceKey
       ? (preference.data?.[workspaceKey]?.lastStep ?? 0)
       : 0,

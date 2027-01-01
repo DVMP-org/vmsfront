@@ -127,10 +127,15 @@ export function RoomCategoriesWorkspace({ canManage }: { canManage: boolean }) {
     <div className="flex flex-col gap-4">
       {canManage ? (
         <div className="flex justify-end">
-          <Button size="sm" onClick={() => setCreating(true)}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            New category
-          </Button>
+          <span
+            data-guide-target="page:primary-action"
+            className="inline-flex"
+          >
+            <Button size="sm" onClick={() => setCreating(true)}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              New category
+            </Button>
+          </span>
         </div>
       ) : null}
 
