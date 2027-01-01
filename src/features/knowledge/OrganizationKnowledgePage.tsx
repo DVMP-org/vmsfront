@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { InlineAlert } from "@/components/ui/InlineAlert";
+import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useAdminProfile } from "@/hooks/use-admin-profile";
@@ -44,22 +45,59 @@ export function OrganizationKnowledgePage() {
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState("");
   const [tagText, setTagText] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+
+  function clearFieldError(field: string) {
+    if (fieldErrors[field]) {
+      setFieldErrors((current) => {
+        const next = { ...current };
+        delete next[field];
+        return next;
+      });
+    }
+    setFormError(null);
+  }
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!file || !canUpload) return;
-    await upload.mutateAsync({
-      file,
-      title: title.trim() || file.name,
-      tags: [
-        ...new Set(
-          tagText
-            .split(",")
-            .map((tag) => tag.trim())
-            .filter(Boolean),
-        ),
-      ],
-    });
+    if (!canUpload) return;
+    if (!file) {
+      setFieldErrors({ file: "Choose a document to upload." });
+      return;
+    }
+    setFieldErrors({});
+    setFormError(null);
+    try {
+      await upload.mutateAsync({
+        file,
+        title: title.trim() || file.name,
+        tags: [
+          ...new Set(
+            tagText
+              .split(",")
+              .map((tag) => tag.trim())
+              .filter(Boolean),
+          ),
+        ],
+      });
+    } catch (error) {
+      const parsed = parseApiError(error);
+      const knownFields = ["file", "title", "tags"];
+      const nextFieldErrors: Record<string, string> = {};
+      let hasUnmappedError = false;
+      for (const [field, message] of Object.entries(parsed.fieldErrors)) {
+        if (knownFields.includes(field)) nextFieldErrors[field] = message;
+        else hasUnmappedError = true;
+      }
+      setFieldErrors(nextFieldErrors);
+      setFormError(
+        Object.keys(parsed.fieldErrors).length === 0 || hasUnmappedError
+          ? parsed.message
+          : null,
+      );
+      return;
+    }
     setFile(null);
     setTitle("");
     setTagText("");
@@ -96,43 +134,81 @@ export function OrganizationKnowledgePage() {
             add documents.
           </InlineAlert>
         ) : null}
+        {formError ? (
+          <InlineAlert
+            tone="danger"
+            title="Document could not be uploaded"
+            onDismiss={() => setFormError(null)}
+          >
+            {formError}
+          </InlineAlert>
+        ) : null}
         <form onSubmit={submit} className="grid gap-3 md:grid-cols-2">
-          <label className="space-y-1.5 text-sm font-medium">
-            Document file
-            <input
-              id="knowledge-file"
-              type="file"
-              accept=".pdf,.docx,.txt,.md,.csv"
-              required
-              disabled={!canUpload || upload.isPending}
-              onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-              className="block min-h-11 w-full rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface)] px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-[var(--vms-surface-subtle)] file:px-3 file:py-1.5 file:font-semibold"
-            />
-          </label>
-          <label className="space-y-1.5 text-sm font-medium">
-            Display title
-            <input
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              maxLength={255}
-              placeholder={file?.name ?? "e.g. Resident handbook"}
-              disabled={!canUpload || upload.isPending}
-              className="min-h-11 w-full rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface)] px-3 text-sm"
-            />
-          </label>
-          <label className="space-y-1.5 text-sm font-medium md:col-span-2">
-            Tags{" "}
-            <span className="font-normal text-[var(--vms-ink-muted)]">
-              (comma separated)
-            </span>
-            <input
-              value={tagText}
-              onChange={(event) => setTagText(event.target.value)}
-              placeholder="policies, residents, operations"
-              disabled={!canUpload || upload.isPending}
-              className="min-h-11 w-full rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface)] px-3 text-sm"
-            />
-          </label>
+          <Field
+            id="knowledge-file"
+            label="Document file"
+            required
+            error={fieldErrors.file}
+          >
+            {(control) => (
+              <input
+                {...control}
+                type="file"
+                accept=".pdf,.docx,.txt,.md,.csv"
+                required
+                disabled={!canUpload || upload.isPending}
+                onChange={(event) => {
+                  setFile(event.target.files?.[0] ?? null);
+                  clearFieldError("file");
+                }}
+                className={`block min-h-11 w-full rounded-[var(--vms-radius-control)] border bg-[var(--vms-surface)] px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-[var(--vms-surface-subtle)] file:px-3 file:py-1.5 file:font-semibold ${
+                  fieldErrors.file
+                    ? "border-[var(--vms-danger)]"
+                    : "border-[var(--vms-line)]"
+                }`}
+              />
+            )}
+          </Field>
+          <Field
+            id="knowledge-title"
+            label="Display title"
+            error={fieldErrors.title}
+          >
+            {(control) => (
+              <input
+                {...control}
+                value={title}
+                onChange={(event) => {
+                  setTitle(event.target.value);
+                  clearFieldError("title");
+                }}
+                maxLength={255}
+                placeholder={file?.name ?? "e.g. Resident handbook"}
+                disabled={!canUpload || upload.isPending}
+                className={fieldControlClassName}
+              />
+            )}
+          </Field>
+          <Field
+            id="knowledge-tags"
+            label="Tags (comma separated)"
+            error={fieldErrors.tags}
+            className="md:col-span-2"
+          >
+            {(control) => (
+              <input
+                {...control}
+                value={tagText}
+                onChange={(event) => {
+                  setTagText(event.target.value);
+                  clearFieldError("tags");
+                }}
+                placeholder="policies, residents, operations"
+                disabled={!canUpload || upload.isPending}
+                className={fieldControlClassName}
+              />
+            )}
+          </Field>
           <div className="md:col-span-2">
             <Button
               type="submit"

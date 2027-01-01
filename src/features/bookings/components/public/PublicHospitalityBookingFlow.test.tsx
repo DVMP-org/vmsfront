@@ -126,9 +126,9 @@ describe("public hospitality booking", () => {
   it("starts with dates and rooms, with a category preview but no availability claim", () => {
     mount();
 
-    expect(screen.getByLabelText("Check-in")).toBeTruthy();
-    expect(screen.getByLabelText("Check-out")).toBeTruthy();
-    expect(screen.getByLabelText("Rooms")).toBeTruthy();
+    expect(screen.getByLabelText(/^Check-in/)).toBeTruthy();
+    expect(screen.getByLabelText(/^Check-out/)).toBeTruthy();
+    expect(screen.getByLabelText(/^Rooms/)).toBeTruthy();
     expect(screen.getByText("Deluxe Super")).toBeTruthy();
     expect(screen.queryByText("2 rooms left for these dates")).toBeNull();
   });

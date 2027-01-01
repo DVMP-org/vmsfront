@@ -3,7 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
+import { InlineAlert } from "@/components/ui/InlineAlert";
+import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { GuestServiceRequest } from "@/features/hospitality/contracts";
+import { parseApiError } from "@/lib/error-utils";
 import {
   useCreateGuestServiceRequest,
   useDecideGuestServiceRequest,
@@ -30,14 +33,35 @@ export function GuestStayServiceRequests({
   const create = useCreateGuestServiceRequest(stayId);
   const decide = useDecideGuestServiceRequest(stayId);
   const [description, setDescription] = useState("");
+  const [descriptionError, setDescriptionError] = useState("");
+  const [formError, setFormError] = useState("");
   const [kind, setKind] = useState<"room" | "housekeeping" | "maintenance">(
     "room",
   );
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (kind !== "room") return;
-    await create.mutateAsync(description);
-    setDescription("");
+    if (description.trim().length < 3) {
+      setDescriptionError("Describe what you would like brought to your room.");
+      return;
+    }
+    setDescriptionError("");
+    setFormError("");
+    try {
+      await create.mutateAsync(description);
+      setDescription("");
+    } catch (cause) {
+      const parsed = parseApiError(cause);
+      const message =
+        parsed.fieldErrors.request_text ??
+        parsed.fieldErrors.description ??
+        parsed.fieldErrors.text;
+      if (message) {
+        setDescriptionError(message);
+      } else {
+        setFormError(parsed.message);
+      }
+    }
   };
   return (
     <section
@@ -76,22 +100,28 @@ export function GuestStayServiceRequests({
       </div>
       {kind === "room" ? (
         <form onSubmit={submit} className="mt-3 grid gap-2">
-          <label
-            className="text-xs font-medium"
-            htmlFor={`service-request-text-${stayId}`}
-          >
-            What would you like?
-          </label>
-          <textarea
+          <Field
             id={`service-request-text-${stayId}`}
+            label="What would you like?"
             required
-            minLength={3}
-            maxLength={2000}
-            value={description}
-            onChange={(event) => setDescription(event.target.value)}
-            placeholder="Describe what you would like brought to your room"
-            className="min-h-20 rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] p-3 text-sm"
-          />
+            error={descriptionError || undefined}
+          >
+            {(control) => (
+              <textarea
+                {...control}
+                required
+                minLength={3}
+                maxLength={2000}
+                value={description}
+                onChange={(event) => {
+                  setDescription(event.target.value);
+                  if (descriptionError) setDescriptionError("");
+                }}
+                placeholder="Describe what you would like brought to your room"
+                className={`${fieldControlClassName} min-h-20`}
+              />
+            )}
+          </Field>
           <div>
             <Button
               type="submit"
@@ -101,6 +131,11 @@ export function GuestStayServiceRequests({
               {create.isPending ? "Sending…" : "Send request"}
             </Button>
           </div>
+          {formError ? (
+            <InlineAlert tone="danger" title="Request could not be sent">
+              {formError}
+            </InlineAlert>
+          ) : null}
         </form>
       ) : kind === "housekeeping" ? (
         <p className="mt-3 text-sm text-[var(--vms-ink-muted)]">
@@ -122,6 +157,17 @@ export function GuestStayServiceRequests({
           )}
         </p>
       )}
+      {decide.isError ? (
+        <div className="mt-4">
+          <InlineAlert
+            tone="danger"
+            title="Could not update request"
+            onDismiss={() => decide.reset()}
+          >
+            {parseApiError(decide.error).message}
+          </InlineAlert>
+        </div>
+      ) : null}
       {requests.data?.length ? (
         <ul className="mt-4 divide-y divide-[var(--vms-line)]">
           {requests.data.map((request) => (

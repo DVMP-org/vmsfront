@@ -13,6 +13,7 @@ import { useConfirmAction } from "@/components/ui/useConfirmAction";
 import { useSiteAccess } from "@/features/context/use-site-access";
 import { formatDateTime } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { humanize } from "@/lib/strings";
 import { getFullName } from "@/lib/utils";
 
@@ -64,6 +65,7 @@ function EmployeeBadgeDialogContent({
   const [label, setLabel] = useState("");
   const [expiresAt, setExpiresAt] = useState("");
   const [issuedSecret, setIssuedSecret] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [feedback, setFeedback] = useState<{
     tone: "success" | "danger";
     message: string;
@@ -79,6 +81,7 @@ function EmployeeBadgeDialogContent({
     setLabel("");
     setExpiresAt("");
     setCredentialType("badge_qr");
+    setFieldErrors({});
     setFeedback(null);
   }, [employee.id]);
 
@@ -109,7 +112,18 @@ function EmployeeBadgeDialogContent({
     });
   }
 
+  function clearFieldError(fieldId: string) {
+    setFieldErrors((current) => {
+      if (!current[fieldId]) return current;
+      const next = { ...current };
+      delete next[fieldId];
+      return next;
+    });
+    if (issue.isError) issue.reset();
+  }
+
   async function submitIssue() {
+    if (issue.isError) issue.reset();
     try {
       const expires_at = expiresAt
         ? new Date(expiresAt).toISOString()
@@ -122,12 +136,24 @@ function EmployeeBadgeDialogContent({
       setIssuedSecret(result.credential || "");
       setLabel("");
       setExpiresAt("");
+      setFieldErrors({});
       setFeedback({ tone: "success", message: "Badge issued." });
     } catch (error) {
-      setFeedback({
-        tone: "danger",
-        message: parseApiError(error).message,
+      const parsed = parseApiError(error);
+      const mapped = mapApiFieldErrors(parsed.fieldErrors, {
+        credential_type: "employee-badge-type",
+        label: "employee-badge-label",
+        expires_at: "employee-badge-expiry",
       });
+      setFieldErrors(mapped.errors);
+      if (mapped.hasUnmappedErrors || !Object.keys(mapped.errors).length) {
+        setFeedback({
+          tone: "danger",
+          message: parsed.message,
+        });
+      } else {
+        setFeedback(null);
+      }
     }
   }
 
@@ -171,7 +197,12 @@ function EmployeeBadgeDialogContent({
       >
         <div className="space-y-5">
           {feedback ? (
-            <InlineAlert tone={feedback.tone}>{feedback.message}</InlineAlert>
+            <InlineAlert
+              tone={feedback.tone}
+              onDismiss={() => setFeedback(null)}
+            >
+              {feedback.message}
+            </InlineAlert>
           ) : null}
           {issuedSecret ? (
             <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-success)]/40 bg-[var(--vms-success-subtle)] p-4">
@@ -222,16 +253,21 @@ function EmployeeBadgeDialogContent({
           {canManage ? (
             <section className="space-y-2">
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
-                <Field id="employee-badge-type" label="Badge type">
+                <Field
+                  id="employee-badge-type"
+                  label="Badge type"
+                  error={fieldErrors["employee-badge-type"]}
+                >
                   {(control) => (
                     <select
                       {...control}
                       value={credentialType}
-                      onChange={(event) =>
+                      onChange={(event) => {
                         setCredentialType(
                           event.target.value as EmployeeBadgeType,
-                        )
-                      }
+                        );
+                        clearFieldError("employee-badge-type");
+                      }}
                       className={fieldControlClassName}
                     >
                       <option value="badge_qr">Badge QR</option>
@@ -239,25 +275,39 @@ function EmployeeBadgeDialogContent({
                     </select>
                   )}
                 </Field>
-                <Field id="employee-badge-label" label="Label">
+                <Field
+                  id="employee-badge-label"
+                  label="Label"
+                  error={fieldErrors["employee-badge-label"]}
+                >
                   {(control) => (
                     <input
                       {...control}
                       value={label}
                       maxLength={255}
-                      onChange={(event) => setLabel(event.target.value)}
+                      onChange={(event) => {
+                        setLabel(event.target.value);
+                        clearFieldError("employee-badge-label");
+                      }}
                       placeholder="Main staff badge"
                       className={fieldControlClassName}
                     />
                   )}
                 </Field>
-                <Field id="employee-badge-expiry" label="Expires">
+                <Field
+                  id="employee-badge-expiry"
+                  label="Expires"
+                  error={fieldErrors["employee-badge-expiry"]}
+                >
                   {(control) => (
                     <input
                       {...control}
                       type="datetime-local"
                       value={expiresAt}
-                      onChange={(event) => setExpiresAt(event.target.value)}
+                      onChange={(event) => {
+                        setExpiresAt(event.target.value);
+                        clearFieldError("employee-badge-expiry");
+                      }}
                       className={fieldControlClassName}
                     />
                   )}

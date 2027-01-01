@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { DataTable, type Column } from "@/components/ui/DataTable";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Modal } from "@/components/ui/Modal";
 import { SlideOver } from "@/components/ui/SlideOver";
 import {
@@ -77,6 +78,26 @@ export function OrganizationRolesPanel({
     update.reset();
     setEditing(role ?? "new");
   }
+
+  function clearMutationErrors() {
+    if (create.isError) create.reset();
+    if (update.isError) update.reset();
+  }
+
+  const parsedServerError =
+    create.isError || update.isError
+      ? parseApiError(create.error || update.error)
+      : null;
+  const serverFieldErrors = parsedServerError?.fieldErrors ?? {};
+  const knownRoleFields = ["name", "code", "description", "permissions"];
+  const hasUnmappedServerError = Object.keys(serverFieldErrors).some(
+    (field) => !knownRoleFields.includes(field),
+  );
+  const formError =
+    parsedServerError &&
+    (Object.keys(serverFieldErrors).length === 0 || hasUnmappedServerError)
+      ? parsedServerError.message
+      : null;
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -214,12 +235,9 @@ export function OrganizationRolesPanel({
         ) : null}
       </div>
       {notice ? (
-        <p
-          role="status"
-          className="rounded-[var(--vms-radius-control)] bg-[var(--vms-success-subtle)] px-4 py-3 text-sm text-[var(--vms-success)]"
-        >
+        <InlineAlert tone="success" onDismiss={() => setNotice("")}>
           {notice}
-        </p>
+        </InlineAlert>
       ) : null}
       <DataTable
         data={roles.data?.items ?? []}
@@ -310,7 +328,7 @@ export function OrganizationRolesPanel({
             id="org_role_name"
             label="Role name"
             required
-            error={validation.name}
+            error={validation.name || serverFieldErrors.name}
           >
             {(control) => (
               <input
@@ -324,6 +342,7 @@ export function OrganizationRolesPanel({
                     name: event.target.value,
                   }));
                   setValidation((current) => ({ ...current, name: undefined }));
+                  clearMutationErrors();
                 }}
               />
             )}
@@ -333,7 +352,7 @@ export function OrganizationRolesPanel({
             label="Role code"
             required
             description="Lowercase letters, numbers, and underscores."
-            error={validation.code}
+            error={validation.code || serverFieldErrors.code}
           >
             {(control) => (
               <input
@@ -347,31 +366,43 @@ export function OrganizationRolesPanel({
                     code: event.target.value,
                   }));
                   setValidation((current) => ({ ...current, code: undefined }));
+                  clearMutationErrors();
                 }}
               />
             )}
           </Field>
-          <Field id="org_role_description" label="Description">
+          <Field
+            id="org_role_description"
+            label="Description"
+            error={serverFieldErrors.description}
+          >
             {(control) => (
               <textarea
                 {...control}
                 className={`${fieldControlClassName} min-h-20`}
                 value={draft.description}
-                onChange={(event) =>
+                onChange={(event) => {
                   setDraft((current) => ({
                     ...current,
                     description: event.target.value,
-                  }))
-                }
+                  }));
+                  clearMutationErrors();
+                }}
               />
             )}
           </Field>
           <fieldset
             ref={permissionsRef}
             tabIndex={-1}
-            aria-invalid={validation.permissions ? true : undefined}
+            aria-invalid={
+              validation.permissions || serverFieldErrors.permissions
+                ? true
+                : undefined
+            }
             aria-describedby={
-              validation.permissions ? "org-role-permissions-error" : undefined
+              validation.permissions || serverFieldErrors.permissions
+                ? "org-role-permissions-error"
+                : undefined
             }
             className="space-y-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
           >
@@ -388,6 +419,7 @@ export function OrganizationRolesPanel({
                   ...current,
                   permissions: undefined,
                 }));
+                clearMutationErrors();
               }}
             />
             {!draft.permissions.includes("*") ? (
@@ -440,25 +472,24 @@ export function OrganizationRolesPanel({
                         ...current,
                         permissions: undefined,
                       }));
+                      clearMutationErrors();
                     }}
                   />
                 </div>
               ) : null
             ) : null}
           </fieldset>
-          {validation.permissions ? (
+          {validation.permissions || serverFieldErrors.permissions ? (
             <p
               id="org-role-permissions-error"
               role="alert"
               className="text-sm text-[var(--vms-danger)]"
             >
-              {validation.permissions}
+              {validation.permissions || serverFieldErrors.permissions}
             </p>
           ) : null}
-          {create.isError || update.isError ? (
-            <p role="alert" className="text-sm text-[var(--vms-danger)]">
-              {parseApiError(create.error || update.error).message}
-            </p>
+          {formError ? (
+            <InlineAlert tone="danger">{formError}</InlineAlert>
           ) : null}
           <div className="flex justify-end gap-2 border-t border-[var(--vms-line)] pt-4">
             <Button
@@ -494,9 +525,9 @@ export function OrganizationRolesPanel({
         size="sm"
       >
         {remove.isError ? (
-          <p role="alert" className="mb-4 text-sm text-[var(--vms-danger)]">
+          <InlineAlert tone="danger" className="mb-4">
             {parseApiError(remove.error).message}
-          </p>
+          </InlineAlert>
         ) : null}
         <div className="flex justify-end gap-2">
           <Button variant="secondary" onClick={() => setDeleting(null)}>

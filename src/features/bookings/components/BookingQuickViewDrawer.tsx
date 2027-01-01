@@ -14,6 +14,7 @@ import {
 
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Input } from "@/components/ui/Input";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useSiteAccess } from "@/features/context/use-site-access";
@@ -27,6 +28,7 @@ import {
 import { formatMoney } from "@/lib/currency";
 import { formatDate, formatDateTime } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { humanize } from "@/lib/strings";
 import { AddChargeForm } from "./AddChargeForm";
 import { BookingEditForm } from "./BookingEditForm";
@@ -110,6 +112,7 @@ export function BookingQuickViewDrawer({
     "detail" | "payment" | "charge" | "edit" | "cancel"
   >("detail");
   const [actionError, setActionError] = useState<string | null>(null);
+  const [cancelReasonError, setCancelReasonError] = useState("");
   const [cancelReason, setCancelReason] = useState("");
 
   const data = booking.data;
@@ -149,12 +152,27 @@ export function BookingQuickViewDrawer({
 
   async function confirmCancel() {
     setActionError(null);
+    if (cancelReason.trim().length < 3) {
+      setCancelReasonError("Give a reason for cancelling the booking.");
+      return;
+    }
+    setCancelReasonError("");
     try {
       await cancelBooking.mutateAsync(cancelReason.trim());
       setCancelReason("");
       onClose();
     } catch (cause) {
-      setActionError(parseApiError(cause).message);
+      const parsed = parseApiError(cause);
+      const mapped = mapApiFieldErrors(parsed.fieldErrors, {
+        reason: "drawer-cancel-reason",
+        decline_reason: "drawer-cancel-reason",
+      });
+      setCancelReasonError(mapped.errors["drawer-cancel-reason"] ?? "");
+      setActionError(
+        mapped.hasUnmappedErrors || !Object.keys(mapped.errors).length
+          ? parsed.message
+          : null,
+      );
     }
   }
 
@@ -245,9 +263,11 @@ export function BookingQuickViewDrawer({
                   <Input
                     id="drawer-cancel-reason"
                     value={cancelReason}
-                    onChange={(event) =>
-                      setCancelReason(event.currentTarget.value)
-                    }
+                    error={cancelReasonError}
+                    onChange={(event) => {
+                      setCancelReason(event.currentTarget.value);
+                      setCancelReasonError("");
+                    }}
                     placeholder="Guest's flight was cancelled"
                   />
                 </div>
@@ -274,12 +294,13 @@ export function BookingQuickViewDrawer({
                   </Button>
                 </div>
                 {actionError ? (
-                  <p
-                    role="alert"
-                    className="text-xs font-medium text-[var(--vms-danger)]"
+                  <InlineAlert
+                    tone="danger"
+                    title="Booking was not cancelled"
+                    onDismiss={() => setActionError(null)}
                   >
                     {actionError}
-                  </p>
+                  </InlineAlert>
                 ) : null}
               </div>
             ) : null}
@@ -369,6 +390,7 @@ export function BookingQuickViewDrawer({
                     variant="ghost"
                     onClick={() => {
                       setActionError(null);
+                      setCancelReasonError("");
                       setPanel("cancel");
                     }}
                   >
@@ -383,12 +405,13 @@ export function BookingQuickViewDrawer({
                 </p>
               ) : null}
               {actionError ? (
-                <p
-                  role="alert"
-                  className="text-xs font-medium text-[var(--vms-danger)]"
+                <InlineAlert
+                  tone="danger"
+                  title="Booking action was not completed"
+                  onDismiss={() => setActionError(null)}
                 >
                   {actionError}
-                </p>
+                </InlineAlert>
               ) : null}
             </div>
 

@@ -68,6 +68,7 @@ export declare const Checkbox: React.ForwardRefExoticComponent<React.InputHTMLAt
     label?: React.ReactNode;
     description?: React.ReactNode;
     compact?: boolean;
+    error?: string;
 } & React.RefAttributes<HTMLInputElement>>;
 export declare function Switch({ checked, onChange, label, description, disabled, id, }: {
     checked: boolean;

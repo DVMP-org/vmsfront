@@ -13,7 +13,10 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
-import { fieldControlClassName } from "@/components/ui/form/Field";
+import {
+  Field,
+  fieldControlClassName,
+} from "@/components/ui/form/Field";
 import {
   formatShortDate,
   formatWeekday,
@@ -49,11 +52,27 @@ function shiftCalendarDate(value: string, days: number) {
   return date.toISOString().slice(0, 10);
 }
 
-function validRange(from: string, to: string) {
-  if (requestedDate(from) !== from || requestedDate(to) !== to) return false;
+function dateRangeErrors(from: string, to: string) {
+  const fromError = !from
+    ? "Choose a start date."
+    : requestedDate(from) !== from
+      ? "Choose a valid start date."
+      : undefined;
+  const toError = !to
+    ? "Choose an end date."
+    : requestedDate(to) !== to
+      ? "Choose a valid end date."
+      : undefined;
+  if (fromError || toError) return { from: fromError, to: toError };
   const first = Date.parse(`${from}T00:00:00Z`);
   const last = Date.parse(`${to}T00:00:00Z`);
-  return last >= first && last - first <= 44 * 86_400_000;
+  if (last < first) {
+    return { to: "Choose an end date on or after the start date." };
+  }
+  if (last - first > 44 * 86_400_000) {
+    return { to: "Keep the range to 45 days or fewer." };
+  }
+  return {};
 }
 
 function requestedDate(value: string | null): string | null {
@@ -109,7 +128,8 @@ function HospitalityAvailabilityContent() {
     setFrom(siteToday);
     setTo(shiftCalendarDate(siteToday, 13));
   }, [siteTimezone, requestedFrom, requestedTo]);
-  const rangeValid = Boolean(from && to && validRange(from, to));
+  const dateErrors = dateRangeErrors(from, to);
+  const rangeValid = !dateErrors.from && !dateErrors.to;
   const [roomSearch, setRoomSearch] = useState(searchParams.get("room") ?? "");
   const [status, setStatus] = useState("");
   useEffect(() => {
@@ -279,42 +299,40 @@ function HospitalityAvailabilityContent() {
             </InlineAlert>
           ) : null}
           <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <label className="space-y-1.5 text-sm font-medium">
-              <span>
-                From{" "}
-                {siteTimezone ? (
-                  <span className="font-normal text-[var(--vms-ink-muted)]">
-                    ({siteTimezone})
-                  </span>
-                ) : null}
-              </span>
-              <input
-                type="date"
-                value={from}
-                disabled={!siteTimezone}
-                max={to}
-                onChange={(event) => setFrom(event.currentTarget.value)}
-                className={fieldControlClassName}
-              />
-            </label>
-            <label className="space-y-1.5 text-sm font-medium">
-              <span>
-                Through{" "}
-                {siteTimezone ? (
-                  <span className="font-normal text-[var(--vms-ink-muted)]">
-                    ({siteTimezone})
-                  </span>
-                ) : null}
-              </span>
-              <input
-                type="date"
-                value={to}
-                disabled={!siteTimezone}
-                min={from}
-                onChange={(event) => setTo(event.currentTarget.value)}
-                className={fieldControlClassName}
-              />
-            </label>
+            <Field
+              id="availability-from"
+              label={`From${siteTimezone ? ` (${siteTimezone})` : ""}`}
+              error={dateErrors.from}
+            >
+              {(control) => (
+                <input
+                  {...control}
+                  type="date"
+                  value={from}
+                  disabled={!siteTimezone}
+                  max={to}
+                  onChange={(event) => setFrom(event.currentTarget.value)}
+                  className={fieldControlClassName}
+                />
+              )}
+            </Field>
+            <Field
+              id="availability-to"
+              label={`Through${siteTimezone ? ` (${siteTimezone})` : ""}`}
+              error={dateErrors.to}
+            >
+              {(control) => (
+                <input
+                  {...control}
+                  type="date"
+                  value={to}
+                  disabled={!siteTimezone}
+                  min={from}
+                  onChange={(event) => setTo(event.currentTarget.value)}
+                  className={fieldControlClassName}
+                />
+              )}
+            </Field>
             <label className="space-y-1.5 text-sm font-medium">
               <span>Search rooms</span>
               <input
@@ -341,12 +359,7 @@ function HospitalityAvailabilityContent() {
               </select>
             </label>
           </div>
-          {!rangeValid ? (
-            <InlineAlert tone="danger">
-              Choose an end date on or after the start date, within a 45-day
-              window.
-            </InlineAlert>
-          ) : availability.isError && !availability.data ? (
+          {!rangeValid ? null : availability.isError && !availability.data ? (
             <InlineAlert
               tone="danger"
               title="Availability could not be loaded"

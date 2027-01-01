@@ -12,6 +12,7 @@ import {
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Modal } from "@/components/ui/Modal";
 import type { MaintenanceRequest } from "@/features/maintenance/api";
@@ -55,6 +56,7 @@ export function StaffMaintenanceSection({
   const updateMaintenance = useUpdateStaffMaintenance(siteId);
   const [resolving, setResolving] = useState<MaintenanceRequest | null>(null);
   const [resolutionNotes, setResolutionNotes] = useState("");
+  const [notesError, setNotesError] = useState("");
   const work = maintenance.data?.items ?? [];
   const totalPages = maintenance.data?.total_pages ?? 0;
   const canUpdate = hasPermissionGrant(permissions, "maintenance_work.update");
@@ -70,6 +72,22 @@ export function StaffMaintenanceSection({
   const inProgressCount = work.filter(
     (request) => request.status === "in_progress",
   ).length;
+  const parsedUpdateError = updateMaintenance.isError
+    ? parseApiError(updateMaintenance.error)
+    : null;
+  const updateFieldErrors = parsedUpdateError?.fieldErrors ?? {};
+  const notesServerError = updateFieldErrors.resolution_notes;
+  const hasUnmappedUpdateError =
+    parsedUpdateError !== null &&
+    Object.keys(updateFieldErrors).some(
+      (field) => field !== "resolution_notes",
+    );
+  const updateFormError =
+    parsedUpdateError &&
+    (Object.keys(updateFieldErrors).length === 0 ||
+      hasUnmappedUpdateError)
+      ? parsedUpdateError.message
+      : null;
 
   return (
     <section
@@ -96,13 +114,17 @@ export function StaffMaintenanceSection({
       </div>
 
       {updateMaintenance.isSuccess ? (
-        <InlineAlert tone="success" title="Work updated">
+        <InlineAlert
+          tone="success"
+          title="Work updated"
+          onDismiss={() => updateMaintenance.reset()}
+        >
           Maintenance request updated.
         </InlineAlert>
       ) : null}
-      {updateMaintenance.isError ? (
+      {!resolving && updateMaintenance.isError && updateFormError ? (
         <InlineAlert tone="danger" title="Could not update work">
-          {parseApiError(updateMaintenance.error).message}
+          {updateFormError}
         </InlineAlert>
       ) : null}
 
@@ -212,6 +234,7 @@ export function StaffMaintenanceSection({
                     disabled={updateMaintenance.isPending}
                     onClick={() => {
                       updateMaintenance.reset();
+                      setNotesError("");
                       setResolutionNotes(request.resolution_notes || "");
                       setResolving(request);
                     }}
@@ -281,7 +304,12 @@ export function StaffMaintenanceSection({
           className="space-y-4 p-5"
           onSubmit={(event) => {
             event.preventDefault();
-            if (!resolving || resolutionNotes.trim().length < 3) return;
+            if (!resolving) return;
+            if (resolutionNotes.trim().length < 3) {
+              setNotesError("Resolution notes must be at least 3 characters.");
+              return;
+            }
+            setNotesError("");
             updateMaintenance.mutate(
               {
                 requestId: resolving.id,
@@ -299,24 +327,31 @@ export function StaffMaintenanceSection({
             );
           }}
         >
-          <label
-            className="block text-sm font-semibold"
-            htmlFor="staff-resolution-notes"
-          >
-            Resolution notes
-          </label>
-          <textarea
+          <Field
             id="staff-resolution-notes"
-            className="min-h-28 w-full rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] p-3 text-sm"
-            value={resolutionNotes}
-            onChange={(event) => setResolutionNotes(event.target.value)}
-            placeholder="Describe the work completed, parts used and any follow-up."
+            label="Resolution notes"
             required
-          />
-          {updateMaintenance.isError ? (
-            <p role="alert" className="text-sm text-[var(--vms-danger)]">
-              {parseApiError(updateMaintenance.error).message}
-            </p>
+            error={notesError || notesServerError}
+          >
+            {(control) => (
+              <textarea
+                {...control}
+                className={`${fieldControlClassName} min-h-28`}
+                value={resolutionNotes}
+                onChange={(event) => {
+                  setResolutionNotes(event.target.value);
+                  setNotesError("");
+                  if (updateMaintenance.isError) updateMaintenance.reset();
+                }}
+                placeholder="Describe the work completed, parts used and any follow-up."
+                required
+              />
+            )}
+          </Field>
+          {updateMaintenance.isError && updateFormError ? (
+            <InlineAlert tone="danger" title="Resolution could not be saved">
+              {updateFormError}
+            </InlineAlert>
           ) : null}
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button
@@ -329,7 +364,6 @@ export function StaffMaintenanceSection({
             </Button>
             <Button
               type="submit"
-              disabled={resolutionNotes.trim().length < 3}
               isLoading={updateMaintenance.isPending}
             >
               Save resolution

@@ -77,6 +77,7 @@ export default function IntegrationDetailsPage() {
   const [dirtyKeys, setDirtyKeys] = useState<Set<string>>(new Set());
   const [hasChanges, setHasChanges] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [updateFormError, setUpdateFormError] = useState<string | null>(null);
   const [copiedPaymentUrl, setCopiedPaymentUrl] = useState<string | null>(null);
   const [paymentEndpoints, setPaymentEndpoints] =
     useState<PaymentEndpointOverrides>({});
@@ -233,6 +234,8 @@ export default function IntegrationDetailsPage() {
         return next;
       });
     }
+    setUpdateFormError(null);
+    if (updateMutation.isError) updateMutation.reset();
   };
 
   const handleCredentialChange = (
@@ -252,6 +255,8 @@ export default function IntegrationDetailsPage() {
         return next;
       });
     }
+    setUpdateFormError(null);
+    if (updateMutation.isError) updateMutation.reset();
   };
 
   const validateCredentials = (): boolean => {
@@ -305,10 +310,8 @@ export default function IntegrationDetailsPage() {
   };
 
   const handleSaveCredentials = () => {
-    if (!validateCredentials()) {
-      toast.error("Please fill in all required fields");
-      return;
-    }
+    setUpdateFormError(null);
+    if (!validateCredentials()) return;
 
     const updatedCredentials: IntegrationCredentials = {};
 
@@ -339,6 +342,45 @@ export default function IntegrationDetailsPage() {
           setHasChanges(false);
           setDirtyKeys(new Set());
           setEndpointDirty(false);
+          setErrors({});
+          setUpdateFormError(null);
+        },
+        onError: (error: unknown) => {
+          const parsed = parseApiError(error);
+          const credentialKeys = new Set(
+            Object.keys(integration?.config?.credentials ?? {}),
+          );
+          const endpointKeys = new Set<string>(
+            paymentUrls.map((endpoint) => endpoint.key),
+          );
+          const nextErrors: Record<string, string> = {};
+          let hasUnmapped = false;
+          for (const [field, message] of Object.entries(parsed.fieldErrors)) {
+            const credentialKey = field.startsWith("credentials.")
+              ? field.slice("credentials.".length)
+              : null;
+            const endpointKey = field.startsWith("payment_endpoints.")
+              ? field.slice("payment_endpoints.".length)
+              : null;
+            if (credentialKey && credentialKeys.has(credentialKey)) {
+              nextErrors[credentialKey] = message;
+            } else if (endpointKey && endpointKeys.has(endpointKey)) {
+              nextErrors[endpointKey] = message;
+            } else if (
+              credentialKeys.has(field) ||
+              endpointKeys.has(field as keyof PaymentEndpointOverrides)
+            ) {
+              nextErrors[field] = message;
+            } else {
+              hasUnmapped = true;
+            }
+          }
+          setErrors((current) => ({ ...current, ...nextErrors }));
+          setUpdateFormError(
+            Object.keys(parsed.fieldErrors).length === 0 || hasUnmapped
+              ? parsed.message
+              : null,
+          );
         },
       },
     );
@@ -672,6 +714,17 @@ export default function IntegrationDetailsPage() {
                   title="Credential check failed"
                 >
                   {parseApiError(healthCheckMutation.error).message}
+                </InlineAlert>
+              ) : null}
+
+              {updateFormError ? (
+                <InlineAlert
+                  className="mt-5"
+                  tone="danger"
+                  title="Integration could not be updated"
+                  onDismiss={() => setUpdateFormError(null)}
+                >
+                  {updateFormError}
                 </InlineAlert>
               ) : null}
 

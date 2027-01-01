@@ -2,7 +2,7 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import * as React from "react";
 import { Button } from "./Button";
-import { cn, IconAlertCircle, IconAlertTriangle, IconCheckCircle, IconInfo, IconUserRound, renderIcon, } from "./utils";
+import { cn, IconAlertCircle, IconAlertTriangle, IconCheckCircle, IconClose, IconInfo, IconUserRound, renderIcon, } from "./utils";
 export const Badge = React.forwardRef(({ className, variant = "default", ...props }, ref) => (_jsx("span", { ref: ref, className: cn("vms-ui-badge", `vms-ui-badge--${variant}`, className), ...props })));
 Badge.displayName = "Badge";
 export function StatusBadge({ tone = "neutral", children, icon, className, }) {
@@ -14,9 +14,9 @@ const alertIcons = {
     warning: IconAlertTriangle,
     danger: IconAlertCircle,
 };
-export function InlineAlert({ tone = "info", title, children, action, className, }) {
+export function InlineAlert({ tone = "info", title, children, action, onDismiss, dismissLabel = "Dismiss notification", className, }) {
     const Icon = alertIcons[tone];
-    return (_jsxs("div", { role: tone === "danger" ? "alert" : "status", className: cn("vms-ui-alert", `vms-ui-alert--${tone}`, className), children: [_jsx(Icon, { className: "vms-ui-alert__icon" }), _jsxs("div", { className: "vms-ui-alert__body", children: [title ? _jsx("p", { className: "vms-ui-alert__title", children: title }) : null, children ? _jsx("div", { className: "vms-ui-alert__copy", children: children }) : null] }), action ? _jsx("div", { className: "vms-ui-alert__action", children: action }) : null] }));
+    return (_jsxs("div", { role: tone === "danger" ? "alert" : "status", className: cn("vms-ui-alert", `vms-ui-alert--${tone}`, className), children: [_jsx(Icon, { className: "vms-ui-alert__icon" }), _jsxs("div", { className: "vms-ui-alert__body", children: [title ? _jsx("p", { className: "vms-ui-alert__title", children: title }) : null, children ? _jsx("div", { className: "vms-ui-alert__copy", children: children }) : null] }), action ? _jsx("div", { className: "vms-ui-alert__action", children: action }) : null, onDismiss ? (_jsx("button", { type: "button", className: "vms-ui-alert__dismiss", "aria-label": dismissLabel, onClick: onDismiss, children: _jsx(IconClose, { className: "vms-ui-icon-sm" }) })) : null] }));
 }
 export function Avatar({ name, src, size = "md", tone = "ink", className, decorative = false, }) {
     const [imageFailed, setImageFailed] = React.useState(false);

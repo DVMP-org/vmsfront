@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/Input";
 import { formatMoneyWithCode } from "@/lib/currency";
 import { formatDateTime } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { humanize } from "@/lib/strings";
 import { hospitalityApi } from "@/features/hospitality/api";
 import {
@@ -329,9 +330,27 @@ export function BillingWorkspace({ stayId }: { stayId: string }) {
                     mode={mode}
                     currency={folio.data.currency}
                     pending={mutate.isPending}
-                    error={
-                      mutate.isError ? parseApiError(mutate.error).message : ""
-                    }
+                    {...(() => {
+                      if (!mutate.isError) {
+                        return { error: "", fieldErrors: {} };
+                      }
+                      const parsed = parseApiError(mutate.error);
+                      const mapped = mapApiFieldErrors(parsed.fieldErrors, {
+                        amount: "amount",
+                        description: "description",
+                        category: "category",
+                        reference: "reference",
+                      });
+                      return {
+                        error:
+                          mapped.hasUnmappedErrors ||
+                          !Object.keys(mapped.errors).length
+                            ? parsed.message
+                            : "",
+                        fieldErrors: mapped.errors,
+                      };
+                    })()}
+                    onEdit={() => mutate.reset()}
                     onSubmit={(values) => {
                       setNotice("");
                       mutate.mutate({ ...values, mode });
@@ -363,12 +382,16 @@ function FolioEntryForm({
   currency,
   pending,
   error,
+  fieldErrors,
+  onEdit,
   onSubmit,
 }: {
   mode: "charge" | "payment";
   currency: string;
   pending: boolean;
   error: string;
+  fieldErrors: Record<string, string>;
+  onEdit: () => void;
   onSubmit: (values: {
     amount: string;
     description: string;
@@ -421,7 +444,7 @@ function FolioEntryForm({
             error={
               validation?.field === "description"
                 ? validation.message
-                : undefined
+                : fieldErrors.description
             }
             disabled={pending}
             value={description}
@@ -429,18 +452,24 @@ function FolioEntryForm({
             onChange={(event) => {
               setDescription(event.currentTarget.value);
               if (validation?.field === "description") setValidation(null);
+              if (fieldErrors.description) onEdit();
             }}
           />
-          <Field id="folio-charge-type" label="Charge type">
+          <Field
+            id="folio-charge-type"
+            label="Charge type"
+            error={fieldErrors.category}
+          >
             {(control) => (
               <select
                 {...control}
                 value={category}
-                onChange={(event) =>
+                onChange={(event) => {
                   setCategory(
                     event.currentTarget.value as "room" | "service" | "charge",
-                  )
-                }
+                  );
+                  if (fieldErrors.category) onEdit();
+                }}
                 className={fieldControlClassName}
                 disabled={pending}
               >
@@ -455,15 +484,23 @@ function FolioEntryForm({
         <Input
           label="Payment reference"
           disabled={pending}
+          error={fieldErrors.reference}
           value={reference}
           placeholder="Card, cash or transfer reference"
-          onChange={(event) => setReference(event.currentTarget.value)}
+          onChange={(event) => {
+            setReference(event.currentTarget.value);
+            if (fieldErrors.reference) onEdit();
+          }}
         />
       )}
       <Input
         label={`Amount (${currency})`}
         required
-        error={validation?.field === "amount" ? validation.message : undefined}
+        error={
+          validation?.field === "amount"
+            ? validation.message
+            : fieldErrors.amount
+        }
         disabled={pending}
         type="number"
         min="0.01"
@@ -473,10 +510,15 @@ function FolioEntryForm({
         onChange={(event) => {
           setAmount(event.currentTarget.value);
           if (validation?.field === "amount") setValidation(null);
+          if (fieldErrors.amount) onEdit();
         }}
       />
       {error ? (
-        <InlineAlert tone="danger" title="Entry was not saved">
+        <InlineAlert
+          tone="danger"
+          title="Entry was not saved"
+          onDismiss={onEdit}
+        >
           {error}
         </InlineAlert>
       ) : null}

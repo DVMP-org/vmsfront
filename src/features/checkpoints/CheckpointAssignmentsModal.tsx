@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Modal } from "@/components/ui/Modal";
 import { useSiteEmployees } from "@/features/employees/queries";
 import { parseApiError } from "@/lib/error-utils";
@@ -150,11 +151,15 @@ export function CheckpointAssignmentsModal({
             )}
           </fieldset>
         )}
-        {save.isError && (
-          <p role="alert" className="text-sm text-[var(--vms-danger)]">
+        {save.isError ? (
+          <InlineAlert
+            tone="danger"
+            title="Assignments could not be saved"
+            onDismiss={() => save.reset()}
+          >
             {parseApiError(save.error).message}
-          </p>
-        )}
+          </InlineAlert>
+        ) : null}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button
             type="button"

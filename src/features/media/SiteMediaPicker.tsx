@@ -67,6 +67,7 @@ export function SiteMediaPicker({
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [inputKey, setInputKey] = useState(0);
   const inputId = useId();
+  const uploadErrorId = `${inputId}-upload-error`;
   const inputRef = useRef<HTMLInputElement>(null);
   const folders = useSiteDocumentFolders(
     siteId,
@@ -227,12 +228,20 @@ export function SiteMediaPicker({
           {canUpload ? (
             <div
               {...dropProps(targetFolder || null)}
-              className={`rounded-xl border border-dashed p-4 transition ${dragging ? "border-[var(--vms-active-accent)] bg-[var(--vms-coral-soft)]" : "border-[var(--vms-line)] bg-[var(--vms-surface-subtle)]"}`}
+              className={`rounded-xl border border-dashed p-4 transition ${
+                uploadError
+                  ? "border-[var(--vms-danger)] bg-[var(--vms-danger-subtle)]"
+                  : dragging
+                    ? "border-[var(--vms-active-accent)] bg-[var(--vms-coral-soft)]"
+                    : "border-[var(--vms-line)] bg-[var(--vms-surface-subtle)]"
+              }`}
             >
               <input
                 key={inputKey}
                 type="file"
                 multiple
+                aria-invalid={uploadError ? true : undefined}
+                aria-describedby={uploadError ? uploadErrorId : undefined}
                 className="sr-only"
                 id={inputId}
                 ref={inputRef}
@@ -281,7 +290,8 @@ export function SiteMediaPicker({
               </div>
               {uploadError ? (
                 <p
-                  className="mt-3 text-sm text-[var(--vms-danger)]"
+                  id={uploadErrorId}
+                  className="mt-3 text-sm font-medium text-[var(--vms-danger)]"
                   role="alert"
                 >
                   {uploadError}

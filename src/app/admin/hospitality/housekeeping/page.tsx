@@ -11,6 +11,7 @@ import {
   type Column,
 } from "@/components/ui/DataTable";
 import { InlineAlert } from "@/components/ui/InlineAlert";
+import { ErrorMessage } from "@/components/ui/form/ErrorMessage";
 import { formatDateTime } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
 import { humanize } from "@/lib/strings";
@@ -82,6 +83,22 @@ export default function HospitalityHousekeepingPage() {
       });
     },
   });
+  const updateError = update.isError ? parseApiError(update.error) : null;
+  const updateFieldErrors = updateError?.fieldErrors ?? {};
+  const mappedUpdateFields = new Set(["assigned_to", "status"]);
+  const unmappedUpdateError = Object.entries(updateFieldErrors)
+    .filter(([field]) => !mappedUpdateFields.has(field))
+    .map(([, message]) => message)
+    .join(" ");
+  const showUpdateAlert = Boolean(
+    updateError &&
+      (!Object.keys(updateFieldErrors).length || unmappedUpdateError),
+  );
+  const updateAlertMessage = unmappedUpdateError || updateError?.message || "";
+  const taskFieldError = (taskId: string, field: "assigned_to" | "status") =>
+    update.isError && update.variables?.id === taskId
+      ? updateFieldErrors[field]
+      : undefined;
   const data = useMemo(() => tasks.data ?? [], [tasks.data]);
   const summary = useMemo(
     () => ({
@@ -147,27 +164,38 @@ export default function HospitalityHousekeepingPage() {
       header: "Assignee",
       minWidth: 180,
       sortable: true,
-      accessor: (task) => (
-        <select
-          aria-label={`Assign ${task.room_name} housekeeping task`}
-          value={task.assigned_to || ""}
-          disabled={!access.allowed("update") || update.isPending}
-          onChange={(event) =>
-            update.mutate({
-              id: task.id,
-              body: { assigned_to: event.currentTarget.value || null },
-            })
-          }
-          className="h-11 min-w-40 max-w-56 rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
-        >
-          <option value="">Unassigned</option>
-          {assignees.map((person) => (
-            <option key={person.value} value={person.value}>
-              {person.label}
-            </option>
-          ))}
-        </select>
-      ),
+      accessor: (task) => {
+        const error = taskFieldError(task.id, "assigned_to");
+        const errorId = error
+          ? `housekeeping-assignee-${task.id}-error`
+          : undefined;
+        return (
+          <div>
+            <select
+              aria-label={`Assign ${task.room_name} housekeeping task`}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={errorId}
+              value={task.assigned_to || ""}
+              disabled={!access.allowed("update") || update.isPending}
+              onChange={(event) =>
+                update.mutate({
+                  id: task.id,
+                  body: { assigned_to: event.currentTarget.value || null },
+                })
+              }
+              className="h-11 min-w-40 max-w-56 rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] aria-[invalid=true]:border-[var(--vms-danger)] aria-[invalid=true]:bg-[var(--vms-danger-subtle)]"
+            >
+              <option value="">Unassigned</option>
+              {assignees.map((person) => (
+                <option key={person.value} value={person.value}>
+                  {person.label}
+                </option>
+              ))}
+            </select>
+            <ErrorMessage id={errorId} error={error} className="mt-1" />
+          </div>
+        );
+      },
     },
     {
       key: "due_at",
@@ -205,22 +233,36 @@ export default function HospitalityHousekeepingPage() {
       mobileHide: true,
       accessor: (task) => {
         const action = nextAction(task.status);
-        return action ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={!access.allowed("update") || update.isPending}
-            onClick={() =>
-              update.mutate({ id: task.id, body: { status: action.status } })
-            }
-          >
-            {action.label}
-          </Button>
-        ) : (
-          <BadgeCheck
-            className="h-4 w-4 text-[var(--vms-success)]"
-            aria-label="Housekeeping complete"
-          />
+        const error = taskFieldError(task.id, "status");
+        const errorId = error
+          ? `housekeeping-status-${task.id}-error`
+          : undefined;
+        return (
+          <div>
+            {action ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={!access.allowed("update") || update.isPending}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={errorId}
+                onClick={() =>
+                  update.mutate({
+                    id: task.id,
+                    body: { status: action.status },
+                  })
+                }
+              >
+                {action.label}
+              </Button>
+            ) : (
+              <BadgeCheck
+                className="h-4 w-4 text-[var(--vms-success)]"
+                aria-label="Housekeeping complete"
+              />
+            )}
+            <ErrorMessage id={errorId} error={error} className="mt-1" />
+          </div>
         );
       },
     },
@@ -285,9 +327,9 @@ export default function HospitalityHousekeepingPage() {
           ]}
         />
         {notice ? <InlineAlert tone="success" title={notice} /> : null}
-        {update.isError ? (
+        {showUpdateAlert ? (
           <InlineAlert tone="danger" title="Housekeeping task was not updated">
-            {parseApiError(update.error).message}
+            {updateAlertMessage}
           </InlineAlert>
         ) : null}
         <ModulePanel
@@ -332,46 +374,53 @@ export default function HospitalityHousekeepingPage() {
             }
             onRetry={() => tasks.refetch()}
             emptyMessage="No housekeeping tasks are queued for this Site."
-            mobileSummary={(task) => (
-              <div className="space-y-2">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <strong className="block">{task.room_name}</strong>
-                    <span className="text-xs text-[var(--vms-ink-muted)]">
-                      Due {formatDateTime(task.due_at, access.siteTimezone)}
-                    </span>
+            mobileSummary={(task) => {
+              const statusError = taskFieldError(task.id, "status");
+              return (
+                <div className="space-y-2">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <strong className="block">{task.room_name}</strong>
+                      <span className="text-xs text-[var(--vms-ink-muted)]">
+                        Due {formatDateTime(task.due_at, access.siteTimezone)}
+                      </span>
+                    </div>
+                    <StatusPill
+                      tone={
+                        task.status === "dirty"
+                          ? "warning"
+                          : task.status === "in_progress"
+                            ? "info"
+                            : "success"
+                      }
+                    >
+                      {humanize(task.status)}
+                    </StatusPill>
                   </div>
-                  <StatusPill
-                    tone={
-                      task.status === "dirty"
-                        ? "warning"
-                        : task.status === "in_progress"
-                          ? "info"
-                          : "success"
-                    }
-                  >
-                    {humanize(task.status)}
-                  </StatusPill>
+                  {nextAction(task.status) ? (
+                    <>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={!access.allowed("update") || update.isPending}
+                        aria-invalid={statusError ? true : undefined}
+                        onClick={() =>
+                          update.mutate({
+                            id: task.id,
+                            body: {
+                              status: nextAction(task.status)!.status,
+                            },
+                          })
+                        }
+                      >
+                        {nextAction(task.status)!.label}
+                      </Button>
+                      <ErrorMessage error={statusError} className="mt-1" />
+                    </>
+                  ) : null}
                 </div>
-                {nextAction(task.status) ? (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={!access.allowed("update") || update.isPending}
-                    onClick={() =>
-                      update.mutate({
-                        id: task.id,
-                        body: {
-                          status: nextAction(task.status)!.status,
-                        },
-                      })
-                    }
-                  >
-                    {nextAction(task.status)!.label}
-                  </Button>
-                ) : null}
-              </div>
-            )}
+              );
+            }}
           />
         </ModulePanel>
       </div>

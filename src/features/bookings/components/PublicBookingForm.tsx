@@ -4,10 +4,12 @@ import { useMemo, useState } from "react";
 import { CalendarClock, CheckCircle2, Home, Info } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import { PanelState } from "@/features/dashboard/DashboardPrimitives";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { formatDateRange } from "@/lib/datetime";
 import { canReserve } from "../public-api-types";
 import type { PublicSiteBooking } from "../public-api-types";
@@ -140,6 +142,29 @@ export function PublicBookingForm({
     !datesMissing &&
     !contactMissing &&
     name.trim().length >= 2;
+  const parsedSubmitError = submit.isError ? parseApiError(submit.error) : null;
+  const mappedSubmitErrors = parsedSubmitError
+    ? mapApiFieldErrors(parsedSubmitError.fieldErrors, {
+        place_id: "book-place",
+        place_group_id: "book-place",
+        host_party_id: "book-host",
+        check_in_at: "book-check-in",
+        check_out_at: "book-check-out",
+        guest_count: "book-guests",
+        requester_name: "book-name",
+        requester_email: "book-email",
+        requester_phone: "book-phone",
+        purpose: "book-purpose",
+      })
+    : { errors: {}, hasUnmappedErrors: false };
+  const fieldErrors = mappedSubmitErrors.errors;
+  const formError =
+    parsedSubmitError &&
+    (mappedSubmitErrors.hasUnmappedErrors ||
+      !Object.keys(mappedSubmitErrors.errors).length)
+      ? parsedSubmitError.message
+      : "";
+  const datesBackwards = Boolean(checkIn && checkOut && checkOut <= checkIn);
 
   return (
     <form
@@ -186,6 +211,7 @@ export function PublicBookingForm({
                 ? undefined
                 : "This Site has not published any places to request yet."
             }
+            error={fieldErrors["book-place"]}
             required
           >
             {(control) => (
@@ -228,6 +254,7 @@ export function PublicBookingForm({
                 ? "Nobody is registered at that place, so there is no one to ask."
                 : undefined
             }
+            error={fieldErrors["book-host"]}
             required
           >
             {(control) => (
@@ -256,7 +283,12 @@ export function PublicBookingForm({
         </legend>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field id="book-check-in" label="Arriving" required>
+          <Field
+            id="book-check-in"
+            label="Arriving"
+            error={fieldErrors["book-check-in"]}
+            required
+          >
             {(control) => (
               <input
                 {...control}
@@ -267,7 +299,15 @@ export function PublicBookingForm({
               />
             )}
           </Field>
-          <Field id="book-check-out" label="Leaving" required>
+          <Field
+            id="book-check-out"
+            label="Leaving"
+            error={
+              fieldErrors["book-check-out"] ||
+              (datesBackwards ? "Leaving must be after arriving." : undefined)
+            }
+            required
+          >
             {(control) => (
               <input
                 {...control}
@@ -280,7 +320,12 @@ export function PublicBookingForm({
           </Field>
         </div>
 
-        <Field id="book-guests" label="How many of you?" required>
+        <Field
+          id="book-guests"
+          label="How many of you?"
+          error={fieldErrors["book-guests"]}
+          required
+        >
           {(control) => (
             <input
               {...control}
@@ -314,7 +359,12 @@ export function PublicBookingForm({
           You
         </legend>
 
-        <Field id="book-name" label="Your name" required>
+        <Field
+          id="book-name"
+          label="Your name"
+          error={fieldErrors["book-name"]}
+          required
+        >
           {(control) => (
             <input
               {...control}
@@ -330,6 +380,7 @@ export function PublicBookingForm({
           <Field
             id="book-email"
             label="Email"
+            error={fieldErrors["book-email"]}
             description="Either this or a phone number."
           >
             {(control) => (
@@ -343,7 +394,7 @@ export function PublicBookingForm({
               />
             )}
           </Field>
-          <Field id="book-phone" label="Phone">
+          <Field id="book-phone" label="Phone" error={fieldErrors["book-phone"]}>
             {(control) => (
               <input
                 {...control}
@@ -366,6 +417,7 @@ export function PublicBookingForm({
         <Field
           id="book-purpose"
           label="Purpose of your visit"
+          error={fieldErrors["book-purpose"]}
           description="Optional."
         >
           {(control) => (
@@ -379,13 +431,14 @@ export function PublicBookingForm({
         </Field>
       </fieldset>
 
-      {submit.isError ? (
-        <p
-          role="alert"
-          className="text-xs font-medium text-[var(--vms-danger)]"
+      {formError ? (
+        <InlineAlert
+          tone="danger"
+          title="Request could not be sent"
+          onDismiss={() => submit.reset()}
         >
-          {parseApiError(submit.error).message}
-        </p>
+          {formError}
+        </InlineAlert>
       ) : null}
 
       <div className="flex flex-col gap-2">

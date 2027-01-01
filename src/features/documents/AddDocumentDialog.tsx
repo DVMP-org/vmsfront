@@ -3,10 +3,17 @@
 import { useState, type FormEvent } from "react";
 import { FileText, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Modal } from "@/components/ui/Modal";
+import {
+  Field,
+  fieldControlClassName as controlClass,
+} from "@/components/ui/form/Field";
 import { FileUploader } from "@/features/files/components/FileUploader";
 import type { Attachment } from "@/features/files/types";
 import { titleCase } from "@/lib/strings";
+import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { formatFileSize } from "@/features/files/lib";
 import {
   useCreateDocument,
@@ -19,10 +26,6 @@ import {
   type DocumentCategory,
   type LibraryDocumentFolder,
 } from "./types";
-import {
-  DocumentFormField as Field,
-  documentControlClass as controlClass,
-} from "./DocumentFormField";
 
 export function AddDocumentDialog({
   siteId,
@@ -55,6 +58,17 @@ export function AddDocumentDialog({
   const [requiresAcknowledgement, setRequiresAcknowledgement] = useState(false);
   const [isTemplate, setIsTemplate] = useState(false);
   const [templateId, setTemplateId] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState("");
+
+  function clearFieldError(field: string) {
+    setFieldErrors((current) => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+  }
 
   async function uploadFile(file: File, onProgress: (percent: number) => void) {
     if (!siteId) return;
@@ -74,30 +88,60 @@ export function AddDocumentDialog({
     setRequiresAcknowledgement(false);
     setIsTemplate(false);
     setTemplateId("");
+    setFieldErrors({});
+    setFormError("");
     onClose();
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!siteId || !uploaded || !title.trim()) return;
-    await create.mutateAsync({
-      file_id: uploaded.file_id,
-      title: title.trim(),
-      description: description.trim() || null,
-      category,
-      place_id: isTemplate ? null : placeId || null,
-      folder_id: isTemplate
-        ? null
-        : folderId === "root"
+    if (!siteId || !uploaded) return;
+    if (!title.trim()) {
+      setFieldErrors({ title: "Enter a document title." });
+      setFormError("");
+      return;
+    }
+    setFieldErrors({});
+    setFormError("");
+    try {
+      await create.mutateAsync({
+        file_id: uploaded.file_id,
+        title: title.trim(),
+        description: description.trim() || null,
+        category,
+        place_id: isTemplate ? null : placeId || null,
+        folder_id: isTemplate
           ? null
-          : folderId || activeFolderId || null,
-      template_document_id: isTemplate ? null : templateId || null,
-      is_template: isTemplate,
-      requires_acknowledgement: isTemplate ? false : requiresAcknowledgement,
-      expires_on: isTemplate ? null : expiresOn || null,
-    });
-    onCreated();
-    resetDocumentDraft();
+          : folderId === "root"
+            ? null
+            : folderId || activeFolderId || null,
+        template_document_id: isTemplate ? null : templateId || null,
+        is_template: isTemplate,
+        requires_acknowledgement: isTemplate ? false : requiresAcknowledgement,
+        expires_on: isTemplate ? null : expiresOn || null,
+      });
+      onCreated();
+      resetDocumentDraft();
+    } catch (cause) {
+      const parsed = parseApiError(cause);
+      const mapped = mapApiFieldErrors(parsed.fieldErrors, {
+        title: "title",
+        description: "description",
+        category: "category",
+        place_id: "place_id",
+        folder_id: "folder_id",
+        template_document_id: "template_document_id",
+        expires_on: "expires_on",
+        is_template: "is_template",
+        requires_acknowledgement: "requires_acknowledgement",
+      });
+      setFieldErrors(mapped.errors);
+      setFormError(
+        mapped.hasUnmappedErrors || !Object.keys(mapped.errors).length
+          ? parsed.message
+          : "",
+      );
+    }
   }
 
   return (
@@ -195,56 +239,81 @@ export function AddDocumentDialog({
               Set a recognizable title and classification.
             </p>
           </div>
-          <Field label="Title">
-            <input
-              autoFocus
-              className={controlClass}
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              maxLength={255}
-              required
-            />
-          </Field>
-          <Field label="Category">
-            <select
-              className={controlClass}
-              value={category}
-              onChange={(event) =>
-                setCategory(event.target.value as DocumentCategory)
-              }
-            >
-              {DOCUMENT_CATEGORIES.map((item) => (
-                <option key={item} value={item}>
-                  {titleCase(item)}
-                </option>
-              ))}
-            </select>
-          </Field>
-          {!isTemplate ? (
-            <Field label="Based on template">
-              <select
+          <Field
+            id="title"
+            label="Title"
+            required
+            error={fieldErrors.title}
+          >
+            {(control) => (
+              <input
+                {...control}
+                autoFocus
                 className={controlClass}
-                value={templateId}
-                disabled={
-                  templates.isPending ||
-                  templates.isError ||
-                  !templates.data?.length
-                }
-                onChange={(event) => setTemplateId(event.target.value)}
+                value={title}
+                onChange={(event) => {
+                  setTitle(event.target.value);
+                  clearFieldError("title");
+                }}
+                maxLength={255}
+                required
+              />
+            )}
+          </Field>
+          <Field id="category" label="Category" error={fieldErrors.category}>
+            {(control) => (
+              <select
+                {...control}
+                className={controlClass}
+                value={category}
+                onChange={(event) => {
+                  setCategory(event.target.value as DocumentCategory);
+                  clearFieldError("category");
+                }}
               >
-                <option value="">
-                  {templates.isPending
-                    ? "Loading templates…"
-                    : templates.isError
-                      ? "Templates unavailable"
-                      : "No template"}
-                </option>
-                {templates.data?.map((template) => (
-                  <option key={template.id} value={template.id}>
-                    {template.title}
+                {DOCUMENT_CATEGORIES.map((item) => (
+                  <option key={item} value={item}>
+                    {titleCase(item)}
                   </option>
                 ))}
               </select>
+            )}
+          </Field>
+          {!isTemplate ? (
+            <Field
+              id="template_document_id"
+              label="Based on template"
+              error={fieldErrors.template_document_id}
+            >
+              {(control) => (
+                <select
+                  {...control}
+                  className={controlClass}
+                  value={templateId}
+                  disabled={
+                    templates.isPending ||
+                    templates.isError ||
+                    !templates.data?.length
+                  }
+                  onChange={(event) => {
+                    setTemplateId(event.target.value);
+                    clearFieldError("template_document_id");
+                  }}
+                >
+                  <option value="">
+                    {templates.isPending
+                      ? "Loading templates…"
+                      : templates.isError
+                        ? "Templates unavailable"
+                        : "No template"}
+                  </option>
+                  {templates.data?.map((template) => (
+                    <option key={template.id} value={template.id}>
+                      {template.title}
+                    </option>
+                  ))}
+                </select>
+              )}
             </Field>
           ) : null}
           {!isTemplate && templates.isError ? (
@@ -268,38 +337,52 @@ export function AddDocumentDialog({
               Place this file at the Site root or inside a folder.
             </p>
           </div>
-          <Field label="Place">
-            <select
-              className={controlClass}
-              value={isTemplate ? "" : placeId}
-              disabled={isTemplate || uploaded.entity_type === "place"}
-              onChange={(event) => setPlaceId(event.target.value)}
-            >
-              <option value="">Site-wide document</option>
-              {(places.data ?? []).map((place) => (
-                <option key={place.id} value={place.id}>
-                  {place.name}
-                </option>
-              ))}
-            </select>
+          <Field id="place_id" label="Place" error={fieldErrors.place_id}>
+            {(control) => (
+              <select
+                {...control}
+                className={controlClass}
+                value={isTemplate ? "" : placeId}
+                disabled={isTemplate || uploaded.entity_type === "place"}
+                onChange={(event) => {
+                  setPlaceId(event.target.value);
+                  clearFieldError("place_id");
+                }}
+              >
+                <option value="">Site-wide document</option>
+                {(places.data ?? []).map((place) => (
+                  <option key={place.id} value={place.id}>
+                    {place.name}
+                  </option>
+                ))}
+              </select>
+            )}
           </Field>
-          <Field label="Folder">
-            <select
-              className={controlClass}
-              value={isTemplate ? "root" : folderId || activeFolderId || "root"}
-              disabled={isTemplate || foldersLoading}
-              onChange={(event) => setFolderId(event.target.value)}
-            >
-              <option value="root">Root (no folder)</option>
-              {folders.map((folder) => (
-                <option key={folder.id} value={folder.id}>
-                  {folder.parent_folder_id
-                    ? `${folders.find((parent) => parent.id === folder.parent_folder_id)?.name ?? ""} / `
-                    : ""}
-                  {folder.name}
-                </option>
-              ))}
-            </select>
+          <Field id="folder_id" label="Folder" error={fieldErrors.folder_id}>
+            {(control) => (
+              <select
+                {...control}
+                className={controlClass}
+                value={
+                  isTemplate ? "root" : folderId || activeFolderId || "root"
+                }
+                disabled={isTemplate || foldersLoading}
+                onChange={(event) => {
+                  setFolderId(event.target.value);
+                  clearFieldError("folder_id");
+                }}
+              >
+                <option value="root">Root (no folder)</option>
+                {folders.map((folder) => (
+                  <option key={folder.id} value={folder.id}>
+                    {folder.parent_folder_id
+                      ? `${folders.find((parent) => parent.id === folder.parent_folder_id)?.name ?? ""} / `
+                      : ""}
+                    {folder.name}
+                  </option>
+                ))}
+              </select>
+            )}
           </Field>
           <div className="lg:col-span-2 border-b border-[var(--vms-line)] pb-1 pt-1">
             <h3 className="text-sm font-semibold">Tracking and notes</h3>
@@ -307,22 +390,42 @@ export function AddDocumentDialog({
               Add optional expiry, description and acknowledgement settings.
             </p>
           </div>
-          <Field label="Expiry date">
-            <input
-              type="date"
-              className={controlClass}
-              value={expiresOn}
-              disabled={isTemplate}
-              onChange={(event) => setExpiresOn(event.target.value)}
-            />
+          <Field
+            id="expires_on"
+            label="Expiry date"
+            error={fieldErrors.expires_on}
+          >
+            {(control) => (
+              <input
+                {...control}
+                type="date"
+                className={controlClass}
+                value={expiresOn}
+                disabled={isTemplate}
+                onChange={(event) => {
+                  setExpiresOn(event.target.value);
+                  clearFieldError("expires_on");
+                }}
+              />
+            )}
           </Field>
-          <Field label="Description">
-            <textarea
-              className={`${controlClass} min-h-20 resize-y`}
-              value={description}
-              onChange={(event) => setDescription(event.target.value)}
-              maxLength={10000}
-            />
+          <Field
+            id="description"
+            label="Description"
+            error={fieldErrors.description}
+          >
+            {(control) => (
+              <textarea
+                {...control}
+                className={`${controlClass} min-h-20 resize-y`}
+                value={description}
+                onChange={(event) => {
+                  setDescription(event.target.value);
+                  clearFieldError("description");
+                }}
+                maxLength={10000}
+              />
+            )}
           </Field>
           <div className="flex flex-col gap-3 self-end pb-2">
             <label className="flex min-h-11 items-center gap-2 text-sm">
@@ -348,6 +451,11 @@ export function AddDocumentDialog({
               Require Place members to acknowledge
             </label>
           </div>
+          {formError ? (
+            <InlineAlert tone="danger" title="Document was not added">
+              {formError}
+            </InlineAlert>
+          ) : null}
         </form>
       )}
     </Modal>

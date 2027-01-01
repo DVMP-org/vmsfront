@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
 import {
@@ -144,6 +145,7 @@ function ProfileForm({
   const updateUser = useAuthStore((state) => state.updateUser);
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
 
   useEffect(() => setValues(initial), [initial]);
@@ -151,11 +153,46 @@ function ProfileForm({
   const update = useMutation({
     mutationFn: (body: ProfileUpdate) => profileApi.update(body),
     onSuccess: async (nextUser) => {
+      setSubmitError(null);
       updateUser(nextUser);
       await Promise.all([
         client.invalidateQueries({ queryKey: ["profile"] }),
         client.invalidateQueries({ queryKey: ["auth", "profile"] }),
       ]);
+    },
+    onError: (error: unknown) => {
+      const parsed = parseApiError(error);
+      const nextErrors: Record<string, string> = {};
+      for (const key of ["first_name", "last_name", "phone", "address"]) {
+        if (parsed.fieldErrors[key]) nextErrors[key] = parsed.fieldErrors[key];
+      }
+      const locationMessage =
+        parsed.fieldErrors.location ||
+        parsed.fieldErrors.latitude ||
+        parsed.fieldErrors.longitude;
+      if (locationMessage) nextErrors.location = locationMessage;
+      if (parsed.fieldErrors.country_code) {
+        nextErrors.locationCountry = parsed.fieldErrors.country_code;
+      }
+      const knownServerFields = [
+        "first_name",
+        "last_name",
+        "phone",
+        "address",
+        "location",
+        "latitude",
+        "longitude",
+        "country_code",
+      ];
+      const hasUnmapped = Object.keys(parsed.fieldErrors).some(
+        (field) => !knownServerFields.includes(field),
+      );
+      setErrors(nextErrors);
+      setSubmitError(
+        Object.keys(parsed.fieldErrors).length === 0 || hasUnmapped
+          ? parsed.message
+          : null,
+      );
     },
   });
 
@@ -180,6 +217,7 @@ function ProfileForm({
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
+    setSubmitError(null);
     const next: Record<string, string> = {};
     if (!values.first_name.trim()) next.first_name = "First name is required.";
     if (!values.last_name.trim()) next.last_name = "Last name is required.";
@@ -255,6 +293,7 @@ function ProfileForm({
             onClick={() => {
               setValues(initial);
               setErrors({});
+              setSubmitError(null);
             }}
           >
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
@@ -281,14 +320,7 @@ function ProfileForm({
           Your profile was saved.
         </div>
       ) : null}
-      {update.isError ? (
-        <div
-          role="alert"
-          className="rounded-[var(--vms-radius-control)] border border-[color-mix(in_srgb,var(--vms-danger)_30%,transparent)] bg-[var(--vms-danger-subtle)] px-4 py-3 text-sm text-[var(--vms-danger)]"
-        >
-          {parseApiError(update.error).message}
-        </div>
-      ) : null}
+      {submitError ? <InlineAlert tone="danger">{submitError}</InlineAlert> : null}
 
       <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4 sm:p-5">
         <ProfileAvatar
@@ -319,12 +351,19 @@ function ProfileForm({
                   value={values.first_name}
                   autoComplete="given-name"
                   className={fieldControlClassName}
-                  onChange={(event) =>
+                  onChange={(event) => {
                     setValues((state) => ({
                       ...state,
                       first_name: event.target.value,
-                    }))
-                  }
+                    }));
+                    setErrors((current) => {
+                      if (!current.first_name) return current;
+                      const next = { ...current };
+                      delete next.first_name;
+                      return next;
+                    });
+                    setSubmitError(null);
+                  }}
                 />
               )}
             </Field>
@@ -340,12 +379,19 @@ function ProfileForm({
                   value={values.last_name}
                   autoComplete="family-name"
                   className={fieldControlClassName}
-                  onChange={(event) =>
+                  onChange={(event) => {
                     setValues((state) => ({
                       ...state,
                       last_name: event.target.value,
-                    }))
-                  }
+                    }));
+                    setErrors((current) => {
+                      if (!current.last_name) return current;
+                      const next = { ...current };
+                      delete next.last_name;
+                      return next;
+                    });
+                    setSubmitError(null);
+                  }}
                 />
               )}
             </Field>
@@ -368,12 +414,19 @@ function ProfileForm({
                   value={values.phone}
                   autoComplete="tel"
                   className={fieldControlClassName}
-                  onChange={(event) =>
+                  onChange={(event) => {
                     setValues((state) => ({
                       ...state,
                       phone: event.target.value,
-                    }))
-                  }
+                    }));
+                    setErrors((current) => {
+                      if (!current.phone) return current;
+                      const next = { ...current };
+                      delete next.phone;
+                      return next;
+                    });
+                    setSubmitError(null);
+                  }}
                 />
               )}
             </Field>
@@ -381,16 +434,31 @@ function ProfileForm({
               <LocationFields
                 idPrefix="profile-location"
                 value={values.location}
-                onChange={(location) =>
-                  setValues((state) => ({ ...state, location }))
-                }
+                onChange={(location) => {
+                  setValues((state) => ({ ...state, location }));
+                  setErrors((current) => {
+                    if (!current.location) return current;
+                    const next = { ...current };
+                    delete next.location;
+                    return next;
+                  });
+                  setSubmitError(null);
+                }}
                 coordinateError={errors.location}
                 countryError={errors.locationCountry}
+                addressError={errors.address}
                 existingLocation={user.location}
                 formattedAddress={values.address}
-                onFormattedAddressChange={(address) =>
-                  setValues((state) => ({ ...state, address }))
-                }
+                onFormattedAddressChange={(address) => {
+                  setValues((state) => ({ ...state, address }));
+                  setErrors((current) => {
+                    if (!current.address) return current;
+                    const next = { ...current };
+                    delete next.address;
+                    return next;
+                  });
+                  setSubmitError(null);
+                }}
               />
             </div>
           </div>

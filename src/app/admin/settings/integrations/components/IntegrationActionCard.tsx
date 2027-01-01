@@ -111,10 +111,33 @@ export function IntegrationActionCard({
       }
     } catch (error) {
       const parsed = parseApiError(error);
-      setFieldErrors(parsed.fieldErrors);
-      setFormError(parsed.message);
+      const knownFields = action.fields.map((field) => field.key);
+      const nextFieldErrors = Object.fromEntries(
+        Object.entries(parsed.fieldErrors).filter(([key]) =>
+          knownFields.includes(key),
+        ),
+      );
+      const hasUnmappedError = Object.keys(parsed.fieldErrors).some(
+        (key) => !knownFields.includes(key),
+      );
+      setFieldErrors(nextFieldErrors);
+      setFormError(
+        Object.keys(parsed.fieldErrors).length === 0 || hasUnmappedError
+          ? parsed.message
+          : null,
+      );
     }
   };
+
+  function clearFieldError(key: string) {
+    setFormError(null);
+    setFieldErrors((current) => {
+      if (!current[key]) return current;
+      const next = { ...current };
+      delete next[key];
+      return next;
+    });
+  }
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -170,14 +193,14 @@ export function IntegrationActionCard({
                       <Input
                         {...control}
                         value={value}
-                        onChange={(inputEvent) =>
+                        onChange={(inputEvent) => {
                           setValues((current) => ({
                             ...current,
                             [field.key]: inputEvent.target.value,
-                          }))
-                        }
+                          }));
+                          clearFieldError(field.key);
+                        }}
                         disabled={disabled || runAction.isPending}
-                        error={fieldErrors[field.key]}
                       />
                     )}
                   </Field>
@@ -196,12 +219,13 @@ export function IntegrationActionCard({
                           value={value}
                           rows={4}
                           disabled={disabled || runAction.isPending}
-                          onChange={(inputEvent) =>
+                          onChange={(inputEvent) => {
                             setValues((current) => ({
                               ...current,
                               [field.key]: inputEvent.target.value,
-                            }))
-                          }
+                            }));
+                            clearFieldError(field.key);
+                          }}
                           className={`${fieldControlClassName} min-h-28 resize-y`}
                         />
                       ) : (
@@ -214,12 +238,13 @@ export function IntegrationActionCard({
                             (field.type === "remote_select" &&
                               options.length === 0)
                           }
-                          onChange={(inputEvent) =>
+                          onChange={(inputEvent) => {
                             setValues((current) => ({
                               ...current,
                               [field.key]: inputEvent.target.value,
-                            }))
-                          }
+                            }));
+                            clearFieldError(field.key);
+                          }}
                         >
                           <option value="">
                             Select {field.label.toLowerCase()}

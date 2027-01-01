@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Camera, Loader2, Trash2 } from "lucide-react";
 
 import { getInitials } from "@/lib/utils";
@@ -28,6 +28,7 @@ export function ProfileAvatar({
   onClear: () => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const errorId = useId();
   const [error, setError] = useState<string | null>(null);
 
   function choose(file: File | undefined) {
@@ -71,8 +72,14 @@ export function ProfileAvatar({
           <button
             type="button"
             disabled={uploading}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? errorId : undefined}
             onClick={() => inputRef.current?.click()}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-xs font-semibold text-[var(--vms-ink)] transition hover:bg-[var(--vms-surface-subtle)] disabled:opacity-50"
+            className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg border bg-[var(--vms-surface)] px-3 text-xs font-semibold transition hover:bg-[var(--vms-surface-subtle)] disabled:opacity-50 ${
+              error
+                ? "border-[var(--vms-danger)] text-[var(--vms-danger)]"
+                : "border-[var(--vms-line-strong)] text-[var(--vms-ink)]"
+            }`}
           >
             <Camera className="h-3.5 w-3.5" aria-hidden="true" />
             {avatarUrl ? "Change photo" : "Add photo"}
@@ -93,7 +100,11 @@ export function ProfileAvatar({
           PNG, JPEG or WebP · up to 2 MB. Used across your account.
         </p>
         {error ? (
-          <p role="alert" className="mt-1 text-[11px] text-[var(--vms-danger)]">
+          <p
+            id={errorId}
+            role="alert"
+            className="mt-1 text-[11px] text-[var(--vms-danger)]"
+          >
             {error}
           </p>
         ) : null}
@@ -101,6 +112,8 @@ export function ProfileAvatar({
           ref={inputRef}
           type="file"
           accept={ACCEPTED.join(",")}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : undefined}
           className="sr-only"
           onChange={(event) => {
             choose(event.target.files?.[0]);

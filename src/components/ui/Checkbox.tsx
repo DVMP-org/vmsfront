@@ -2,12 +2,14 @@
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { ErrorMessage } from "./form/ErrorMessage";
 
 interface CheckboxProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: React.ReactNode;
   description?: React.ReactNode;
   /** Tighter row for dense settings lists; the default keeps a 44px target. */
   compact?: boolean;
+  error?: string;
 }
 
 export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
@@ -16,6 +18,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
       label,
       description,
       compact = false,
+      error,
       className,
       id,
       "aria-describedby": ariaDescribedBy,
@@ -27,14 +30,16 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
     const generatedId = React.useId();
     const inputId = id || `checkbox-${generatedId.replace(/:/g, "")}`;
     const descriptionId = `${inputId}-description`;
+    const errorId = error ? `${inputId}-error` : undefined;
     const describedBy =
-      [ariaDescribedBy, description ? descriptionId : undefined]
+      [ariaDescribedBy, description ? descriptionId : undefined, errorId]
         .filter(Boolean)
         .join(" ") || undefined;
     const invalid =
-      ariaInvalid !== undefined &&
-      ariaInvalid !== false &&
-      ariaInvalid !== "false";
+      Boolean(error) ||
+      (ariaInvalid !== undefined &&
+        ariaInvalid !== false &&
+        ariaInvalid !== "false");
 
     return (
       <div className="text-sm text-[var(--vms-ink)]">
@@ -50,7 +55,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
             id={inputId}
             type="checkbox"
             ref={ref}
-            aria-invalid={ariaInvalid}
+            aria-invalid={error ? true : ariaInvalid}
             aria-describedby={describedBy}
             className={cn(
               "h-4 w-4 shrink-0 cursor-pointer accent-[var(--vms-action)]",
@@ -75,6 +80,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
             {description}
           </p>
         )}
+        <ErrorMessage id={errorId} error={error} className="ml-7" />
       </div>
     );
   },

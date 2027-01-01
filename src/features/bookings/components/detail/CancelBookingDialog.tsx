@@ -3,9 +3,11 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 
 const MIN_REASON = 3;
 
@@ -32,17 +34,34 @@ export function CancelBookingDialog({
 }) {
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const trimmed = reason.trim();
 
   async function confirm() {
     setError(null);
+    if (trimmed.length < MIN_REASON) {
+      setFieldErrors({
+        "cancel-booking-reason": "Give a reason for cancelling the booking.",
+      });
+      return;
+    }
+    setFieldErrors({});
     try {
       await onConfirm(trimmed);
       setReason("");
       onClose();
     } catch (cause) {
-      setError(parseApiError(cause).message);
+      const parsed = parseApiError(cause);
+      const mapped = mapApiFieldErrors(parsed.fieldErrors, {
+        reason: "cancel-booking-reason",
+      });
+      setFieldErrors(mapped.errors);
+      setError(
+        mapped.hasUnmappedErrors || !Object.keys(mapped.errors).length
+          ? parsed.message
+          : null,
+      );
     }
   }
 
@@ -65,17 +84,22 @@ export function CancelBookingDialog({
           <Input
             id="cancel-booking-reason"
             value={reason}
-            onChange={(event) => setReason(event.target.value)}
+            error={fieldErrors["cancel-booking-reason"]}
+            onChange={(event) => {
+              setReason(event.target.value);
+              setFieldErrors({});
+            }}
             placeholder="Guest's flight was cancelled"
           />
         </div>
         {error ? (
-          <p
-            role="alert"
-            className="text-xs font-medium text-[var(--vms-danger)]"
+          <InlineAlert
+            tone="danger"
+            title="Booking was not cancelled"
+            onDismiss={() => setError(null)}
           >
             {error}
-          </p>
+          </InlineAlert>
         ) : null}
         <div className="flex justify-end gap-2">
           <Button type="button" size="sm" variant="ghost" onClick={onClose}>

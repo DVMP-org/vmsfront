@@ -4,6 +4,10 @@ import { useEffect, useState, type FormEvent } from "react";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 
 import { FormDrawer, FormHint } from "@/components/ui/form/FormDrawer";
+import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
+import { ErrorMessage } from "@/components/ui/form/ErrorMessage";
+import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormSection } from "@/components/ui/form/FormSection";
@@ -39,12 +43,14 @@ export function TemplateAssignDrawer({
   const [selected, setSelected] = useState<string[]>([]);
   const [reason, setReason] = useState("");
   const [preview, setPreview] = useState<PolicyAssignmentPreview | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (!isOpen) return;
     setSelected(template?.assigned_site_ids ?? []);
     setReason("");
     setPreview(null);
+    setErrors({});
   }, [isOpen, template]);
 
   if (!template) return null;
@@ -52,20 +58,56 @@ export function TemplateAssignDrawer({
   const compatible = (site: PolicySiteAssignment) =>
     template.use_cases.includes(site.use_case);
 
+  const requestError = assign.isError ? parseApiError(assign.error) : null;
+  const mappedRequestErrors = requestError
+    ? mapApiFieldErrors(requestError.fieldErrors, {
+        site_ids: "policy-assignment-sites",
+        reason: "policy-assignment-reason",
+      })
+    : { errors: {}, hasUnmappedErrors: false };
+  const fieldErrors = { ...mappedRequestErrors.errors, ...errors };
+  const requestErrorAlert =
+    requestError &&
+    (mappedRequestErrors.hasUnmappedErrors ||
+      !Object.keys(mappedRequestErrors.errors).length)
+      ? requestError.message
+      : null;
+
+  const clearFieldError = (fieldId: string) => {
+    setErrors((current) => {
+      if (!current[fieldId]) return current;
+      const next = { ...current };
+      delete next[fieldId];
+      return next;
+    });
+    if (assign.isError) assign.reset();
+  };
+
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (selected.length === 0) return;
-    const result = await assign.mutateAsync({
-      template_id: template.id,
-      site_ids: selected,
-      preview: preview === null,
-      reason: reason.trim() || null,
-    });
-    if (preview === null) {
-      setPreview(result);
+    if (assign.isError) assign.reset();
+    if (selected.length === 0) {
+      setErrors({
+        "policy-assignment-sites": "Select at least one site.",
+      });
       return;
     }
-    onClose();
+    setErrors({});
+    try {
+      const result = await assign.mutateAsync({
+        template_id: template.id,
+        site_ids: selected,
+        preview: preview === null,
+        reason: reason.trim() || null,
+      });
+      if (preview === null) {
+        setPreview(result);
+        return;
+      }
+      onClose();
+    } catch {
+      // The mutation surfaces field and non-field errors in the drawer.
+    }
   };
 
   return (
@@ -78,7 +120,7 @@ export function TemplateAssignDrawer({
       onSubmit={submit}
       isSubmitting={assign.isPending}
       canSubmit={selected.length > 0}
-      error={assign.error?.message ?? null}
+      error={requestErrorAlert}
       footerNote={
         preview
           ? "Applying takes effect immediately for new operations."
@@ -97,10 +139,27 @@ export function TemplateAssignDrawer({
         ) : undefined
       }
     >
+      <FormErrorSummary errors={fieldErrors} />
       <FormSection
         title="Sites"
         description="Only sites with a matching operating context can receive this standard."
       >
+        <div
+          id="policy-assignment-sites"
+          tabIndex={-1}
+          aria-invalid={fieldErrors["policy-assignment-sites"] ? true : undefined}
+          aria-describedby={
+            fieldErrors["policy-assignment-sites"]
+              ? "policy-assignment-sites-error"
+              : undefined
+          }
+          aria-errormessage={
+            fieldErrors["policy-assignment-sites"]
+              ? "policy-assignment-sites-error"
+              : undefined
+          }
+          className="rounded-[var(--vms-radius-control)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+        >
         <ul className="max-h-80 space-y-2 overflow-y-auto pr-1">
           {sites.map((site) => {
             const allowed = compatible(site);
@@ -138,32 +197,45 @@ export function TemplateAssignDrawer({
                     disabled={!allowed}
                     checked={checked}
                     className="mt-0.5"
-                    onChange={() =>
+                    onChange={() => {
+                      clearFieldError("policy-assignment-sites");
                       setSelected((current) =>
                         checked
                           ? current.filter((id) => id !== site.site_id)
                           : [...current, site.site_id],
-                      )
-                    }
+                      );
+                    }}
                   />
                 </div>
               </li>
             );
           })}
         </ul>
+        </div>
+        <ErrorMessage
+          id="policy-assignment-sites-error"
+          error={fieldErrors["policy-assignment-sites"]}
+        />
       </FormSection>
 
       <FormSection
         title="Reason"
         description="Optional. Recorded in the policy change history."
       >
-        <Field id="policy-assignment-reason" label="Reason">
+        <Field
+          id="policy-assignment-reason"
+          label="Reason"
+          error={fieldErrors["policy-assignment-reason"]}
+        >
           {(control) => (
             <input
               {...control}
               className={fieldControlClassName}
               value={reason}
-              onChange={(event) => setReason(event.target.value)}
+              onChange={(event) => {
+                setReason(event.target.value);
+                clearFieldError("policy-assignment-reason");
+              }}
               placeholder="Rolling out the 2026 estate standard"
               maxLength={255}
             />

@@ -3,8 +3,13 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Modal } from "@/components/ui/Modal";
+import { fieldControlClassName as documentControlClass } from "@/components/ui/form/Field";
+import { ErrorMessage } from "@/components/ui/form/ErrorMessage";
 import { titleCase } from "@/lib/strings";
+import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 
 import {
   DOCUMENT_CATEGORIES,
@@ -13,7 +18,6 @@ import {
   type LibraryDocument,
   type LibraryDocumentFolder,
 } from "./types";
-import { DocumentFormField, documentControlClass } from "./DocumentFormField";
 
 type PlaceOption = { id: string; name: string };
 type BulkChanges = DocumentBulkUpdateInput["changes"];
@@ -46,6 +50,17 @@ export function BulkDocumentEditDialog({
   const [applyAcknowledgement, setApplyAcknowledgement] = useState(false);
   const [requiresAcknowledgement, setRequiresAcknowledgement] =
     useState("false");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState("");
+
+  function clearFieldError(field: string) {
+    setFieldErrors((current) => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+  }
   const containsTemplate = documents.some((document) => document.is_template);
   const hasChanges =
     applyCategory ||
@@ -71,11 +86,27 @@ export function BulkDocumentEditDialog({
     if (applyDescription) changes.description = description.trim() || null;
     if (applyAcknowledgement)
       changes.requires_acknowledgement = requiresAcknowledgement === "true";
+    setFieldErrors({});
+    setFormError("");
     try {
       await onSave(changes);
       onClose();
-    } catch {
-      // The mutation reports the API error; keep the selected documents open.
+    } catch (cause) {
+      const parsed = parseApiError(cause);
+      const mapped = mapApiFieldErrors(parsed.fieldErrors, {
+        category: "bulk-category",
+        place_id: "bulk-place",
+        folder_id: "bulk-folder",
+        expires_on: "bulk-expiry",
+        description: "bulk-description",
+        requires_acknowledgement: "bulk-acknowledgement",
+      });
+      setFieldErrors(mapped.errors);
+      setFormError(
+        mapped.hasUnmappedErrors || !Object.keys(mapped.errors).length
+          ? parsed.message
+          : "",
+      );
     }
   }
 
@@ -117,14 +148,19 @@ export function BulkDocumentEditDialog({
             label="Category"
             checked={applyCategory}
             onCheckedChange={setApplyCategory}
+            id="bulk-category"
+            error={fieldErrors["bulk-category"]}
           >
             <select
+              id="bulk-category"
+              aria-invalid={fieldErrors["bulk-category"] ? true : undefined}
               className={documentControlClass}
               value={category}
               disabled={!applyCategory}
-              onChange={(event) =>
-                setCategory(event.target.value as DocumentCategory)
-              }
+              onChange={(event) => {
+                setCategory(event.target.value as DocumentCategory);
+                clearFieldError("bulk-category");
+              }}
             >
               {DOCUMENT_CATEGORIES.map((item) => (
                 <option key={item} value={item}>
@@ -137,12 +173,19 @@ export function BulkDocumentEditDialog({
             label="Place"
             checked={applyPlace}
             onCheckedChange={setApplyPlace}
+            id="bulk-place"
+            error={fieldErrors["bulk-place"]}
           >
             <select
+              id="bulk-place"
+              aria-invalid={fieldErrors["bulk-place"] ? true : undefined}
               className={documentControlClass}
               value={placeId}
               disabled={!applyPlace}
-              onChange={(event) => setPlaceId(event.target.value)}
+              onChange={(event) => {
+                setPlaceId(event.target.value);
+                clearFieldError("bulk-place");
+              }}
             >
               <option value="">Site-wide document</option>
               {places.map((place) => (
@@ -156,12 +199,19 @@ export function BulkDocumentEditDialog({
             label="Folder"
             checked={applyFolder}
             onCheckedChange={setApplyFolder}
+            id="bulk-folder"
+            error={fieldErrors["bulk-folder"]}
           >
             <select
+              id="bulk-folder"
+              aria-invalid={fieldErrors["bulk-folder"] ? true : undefined}
               className={documentControlClass}
               value={folderId}
               disabled={!applyFolder}
-              onChange={(event) => setFolderId(event.target.value)}
+              onChange={(event) => {
+                setFolderId(event.target.value);
+                clearFieldError("bulk-folder");
+              }}
             >
               <option value="">Root (no folder)</option>
               {folders.map((folder) => (
@@ -182,27 +232,41 @@ export function BulkDocumentEditDialog({
             label="Expiry date"
             checked={applyExpiry}
             onCheckedChange={setApplyExpiry}
+            id="bulk-expiry"
+            error={fieldErrors["bulk-expiry"]}
           >
             <input
+              id="bulk-expiry"
+              aria-invalid={fieldErrors["bulk-expiry"] ? true : undefined}
               type="date"
               className={documentControlClass}
               value={expiresOn}
               disabled={!applyExpiry}
-              onChange={(event) => setExpiresOn(event.target.value)}
+              onChange={(event) => {
+                setExpiresOn(event.target.value);
+                clearFieldError("bulk-expiry");
+              }}
             />
           </BulkField>
           <BulkField
             label="Acknowledgement"
             checked={applyAcknowledgement}
             onCheckedChange={setApplyAcknowledgement}
+            id="bulk-acknowledgement"
+            error={fieldErrors["bulk-acknowledgement"]}
           >
             <select
+              id="bulk-acknowledgement"
+              aria-invalid={
+                fieldErrors["bulk-acknowledgement"] ? true : undefined
+              }
               className={documentControlClass}
               value={requiresAcknowledgement}
               disabled={!applyAcknowledgement}
-              onChange={(event) =>
-                setRequiresAcknowledgement(event.target.value)
-              }
+              onChange={(event) => {
+                setRequiresAcknowledgement(event.target.value);
+                clearFieldError("bulk-acknowledgement");
+              }}
             >
               <option value="false">Not required</option>
               <option value="true" disabled={containsTemplate}>
@@ -214,13 +278,22 @@ export function BulkDocumentEditDialog({
             label="Description"
             checked={applyDescription}
             onCheckedChange={setApplyDescription}
+            id="bulk-description"
+            error={fieldErrors["bulk-description"]}
           >
             <textarea
+              id="bulk-description"
+              aria-invalid={
+                fieldErrors["bulk-description"] ? true : undefined
+              }
               className={`${documentControlClass} min-h-20 resize-y`}
               value={description}
               disabled={!applyDescription}
               maxLength={10000}
-              onChange={(event) => setDescription(event.target.value)}
+              onChange={(event) => {
+                setDescription(event.target.value);
+                clearFieldError("bulk-description");
+              }}
             />
           </BulkField>
         </div>
@@ -235,6 +308,11 @@ export function BulkDocumentEditDialog({
             settings.
           </p>
         ) : null}
+        {formError ? (
+          <InlineAlert tone="danger" title="Documents could not be updated">
+            {formError}
+          </InlineAlert>
+        ) : null}
       </form>
     </Modal>
   );
@@ -244,11 +322,15 @@ function BulkField({
   label,
   checked,
   onCheckedChange,
+  id,
+  error,
   children,
 }: {
   label: string;
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
+  id: string;
+  error?: string;
   children: ReactNode;
 }) {
   return (
@@ -262,6 +344,11 @@ function BulkField({
         Apply {label}
       </label>
       {children}
+      <ErrorMessage
+        id={`${id}-error`}
+        error={error}
+        className="mt-1.5"
+      />
     </section>
   );
 }

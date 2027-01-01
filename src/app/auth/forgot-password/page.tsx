@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useForgotPassword } from "@/hooks/use-auth";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { Mail, ArrowLeft, CheckCircle2 } from "lucide-react";
@@ -13,17 +14,22 @@ import { parseApiError } from "@/lib/error-utils";
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState(false);
   const forgotPassword = useForgotPassword();
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);
+    if (forgotPassword.isError) forgotPassword.reset();
 
     if (!email) {
-      setError("Please enter the email associated with your account.");
+      setFieldErrors({
+        email: "Please enter the email associated with your account.",
+      });
       return;
     }
+    setFieldErrors({});
 
     forgotPassword.mutate(
       { email },
@@ -32,8 +38,25 @@ export default function ForgotPasswordPage() {
           setSubmitted(true);
         },
         onError: (err: unknown) => {
+          const parsed = parseApiError(err);
+          const serverFieldErrors = parsed.fieldErrors;
+          const knownFields = ["email"];
+          const hasUnmapped = Object.keys(serverFieldErrors).some(
+            (field) => !knownFields.includes(field),
+          );
           setSubmitted(false);
-          setError(parseApiError(err).message);
+          setFieldErrors(
+            Object.fromEntries(
+              Object.entries(serverFieldErrors).filter(([field]) =>
+                knownFields.includes(field),
+              ),
+            ),
+          );
+          setError(
+            Object.keys(serverFieldErrors).length === 0 || hasUnmapped
+              ? parsed.message
+              : null,
+          );
         },
       },
     );
@@ -79,16 +102,7 @@ export default function ForgotPasswordPage() {
             onSubmit={handleSubmit}
             className="space-y-6"
           >
-            {error && (
-              <motion.div
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                className="rounded-xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive flex items-center gap-2"
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-destructive animate-pulse motion-reduce:animate-none" />
-                {error}
-              </motion.div>
-            )}
+            {error ? <InlineAlert tone="danger">{error}</InlineAlert> : null}
 
             <Input
               type="email"
@@ -96,7 +110,13 @@ export default function ForgotPasswordPage() {
               placeholder="you@example.com"
               icon={Mail}
               value={email}
-              onChange={(event) => setEmail(event.target.value)}
+              error={fieldErrors.email}
+              onChange={(event) => {
+                setEmail(event.target.value);
+                setError(null);
+                if (fieldErrors.email) setFieldErrors({});
+                if (forgotPassword.isError) forgotPassword.reset();
+              }}
               required
               className="h-12"
             />

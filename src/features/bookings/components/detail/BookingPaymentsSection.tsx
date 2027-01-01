@@ -3,11 +3,14 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Input } from "@/components/ui/Input";
+import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { PanelState } from "@/features/dashboard/DashboardPrimitives";
 import { formatMoney } from "@/lib/currency";
 import { formatDateTime } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { humanize } from "@/lib/strings";
 import { outstandingBalance } from "../../lib";
 import type {
@@ -49,6 +52,7 @@ export function BookingPaymentsSection({
     useState<NonNullable<RecordBookingPaymentInput["method"]>>("card");
   const [reference, setReference] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const rows = payments.data ?? [];
   const balance = outstandingBalance(booking.total, rows);
@@ -56,6 +60,14 @@ export function BookingPaymentsSection({
 
   async function submit() {
     setError(null);
+    const numericAmount = Number(amount);
+    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+      setFieldErrors({
+        "booking-payment-amount": "Enter an amount greater than zero.",
+      });
+      return;
+    }
+    setFieldErrors({});
     try {
       await record.mutateAsync({
         amount: amount.trim(),
@@ -65,7 +77,19 @@ export function BookingPaymentsSection({
       setAmount("");
       setReference("");
     } catch (cause) {
-      setError(parseApiError(cause).message);
+      const parsed = parseApiError(cause);
+      const mapped = mapApiFieldErrors(parsed.fieldErrors, {
+        amount: "booking-payment-amount",
+        currency: "booking-payment-amount",
+        method: "booking-payment-method",
+        reference: "booking-payment-reference",
+      });
+      setFieldErrors(mapped.errors);
+      setError(
+        mapped.hasUnmappedErrors || !Object.keys(mapped.errors).length
+          ? parsed.message
+          : null,
+      );
     }
   }
 
@@ -169,36 +193,41 @@ export function BookingPaymentsSection({
                 id="booking-payment-amount"
                 inputMode="decimal"
                 value={amount}
-                onChange={(event) => setAmount(event.target.value)}
+                error={fieldErrors["booking-payment-amount"]}
+                onChange={(event) => {
+                  setAmount(event.target.value);
+                  setFieldErrors({});
+                }}
                 placeholder="150.00"
               />
             </div>
-            <div className="flex flex-col gap-1">
-              <label
-                htmlFor="booking-payment-method"
-                className="text-[11px] font-medium text-[var(--vms-ink)]"
-              >
-                Method
-              </label>
-              <select
-                id="booking-payment-method"
-                value={method}
-                onChange={(event) =>
-                  setMethod(
-                    event.target.value as NonNullable<
-                      RecordBookingPaymentInput["method"]
-                    >,
-                  )
-                }
-                className="min-h-11 rounded-lg border border-[var(--vms-border)] bg-[var(--vms-surface)] px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-accent)]"
-              >
-                {METHODS.map((choice) => (
-                  <option key={choice} value={choice}>
-                    {humanize(choice)}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <Field
+              id="booking-payment-method"
+              label="Method"
+              error={fieldErrors["booking-payment-method"]}
+            >
+              {(control) => (
+                <select
+                  {...control}
+                  value={method}
+                  onChange={(event) => {
+                    setMethod(
+                      event.target.value as NonNullable<
+                        RecordBookingPaymentInput["method"]
+                      >,
+                    );
+                    setFieldErrors({});
+                  }}
+                  className={fieldControlClassName}
+                >
+                  {METHODS.map((choice) => (
+                    <option key={choice} value={choice}>
+                      {humanize(choice)}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
             <div className="flex flex-col gap-1">
               <label
                 htmlFor="booking-payment-reference"
@@ -209,7 +238,11 @@ export function BookingPaymentsSection({
               <Input
                 id="booking-payment-reference"
                 value={reference}
-                onChange={(event) => setReference(event.target.value)}
+                error={fieldErrors["booking-payment-reference"]}
+                onChange={(event) => {
+                  setReference(event.target.value);
+                  setFieldErrors({});
+                }}
                 placeholder="Receipt or transfer ref"
               />
             </div>
@@ -226,12 +259,13 @@ export function BookingPaymentsSection({
             </div>
           </div>
           {error ? (
-            <p
-              role="alert"
-              className="text-xs font-medium text-[var(--vms-danger)]"
+            <InlineAlert
+              tone="danger"
+              title="Payment was not recorded"
+              onDismiss={() => setError(null)}
             >
               {error}
-            </p>
+            </InlineAlert>
           ) : null}
         </div>
       ) : (

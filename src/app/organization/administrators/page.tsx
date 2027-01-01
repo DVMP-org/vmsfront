@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/DataTable";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Modal } from "@/components/ui/Modal";
 import { SlideOver } from "@/components/ui/SlideOver";
 import {
@@ -122,6 +123,48 @@ export default function OrganizationAdministratorsPage() {
   const canUpdateRole = hasAdminPermission(profile.data, "roles.update");
   const canDeleteRole = hasAdminPermission(profile.data, "roles.delete");
   const readOnly = !canCreate && !canUpdate && !canDelete;
+  const parsedCreateError = createAdmin.isError
+    ? parseApiError(createAdmin.error)
+    : null;
+  const createFieldErrors: Record<string, string> = {};
+  if (parsedCreateError) {
+    const map: Record<string, string> = {
+      first_name: "admin_first_name",
+      last_name: "admin_last_name",
+      email: "admin_email",
+      confirm_email: "admin_confirm_email",
+      role_id: "admin_role",
+      role: "admin_role",
+    };
+    for (const [field, message] of Object.entries(
+      parsedCreateError.fieldErrors,
+    )) {
+      const key = map[field];
+      if (key) createFieldErrors[key] = message;
+    }
+  }
+  const hasUnmappedCreateError =
+    parsedCreateError !== null &&
+    Object.keys(parsedCreateError.fieldErrors).some(
+      (field) => !["first_name", "last_name", "email", "confirm_email", "role_id", "role"].includes(field),
+    );
+  const createFormError =
+    parsedCreateError &&
+    (Object.keys(parsedCreateError.fieldErrors).length === 0 ||
+      hasUnmappedCreateError)
+      ? parsedCreateError.message
+      : null;
+  const createErrors = { ...errors, ...createFieldErrors };
+
+  function clearCreateError(field: string) {
+    setErrors((current) => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+    if (createAdmin.isError) createAdmin.reset();
+  }
 
   useEffect(() => {
     if (searchParams?.get("create") === "administrator" && canCreate) {
@@ -576,25 +619,26 @@ export default function OrganizationAdministratorsPage() {
               onSubmit={submitCreate}
               noValidate
             >
-              <FormErrorSummary errors={errors} />
+              <FormErrorSummary errors={createErrors} />
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field
                   id="admin_first_name"
                   label="First name"
                   required
-                  error={errors.admin_first_name}
+                  error={createErrors.admin_first_name}
                 >
                   {(control) => (
                     <input
                       {...control}
                       autoComplete="given-name"
                       value={draft.first_name}
-                      onChange={(event) =>
+                      onChange={(event) => {
                         setDraft((current) => ({
                           ...current,
                           first_name: event.target.value,
-                        }))
-                      }
+                        }));
+                        clearCreateError("admin_first_name");
+                      }}
                       className={fieldControlClassName}
                     />
                   )}
@@ -603,19 +647,20 @@ export default function OrganizationAdministratorsPage() {
                   id="admin_last_name"
                   label="Last name"
                   required
-                  error={errors.admin_last_name}
+                  error={createErrors.admin_last_name}
                 >
                   {(control) => (
                     <input
                       {...control}
                       autoComplete="family-name"
                       value={draft.last_name}
-                      onChange={(event) =>
+                      onChange={(event) => {
                         setDraft((current) => ({
                           ...current,
                           last_name: event.target.value,
-                        }))
-                      }
+                        }));
+                        clearCreateError("admin_last_name");
+                      }}
                       className={fieldControlClassName}
                     />
                   )}
@@ -626,7 +671,7 @@ export default function OrganizationAdministratorsPage() {
                 label="Work email"
                 required
                 description="An onboarding email is queued when this identity is new."
-                error={errors.admin_email}
+                error={createErrors.admin_email}
               >
                 {(control) => (
                   <input
@@ -635,12 +680,13 @@ export default function OrganizationAdministratorsPage() {
                     inputMode="email"
                     autoComplete="email"
                     value={draft.email}
-                    onChange={(event) =>
+                    onChange={(event) => {
                       setDraft((current) => ({
                         ...current,
                         email: event.target.value,
-                      }))
-                    }
+                      }));
+                      clearCreateError("admin_email");
+                    }}
                     className={fieldControlClassName}
                   />
                 )}
@@ -649,7 +695,7 @@ export default function OrganizationAdministratorsPage() {
                 id="admin_confirm_email"
                 label="Confirm email"
                 required
-                error={errors.admin_confirm_email}
+                error={createErrors.admin_confirm_email}
               >
                 {(control) => (
                   <input
@@ -658,12 +704,13 @@ export default function OrganizationAdministratorsPage() {
                     inputMode="email"
                     autoComplete="email"
                     value={draft.confirmEmail}
-                    onChange={(event) =>
+                    onChange={(event) => {
                       setDraft((current) => ({
                         ...current,
                         confirmEmail: event.target.value,
-                      }))
-                    }
+                      }));
+                      clearCreateError("admin_confirm_email");
+                    }}
                     className={fieldControlClassName}
                   />
                 )}
@@ -672,18 +719,19 @@ export default function OrganizationAdministratorsPage() {
                 id="admin_role"
                 label="Role"
                 required
-                error={errors.admin_role}
+                error={createErrors.admin_role}
               >
                 {(control) => (
                   <select
                     {...control}
                     value={draft.role_id}
-                    onChange={(event) =>
+                    onChange={(event) => {
                       setDraft((current) => ({
                         ...current,
                         role_id: event.target.value,
-                      }))
-                    }
+                      }));
+                      clearCreateError("admin_role");
+                    }}
                     className={fieldControlClassName}
                   >
                     <option value="">Select a role</option>
@@ -696,18 +744,13 @@ export default function OrganizationAdministratorsPage() {
                 )}
               </Field>
               {roles.isError ? (
-                <p role="alert" className="text-sm text-[var(--vms-danger)]">
+                <InlineAlert tone="danger">
                   Roles could not be loaded. Retry before adding an
                   administrator.
-                </p>
+                </InlineAlert>
               ) : null}
-              {createAdmin.isError ? (
-                <p
-                  role="alert"
-                  className="rounded-[var(--vms-radius-control)] bg-[var(--vms-danger-subtle)] p-3 text-sm text-[var(--vms-danger)]"
-                >
-                  {parseApiError(createAdmin.error).message}
-                </p>
+              {createFormError ? (
+                <InlineAlert tone="danger">{createFormError}</InlineAlert>
               ) : null}
             </form>
           </Modal>
@@ -725,6 +768,9 @@ export default function OrganizationAdministratorsPage() {
                 roles={roleItems}
                 busy={updateRole.isPending}
                 error={updateRole.error}
+                onClearError={() => {
+                  if (updateRole.isError) updateRole.reset();
+                }}
                 onCancel={() => setEditingAdmin(null)}
                 onSubmit={(roleId) => {
                   updateRole.mutate(
@@ -755,9 +801,9 @@ export default function OrganizationAdministratorsPage() {
             size="sm"
           >
             {deleteAdmin.isError ? (
-              <p role="alert" className="mb-4 text-sm text-[var(--vms-danger)]">
+              <InlineAlert tone="danger" className="mb-4">
                 {parseApiError(deleteAdmin.error).message}
-              </p>
+              </InlineAlert>
             ) : null}
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Button
@@ -814,6 +860,7 @@ function RoleAssignmentForm({
   roles,
   busy,
   error,
+  onClearError,
   onCancel,
   onSubmit,
 }: {
@@ -821,12 +868,25 @@ function RoleAssignmentForm({
   roles: AdminRole[];
   busy: boolean;
   error: unknown;
+  onClearError: () => void;
   onCancel: () => void;
   onSubmit: (roleId: string) => void;
 }) {
   const [roleId, setRoleId] = useState(
     admin.role_id || admin.roles?.[0]?.id || "",
   );
+  const parsedError = error ? parseApiError(error) : null;
+  const fieldErrors = parsedError?.fieldErrors ?? {};
+  const roleError = fieldErrors.role_id || fieldErrors.role;
+  const hasUnmappedError = Object.keys(fieldErrors).some(
+    (field) =>
+      field !== "role_id" && field !== "role" && field !== "roleId",
+  );
+  const formError =
+    parsedError &&
+    (Object.keys(fieldErrors).length === 0 || hasUnmappedError)
+      ? parsedError.message
+      : null;
   return (
     <form
       className="space-y-5"
@@ -835,12 +895,20 @@ function RoleAssignmentForm({
         if (roleId) onSubmit(roleId);
       }}
     >
-      <Field id="edit_admin_role" label="Organization role" required>
+      <Field
+        id="edit_admin_role"
+        label="Organization role"
+        required
+        error={roleError}
+      >
         {(control) => (
           <select
             {...control}
             value={roleId}
-            onChange={(event) => setRoleId(event.target.value)}
+            onChange={(event) => {
+              setRoleId(event.target.value);
+              onClearError();
+            }}
             className={fieldControlClassName}
           >
             <option value="">Select a role</option>
@@ -854,11 +922,7 @@ function RoleAssignmentForm({
           </select>
         )}
       </Field>
-      {error ? (
-        <p role="alert" className="text-sm text-[var(--vms-danger)]">
-          {parseApiError(error).message}
-        </p>
-      ) : null}
+      {formError ? <InlineAlert tone="danger">{formError}</InlineAlert> : null}
       <div className="flex flex-col-reverse gap-2 border-t border-[var(--vms-line)] pt-4 sm:flex-row sm:justify-end">
         <Button type="button" variant="secondary" onClick={onCancel}>
           Cancel

@@ -311,8 +311,8 @@ describe("AccessWorkspace", () => {
     fireEvent.click(screen.getByRole("button", { name: /submit invitation/i }));
 
     expect(
-      await screen.findByText("Enter visitor 2’s name."),
-    ).toBeInTheDocument();
+      await screen.findAllByText("Enter visitor 2’s name."),
+    ).not.toHaveLength(0);
     expect(accessJourneyApi.create).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: /remove guest 2/i }));

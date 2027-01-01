@@ -81,6 +81,34 @@ export function SiteForm({
       }),
     onSuccess: onSaved,
   });
+  const parsedError = mutation.isError ? parseApiError(mutation.error) : null;
+  const fieldErrors = parsedError?.fieldErrors ?? {};
+  const knownFields = [
+    "name",
+    "address",
+    "location",
+    "latitude",
+    "longitude",
+    "country_code",
+    "description",
+    "admin_email",
+    "admin_name",
+    "admin_phone",
+    "use_case",
+  ];
+  const hasUnmappedError = Object.keys(fieldErrors).some(
+    (field) => !knownFields.includes(field),
+  );
+  const formError =
+    parsedError &&
+    (Object.keys(fieldErrors).length === 0 || hasUnmappedError)
+      ? parsedError.message
+      : null;
+  const locationFieldError =
+    fieldErrors.location || fieldErrors.latitude || fieldErrors.longitude;
+  function clearMutationError() {
+    if (mutation.isError) mutation.reset();
+  }
   return (
     <form
       onSubmit={(event: FormEvent) => {
@@ -111,13 +139,21 @@ export function SiteForm({
           never contain a Site.
         </p>
       </header>
-      <Field id="site-name" label="Site name" required>
+      <Field
+        id="site-name"
+        label="Site name"
+        required
+        error={fieldErrors.name}
+      >
         {(control) => (
           <input
             {...control}
             className={fieldControlClassName}
             value={name}
-            onChange={(event) => setName(event.target.value)}
+            onChange={(event) => {
+              setName(event.target.value);
+              clearMutationError();
+            }}
             required
           />
         )}
@@ -129,19 +165,31 @@ export function SiteForm({
           setLocation(value);
           setLocationError("");
           setCountryError("");
+          clearMutationError();
         }}
-        coordinateError={locationError}
-        countryError={countryError}
+        coordinateError={locationError || locationFieldError}
+        countryError={countryError || fieldErrors.country_code}
+        addressError={fieldErrors.address}
         formattedAddress={address}
-        onFormattedAddressChange={setAddress}
+        onFormattedAddressChange={(value) => {
+          setAddress(value);
+          clearMutationError();
+        }}
       />
-      <Field id="site-description" label="Description">
+      <Field
+        id="site-description"
+        label="Description"
+        error={fieldErrors.description}
+      >
         {(control) => (
           <textarea
             {...control}
             className={fieldControlClassName}
             value={description}
-            onChange={(event) => setDescription(event.target.value)}
+            onChange={(event) => {
+              setDescription(event.target.value);
+              clearMutationError();
+            }}
             rows={3}
           />
         )}
@@ -150,6 +198,7 @@ export function SiteForm({
         id="site-use-case"
         label="Operating type"
         required
+        error={fieldErrors.use_case}
         description="The Site owns its operating type. Its Places and child Sites inherit it."
       >
         {(control) => (
@@ -157,7 +206,10 @@ export function SiteForm({
             {...control}
             className={fieldControlClassName}
             value={useCase}
-            onChange={(event) => setUseCase(event.target.value)}
+            onChange={(event) => {
+              setUseCase(event.target.value);
+              clearMutationError();
+            }}
             required
           >
             <option value="">Choose an operating type</option>
@@ -173,7 +225,12 @@ export function SiteForm({
         title="Site administrator"
         description="The administrator is onboarded as a User with Site management authority. This does not create a Place Party relationship."
       >
-        <Field id="site-admin-email" label="Administrator email" required>
+        <Field
+          id="site-admin-email"
+          label="Administrator email"
+          required
+          error={fieldErrors.admin_email}
+        >
           {(control) => (
             <input
               {...control}
@@ -182,23 +239,37 @@ export function SiteForm({
               inputMode="email"
               autoComplete="email"
               value={adminEmail}
-              onChange={(event) => setAdminEmail(event.target.value)}
+              onChange={(event) => {
+                setAdminEmail(event.target.value);
+                clearMutationError();
+              }}
               required
             />
           )}
         </Field>
-        <Field id="site-admin-name" label="Administrator name">
+        <Field
+          id="site-admin-name"
+          label="Administrator name"
+          error={fieldErrors.admin_name}
+        >
           {(control) => (
             <input
               {...control}
               className={fieldControlClassName}
               autoComplete="name"
               value={adminName}
-              onChange={(event) => setAdminName(event.target.value)}
+              onChange={(event) => {
+                setAdminName(event.target.value);
+                clearMutationError();
+              }}
             />
           )}
         </Field>
-        <Field id="site-admin-phone" label="Phone number">
+        <Field
+          id="site-admin-phone"
+          label="Phone number"
+          error={fieldErrors.admin_phone}
+        >
           {(control) => (
             <input
               {...control}
@@ -207,14 +278,17 @@ export function SiteForm({
               inputMode="tel"
               autoComplete="tel"
               value={adminPhone}
-              onChange={(event) => setAdminPhone(event.target.value)}
+              onChange={(event) => {
+                setAdminPhone(event.target.value);
+                clearMutationError();
+              }}
             />
           )}
         </Field>
       </FormSection>
-      {mutation.isError ? (
+      {formError ? (
         <InlineAlert tone="danger" title="Site could not be created">
-          {parseApiError(mutation.error).message}
+          {formError}
         </InlineAlert>
       ) : null}
       <div className="flex justify-end gap-2">
@@ -444,6 +518,30 @@ function EditSiteForm({
       }),
     onSuccess: onSaved,
   });
+  const parsedError = mutation.isError ? parseApiError(mutation.error) : null;
+  const fieldErrors = parsedError?.fieldErrors ?? {};
+  const knownFields = [
+    "name",
+    "address",
+    "location",
+    "latitude",
+    "longitude",
+    "country_code",
+    "description",
+  ];
+  const hasUnmappedError = Object.keys(fieldErrors).some(
+    (field) => !knownFields.includes(field),
+  );
+  const formError =
+    parsedError &&
+    (Object.keys(fieldErrors).length === 0 || hasUnmappedError)
+      ? parsedError.message
+      : null;
+  const locationFieldError =
+    fieldErrors.location || fieldErrors.latitude || fieldErrors.longitude;
+  function clearMutationError() {
+    if (mutation.isError) mutation.reset();
+  }
   return (
     <form
       onSubmit={(event) => {
@@ -460,13 +558,21 @@ function EditSiteForm({
       }}
       className="space-y-4"
     >
-      <Field id="edit-site-name" label="Site name" required>
+      <Field
+        id="edit-site-name"
+        label="Site name"
+        required
+        error={fieldErrors.name}
+      >
         {(control) => (
           <input
             {...control}
             className={fieldControlClassName}
             value={name}
-            onChange={(event) => setName(event.target.value)}
+            onChange={(event) => {
+              setName(event.target.value);
+              clearMutationError();
+            }}
           />
         )}
       </Field>
@@ -477,27 +583,39 @@ function EditSiteForm({
           setLocation(value);
           setLocationError("");
           setCountryError("");
+          clearMutationError();
         }}
-        coordinateError={locationError}
-        countryError={countryError}
+        coordinateError={locationError || locationFieldError}
+        countryError={countryError || fieldErrors.country_code}
+        addressError={fieldErrors.address}
         existingLocation={site.location}
         formattedAddress={address}
-        onFormattedAddressChange={setAddress}
+        onFormattedAddressChange={(value) => {
+          setAddress(value);
+          clearMutationError();
+        }}
       />
-      <Field id="edit-site-description" label="Description">
+      <Field
+        id="edit-site-description"
+        label="Description"
+        error={fieldErrors.description}
+      >
         {(control) => (
           <textarea
             {...control}
             className={fieldControlClassName}
             value={description}
-            onChange={(event) => setDescription(event.target.value)}
+            onChange={(event) => {
+              setDescription(event.target.value);
+              clearMutationError();
+            }}
             rows={3}
           />
         )}
       </Field>
-      {mutation.isError ? (
+      {formError ? (
         <InlineAlert tone="danger" title="Site could not be saved">
-          {parseApiError(mutation.error).message}
+          {formError}
         </InlineAlert>
       ) : null}
       <div className="flex justify-end gap-2">

@@ -12,6 +12,7 @@ import {
   type LocationDraft,
 } from "@/features/location/location";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Modal } from "@/components/ui/Modal";
 import { parseApiError } from "@/lib/error-utils";
 import { mapApiFieldErrors } from "@/lib/form-errors";
@@ -156,9 +157,9 @@ export function AddPlaceModal({
           )}
         />
         {errors.form ? (
-          <p role="alert" className="text-sm text-[var(--vms-danger)]">
+          <InlineAlert tone="danger" title="Place could not be added">
             {errors.form}
-          </p>
+          </InlineAlert>
         ) : null}
         <Field
           id="place-name"

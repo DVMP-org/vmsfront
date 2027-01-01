@@ -117,6 +117,7 @@ export function OrganizationSiteMove({ siteId }: { siteId: string }) {
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!portfolio.data || !hasParentChange) return;
+    if (move.isError) move.reset();
     if (parentId && !options.some((option) => option.id === parentId)) {
       setParentError("Choose a valid parent Site in this organization.");
       return;
@@ -135,7 +136,18 @@ export function OrganizationSiteMove({ siteId }: { siteId: string }) {
     );
   }
 
-  const serverError = move.isError ? parseApiError(move.error).message : null;
+  const parsedMoveError = move.isError ? parseApiError(move.error) : null;
+  const moveFieldErrors = parsedMoveError?.fieldErrors ?? {};
+  const parentFieldError =
+    moveFieldErrors.parent_site_id || moveFieldErrors.parentSiteId;
+  const hasUnmappedMoveError = Object.keys(moveFieldErrors).some(
+    (field) => field !== "parent_site_id" && field !== "parentSiteId",
+  );
+  const serverError =
+    parsedMoveError &&
+    (Object.keys(moveFieldErrors).length === 0 || hasUnmappedMoveError)
+      ? parsedMoveError.message
+      : null;
 
   return (
     <div className="space-y-5">
@@ -221,7 +233,7 @@ export function OrganizationSiteMove({ siteId }: { siteId: string }) {
             <Field
               id="site-parent"
               label="Parent Site"
-              error={parentError}
+              error={parentError || parentFieldError}
               description="A Site cannot be moved beneath itself or one of its own child Sites."
             >
               {(control) => (

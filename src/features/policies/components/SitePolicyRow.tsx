@@ -26,6 +26,7 @@ export function SitePolicyRow({
   disabled,
   isDirty,
   isResetting,
+  error,
 }: {
   policy: PolicyEntry;
   /** Short label for layouts that already name the group, e.g. SLA targets. */
@@ -36,6 +37,7 @@ export function SitePolicyRow({
   disabled: boolean;
   isDirty: boolean;
   isResetting: boolean;
+  error?: string;
 }) {
   const sourceLabel =
     policy.source === "organization_template" && policy.template_name
@@ -94,6 +96,7 @@ export function SitePolicyRow({
           value={value}
           onChange={onChange}
           disabled={disabled || locked}
+          error={error}
         />
       </div>
 

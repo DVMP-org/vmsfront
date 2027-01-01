@@ -25,6 +25,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { formatTime } from "@/lib/datetime";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/Badge";
@@ -187,6 +188,22 @@ function Console({
       client.invalidateQueries({ queryKey: ["checkpoint-console", context] });
     },
   });
+  const passageError = mutation.isError ? parseApiError(mutation.error) : null;
+  const mappedPassageError = passageError
+    ? mapApiFieldErrors(passageError.fieldErrors, {
+        credential: "checkpoint-credential",
+        lane_id: "checkpoint-lane",
+        override_reason: "checkpoint-override-reason",
+        manual_override: "checkpoint-override-reason",
+      })
+    : { errors: {}, hasUnmappedErrors: false };
+  const passageFieldErrors = mappedPassageError.errors;
+  const passageAlert =
+    passageError &&
+    (mappedPassageError.hasUnmappedErrors ||
+      !Object.keys(passageFieldErrors).length)
+      ? passageError.message
+      : null;
   useEffect(() => {
     const update = () => setOnline(window.navigator.onLine);
     update();
@@ -535,6 +552,7 @@ function Console({
                 label="Credential ID"
                 description="Invitation passes show their invitation ID here. Party and employee badges show their badge code."
                 required
+                error={passageFieldErrors["checkpoint-credential"]}
               >
                 {(control) => (
                   <div className="flex items-center gap-2">
@@ -551,6 +569,7 @@ function Console({
                             ? "Reading invitation…"
                             : value,
                         );
+                        if (mutation.isError) mutation.reset();
                       }}
                       autoComplete="off"
                       autoCapitalize="none"
@@ -571,13 +590,20 @@ function Console({
               </Field>
             </div>
             <div className="checkpoint-scan-options">
-              <Field id="checkpoint-lane" label="Door or barrier">
+              <Field
+                id="checkpoint-lane"
+                label="Door or barrier"
+                error={passageFieldErrors["checkpoint-lane"]}
+              >
                 {(control) => (
                   <select
                     {...control}
                     aria-label="Door or barrier"
                     value={selectedLane?.id || ""}
-                    onChange={(e) => setSelectedLaneId(e.target.value)}
+                    onChange={(e) => {
+                      setSelectedLaneId(e.target.value);
+                      if (mutation.isError) mutation.reset();
+                    }}
                     disabled={!checkpointReady || lanes.length === 0}
                     className={fieldControlClassName}
                   >
@@ -619,6 +645,7 @@ function Console({
                   id="checkpoint-override-reason"
                   label="Override reason"
                   required
+                  error={passageFieldErrors["checkpoint-override-reason"]}
                 >
                   {(control) => (
                     <textarea
@@ -626,9 +653,10 @@ function Console({
                       aria-label="Override reason"
                       value={overrideReason}
                       maxLength={255}
-                      onChange={(event) =>
-                        setOverrideReason(event.target.value)
-                      }
+                      onChange={(event) => {
+                        setOverrideReason(event.target.value);
+                        if (mutation.isError) mutation.reset();
+                      }}
                       className={fieldControlClassName}
                     />
                   )}
@@ -996,7 +1024,7 @@ function Console({
           </Button>
         </div>
       ) : null}
-      {mutation.isError && (
+      {mutation.isError && passageAlert && (
         <div
           role="alert"
           className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-danger)] bg-[var(--vms-danger-subtle)] p-4 text-sm text-[var(--vms-danger)]"
@@ -1004,7 +1032,7 @@ function Console({
           <p className="font-semibold">
             The passage was not recorded. Nothing changed at the gate.
           </p>
-          <p className="mt-1">{parseApiError(mutation.error).message}</p>
+          <p className="mt-1">{passageAlert}</p>
           <p className="mt-1">
             If the connection dropped mid-request, retrying reuses the same
             request so you cannot create a duplicate passage.

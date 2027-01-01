@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Input } from "@/components/ui/Input";
 import { useWorkspaceContext } from "@/features/context/use-workspace-context";
 import {
@@ -10,6 +11,7 @@ import {
   toZonedDateTimeInputValue,
 } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import type { BookingDetailDto, BookingUpdateInput } from "../api-types";
 import { useUpdateBooking } from "../queries";
 
@@ -47,6 +49,16 @@ export function BookingEditForm({
   const [checkIn, setCheckIn] = useState("");
   const [checkOut, setCheckOut] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  function clearFieldError(field: string) {
+    setFieldErrors((current) => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+  }
 
   useEffect(() => {
     if (!siteTimezone) return;
@@ -56,6 +68,7 @@ export function BookingEditForm({
 
   async function submit() {
     setError(null);
+    setFieldErrors({});
     const changes: BookingUpdateInput = {};
     if (name.trim() !== booking.requester_name)
       changes.requester_name = name.trim();
@@ -73,44 +86,60 @@ export function BookingEditForm({
     if (notes.trim()) changes.notes = notes.trim();
     if (canMove) {
       if (siteTimezone && checkIn && checkOut) {
+        let start: Date;
         try {
           const originalCheckIn = toZonedDateTimeInputValue(
             booking.check_in_at,
             siteTimezone,
           );
+          start =
+            checkIn === originalCheckIn
+              ? new Date(booking.check_in_at)
+              : fromZonedDateTimeInputValue(checkIn, siteTimezone);
+        } catch (cause) {
+          setFieldErrors({
+            "edit-booking-check-in":
+              cause instanceof Error
+                ? cause.message
+                : "Enter a valid hotel arrival time.",
+          });
+          return;
+        }
+        let end: Date;
+        try {
           const originalCheckOut = toZonedDateTimeInputValue(
             booking.check_out_at,
             siteTimezone,
           );
-          const start =
-            checkIn === originalCheckIn
-              ? new Date(booking.check_in_at)
-              : fromZonedDateTimeInputValue(checkIn, siteTimezone);
-          const end =
+          end =
             checkOut === originalCheckOut
               ? new Date(booking.check_out_at)
               : fromZonedDateTimeInputValue(checkOut, siteTimezone);
-          if (end <= start) {
-            setError("Hotel departure must be after arrival.");
-            return;
-          }
-          if (
-            start.toISOString() !== new Date(booking.check_in_at).toISOString()
-          ) {
-            changes.check_in_at = start.toISOString();
-          }
-          if (
-            end.toISOString() !== new Date(booking.check_out_at).toISOString()
-          ) {
-            changes.check_out_at = end.toISOString();
-          }
         } catch (cause) {
-          setError(
-            cause instanceof Error
-              ? cause.message
-              : "Enter valid hotel arrival and departure times.",
-          );
+          setFieldErrors({
+            "edit-booking-check-out":
+              cause instanceof Error
+                ? cause.message
+                : "Enter a valid hotel departure time.",
+          });
           return;
+        }
+        if (end <= start) {
+          setFieldErrors({
+            "edit-booking-check-out":
+              "Hotel departure must be after arrival.",
+          });
+          return;
+        }
+        if (
+          start.toISOString() !== new Date(booking.check_in_at).toISOString()
+        ) {
+          changes.check_in_at = start.toISOString();
+        }
+        if (
+          end.toISOString() !== new Date(booking.check_out_at).toISOString()
+        ) {
+          changes.check_out_at = end.toISOString();
         }
       }
     }
@@ -124,7 +153,23 @@ export function BookingEditForm({
       await update.mutateAsync(changes);
       onDone?.();
     } catch (cause) {
-      setError(parseApiError(cause).message);
+      const parsed = parseApiError(cause);
+      const mapped = mapApiFieldErrors(parsed.fieldErrors, {
+        requester_name: "edit-booking-name",
+        requester_email: "edit-booking-email",
+        requester_phone: "edit-booking-phone",
+        guest_count: "edit-booking-guests",
+        purpose: "edit-booking-purpose",
+        notes: "edit-booking-note",
+        check_in_at: "edit-booking-check-in",
+        check_out_at: "edit-booking-check-out",
+      });
+      setFieldErrors(mapped.errors);
+      setError(
+        mapped.hasUnmappedErrors || !Object.keys(mapped.errors).length
+          ? parsed.message
+          : null,
+      );
     }
   }
 
@@ -141,7 +186,11 @@ export function BookingEditForm({
           <Input
             id="edit-booking-name"
             value={name}
-            onChange={(event) => setName(event.target.value)}
+            error={fieldErrors["edit-booking-name"]}
+            onChange={(event) => {
+              setName(event.target.value);
+              clearFieldError("edit-booking-name");
+            }}
           />
         </div>
         <div className="flex flex-col gap-1">
@@ -155,7 +204,11 @@ export function BookingEditForm({
             id="edit-booking-guests"
             inputMode="numeric"
             value={guestCount}
-            onChange={(event) => setGuestCount(event.target.value)}
+            error={fieldErrors["edit-booking-guests"]}
+            onChange={(event) => {
+              setGuestCount(event.target.value);
+              clearFieldError("edit-booking-guests");
+            }}
           />
         </div>
         <div className="flex flex-col gap-1">
@@ -169,7 +222,11 @@ export function BookingEditForm({
             id="edit-booking-email"
             type="email"
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            error={fieldErrors["edit-booking-email"]}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              clearFieldError("edit-booking-email");
+            }}
           />
         </div>
         <div className="flex flex-col gap-1">
@@ -182,7 +239,11 @@ export function BookingEditForm({
           <Input
             id="edit-booking-phone"
             value={phone}
-            onChange={(event) => setPhone(event.target.value)}
+            error={fieldErrors["edit-booking-phone"]}
+            onChange={(event) => {
+              setPhone(event.target.value);
+              clearFieldError("edit-booking-phone");
+            }}
           />
         </div>
       </div>
@@ -197,7 +258,11 @@ export function BookingEditForm({
         <Input
           id="edit-booking-purpose"
           value={purpose}
-          onChange={(event) => setPurpose(event.target.value)}
+          error={fieldErrors["edit-booking-purpose"]}
+          onChange={(event) => {
+            setPurpose(event.target.value);
+            clearFieldError("edit-booking-purpose");
+          }}
         />
       </div>
 
@@ -214,8 +279,12 @@ export function BookingEditForm({
               id="edit-booking-check-in"
               type="datetime-local"
               value={checkIn}
+              error={fieldErrors["edit-booking-check-in"]}
               disabled={!siteTimezone || context.isPending}
-              onChange={(event) => setCheckIn(event.target.value)}
+              onChange={(event) => {
+                setCheckIn(event.target.value);
+                clearFieldError("edit-booking-check-in");
+              }}
             />
           </div>
           <div className="flex flex-col gap-1">
@@ -229,8 +298,12 @@ export function BookingEditForm({
               id="edit-booking-check-out"
               type="datetime-local"
               value={checkOut}
+              error={fieldErrors["edit-booking-check-out"]}
               disabled={!siteTimezone || context.isPending}
-              onChange={(event) => setCheckOut(event.target.value)}
+              onChange={(event) => {
+                setCheckOut(event.target.value);
+                clearFieldError("edit-booking-check-out");
+              }}
             />
           </div>
           <p className="text-[11px] text-[var(--vms-ink-muted)] sm:col-span-2">
@@ -277,18 +350,23 @@ export function BookingEditForm({
         <Input
           id="edit-booking-note"
           value={notes}
-          onChange={(event) => setNotes(event.target.value)}
+          error={fieldErrors["edit-booking-note"]}
+          onChange={(event) => {
+            setNotes(event.target.value);
+            clearFieldError("edit-booking-note");
+          }}
           placeholder="Added to the booking's notes"
         />
       </div>
 
       {error ? (
-        <p
-          role="alert"
-          className="text-xs font-medium text-[var(--vms-danger)]"
+        <InlineAlert
+          tone="danger"
+          title="Booking could not be updated"
+          onDismiss={() => setError(null)}
         >
           {error}
-        </p>
+        </InlineAlert>
       ) : null}
 
       <div className="flex items-center justify-end gap-2">

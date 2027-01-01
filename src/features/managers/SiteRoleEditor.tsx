@@ -95,6 +95,8 @@ export function SiteRoleEditor({
         code: "site-role-code",
         description: "site-role-description",
         permissions: "site-role-permissions",
+        domain: "site-role-domain",
+        maintenance_categories: "site-role-categories",
       })
     : { errors: {}, hasUnmappedErrors: false };
 
@@ -105,6 +107,7 @@ export function SiteRoleEditor({
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    clearRequestError();
     const name = draft.name.trim();
     const code = draft.code.trim().toLowerCase().replace(/\s+/g, "_");
     const next: RoleValidation = {};
@@ -292,19 +295,27 @@ export function SiteRoleEditor({
               id="site-role-domain"
               label="Employee domain"
               required
-              error={validation.domain}
+              error={
+                validation.domain ??
+                mappedRequestErrors.errors["site-role-domain"]
+              }
             >
               {(control) => (
                 <select
                   {...control}
                   className={fieldControlClassName}
                   value={draft.domain}
-                  onChange={(event) =>
+                  onChange={(event) => {
+                    clearRequestError();
                     setDraft((current) => ({
                       ...current,
                       domain: event.target.value,
-                    }))
-                  }
+                    }));
+                    setValidation((current) => ({
+                      ...current,
+                      domain: undefined,
+                    }));
+                  }}
                 >
                   {EMPLOYEE_DOMAINS.map((domain) => (
                     <option key={domain} value={domain}>
@@ -318,18 +329,20 @@ export function SiteRoleEditor({
               id="site-role-categories"
               label="Work categories"
               description="Optional comma-separated categories, such as plumbing, electrical or cleaning."
+              error={mappedRequestErrors.errors["site-role-categories"]}
             >
               {(control) => (
                 <input
                   {...control}
                   className={fieldControlClassName}
                   value={draft.maintenance_categories}
-                  onChange={(event) =>
+                  onChange={(event) => {
+                    clearRequestError();
                     setDraft((current) => ({
                       ...current,
                       maintenance_categories: event.target.value,
-                    }))
-                  }
+                    }));
+                  }}
                 />
               )}
             </Field>

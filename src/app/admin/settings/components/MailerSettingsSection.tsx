@@ -55,6 +55,31 @@ const initialFormState: MailerFormState = {
   from_email: "",
 };
 
+function mailerErrorState(updateSettings: ReturnType<typeof useUpdateMailerSettings>) {
+  const parsed = updateSettings.isError
+    ? parseApiError(updateSettings.error)
+    : null;
+  const fieldErrors = parsed?.fieldErrors ?? {};
+  const knownFields: Array<keyof MailerFormState> = [
+    "smtp_host",
+    "smtp_port",
+    "smtp_user",
+    "smtp_password",
+    "from_email",
+  ];
+  const hasUnmapped = Object.keys(fieldErrors).some(
+    (field) => !knownFields.includes(field as keyof MailerFormState),
+  );
+  return {
+    fieldErrors,
+    formError:
+      parsed &&
+      (Object.keys(fieldErrors).length === 0 || hasUnmapped)
+        ? parsed.message
+        : null,
+  };
+}
+
 // Email Status Component
 function EmailStatus({ formState }: { formState: MailerFormState }) {
   const isConfigured = useMemo(() => {
@@ -132,9 +157,12 @@ function SmtpCredentialsTab({
   setHasChanges: (hasChanges: boolean) => void;
   updateSettings: ReturnType<typeof useUpdateMailerSettings>;
 }) {
+  const { fieldErrors, formError } = mailerErrorState(updateSettings);
+
   const handleInputChange = (field: keyof MailerFormState, value: string) => {
     setFormState((prev) => ({ ...prev, [field]: value }));
     setHasChanges(true);
+    if (updateSettings.isError) updateSettings.reset?.();
   };
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -157,6 +185,11 @@ function SmtpCredentialsTab({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
+      {formError ? (
+        <InlineAlert tone="danger" title="SMTP settings could not be saved">
+          {formError}
+        </InlineAlert>
+      ) : null}
       <div className="border border-[var(--vms-line)] rounded-lg p-6 space-y-5">
         {/* SMTP Host */}
         <div className="space-y-2">
@@ -172,6 +205,7 @@ function SmtpCredentialsTab({
             placeholder="smtp.example.com"
             value={formState.smtp_host}
             onChange={(e) => handleInputChange("smtp_host", e.target.value)}
+            error={fieldErrors.smtp_host}
             required
           />
           <p className="text-xs text-muted-foreground">
@@ -194,6 +228,7 @@ function SmtpCredentialsTab({
             placeholder="587"
             value={formState.smtp_port}
             onChange={(e) => handleInputChange("smtp_port", e.target.value)}
+            error={fieldErrors.smtp_port}
             min={1}
             max={65535}
             required
@@ -217,6 +252,7 @@ function SmtpCredentialsTab({
             placeholder="your-username@example.com"
             value={formState.smtp_user}
             onChange={(e) => handleInputChange("smtp_user", e.target.value)}
+            error={fieldErrors.smtp_user}
           />
           <p className="text-xs text-muted-foreground">
             The username for SMTP authentication (often your email address)
@@ -240,6 +276,7 @@ function SmtpCredentialsTab({
               onChange={(e) =>
                 handleInputChange("smtp_password", e.target.value)
               }
+              error={fieldErrors.smtp_password}
               className="pr-10"
             />
             <button
@@ -323,9 +360,12 @@ function SenderSettingsTab({
   setHasChanges: (hasChanges: boolean) => void;
   updateSettings: ReturnType<typeof useUpdateMailerSettings>;
 }) {
+  const { fieldErrors, formError } = mailerErrorState(updateSettings);
+
   const handleInputChange = (field: keyof MailerFormState, value: string) => {
     setFormState((prev) => ({ ...prev, [field]: value }));
     setHasChanges(true);
+    if (updateSettings.isError) updateSettings.reset?.();
   };
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -348,6 +388,11 @@ function SenderSettingsTab({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
+      {formError ? (
+        <InlineAlert tone="danger" title="SMTP settings could not be saved">
+          {formError}
+        </InlineAlert>
+      ) : null}
       <div className="border border-[var(--vms-line)] rounded-lg p-6 space-y-5">
         {/* From Email */}
         <div className="space-y-2">
@@ -363,6 +408,7 @@ function SenderSettingsTab({
             placeholder="noreply@example.com"
             value={formState.from_email}
             onChange={(e) => handleInputChange("from_email", e.target.value)}
+            error={fieldErrors.from_email}
           />
           <p className="text-xs text-muted-foreground">
             The email address that will appear as the sender for all outgoing
