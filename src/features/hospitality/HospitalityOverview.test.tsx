@@ -367,7 +367,7 @@ it("preserves the editor and surfaces a conflict for retry", async () => {
   );
   fireEvent.click(screen.getByRole("button", { name: "Save dates and notes" }));
   await screen.findByText("Room overlaps another stay");
-  expect(screen.getByLabelText("Planned arrival")).toBeInTheDocument();
+  expect(screen.getByLabelText(/Planned arrival/)).toBeInTheDocument();
 });
 
 it("uses canonical checkin grants for a scoped operator", async () => {

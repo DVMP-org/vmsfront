@@ -3,11 +3,13 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Input } from "@/components/ui/Input";
-import { Field } from "@/components/ui/form/Field";
+import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { DEFAULT_CURRENCY, formatMoney, toAmount } from "@/lib/currency";
 import { toDateInputValue } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { humanize } from "@/lib/strings";
 import type { RecordBookingPaymentInput } from "../api-types";
 import { useRecordBookingPayment } from "../queries";
@@ -51,6 +53,16 @@ export function RecordPaymentForm({
   const [paidOn, setPaidOn] = useState(toDateInputValue(new Date()));
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  function clearFieldError(field: string) {
+    setFieldErrors((current) => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+  }
 
   const code = currency ?? DEFAULT_CURRENCY;
   const outstanding = toAmount(balance);
@@ -61,6 +73,13 @@ export function RecordPaymentForm({
 
   async function submit() {
     setError(null);
+    if (!valid) {
+      setFieldErrors({
+        "record-payment-amount": "Enter an amount greater than zero.",
+      });
+      return;
+    }
+    setFieldErrors({});
     try {
       await record.mutateAsync({
         amount: amount.trim(),
@@ -74,7 +93,21 @@ export function RecordPaymentForm({
       });
       onDone?.();
     } catch (cause) {
-      setError(parseApiError(cause).message);
+      const parsed = parseApiError(cause);
+      const mapped = mapApiFieldErrors(parsed.fieldErrors, {
+        amount: "record-payment-amount",
+        currency: "record-payment-amount",
+        method: "record-payment-method",
+        reference: "record-payment-reference",
+        paid_at: "record-payment-date",
+        note: "record-payment-note",
+      });
+      setFieldErrors(mapped.errors);
+      setError(
+        mapped.hasUnmappedErrors || !Object.keys(mapped.errors).length
+          ? parsed.message
+          : null,
+      );
     }
   }
 
@@ -103,9 +136,10 @@ export function RecordPaymentForm({
         id="record-payment-amount"
         label={`Amount received (${code})`}
         error={
-          !valid && amount.trim()
+          fieldErrors["record-payment-amount"] ||
+          (!valid && amount.trim()
             ? "Enter an amount greater than zero."
-            : undefined
+            : undefined)
         }
       >
         {(control) => (
@@ -113,42 +147,46 @@ export function RecordPaymentForm({
             {...control}
             inputMode="decimal"
             value={amount}
-            onChange={(event) => setAmount(event.target.value)}
+            onChange={(event) => {
+              setAmount(event.target.value);
+              clearFieldError("record-payment-amount");
+            }}
           />
         )}
       </Field>
 
       <div className="grid grid-cols-2 gap-3">
-        <div className="flex flex-col gap-1">
-          <label
-            htmlFor="record-payment-method"
-            className="text-xs font-medium text-[var(--vms-ink)]"
-          >
-            Method
-          </label>
-          <select
-            id="record-payment-method"
-            value={method}
-            onChange={(event) =>
-              setMethod(
-                event.target.value as NonNullable<
-                  RecordBookingPaymentInput["method"]
-                >,
-              )
-            }
-            className="min-h-11 rounded-lg border border-[var(--vms-border)] bg-[var(--vms-surface)] px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-accent)]"
-          >
-            {METHODS.map((choice) => (
-              <option key={choice} value={choice}>
-                {choice === "transfer"
-                  ? "Bank transfer"
-                  : choice === "card"
-                    ? "Card / POS"
-                    : humanize(choice)}
-              </option>
-            ))}
-          </select>
-        </div>
+        <Field
+          id="record-payment-method"
+          label="Method"
+          error={fieldErrors["record-payment-method"]}
+        >
+          {(control) => (
+            <select
+              {...control}
+              value={method}
+              onChange={(event) => {
+                setMethod(
+                  event.target.value as NonNullable<
+                    RecordBookingPaymentInput["method"]
+                  >,
+                );
+                clearFieldError("record-payment-method");
+              }}
+              className={fieldControlClassName}
+            >
+              {METHODS.map((choice) => (
+                <option key={choice} value={choice}>
+                  {choice === "transfer"
+                    ? "Bank transfer"
+                    : choice === "card"
+                      ? "Card / POS"
+                      : humanize(choice)}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
         <div className="flex flex-col gap-1">
           <label
             htmlFor="record-payment-date"
@@ -160,8 +198,12 @@ export function RecordPaymentForm({
             id="record-payment-date"
             type="date"
             value={paidOn}
+            error={fieldErrors["record-payment-date"]}
             max={toDateInputValue(new Date())}
-            onChange={(event) => setPaidOn(event.target.value)}
+            onChange={(event) => {
+              setPaidOn(event.target.value);
+              clearFieldError("record-payment-date");
+            }}
           />
         </div>
       </div>
@@ -176,7 +218,11 @@ export function RecordPaymentForm({
         <Input
           id="record-payment-reference"
           value={reference}
-          onChange={(event) => setReference(event.target.value)}
+          error={fieldErrors["record-payment-reference"]}
+          onChange={(event) => {
+            setReference(event.target.value);
+            clearFieldError("record-payment-reference");
+          }}
           placeholder="Receipt or transfer reference"
         />
       </div>
@@ -191,18 +237,23 @@ export function RecordPaymentForm({
         <Input
           id="record-payment-note"
           value={note}
-          onChange={(event) => setNote(event.target.value)}
+          error={fieldErrors["record-payment-note"]}
+          onChange={(event) => {
+            setNote(event.target.value);
+            clearFieldError("record-payment-note");
+          }}
           placeholder="Balance on arrival"
         />
       </div>
 
       {error ? (
-        <p
-          role="alert"
-          className="text-xs font-medium text-[var(--vms-danger)]"
+        <InlineAlert
+          tone="danger"
+          title="Payment was not recorded"
+          onDismiss={() => setError(null)}
         >
           {error}
-        </p>
+        </InlineAlert>
       ) : null}
 
       <div className="flex items-center justify-end gap-2">

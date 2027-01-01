@@ -65,9 +65,45 @@ export function FirstSiteForm({
   >({});
 
   const profiles = operatingTypesFor(catalog.data);
-  const serverError = mutation.error
-    ? parseApiError(mutation.error).message
+  const parsedError = mutation.error ? parseApiError(mutation.error) : null;
+  const serverFieldMap: Record<string, keyof FirstSiteDraft> = {
+    name: "name",
+    address: "address",
+    description: "description",
+    admin_email: "adminEmail",
+    admin_name: "adminName",
+    admin_phone: "adminPhone",
+    use_case: "useCase",
+    address_line_1: "address",
+    address_line_2: "address",
+    locality: "address",
+    administrative_area: "address",
+    postal_code: "address",
+    country_code: "address",
+    latitude: "address",
+    longitude: "address",
+  };
+  const serverFieldErrors: Partial<Record<keyof FirstSiteDraft, string>> = {};
+  const unmappedServerErrors: string[] = [];
+  for (const [field, message] of Object.entries(
+    parsedError?.fieldErrors ?? {},
+  )) {
+    const key = serverFieldMap[field];
+    if (key) serverFieldErrors[key] = message;
+    else unmappedServerErrors.push(message);
+  }
+  const serverError = parsedError
+    ? unmappedServerErrors.length
+      ? unmappedServerErrors.join(" ")
+      : Object.keys(parsedError.fieldErrors).length
+        ? ""
+        : parsedError.message
     : "";
+  const combinedErrors = { ...errors, ...serverFieldErrors };
+
+  function clearServerError() {
+    if (mutation.isError) mutation.reset();
+  }
 
   function update<Key extends keyof FirstSiteDraft>(
     key: Key,
@@ -80,6 +116,7 @@ export function FirstSiteForm({
       delete next[key];
       return next;
     });
+    clearServerError();
   }
 
   function handleSubmit(event: React.FormEvent) {
@@ -126,7 +163,7 @@ export function FirstSiteForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5" noValidate>
-      <FormErrorSummary errors={errors} />
+      <FormErrorSummary errors={combinedErrors} />
       {serverError ? (
         <InlineAlert tone="danger" title="The first Site was not created">
           {serverError}
@@ -169,7 +206,7 @@ export function FirstSiteForm({
               label="Site name"
               description="For example the estate, park or portfolio name."
               required
-              error={errors.name}
+              error={combinedErrors.name}
             >
               {(control) => (
                 <input
@@ -192,12 +229,14 @@ export function FirstSiteForm({
                 setLocationDraft(value);
                 setLocationError("");
                 setCountryError("");
+                clearServerError();
               }}
               coordinateError={locationError}
               countryError={countryError}
+              addressError={combinedErrors.address}
               formattedAddress={draft.address}
               onFormattedAddressChange={(address) =>
-                setDraft((current) => ({ ...current, address }))
+                update("address", address)
               }
               disabled={submitting}
             />
@@ -206,7 +245,7 @@ export function FirstSiteForm({
               id="first-site-description"
               label="Description (optional)"
               description="Operational context other managers will see."
-              error={errors.description}
+              error={combinedErrors.description}
             >
               {(control) => (
                 <textarea
@@ -256,7 +295,7 @@ export function FirstSiteForm({
             onChange={(value: UseCase) => update("useCase", value)}
             disabled={submitting}
             loading={catalog.isLoading}
-            error={errors.useCase}
+            error={combinedErrors.useCase}
           />
           {catalog.isError ? (
             <InlineAlert
@@ -315,7 +354,7 @@ export function FirstSiteForm({
               label="Administrator email"
               description="They receive the setup email at this address."
               required
-              error={errors.adminEmail}
+              error={combinedErrors.adminEmail}
             >
               {(control) => (
                 <input
@@ -331,7 +370,11 @@ export function FirstSiteForm({
               )}
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field id="first-site-admin-name" label="Administrator name">
+              <Field
+                id="first-site-admin-name"
+                label="Administrator name"
+                error={combinedErrors.adminName}
+              >
                 {(control) => (
                   <input
                     {...control}
@@ -345,7 +388,11 @@ export function FirstSiteForm({
                   />
                 )}
               </Field>
-              <Field id="first-site-admin-phone" label="Phone number">
+              <Field
+                id="first-site-admin-phone"
+                label="Phone number"
+                error={combinedErrors.adminPhone}
+              >
                 {(control) => (
                   <input
                     {...control}

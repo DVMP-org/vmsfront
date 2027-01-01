@@ -107,7 +107,8 @@ export function MaintenanceDetailDialog({
       status: "maintenance-status",
       assigned_to_employee_id: "maintenance-assignee",
       contractor_party_id: "maintenance-contractor",
-      category: "maintenance-category",
+      priority: "maintenance-priority",
+      approval_status: "maintenance-approval",
       scheduled_for: "maintenance-scheduled",
       due_at: "maintenance-due",
       cost_estimate: "maintenance-estimate",
@@ -585,7 +586,11 @@ export function MaintenanceDetailDialog({
           ) : null}
         </section>
 
-        <Field id="maintenance-comment" label="Add a comment">
+        <Field
+          id="maintenance-comment"
+          label="Add a comment"
+          error={errors["maintenance-comment"]}
+        >
           {(control) => (
             <textarea
               {...control}

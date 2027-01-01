@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { useResetPassword } from "@/hooks/use-auth";
 import { ShieldCheck, KeyRound, ArrowLeft, RefreshCw } from "lucide-react";
 import { AuthLayout } from "@/components/auth/AuthLayout";
@@ -25,9 +26,30 @@ export default function ResetPasswordPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const tokenMissing = useMemo(() => token.trim().length === 0, [token]);
-  const requestError = resetPassword.isError
-    ? parseApiError(resetPassword.error).message
+  const parsedRequestError = resetPassword.isError
+    ? parseApiError(resetPassword.error)
     : null;
+  const serverFieldErrors = parsedRequestError?.fieldErrors ?? {};
+  const knownServerFields = ["email", "password", "token"];
+  const hasUnmappedServerError = Object.keys(serverFieldErrors).some(
+    (field) => !knownServerFields.includes(field),
+  );
+  const requestError =
+    parsedRequestError &&
+    (Object.keys(serverFieldErrors).length === 0 || hasUnmappedServerError)
+      ? parsedRequestError.message
+      : null;
+
+  function updateField(field: keyof typeof formData, value: string) {
+    setFormData((current) => ({ ...current, [field]: value }));
+    setErrors((current) => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+    if (resetPassword.isError) resetPassword.reset();
+  }
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -105,23 +127,17 @@ export default function ResetPasswordPage() {
     >
       <form onSubmit={handleSubmit} className="space-y-6">
         {requestError ? (
-          <div
-            role="alert"
-            className="flex items-start gap-2.5 rounded-[var(--vms-radius-surface)] border border-[color-mix(in_srgb,var(--vms-danger)_24%,white)] bg-[var(--vms-danger-subtle)] px-3.5 py-3 text-sm leading-5 text-[var(--vms-danger)]"
-          >
-            <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-destructive" />
-            {requestError}
-          </div>
+          <InlineAlert tone="danger">{requestError}</InlineAlert>
         ) : null}
 
-        {errors.token && (
+        {(errors.token || serverFieldErrors.token) && (
           <motion.div
             initial={{ opacity: 0, x: -10 }}
             animate={{ opacity: 1, x: 0 }}
             className="rounded-xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive flex items-center gap-2"
           >
             <span className="w-1.5 h-1.5 rounded-full bg-destructive animate-pulse motion-reduce:animate-none" />
-            {errors.token}
+            {errors.token || serverFieldErrors.token}
           </motion.div>
         )}
 
@@ -131,10 +147,8 @@ export default function ResetPasswordPage() {
             label="Account Email"
             placeholder="you@example.com"
             value={formData.email}
-            onChange={(event) =>
-              setFormData((prev) => ({ ...prev, email: event.target.value }))
-            }
-            error={errors.email}
+            onChange={(event) => updateField("email", event.target.value)}
+            error={errors.email || serverFieldErrors.email}
             required
             className="h-12"
           />
@@ -144,13 +158,8 @@ export default function ResetPasswordPage() {
             label="New Password"
             placeholder="••••••••"
             value={formData.newPassword}
-            onChange={(event) =>
-              setFormData((prev) => ({
-                ...prev,
-                newPassword: event.target.value,
-              }))
-            }
-            error={errors.newPassword}
+            onChange={(event) => updateField("newPassword", event.target.value)}
+            error={errors.newPassword || serverFieldErrors.password}
             required
             className="h-12"
           />
@@ -161,10 +170,7 @@ export default function ResetPasswordPage() {
             placeholder="••••••••"
             value={formData.confirmPassword}
             onChange={(event) =>
-              setFormData((prev) => ({
-                ...prev,
-                confirmPassword: event.target.value,
-              }))
+              updateField("confirmPassword", event.target.value)
             }
             error={errors.confirmPassword}
             required

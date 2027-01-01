@@ -319,9 +319,27 @@ export default function OnboardingPage() {
   const [destination, setDestination] = useState("/lobby");
 
   const onboardMutation = useOnboard(destination);
-  const onboardError = onboardMutation.isError
-    ? parseApiError(onboardMutation.error).message
+  const parsedOnboardError = onboardMutation.isError
+    ? parseApiError(onboardMutation.error)
     : null;
+  const serverFieldErrors = parsedOnboardError?.fieldErrors ?? {};
+  const knownOnboardingFields = [
+    "first_name",
+    "last_name",
+    "phone",
+    "address",
+    "password",
+    "confirm_password",
+  ];
+  const hasUnmappedOnboardingError = Object.keys(serverFieldErrors).some(
+    (field) => !knownOnboardingFields.includes(field),
+  );
+  const onboardError =
+    parsedOnboardError &&
+    (Object.keys(serverFieldErrors).length === 0 ||
+      hasUnmappedOnboardingError)
+      ? parsedOnboardError.message
+      : null;
   const { clearAuth, setAuth } = useAuthStore();
 
   const {
@@ -488,7 +506,10 @@ export default function OnboardingPage() {
                     id="first_name"
                     label="First Name"
                     {...register("first_name")}
-                    error={errors.first_name?.message}
+                    error={
+                      errors.first_name?.message ||
+                      serverFieldErrors.first_name
+                    }
                     placeholder="John"
                     icon={User}
                   />
@@ -496,7 +517,10 @@ export default function OnboardingPage() {
                     id="last_name"
                     label="Last Name"
                     {...register("last_name")}
-                    error={errors.last_name?.message}
+                    error={
+                      errors.last_name?.message ||
+                      serverFieldErrors.last_name
+                    }
                     placeholder="Doe"
                     icon={User}
                   />
@@ -514,7 +538,7 @@ export default function OnboardingPage() {
                   id="phone"
                   label="Phone Number"
                   {...register("phone")}
-                  error={errors.phone?.message}
+                  error={errors.phone?.message || serverFieldErrors.phone}
                   placeholder="+234..."
                   icon={Phone}
                 />
@@ -534,7 +558,9 @@ export default function OnboardingPage() {
                   id="address"
                   label={profile.addressLabel}
                   {...register("address")}
-                  error={errors.address?.message}
+                  error={
+                    errors.address?.message || serverFieldErrors.address
+                  }
                   placeholder={profile.addressPlaceholder}
                   description={profile.addressDescription}
                   icon={MapPin}
@@ -544,14 +570,20 @@ export default function OnboardingPage() {
                     id="password"
                     label="Create Password"
                     {...register("password")}
-                    error={errors.password?.message}
+                    error={
+                      errors.password?.message || serverFieldErrors.password
+                    }
                     placeholder="Min 8 characters"
                   />
                   <PasswordInput
                     id="confirm_password"
                     label="Confirm Password"
                     {...register("confirm_password")}
-                    error={errors.confirm_password?.message}
+                    error={
+                      errors.confirm_password?.message ||
+                      serverFieldErrors.confirm_password ||
+                      serverFieldErrors.password
+                    }
                     placeholder="Repeat your password"
                   />
                 </div>

@@ -144,7 +144,7 @@ describe("shared Site community forum", () => {
     fireEvent.change(within(dialog).getByLabelText("Discussion title"), {
       target: { value: "Garden plans" },
     });
-    fireEvent.change(within(dialog).getByLabelText("Your message"), {
+    fireEvent.change(within(dialog).getByLabelText(/Your message/), {
       target: { value: "Let's plant trees." },
     });
     fireEvent.click(
@@ -215,7 +215,7 @@ describe("shared Site community forum", () => {
   it("allows Party replies and saves only displayed read progress", async () => {
     show("topic");
     const input = await screen.findByRole("textbox", {
-      name: "Join the conversation",
+      name: /Join the conversation/,
     });
     fireEvent.change(input, { target: { value: "How about mango trees?" } });
     fireEvent.click(screen.getByRole("button", { name: "Post reply" }));

@@ -7,6 +7,7 @@ import { ArrowLeft, Loader2, Save } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
+import { ErrorMessage } from "@/components/ui/form/ErrorMessage";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { OrganizationAdminHeader } from "@/features/organization-admin/OrganizationAdminHeader";
@@ -211,6 +212,7 @@ export function OrganizationSiteEdit({ siteId }: { siteId: string }) {
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!draft || !isDirty) return;
+    if (update.isError) update.reset();
     const name = draft.name.trim();
     if (name.length < 2) {
       setNameError("Enter a Site name with at least 2 characters.");
@@ -262,9 +264,42 @@ export function OrganizationSiteEdit({ siteId }: { siteId: string }) {
     );
   }
 
-  const serverError = update.isError
-    ? parseApiError(update.error).message
+  const parsedUpdateError = update.isError
+    ? parseApiError(update.error)
     : null;
+  const updateFieldErrors = parsedUpdateError?.fieldErrors ?? {};
+  const knownSiteFields = [
+    "name",
+    "use_case",
+    "address",
+    "location",
+    "latitude",
+    "longitude",
+    "country_code",
+    "description",
+    "timezone",
+    "notification_settings",
+  ];
+  const hasUnmappedUpdateError = Object.keys(updateFieldErrors).some(
+    (field) =>
+      !knownSiteFields.includes(field) &&
+      !field.startsWith("notification_settings."),
+  );
+  const serverError =
+    parsedUpdateError &&
+    (Object.keys(updateFieldErrors).length === 0 ||
+      hasUnmappedUpdateError)
+      ? parsedUpdateError.message
+      : null;
+  const notificationError = Object.entries(updateFieldErrors).find(
+    ([field]) =>
+      field === "notification_settings" ||
+      field.startsWith("notification_settings."),
+  )?.[1];
+  const locationFieldError =
+    updateFieldErrors.location ||
+    updateFieldErrors.latitude ||
+    updateFieldErrors.longitude;
 
   return (
     <div className="space-y-5">
@@ -344,7 +379,7 @@ export function OrganizationSiteEdit({ siteId }: { siteId: string }) {
                 id="site-name"
                 label="Site name"
                 required
-                error={nameError}
+                error={nameError || updateFieldErrors.name}
               >
                 {(control) => (
                   <input
@@ -364,6 +399,7 @@ export function OrganizationSiteEdit({ siteId }: { siteId: string }) {
                 id="site-use-case"
                 label="Operating type"
                 description="Operating type is fixed when a Site is created."
+                error={updateFieldErrors.use_case}
               >
                 {(control) => (
                   <select
@@ -390,12 +426,17 @@ export function OrganizationSiteEdit({ siteId }: { siteId: string }) {
                   setLocationError("");
                   setCountryError("");
                 }}
-                coordinateError={locationError}
-                countryError={countryError}
+                coordinateError={locationError || locationFieldError}
+                countryError={countryError || updateFieldErrors.country_code}
+                addressError={updateFieldErrors.address}
                 formattedAddress={draft.address}
                 onFormattedAddressChange={(address) => patchDraft({ address })}
               />
-              <Field id="site-description" label="Description">
+              <Field
+                id="site-description"
+                label="Description"
+                error={updateFieldErrors.description}
+              >
                 {(control) => (
                   <textarea
                     {...control}
@@ -419,7 +460,12 @@ export function OrganizationSiteEdit({ siteId }: { siteId: string }) {
             description="Schedules, reports and announcements use this time zone."
           />
           <div className="px-4 py-4 sm:px-5">
-            <Field id="site-timezone" label="Time zone" required>
+            <Field
+              id="site-timezone"
+              label="Time zone"
+              required
+              error={updateFieldErrors.timezone}
+            >
               {(control) => (
                 <select
                   {...control}
@@ -454,6 +500,12 @@ export function OrganizationSiteEdit({ siteId }: { siteId: string }) {
                 onChange={(next) => setNotification(option.key, next)}
               />
             ))}
+            <div className="sm:col-span-2">
+              <ErrorMessage
+                id="site-notifications-error"
+                error={notificationError}
+              />
+            </div>
           </div>
         </SurfaceCard>
 

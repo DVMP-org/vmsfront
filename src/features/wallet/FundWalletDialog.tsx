@@ -6,8 +6,11 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Field } from "@/components/ui/form/Field";
 import { formatMoney } from "@/lib/currency";
+import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { cn } from "@/lib/utils";
 
 import { useTopUpWallet } from "./queries";
@@ -33,6 +36,18 @@ export function FundWalletDialog({
   const topUp = useTopUpWallet(placeId);
   const numeric = Number(amount);
   const valid = Number.isFinite(numeric) && numeric > 0;
+  const parsedError = topUp.isError ? parseApiError(topUp.error) : null;
+  const mappedErrors = parsedError
+    ? mapApiFieldErrors(parsedError.fieldErrors, {
+        amount: "wallet-top-up-amount",
+      })
+    : { errors: {}, hasUnmappedErrors: false };
+  const fieldErrors = mappedErrors.errors;
+  const formError =
+    parsedError &&
+    (mappedErrors.hasUnmappedErrors || !Object.keys(mappedErrors.errors).length)
+      ? parsedError.message
+      : null;
 
   return (
     <Modal
@@ -52,7 +67,10 @@ export function FundWalletDialog({
             <button
               key={value}
               type="button"
-              onClick={() => setAmount(String(value))}
+              onClick={() => {
+                setAmount(String(value));
+                if (topUp.isError) topUp.reset();
+              }}
               aria-pressed={amount === String(value)}
               className={cn(
                 "min-h-9 rounded-full border px-3 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]",
@@ -70,7 +88,10 @@ export function FundWalletDialog({
           id="wallet-top-up-amount"
           label="Amount"
           required
-          error={!valid ? "Enter an amount greater than zero." : undefined}
+          error={
+            fieldErrors["wallet-top-up-amount"] ||
+            (!valid ? "Enter an amount greater than zero." : undefined)
+          }
           hint="You are sent to the payment gateway. Your wallet is credited only after the payment is verified."
         >
           {({ id, ...control }) => (
@@ -81,11 +102,23 @@ export function FundWalletDialog({
               min={1}
               inputMode="decimal"
               value={amount}
-              onChange={(event) => setAmount(event.target.value)}
+              onChange={(event) => {
+                setAmount(event.target.value);
+                if (topUp.isError) topUp.reset();
+              }}
             />
           )}
         </Field>
 
+        {formError ? (
+          <InlineAlert
+            tone="danger"
+            title="Top-up could not be started"
+            onDismiss={() => topUp.reset()}
+          >
+            {formError}
+          </InlineAlert>
+        ) : null}
         {valid ? (
           <p className="text-xs text-[var(--vms-ink-muted)]">
             You will be charged {formatMoney(numeric)}. If you close the gateway

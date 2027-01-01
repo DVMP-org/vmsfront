@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 
 import { FormDrawer, FormHint } from "@/components/ui/form/FormDrawer";
+import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 
 import type { PolicyValue } from "../api";
 import { policyDraftChanges, policyValuesEqual } from "../lib";
@@ -59,9 +61,40 @@ export function OrganizationSitePolicyDrawer({
 
   const changes = policyDraftChanges(policies, drafts);
   const isSaving = setPolicy.isPending;
+  const catalogError = catalog.isError
+    ? parseApiError(catalog.error).message
+    : null;
+  const setPolicyRequestError = setPolicy.isError
+    ? parseApiError(setPolicy.error)
+    : null;
+  const failedPolicyKey = setPolicy.variables?.key;
+  const mappedSetPolicyErrors = setPolicyRequestError
+    ? mapApiFieldErrors(
+        setPolicyRequestError.fieldErrors,
+        failedPolicyKey
+          ? {
+              value: `${failedPolicyKey}-value`,
+              key: `${failedPolicyKey}-value`,
+              reason: `${failedPolicyKey}-value`,
+              [`values.${failedPolicyKey}`]: `${failedPolicyKey}-value`,
+            }
+          : {},
+      )
+    : { errors: {}, hasUnmappedErrors: false };
+  const setPolicyErrorAlert =
+    setPolicyRequestError &&
+    (mappedSetPolicyErrors.hasUnmappedErrors ||
+      !Object.keys(mappedSetPolicyErrors.errors).length)
+      ? setPolicyRequestError.message
+      : null;
+  const policyFieldError =
+    failedPolicyKey && setPolicy.isError
+      ? mappedSetPolicyErrors.errors[`${failedPolicyKey}-value`]
+      : undefined;
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (setPolicy.isError) setPolicy.reset();
     for (const change of changes) {
       await setPolicy.mutateAsync({
         key: change.policy.key,
@@ -90,7 +123,7 @@ export function OrganizationSitePolicyDrawer({
       onSubmit={submit}
       isSubmitting={isSaving}
       canSubmit={canEdit && changes.length > 0}
-      error={catalog.error?.message ?? setPolicy.error?.message ?? null}
+      error={catalogError ?? setPolicyErrorAlert}
       footerNote={
         !canEdit
           ? "Your role can view this site's policies but cannot change them."
@@ -135,12 +168,14 @@ export function OrganizationSitePolicyDrawer({
                     }
                     isResetting={resetting === policy.key}
                     disabled={isSaving || !canEdit}
-                    onChange={(value) =>
+                    error={failedPolicyKey === policy.key ? policyFieldError : undefined}
+                    onChange={(value) => {
+                      if (setPolicy.isError) setPolicy.reset();
                       setDrafts((current) => ({
                         ...current,
                         [policy.key]: value,
-                      }))
-                    }
+                      }));
+                    }}
                     onReset={() => reset(policy.key)}
                   />
                 ))}

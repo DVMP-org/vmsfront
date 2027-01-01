@@ -5,7 +5,9 @@ import { FormEvent, useState } from "react";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { FormDrawer } from "@/components/ui/form/FormDrawer";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
+import { ErrorMessage } from "@/components/ui/form/ErrorMessage";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { humanize } from "@/lib/strings";
 
 import type { SiteEmployee } from "../api";
@@ -55,6 +57,18 @@ function EmployeeRolesDrawerContent({
   const roleError = replaceRoles.isError
     ? parseApiError(replaceRoles.error)
     : null;
+  const mappedRoleErrors = roleError
+    ? mapApiFieldErrors(roleError.fieldErrors, {
+        role_ids: "employee-roles",
+      })
+    : { errors: {}, hasUnmappedErrors: false };
+  const roleErrorAlert =
+    roleError &&
+    (mappedRoleErrors.hasUnmappedErrors ||
+      !Object.keys(mappedRoleErrors.errors).length)
+      ? roleError.message
+      : null;
+  const rolesFieldError = mappedRoleErrors.errors["employee-roles"];
   const initialRoleIds = [...employee.roles.map((role) => role.id)].sort();
   const nextRoleIds = [...roleIds].sort();
   const rolesDirty =
@@ -62,6 +76,7 @@ function EmployeeRolesDrawerContent({
     initialRoleIds.some((roleId, index) => roleId !== nextRoleIds[index]);
 
   function toggleRole(roleId: string, checked: boolean) {
+    if (replaceRoles.isError) replaceRoles.reset();
     setRoleIds((current) =>
       checked
         ? [...new Set([...current, roleId])]
@@ -92,9 +107,17 @@ function EmployeeRolesDrawerContent({
           ? `${roleIds.length} role${roleIds.length === 1 ? "" : "s"} selected`
           : undefined
       }
-      error={roleError?.message ?? null}
+      error={roleErrorAlert}
     >
-      <FormErrorSummary errors={roleError?.fieldErrors ?? {}} />
+      <FormErrorSummary errors={mappedRoleErrors.errors} />
+      <div
+        id="employee-roles"
+        tabIndex={-1}
+        aria-invalid={rolesFieldError ? true : undefined}
+        aria-describedby={rolesFieldError ? "employee-roles-error" : undefined}
+        aria-errormessage={rolesFieldError ? "employee-roles-error" : undefined}
+        className="space-y-2 rounded-[var(--vms-radius-control)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+      >
       {!canListRoles ? (
         <p className="text-sm text-[var(--vms-ink-muted)]">
           You do not have permission to assign employee roles.
@@ -141,6 +164,8 @@ function EmployeeRolesDrawerContent({
           return here.
         </p>
       )}
+      </div>
+      <ErrorMessage id="employee-roles-error" error={rolesFieldError} />
     </FormDrawer>
   );
 }

@@ -361,7 +361,11 @@ export function PlaceAssignmentModal({
                 />
               )}
             </Field>
-            <Field id="resident-phone" label="Phone number">
+            <Field
+              id="resident-phone"
+              label="Phone number"
+              error={errors["resident-phone"]}
+            >
               {(control) => (
                 <input
                   {...control}
@@ -371,7 +375,7 @@ export function PlaceAssignmentModal({
                   value={phone}
                   onChange={(event) => {
                     setPhone(event.target.value);
-                    clearFieldError("phone");
+                    clearFieldError("resident-phone");
                   }}
                   autoComplete="tel"
                 />
@@ -379,7 +383,12 @@ export function PlaceAssignmentModal({
             </Field>
           </div>
         )}
-        <Field id="household-role" label="Relationship" required>
+        <Field
+          id="household-role"
+          label="Relationship"
+          required
+          error={errors["household-role"]}
+        >
           {(control) => (
             <select
               {...control}
@@ -387,7 +396,7 @@ export function PlaceAssignmentModal({
               value={role}
               onChange={(event) => {
                 setRole(event.target.value);
-                clearFieldError("role");
+                clearFieldError("household-role");
               }}
             >
               {roleOptions.map((option) => (
@@ -399,7 +408,11 @@ export function PlaceAssignmentModal({
           )}
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field id="effective-from" label="Starts">
+          <Field
+            id="effective-from"
+            label="Starts"
+            error={errors["effective-from"]}
+          >
             {(control) => (
               <input
                 {...control}
@@ -408,6 +421,7 @@ export function PlaceAssignmentModal({
                 value={effectiveFrom}
                 onChange={(event) => {
                   setEffectiveFrom(event.target.value);
+                  clearFieldError("effective-from");
                   clearFieldError("effective-to");
                 }}
               />

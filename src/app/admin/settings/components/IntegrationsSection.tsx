@@ -36,6 +36,7 @@ import {
   INTEGRATION_TYPE_LABELS,
   capabilityLabel,
 } from "@/types/integration";
+import { parseApiError } from "@/lib/error-utils";
 import { titleCase } from "@/lib/strings";
 import { cn } from "@/lib/utils";
 import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
@@ -196,6 +197,9 @@ export default function IntegrationsSection() {
       ? disableMutation.variables
       : undefined;
   const mutationError = enableMutation.error ?? disableMutation.error;
+  const mutationErrorMessage = mutationError
+    ? parseApiError(mutationError).message
+    : null;
 
   const clearFilters = () => {
     setSearchQuery("");
@@ -330,11 +334,16 @@ export default function IntegrationsSection() {
         </div>
       ) : null}
 
-      {mutationError ? (
-        <InlineAlert tone="danger" title="That change could not be saved">
-          {mutationError instanceof Error
-            ? mutationError.message
-            : "Try again in a moment."}
+      {mutationErrorMessage ? (
+        <InlineAlert
+          tone="danger"
+          title="That change could not be saved"
+          onDismiss={() => {
+            if (enableMutation.isError) enableMutation.reset();
+            if (disableMutation.isError) disableMutation.reset();
+          }}
+        >
+          {mutationErrorMessage}
         </InlineAlert>
       ) : null}
 

@@ -26,6 +26,7 @@ import {
   toZonedDateTimeInputValue,
 } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { humanize } from "@/lib/strings";
 import { hospitalityApi } from "../api";
 import type {
@@ -150,7 +151,18 @@ export function HousekeepingDrawer({
   );
   const [dueAt, setDueAt] = useState("");
   const [dueAtError, setDueAtError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
+
+  function clearFieldError(field: string) {
+    setFieldErrors((current) => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+  }
 
   useEffect(() => {
     const task = detail.data?.task;
@@ -164,6 +176,8 @@ export function HousekeepingDrawer({
         : "",
     );
     setDueAtError(null);
+    setFieldErrors({});
+    setFormError(null);
     setNotes(task.notes ?? "");
   }, [detail.data?.task, siteTimezone]);
 
@@ -172,6 +186,8 @@ export function HousekeepingDrawer({
       body: Parameters<typeof hospitalityApi.housekeeping.update>[1],
     ) => hospitalityApi.housekeeping.update(roomId as string, body),
     onSuccess: async () => {
+      setFieldErrors({});
+      setFormError(null);
       toast.success("Housekeeping updated.");
       await Promise.all([
         client.invalidateQueries({ queryKey: detailKey }),
@@ -184,18 +200,33 @@ export function HousekeepingDrawer({
       ]);
     },
     onError: (error) => {
-      toast.error(parseApiError(error).message);
+      const parsed = parseApiError(error);
+      const mapped = mapApiFieldErrors(parsed.fieldErrors, {
+        assigned_to: "housekeeping-assignee",
+        priority: "housekeeping-priority",
+        due_at: "housekeeping-due-at",
+        notes: "housekeeping-notes",
+      });
+      setFieldErrors(mapped.errors);
+      setFormError(
+        mapped.hasUnmappedErrors || !Object.keys(mapped.errors).length
+          ? parsed.message
+          : null,
+      );
     },
   });
 
   function transition(next: HousekeepingStatus) {
     setStatus(next);
+    update.reset();
     update.mutate({ status: next });
   }
 
   function saveAssignment() {
     if (!siteTimezone) return;
     setDueAtError(null);
+    setFormError(null);
+    setFieldErrors({});
     let dueAtInstant: Date | null = null;
     if (dueAt) {
       try {
@@ -260,9 +291,16 @@ export function HousekeepingDrawer({
         />
       ) : (
         <div className="flex flex-col gap-5">
-          {update.isError ? (
-            <InlineAlert tone="danger" title="Housekeeping was not updated">
-              {parseApiError(update.error).message}
+          {formError ? (
+            <InlineAlert
+              tone="danger"
+              title="Housekeeping was not updated"
+              onDismiss={() => {
+                setFormError(null);
+                update.reset();
+              }}
+            >
+              {formError}
             </InlineAlert>
           ) : null}
 
@@ -383,13 +421,20 @@ export function HousekeepingDrawer({
           <section aria-label="Housekeeping details" className="space-y-3">
             <h3 className="text-sm font-semibold">Details &amp; assignment</h3>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field id="housekeeping-assignee" label="Housekeeper">
+              <Field
+                id="housekeeping-assignee"
+                label="Housekeeper"
+                error={fieldErrors["housekeeping-assignee"]}
+              >
                 {(control) => (
                   <SelectControl
                     {...control}
                     value={assignee}
                     disabled={!canEdit || update.isPending}
-                    onChange={(event) => setAssignee(event.currentTarget.value)}
+                    onChange={(event) => {
+                      setAssignee(event.currentTarget.value);
+                      clearFieldError("housekeeping-assignee");
+                    }}
                   >
                     <option value="">Unassigned</option>
                     {assignees.map((person) => (
@@ -400,18 +445,23 @@ export function HousekeepingDrawer({
                   </SelectControl>
                 )}
               </Field>
-              <Field id="housekeeping-priority" label="Priority">
+              <Field
+                id="housekeeping-priority"
+                label="Priority"
+                error={fieldErrors["housekeeping-priority"]}
+              >
                 {(control) => (
                   <SelectControl
                     {...control}
                     value={priority}
                     disabled={!canEdit || update.isPending}
-                    onChange={(event) =>
+                    onChange={(event) => {
                       setPriority(
                         event.currentTarget.value as
                           "normal" | "high" | "urgent",
-                      )
-                    }
+                      );
+                      clearFieldError("housekeeping-priority");
+                    }}
                   >
                     {PRIORITY_OPTIONS.map((option) => (
                       <option key={option.value} value={option.value}>
@@ -424,7 +474,7 @@ export function HousekeepingDrawer({
               <Field
                 id="housekeeping-due-at"
                 label={`Due ${siteTimezone ? `(${siteTimezone})` : ""}`.trim()}
-                error={dueAtError ?? undefined}
+                error={fieldErrors["housekeeping-due-at"] ?? dueAtError ?? undefined}
               >
                 {(control) => (
                   <input
@@ -435,6 +485,7 @@ export function HousekeepingDrawer({
                     onChange={(event) => {
                       setDueAt(event.currentTarget.value);
                       setDueAtError(null);
+                      clearFieldError("housekeeping-due-at");
                     }}
                     className={fieldControlClassName}
                   />
@@ -444,13 +495,17 @@ export function HousekeepingDrawer({
                 id="housekeeping-notes"
                 label="Notes"
                 className="sm:col-span-2"
+                error={fieldErrors["housekeeping-notes"]}
               >
                 {(control) => (
                   <textarea
                     {...control}
                     value={notes}
                     disabled={!canEdit || update.isPending}
-                    onChange={(event) => setNotes(event.currentTarget.value)}
+                    onChange={(event) => {
+                      setNotes(event.currentTarget.value);
+                      clearFieldError("housekeeping-notes");
+                    }}
                     rows={3}
                     placeholder="Anything the next person needs to know."
                     className={fieldControlClassName}

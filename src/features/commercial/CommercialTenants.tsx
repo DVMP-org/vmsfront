@@ -639,7 +639,7 @@ function AssignTenantModal({
           }}
         />
         <div className="grid gap-4 sm:grid-cols-3">
-          <Field id="tenant-role" label="Role">
+          <Field id="tenant-role" label="Role" error={errors["tenant-role"]}>
             {(control) => (
               <select
                 {...control}
@@ -647,7 +647,7 @@ function AssignTenantModal({
                 value={role}
                 onChange={(event) => {
                   setRole(event.target.value);
-                  clearErrors();
+                  clearErrors("tenant-role");
                 }}
               >
                 {tenantRoles.map((option) => (
@@ -658,7 +658,7 @@ function AssignTenantModal({
               </select>
             )}
           </Field>
-          <Field id="tenant-start" label="Lease start">
+          <Field id="tenant-start" label="Lease start" error={errors["tenant-start"]}>
             {(control) => (
               <input
                 {...control}

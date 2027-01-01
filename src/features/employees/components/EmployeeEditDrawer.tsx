@@ -7,6 +7,7 @@ import { FormDrawer } from "@/components/ui/form/FormDrawer";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 
 import type {
   SiteEmployee,
@@ -65,6 +66,19 @@ function EmployeeEditDrawerContent({
   const requestError = updateEmployee.isError
     ? parseApiError(updateEmployee.error)
     : null;
+  const mappedRequestErrors = requestError
+    ? mapApiFieldErrors(requestError.fieldErrors, {
+        employee_number: "edit-employee-number",
+        status: "edit-employee-status",
+        reason: "edit-employee-reason",
+      })
+    : { errors: {}, hasUnmappedErrors: false };
+  const requestErrorAlert =
+    requestError &&
+    (mappedRequestErrors.hasUnmappedErrors ||
+      !Object.keys(mappedRequestErrors.errors).length)
+      ? requestError.message
+      : null;
   const dirty =
     employeeNumber.trim() !== (employee.employee_number || "") ||
     status !== employee.status;
@@ -102,24 +116,32 @@ function EmployeeEditDrawerContent({
       submitLabel="Save changes"
       isSubmitting={updateEmployee.isPending}
       canSubmit={dirty && !updateEmployee.isPending}
-      error={requestError?.message ?? null}
+      error={requestErrorAlert}
       footerNote="Status changes appear on the activity timeline."
     >
-      <FormErrorSummary errors={requestError?.fieldErrors ?? {}} />
+      <FormErrorSummary errors={mappedRequestErrors.errors} />
       <FormSection title="Employment">
-        <Field id="edit-employee-number" label="Employee number">
+        <Field
+          id="edit-employee-number"
+          label="Employee number"
+          error={mappedRequestErrors.errors["edit-employee-number"]}
+        >
           {(control) => (
             <input
               {...control}
               className={fieldControlClassName}
               value={employeeNumber}
-              onChange={(event) => setEmployeeNumber(event.target.value)}
+              onChange={(event) => {
+                setEmployeeNumber(event.target.value);
+                if (updateEmployee.isError) updateEmployee.reset();
+              }}
             />
           )}
         </Field>
         <Field
           id="edit-employee-status"
           label="Status"
+          error={mappedRequestErrors.errors["edit-employee-status"]}
           description={
             employee.status === "ended"
               ? "Ended is final. Rehiring requires a new employee record."
@@ -131,9 +153,11 @@ function EmployeeEditDrawerContent({
               {...control}
               className={fieldControlClassName}
               value={status}
-              onChange={(event) =>
-                setStatus(event.target.value as SiteEmployeeStatus)
-              }
+              onChange={(event) => {
+                setStatus(event.target.value as SiteEmployeeStatus);
+                setReasonError(undefined);
+                if (updateEmployee.isError) updateEmployee.reset();
+              }}
             >
               {statusOptions.map((value) => (
                 <option key={value} value={value}>
@@ -148,7 +172,9 @@ function EmployeeEditDrawerContent({
             id="edit-employee-reason"
             label="Reason"
             required
-            error={reasonError}
+            error={
+              reasonError ?? mappedRequestErrors.errors["edit-employee-reason"]
+            }
             description="Shown on the activity timeline."
           >
             {(control) => (
@@ -165,6 +191,7 @@ function EmployeeEditDrawerContent({
                 onChange={(event) => {
                   setReason(event.target.value);
                   if (reasonError) setReasonError(undefined);
+                  if (updateEmployee.isError) updateEmployee.reset();
                 }}
               />
             )}

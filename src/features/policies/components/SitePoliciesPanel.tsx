@@ -21,6 +21,8 @@ import { InlineAlert } from "@/components/ui/InlineAlert";
 import { useSiteAccess } from "@/features/context/use-site-access";
 import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 import { formatDateTime } from "@/lib/datetime";
+import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 
 import type { PolicyEntry, PolicyValue } from "../api";
 import {
@@ -116,8 +118,36 @@ export function SitePoliciesPanel({
 
   const changes = policyDraftChanges(policies, drafts);
   const isSaving = setPolicy.isPending;
+  const setPolicyRequestError = setPolicy.isError
+    ? parseApiError(setPolicy.error)
+    : null;
+  const failedPolicyKey = setPolicy.variables?.key;
+  const mappedSetPolicyErrors = setPolicyRequestError
+    ? mapApiFieldErrors(
+        setPolicyRequestError.fieldErrors,
+        failedPolicyKey
+          ? {
+              value: `${failedPolicyKey}-value`,
+              key: `${failedPolicyKey}-value`,
+              reason: `${failedPolicyKey}-value`,
+              [`values.${failedPolicyKey}`]: `${failedPolicyKey}-value`,
+            }
+          : {},
+      )
+    : { errors: {}, hasUnmappedErrors: false };
+  const setPolicyErrorAlert =
+    setPolicyRequestError &&
+    (mappedSetPolicyErrors.hasUnmappedErrors ||
+      !Object.keys(mappedSetPolicyErrors.errors).length)
+      ? setPolicyRequestError.message
+      : null;
+  const policyFieldError =
+    failedPolicyKey && setPolicy.isError
+      ? mappedSetPolicyErrors.errors[`${failedPolicyKey}-value`]
+      : undefined;
 
   const save = async () => {
+    if (setPolicy.isError) setPolicy.reset();
     for (const change of changes) {
       await setPolicy.mutateAsync({
         key: change.policy.key,
@@ -147,9 +177,11 @@ export function SitePoliciesPanel({
       }
       isResetting={resetting === policy.key}
       disabled={!canEdit || isSaving}
-      onChange={(value) =>
-        setDrafts((current) => ({ ...current, [policy.key]: value }))
-      }
+      error={failedPolicyKey === policy.key ? policyFieldError : undefined}
+      onChange={(value) => {
+        if (setPolicy.isError) setPolicy.reset();
+        setDrafts((current) => ({ ...current, [policy.key]: value }));
+      }}
       onReset={() => reset(policy.key)}
     />
   );
@@ -184,6 +216,11 @@ export function SitePoliciesPanel({
 
   return (
     <div className="space-y-5">
+      {setPolicyErrorAlert ? (
+        <InlineAlert tone="danger" title="Policy changes were not saved">
+          {setPolicyErrorAlert}
+        </InlineAlert>
+      ) : null}
       <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4 sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex items-start gap-3">

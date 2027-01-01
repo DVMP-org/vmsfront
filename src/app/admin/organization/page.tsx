@@ -12,6 +12,7 @@ import { hasAdminPermission } from "@/lib/permissions";
 import { parseApiError } from "@/lib/error-utils";
 import { mapApiFieldErrors } from "@/lib/form-errors";
 import { Button } from "@/components/ui/Button";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -212,12 +213,9 @@ function OrganizationEditor({
         <FormErrorSummary errors={fieldErrors} className="mx-5 mt-3" />
       ) : null}
       {showFormError && parsedError ? (
-        <p
-          role="alert"
-          className="mx-5 mt-3 rounded-[var(--vms-radius-control)] border border-[var(--vms-danger)] bg-[var(--vms-danger-subtle)] px-3 py-2 text-sm text-[var(--vms-danger)]"
-        >
+        <InlineAlert tone="danger" className="mx-5 mt-3">
           {parsedError.message}
-        </p>
+        </InlineAlert>
       ) : null}
       {mutation.isSuccess ? (
         <p

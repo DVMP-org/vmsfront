@@ -5,7 +5,9 @@ import { useEffect, useState } from "react";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormDrawer } from "@/components/ui/form/FormDrawer";
 import { FormSection } from "@/components/ui/form/FormSection";
+import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 
 import type { OrganizationSiteSummary } from "../api";
 import { useAddOrganizationManager } from "../queries";
@@ -43,13 +45,16 @@ export function AddOrganizationManagerDrawer({
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (mutation.isError) mutation.reset();
     const next: Record<string, string> = {};
-    if (!siteId) next.siteId = "Choose the Site this manager leads.";
+    if (!siteId) {
+      next["organization-manager-site"] = "Choose the Site this manager leads.";
+    }
     const cleanEmail = email.trim();
     if (!cleanEmail) {
-      next.email = "Enter the manager email address.";
+      next["organization-manager-email"] = "Enter the manager email address.";
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      next.email = "Enter a valid email address.";
+      next["organization-manager-email"] = "Enter a valid email address.";
     }
     setErrors(next);
     if (Object.keys(next).length) return;
@@ -65,9 +70,32 @@ export function AddOrganizationManagerDrawer({
     );
   }
 
-  const errorMessage = mutation.isError
-    ? parseApiError(mutation.error).message
-    : null;
+  const requestError = mutation.isError ? parseApiError(mutation.error) : null;
+  const mappedRequestErrors = requestError
+    ? mapApiFieldErrors(requestError.fieldErrors, {
+        site_id: "organization-manager-site",
+        display_name: "organization-manager-name",
+        email: "organization-manager-email",
+        phone: "organization-manager-phone",
+      })
+    : { errors: {}, hasUnmappedErrors: false };
+  const fieldErrors = { ...mappedRequestErrors.errors, ...errors };
+  const errorMessage =
+    requestError &&
+    (mappedRequestErrors.hasUnmappedErrors ||
+      !Object.keys(mappedRequestErrors.errors).length)
+      ? requestError.message
+      : null;
+
+  function clearFieldError(fieldId: string) {
+    setErrors((current) => {
+      if (!current[fieldId]) return current;
+      const next = { ...current };
+      delete next[fieldId];
+      return next;
+    });
+    if (mutation.isError) mutation.reset();
+  }
 
   return (
     <FormDrawer
@@ -82,6 +110,7 @@ export function AddOrganizationManagerDrawer({
       error={errorMessage}
       footerNote="Managers are separate from Place parties. The same identity can also hold a party role."
     >
+      <FormErrorSummary errors={fieldErrors} />
       <FormSection
         title="Site and identity"
         description="The manager administers the selected Site and child Sites that inherit its management."
@@ -90,14 +119,17 @@ export function AddOrganizationManagerDrawer({
           id="organization-manager-site"
           label="Site"
           required
-          error={errors.siteId}
+          error={fieldErrors["organization-manager-site"]}
         >
           {(control) => (
             <select
               {...control}
               className={fieldControlClassName}
               value={siteId}
-              onChange={(event) => setSiteId(event.target.value)}
+              onChange={(event) => {
+                setSiteId(event.target.value);
+                clearFieldError("organization-manager-site");
+              }}
             >
               <option value="">Choose a Site</option>
               {sites
@@ -110,13 +142,20 @@ export function AddOrganizationManagerDrawer({
             </select>
           )}
         </Field>
-        <Field id="organization-manager-name" label="Full name">
+        <Field
+          id="organization-manager-name"
+          label="Full name"
+          error={fieldErrors["organization-manager-name"]}
+        >
           {(control) => (
             <input
               {...control}
               className={fieldControlClassName}
               value={displayName}
-              onChange={(event) => setDisplayName(event.target.value)}
+              onChange={(event) => {
+                setDisplayName(event.target.value);
+                clearFieldError("organization-manager-name");
+              }}
               autoComplete="name"
               placeholder="Ada Bello"
             />
@@ -126,7 +165,7 @@ export function AddOrganizationManagerDrawer({
           id="organization-manager-email"
           label="Email address"
           required
-          error={errors.email}
+          error={fieldErrors["organization-manager-email"]}
           description="We create the User if the email is new, or reuse the existing identity."
         >
           {(control) => (
@@ -137,11 +176,18 @@ export function AddOrganizationManagerDrawer({
               inputMode="email"
               autoComplete="email"
               value={email}
-              onChange={(event) => setEmail(event.target.value)}
+              onChange={(event) => {
+                setEmail(event.target.value);
+                clearFieldError("organization-manager-email");
+              }}
             />
           )}
         </Field>
-        <Field id="organization-manager-phone" label="Phone number">
+        <Field
+          id="organization-manager-phone"
+          label="Phone number"
+          error={fieldErrors["organization-manager-phone"]}
+        >
           {(control) => (
             <input
               {...control}
@@ -150,7 +196,10 @@ export function AddOrganizationManagerDrawer({
               inputMode="tel"
               autoComplete="tel"
               value={phone}
-              onChange={(event) => setPhone(event.target.value)}
+              onChange={(event) => {
+                setPhone(event.target.value);
+                clearFieldError("organization-manager-phone");
+              }}
             />
           )}
         </Field>

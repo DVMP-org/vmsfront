@@ -16,7 +16,8 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
-import { SelectControl } from "@/components/ui/form/Field";
+import { ErrorMessage } from "@/components/ui/form/ErrorMessage";
+import { SelectControl, fieldControlClassName } from "@/components/ui/form/Field";
 import { LocationSummary } from "@/features/location/LocationSummary";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -33,6 +34,7 @@ import { workspacePermissions } from "@/features/context/api";
 import { sitesApi } from "@/features/sites/api";
 import { useAppStore } from "@/store/app-store";
 import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
+import { parseApiError } from "@/lib/error-utils";
 import { humanize } from "@/lib/strings";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
@@ -422,6 +424,9 @@ function CredentialPrefixSettingsPanel({
     property.credential_prefixes,
   );
   const [error, setError] = useState<string | null>(null);
+  const [serverFieldErrors, setServerFieldErrors] = useState<
+    Partial<Record<keyof SiteCredentialPrefixes, string>>
+  >({});
   const keys = [
     "invitation",
     "party_badge",
@@ -458,27 +463,57 @@ function CredentialPrefixSettingsPanel({
   const dirty = keys.some(
     (key) => values[key] !== property.credential_prefixes[key],
   );
-  const valid =
-    keys.every((key) => /^[A-Z][A-Z0-9]{1,7}$/.test(values[key])) &&
-    new Set(keys.map((key) => values[key])).size === keys.length;
+  const formatError = (key: keyof SiteCredentialPrefixes) => {
+    if (!dirty || values[key] === property.credential_prefixes[key]) {
+      return undefined;
+    }
+    if (!/^[A-Z][A-Z0-9]{1,7}$/.test(values[key])) {
+      return "Use 2–8 characters, begin with a letter, and use only uppercase letters and numbers.";
+    }
+    if (keys.some((other) => other !== key && values[other] === values[key])) {
+      return "Each prefix must be unique.";
+    }
+    return undefined;
+  };
+  const fieldError = (key: keyof SiteCredentialPrefixes) =>
+    formatError(key) || serverFieldErrors[key];
+  const valid = !keys.some((key) => formatError(key));
   const save = useMutation({
     mutationFn: () =>
       sitesApi.update(property.id, { credential_prefixes: values }),
     onSuccess: async () => {
       setError(null);
+      setServerFieldErrors({});
       await client.invalidateQueries({
         queryKey: ["site-configuration-site", property.id],
       });
     },
-    onError: (cause) =>
+    onError: (cause) => {
+      const parsed = parseApiError(cause);
+      const nextFieldErrors: Partial<
+        Record<keyof SiteCredentialPrefixes, string>
+      > = {};
+      let hasUnmapped = false;
+      for (const [field, message] of Object.entries(parsed.fieldErrors)) {
+        const key = keys.find(
+          (candidate) =>
+            field === candidate ||
+            field === `credential_prefixes.${candidate}`,
+        );
+        if (key) nextFieldErrors[key] = message;
+        else hasUnmapped = true;
+      }
+      setServerFieldErrors(nextFieldErrors);
       setError(
-        cause instanceof Error
-          ? cause.message
-          : "Credential prefixes could not be saved.",
-      ),
+        Object.keys(parsed.fieldErrors).length === 0 || hasUnmapped
+          ? parsed.message
+          : null,
+      );
+    },
   });
   useEffect(() => {
     setValues(property.credential_prefixes);
+    setServerFieldErrors({});
   }, [property.id, property.credential_prefixes]);
   return (
     <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-5">
@@ -493,9 +528,14 @@ function CredentialPrefixSettingsPanel({
         </p>
       ) : null}
       <div className="mt-4 divide-y divide-[var(--vms-line)] border-y border-[var(--vms-line)]">
-        {keys.map((key) => (
+        {keys.map((key) => {
+          const errorId = `credential-prefix-${key}-error`;
+          const keyError = fieldError(key);
+          const inputId = `credential-prefix-${key}`;
+          return (
           <label
             key={key}
+            htmlFor={inputId}
             className="grid gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_minmax(180px,240px)] sm:items-center"
           >
             <span className="min-w-0">
@@ -509,35 +549,43 @@ function CredentialPrefixSettingsPanel({
                 Example: {values[key] || "INV"}-{examples[key]}
               </span>
             </span>
-            <input
-              aria-label={`${labels[key].title} prefix`}
-              value={values[key]}
-              maxLength={8}
-              disabled={!canEdit || save.isPending}
-              onChange={(event) => {
-                setError(null);
-                save.reset();
-                setValues((current) => ({
-                  ...current,
-                  [key]: event.target.value
-                    .toUpperCase()
-                    .replace(/[^A-Z0-9]/g, ""),
-                }));
-              }}
-              className="min-h-11 w-full rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 font-mono text-sm font-bold tracking-wider"
-            />
+            <span className="block">
+              <input
+                id={inputId}
+                aria-label={`${labels[key].title} prefix`}
+                aria-invalid={keyError ? true : undefined}
+                aria-describedby={keyError ? errorId : undefined}
+                value={values[key]}
+                maxLength={8}
+                disabled={!canEdit || save.isPending}
+                onChange={(event) => {
+                  setError(null);
+                  save.reset();
+                  setServerFieldErrors((current) => {
+                    if (!current[key]) return current;
+                    const next = { ...current };
+                    delete next[key];
+                    return next;
+                  });
+                  setValues((current) => ({
+                    ...current,
+                    [key]: event.target.value
+                      .toUpperCase()
+                      .replace(/[^A-Z0-9]/g, ""),
+                  }));
+                }}
+                className={`${fieldControlClassName} font-mono font-bold tracking-wider`}
+              />
+              <ErrorMessage id={errorId} error={keyError} />
+            </span>
           </label>
-        ))}
+          );
+        })}
       </div>
       {error ? (
-        <p role="alert" className="mt-4 text-sm text-[var(--vms-danger)]">
+        <InlineAlert tone="danger" className="mt-4" onDismiss={() => setError(null)}>
           {error}
-        </p>
-      ) : null}
-      {!valid && dirty ? (
-        <p role="alert" className="mt-4 text-sm text-[var(--vms-danger)]">
-          Use 2–8 characters, begin with a letter, and keep each prefix unique.
-        </p>
+        </InlineAlert>
       ) : null}
       {save.isSuccess && !dirty ? (
         <p role="status" className="mt-4 text-sm text-[var(--vms-success)]">
@@ -612,6 +660,30 @@ function NotificationSettingsPanel({
       });
     },
   });
+  const parsedSaveError = save.isError ? parseApiError(save.error) : null;
+  const optionKeys = notificationOptions.map((option) => option.key);
+  const notificationFieldErrors: Partial<
+    Record<keyof SiteNotificationSettings, string>
+  > = {};
+  let hasUnmappedNotificationError = false;
+  for (const [field, message] of Object.entries(
+    parsedSaveError?.fieldErrors ?? {},
+  )) {
+    const key = field.startsWith("notification_settings.")
+      ? field.slice("notification_settings.".length)
+      : field;
+    if (optionKeys.includes(key as keyof SiteNotificationSettings)) {
+      notificationFieldErrors[key as keyof SiteNotificationSettings] = message;
+    } else {
+      hasUnmappedNotificationError = true;
+    }
+  }
+  const notificationFormError =
+    parsedSaveError &&
+    (Object.keys(parsedSaveError.fieldErrors).length === 0 ||
+      hasUnmappedNotificationError)
+      ? parsedSaveError.message
+      : null;
 
   return (
     <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-5">
@@ -643,6 +715,7 @@ function NotificationSettingsPanel({
                 description={option.description}
                 checked={values[option.key]}
                 disabled={!canEdit || save.isPending}
+                error={notificationFieldErrors[option.key]}
                 compact
                 className="mt-0.5"
                 onChange={(event) => {
@@ -656,10 +729,10 @@ function NotificationSettingsPanel({
             </div>
           ))}
         </div>
-        {save.isError ? (
-          <p role="alert" className="mt-4 text-sm text-[var(--vms-danger)]">
-            Notification preferences could not be saved. Try again.
-          </p>
+        {notificationFormError ? (
+          <InlineAlert tone="danger" className="mt-4">
+            {notificationFormError}
+          </InlineAlert>
         ) : save.isSuccess ? (
           <p role="status" className="mt-4 text-sm text-[var(--vms-success)]">
             Notification preferences saved.

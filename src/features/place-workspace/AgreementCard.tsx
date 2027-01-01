@@ -5,9 +5,12 @@ import { BadgeCheck, ChevronDown, FileSignature, FileText } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { Field, SelectControl } from "@/components/ui/form/Field";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { attachmentUrl } from "@/features/files/api";
 import { formatMoney } from "@/lib/currency";
 import { formatDate, formatDateRange } from "@/lib/datetime";
+import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { titleCase } from "@/lib/strings";
 
 import type { LeaseAgreement } from "./api";
@@ -101,10 +104,12 @@ function PlanLines({ lease }: { lease: LeaseAgreement }) {
 function CadenceSelection({
   lease,
   choices,
+  errors,
   onChange,
 }: {
   lease: LeaseAgreement;
   choices: Record<string, string>;
+  errors?: Record<string, string>;
   onChange: (lineId: string, cadence: string) => void;
 }) {
   const lines = lease.charge_lines.filter(
@@ -134,6 +139,7 @@ function CadenceSelection({
                   id={id}
                   label={line.name}
                   description={`Baseline ${cadenceLabel(line.recurrence)}`}
+                  error={errors?.[id]}
                 >
                   {(control) => (
                     <SelectControl
@@ -175,12 +181,20 @@ function LeaseDocuments({
   partyId: string;
 }) {
   const acknowledge = useAcknowledgeLeaseDocument(placeId, partyId, lease.id);
+  const acknowledgeError = acknowledge.isError
+    ? parseApiError(acknowledge.error).message
+    : null;
   if (!lease.documents?.length) return null;
   return (
     <section className="border-t border-[var(--vms-line)] px-4 py-3.5 sm:px-5">
       <h3 className="text-xs font-semibold text-[var(--vms-ink-muted)]">
         Agreement documents
       </h3>
+      {acknowledgeError ? (
+        <InlineAlert tone="danger" title="Document could not be acknowledged">
+          {acknowledgeError}
+        </InlineAlert>
+      ) : null}
       <ul className="mt-1 divide-y divide-[var(--vms-line)]">
         {lease.documents.map((document) => (
           <li
@@ -211,7 +225,10 @@ function LeaseDocuments({
                   size="sm"
                   variant="secondary"
                   disabled={acknowledge.isPending}
-                  onClick={() => acknowledge.mutate(document.id)}
+                  onClick={() => {
+                    if (acknowledge.isError) acknowledge.reset();
+                    acknowledge.mutate(document.id);
+                  }}
                 >
                   {acknowledge.isPending ? "Saving…" : "Acknowledge"}
                 </Button>
@@ -260,8 +277,45 @@ export function AgreementCard({
   const [cadenceChoices, setCadenceChoices] = useState<
     Record<string, Record<string, string>>
   >({});
+  const acceptRequestError = accept.isError
+    ? parseApiError(accept.error)
+    : null;
+  const acceptControlIds: Record<string, string> = {};
+  if (accept.variables?.leaseId) {
+    const target = leases.find(
+      (lease) => lease.id === accept.variables?.leaseId,
+    );
+    if (target) {
+      const recurring = target.charge_lines.filter(
+        (line) => line.recurrence !== "one_time",
+      );
+      target.charge_lines.forEach((line, index) => {
+        if (line.recurrence === "one_time") return;
+        const controlId = `lease-cadence-${target.id}-${line.id}`;
+        acceptControlIds[`charge_lines.${index}.cadence`] = controlId;
+        acceptControlIds[`charge_lines[${index}].cadence`] = controlId;
+      });
+      if (recurring.length === 1) {
+        acceptControlIds.cadence = `lease-cadence-${target.id}-${recurring[0].id}`;
+      }
+    }
+  }
+  const mappedAcceptErrors = acceptRequestError
+    ? mapApiFieldErrors(acceptRequestError.fieldErrors, acceptControlIds)
+    : { errors: {}, hasUnmappedErrors: false };
+  const acceptErrorAlert =
+    acceptRequestError &&
+    (mappedAcceptErrors.hasUnmappedErrors ||
+      !Object.keys(mappedAcceptErrors.errors).length)
+      ? acceptRequestError.message
+      : null;
+  const activateErrorAlert = activate.isError
+    ? parseApiError(activate.error).message
+    : null;
+  const actionErrorAlert = acceptErrorAlert ?? activateErrorAlert;
 
   const acceptLease = (lease: LeaseAgreement) => {
+    if (accept.isError) accept.reset();
     const choices = cadenceChoices[lease.id] ?? {};
     const chargeLines = lease.charge_lines
       .filter((line) => line.recurrence !== "one_time")
@@ -346,6 +400,11 @@ export function AgreementCard({
       }
       bodyClassName={isExpanded ? undefined : "hidden"}
     >
+      {actionErrorAlert ? (
+        <InlineAlert tone="danger" title="Agreement action failed">
+          {actionErrorAlert}
+        </InlineAlert>
+      ) : null}
       <ul id="place-agreement-details" className="space-y-3">
         {leases.map((lease) => {
           const acknowledged = Boolean(lease.accepted_at);
@@ -415,15 +474,17 @@ export function AgreementCard({
                 <CadenceSelection
                   lease={lease}
                   choices={cadenceChoices[lease.id] ?? {}}
-                  onChange={(lineId, value) =>
+                  errors={mappedAcceptErrors.errors}
+                  onChange={(lineId, value) => {
+                    if (accept.isError) accept.reset();
                     setCadenceChoices((current) => ({
                       ...current,
                       [lease.id]: {
                         ...(current[lease.id] ?? {}),
                         [lineId]: value,
                       },
-                    }))
-                  }
+                    }));
+                  }}
                 />
               ) : null}
 

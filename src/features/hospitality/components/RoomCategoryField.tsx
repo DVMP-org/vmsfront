@@ -4,9 +4,11 @@ import { useState } from "react";
 import { Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Input } from "@/components/ui/Input";
 import { fieldControlClassName } from "@/components/ui/form/Field";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import type { PlaceGroup } from "@/features/place-groups/api";
 import { useCreateRoomCategory } from "../queries";
 
@@ -39,6 +41,7 @@ export function RoomCategoryField({
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const create = useCreateRoomCategory();
 
@@ -53,8 +56,20 @@ export function RoomCategoryField({
           setCreating(false);
           setName("");
           setError(null);
+          setFormError(null);
         },
-        onError: (cause) => setError(parseApiError(cause).message),
+        onError: (cause) => {
+          const parsed = parseApiError(cause);
+          const mapped = mapApiFieldErrors(parsed.fieldErrors, {
+            name: "new-room-category-name",
+          });
+          setError(mapped.errors["new-room-category-name"] ?? null);
+          setFormError(
+            mapped.hasUnmappedErrors || !Object.keys(mapped.errors).length
+              ? parsed.message
+              : null,
+          );
+        },
       },
     );
   }
@@ -73,7 +88,11 @@ export function RoomCategoryField({
         {canEdit && !creating ? (
           <button
             type="button"
-            onClick={() => setCreating(true)}
+            onClick={() => {
+              setCreating(true);
+              setError(null);
+              setFormError(null);
+            }}
             className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-[var(--vms-accent)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
           >
             <Plus aria-hidden="true" className="h-3.5 w-3.5" />
@@ -108,13 +127,26 @@ export function RoomCategoryField({
 
       {creating ? (
         <div className="flex flex-col gap-2 rounded-lg border border-[var(--vms-border)] bg-[var(--vms-surface-muted)] p-3">
+          {formError ? (
+            <InlineAlert
+              tone="danger"
+              title="Category was not created"
+              onDismiss={() => setFormError(null)}
+            >
+              {formError}
+            </InlineAlert>
+          ) : null}
           <Input
+            id="new-room-category-name"
             label="New category name"
             name="new_category"
             autoFocus
             error={error ?? undefined}
             value={name}
-            onChange={(event) => setName(event.currentTarget.value)}
+            onChange={(event) => {
+              setName(event.currentTarget.value);
+              setError(null);
+            }}
             onKeyDown={(event) => {
               if (event.key === "Enter") {
                 event.preventDefault();
@@ -131,6 +163,7 @@ export function RoomCategoryField({
               onClick={() => {
                 setCreating(false);
                 setError(null);
+                setFormError(null);
               }}
             >
               Cancel

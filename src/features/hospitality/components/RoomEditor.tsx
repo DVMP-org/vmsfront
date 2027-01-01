@@ -10,6 +10,7 @@ import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormDrawer } from "@/components/ui/form/FormDrawer";
 import { DEFAULT_CURRENCY, formatMoney } from "@/lib/currency";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { AttachmentManager } from "@/features/files/components/AttachmentManager";
 import { useAppStore } from "@/store/app-store";
 import {
@@ -135,6 +136,24 @@ export function RoomEditor({
   const siteId = useAppStore((state) => state.selectedSite?.id ?? "");
 
   const mutation = useSaveHospitalityRoom(room?.id);
+  const requestError = mutation.isError ? parseApiError(mutation.error) : null;
+  const mappedRequestErrors = requestError
+    ? mapApiFieldErrors(requestError.fieldErrors, {
+        name: "name",
+        room_number: "room_number",
+        capacity: "capacity",
+        base_rate: "base_rate",
+        currency: "currency",
+        floor: "floor",
+      })
+    : { errors: {}, hasUnmappedErrors: false };
+  const fieldErrors = { ...mappedRequestErrors.errors, ...errors };
+  const requestErrorAlert =
+    requestError &&
+    (mappedRequestErrors.hasUnmappedErrors ||
+      !Object.keys(mappedRequestErrors.errors).length)
+      ? requestError.message
+      : null;
 
   function validate() {
     const next: Record<string, string> = {};
@@ -156,6 +175,7 @@ export function RoomEditor({
   }
 
   function save() {
+    if (mutation.isError) mutation.reset();
     if (!validate()) return;
     const capacity = Number(values.capacity);
     const baseRate = Number(values.base_rate === "" ? "0" : values.base_rate);
@@ -181,6 +201,7 @@ export function RoomEditor({
     const next = name === "currency" ? value.toUpperCase() : value;
     setValues((current) => ({ ...current, [name]: next }) as RoomValues);
     setErrors((current) => ({ ...current, [name]: "" }));
+    if (mutation.isError) mutation.reset();
   }
 
   function toggleAmenity(code: string) {
@@ -210,7 +231,7 @@ export function RoomEditor({
       submitLabel={room ? "Save room" : "Add room"}
       canSubmit={canEdit && !mutation.isPending}
       isSubmitting={mutation.isPending}
-      error={mutation.isError ? parseApiError(mutation.error).message : null}
+      error={requestErrorAlert}
     >
       {!canEdit ? (
         <InlineAlert tone="warning">
@@ -251,7 +272,7 @@ export function RoomEditor({
             label="Room name"
             name="name"
             required
-            error={errors.name}
+            error={fieldErrors.name}
             value={values.name}
             onChange={onField}
           />
@@ -259,7 +280,7 @@ export function RoomEditor({
             label="Room number"
             name="room_number"
             required
-            error={errors.room_number}
+            error={fieldErrors.room_number}
             value={values.room_number}
             onChange={onField}
           />
@@ -267,12 +288,13 @@ export function RoomEditor({
 
         <RoomCategoryField
           value={values.place_group_id}
-          onChange={(categoryId) =>
+          onChange={(categoryId) => {
             setValues((current) => ({
               ...current,
               place_group_id: categoryId,
-            }))
-          }
+            }));
+            if (mutation.isError) mutation.reset();
+          }}
           categories={categories.data ?? []}
           isLoading={categories.isPending}
           siteId={siteId}
@@ -285,6 +307,7 @@ export function RoomEditor({
             name="floor"
             placeholder="Optional"
             description="Blank for a single-storey Site."
+            error={fieldErrors.floor}
             value={values.floor}
             onChange={onField}
           />
@@ -295,7 +318,7 @@ export function RoomEditor({
             min={1}
             max={50}
             required
-            error={errors.capacity}
+            error={fieldErrors.capacity}
             hint="Maximum guests this room can hold; reservations check it before a room is offered."
             value={values.capacity}
             onChange={onField}
@@ -347,14 +370,14 @@ export function RoomEditor({
             name="base_rate"
             type="number"
             min={0}
-            error={errors.base_rate}
+            error={fieldErrors.base_rate}
             step="0.01"
             placeholder="Optional"
             hint="What one night costs before taxes or fees. Zero means the room cannot be sold."
             value={values.base_rate}
             onChange={onField}
           />
-          <Field id="room-currency" label="Currency" error={errors.currency}>
+          <Field id="room-currency" label="Currency" error={fieldErrors.currency}>
             {(control) => (
               <select
                 {...control}

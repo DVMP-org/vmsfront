@@ -16,6 +16,7 @@ import {
   useUploadDocument,
 } from "@/features/documents/queries";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import {
   fromZonedDateInputValue,
   toZonedDateTimeInputValue,
@@ -278,6 +279,7 @@ export function LeaseFormDrawer({
   }, [isOpen, lease?.id, siteTimezone]);
 
   function update$<Key extends keyof Draft>(key: Key, value: Draft[Key]) {
+    if (mutation.isError) mutation.reset();
     setDraft((current) => {
       const next = { ...current, [key]: value };
       // The tenure is the operator's input; the end date follows from it.
@@ -370,6 +372,7 @@ export function LeaseFormDrawer({
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (mutation.isError) mutation.reset();
     setShowErrors(true);
     if (Object.keys(errors).length > 0) return;
     if (!siteTimezone) return;
@@ -411,10 +414,57 @@ export function LeaseFormDrawer({
     }
   }
 
-  const failure = mutation.isError
-    ? parseApiError(mutation.error).message
-    : null;
-  const visible = (key: string) => (showErrors ? errors[key] : undefined);
+  const requestError = mutation.isError ? parseApiError(mutation.error) : null;
+  const errorFieldIds: Record<string, string> = {
+    place_id: "place_id",
+    party_id: "party_id",
+    kind: "kind",
+    reference: "reference",
+    starts_at: "starts_at",
+    ends_at: "ends_at",
+    rent_amount: "rent_amount",
+    currency: "currency",
+    rent_cadence: "rent_cadence",
+    deposit_amount: "deposit_amount",
+    notice_days: "notice_days",
+    notes: "notes",
+  };
+  let chargeLineOffset = 0;
+  if (Number(draft.rent_amount) > 0) {
+    errorFieldIds["charge_lines.0.amount"] = "rent_amount";
+    errorFieldIds["charge_lines[0].amount"] = "rent_amount";
+    errorFieldIds["charge_lines.0.currency"] = "currency";
+    errorFieldIds["charge_lines[0].currency"] = "currency";
+    errorFieldIds["charge_lines.0.recurrence"] = "rent_cadence";
+    errorFieldIds["charge_lines[0].recurrence"] = "rent_cadence";
+    chargeLineOffset = 1;
+  }
+  draft.extras.forEach((line, index) => {
+    const lineIndex = chargeLineOffset + index;
+    const nameKey = `extra-${line.key}-name`;
+    const amountKey = `extra-${line.key}-amount`;
+    const cadenceKey = `extra-${line.key}-recurrence`;
+    errorFieldIds[`charge_lines.${lineIndex}.name`] = nameKey;
+    errorFieldIds[`charge_lines[${lineIndex}].name`] = nameKey;
+    errorFieldIds[`charge_lines.${lineIndex}.amount`] = amountKey;
+    errorFieldIds[`charge_lines[${lineIndex}].amount`] = amountKey;
+    errorFieldIds[`charge_lines.${lineIndex}.recurrence`] = cadenceKey;
+    errorFieldIds[`charge_lines[${lineIndex}].recurrence`] = cadenceKey;
+  });
+  const mappedRequestErrors = requestError
+    ? mapApiFieldErrors(requestError.fieldErrors, errorFieldIds)
+    : { errors: {}, hasUnmappedErrors: false };
+  const fieldErrors = {
+    ...mappedRequestErrors.errors,
+    ...(showErrors ? errors : {}),
+  };
+  const failure =
+    requestError &&
+    (mappedRequestErrors.hasUnmappedErrors ||
+      !Object.keys(mappedRequestErrors.errors).length)
+      ? requestError.message
+      : null;
+  const visible = (key: string) => fieldErrors[key];
 
   return (
     <FormDrawer
@@ -549,7 +599,7 @@ export function LeaseFormDrawer({
         )}
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field id="lease-kind" label="Agreement type">
+          <Field id="lease-kind" label="Agreement type" error={visible("kind")}>
             {(control) => (
               <select
                 {...control}
@@ -571,6 +621,7 @@ export function LeaseFormDrawer({
             id="lease-reference"
             label="Reference"
             description="Optional, for the signed document."
+            error={visible("reference")}
           >
             {(control) => (
               <input
@@ -675,6 +726,7 @@ export function LeaseFormDrawer({
           id="lease-notice"
           label="Notice period (days)"
           description="Used when the term is renewed or ended early."
+          error={visible("notice_days")}
         >
           {(control) => (
             <input
@@ -695,7 +747,7 @@ export function LeaseFormDrawer({
         description="The amount is the total rent for the whole term; the cadence only decides how many payments it is split into. It becomes the first charge line, so the two cannot disagree."
       >
         <div className="grid gap-4 sm:grid-cols-3">
-          <Field id="lease-rent" label="Rent for the term">
+          <Field id="lease-rent" label="Rent for the term" error={visible("rent_amount")}>
             {(control) => (
               <input
                 {...control}
@@ -709,7 +761,7 @@ export function LeaseFormDrawer({
               />
             )}
           </Field>
-          <Field id="lease-currency" label="Currency" required>
+          <Field id="lease-currency" label="Currency" required error={visible("currency")}>
             {(control) => (
               <input
                 {...control}
@@ -723,7 +775,7 @@ export function LeaseFormDrawer({
               />
             )}
           </Field>
-          <Field id="lease-rent-cadence" label="Billed">
+          <Field id="lease-rent-cadence" label="Billed" error={visible("rent_cadence")}>
             {(control) => (
               <select
                 {...control}
@@ -756,6 +808,7 @@ export function LeaseFormDrawer({
           id="lease-deposit"
           label="Deposit"
           description="Recorded on the agreement; bill it as a one-off charge in additional charges."
+          error={visible("deposit_amount")}
         >
           {(control) => (
             <input
@@ -831,7 +884,11 @@ export function LeaseFormDrawer({
                     />
                   )}
                 </Field>
-                <Field id={`lease-extra-cadence-${line.key}`} label="Billed">
+                <Field
+                  id={`lease-extra-cadence-${line.key}`}
+                  label="Billed"
+                  error={visible(`extra-${line.key}-recurrence`)}
+                >
                   {(control) => (
                     <select
                       {...control}
@@ -1034,7 +1091,11 @@ export function LeaseFormDrawer({
       </FormSection>
 
       <FormSection title="Notes">
-        <Field id="lease-notes" label="Internal notes">
+        <Field
+          id="lease-notes"
+          label="Internal notes"
+          error={visible("notes")}
+        >
           {(control) => (
             <textarea
               {...control}

@@ -4,9 +4,10 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
-import { fieldControlClassName } from "@/components/ui/form/Field";
+import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { Drawer } from "@/components/ui/Drawer";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { formatMoneyWithCode } from "@/lib/currency";
 import { formatCalendarDate } from "@/lib/datetime";
 import { chargesApi, type Schedule } from "./api";
@@ -26,7 +27,8 @@ export function BulkWaiverDrawer({
   onChanged: () => Promise<void>;
 }) {
   const [reason, setReason] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
   const mutation = useMutation({
     mutationFn: () =>
       chargesApi.waiveSchedules({
@@ -35,15 +37,33 @@ export function BulkWaiverDrawer({
       }),
     onSuccess: async () => {
       setReason("");
-      setError(null);
+      setLocalErrors({});
+      setFormError(null);
       await onChanged();
       onClose();
     },
-    onError: (cause) => setError(parseApiError(cause).message),
   });
+  const requestError = mutation.isError
+    ? parseApiError(mutation.error)
+    : null;
+  const mappedRequestErrors = requestError
+    ? mapApiFieldErrors(requestError.fieldErrors, {
+        reason: "bulk-waiver-reason",
+      })
+    : { errors: {}, hasUnmappedErrors: false };
+  const fieldErrors = { ...mappedRequestErrors.errors, ...localErrors };
+  const requestErrorAlert =
+    requestError &&
+    (mappedRequestErrors.hasUnmappedErrors ||
+      !Object.keys(mappedRequestErrors.errors).length)
+      ? requestError.message
+      : null;
+  const alert = formError ?? requestErrorAlert;
   const close = () => {
     setReason("");
-    setError(null);
+    setLocalErrors({});
+    setFormError(null);
+    mutation.reset();
     onClose();
   };
   const currency = schedules[0]?.currency ?? "NGN";
@@ -92,37 +112,55 @@ export function BulkWaiverDrawer({
                 {formatMoneyWithCode(total, currency)}
               </span>
             </p>
-            {error ? (
+            {alert ? (
               <InlineAlert tone="danger" title="Bulk waiver failed">
-                {error}
+                {alert}
               </InlineAlert>
             ) : null}
             <form
               className="space-y-4"
               onSubmit={(event) => {
                 event.preventDefault();
-                setError(null);
+                if (mutation.isError) mutation.reset();
+                setFormError(null);
                 if (!reason.trim()) {
-                  setError("Enter a reason for the waiver.");
+                  setLocalErrors({
+                    "bulk-waiver-reason": "Enter a reason for the waiver.",
+                  });
                   return;
                 }
+                setLocalErrors({});
                 mutation.mutate();
               }}
             >
-              <label className="block space-y-1 text-xs font-medium">
-                <span>Reason</span>
-                <textarea
-                  value={reason}
-                  onChange={(event) => setReason(event.target.value)}
-                  maxLength={500}
-                  rows={3}
-                  className={fieldControlClassName}
-                  required
-                />
-                <span className="block text-[11px] font-normal text-[var(--vms-ink-muted)]">
-                  Shared by every waiver recorded in this run.
-                </span>
-              </label>
+              <Field
+                id="bulk-waiver-reason"
+                label="Reason"
+                required
+                error={fieldErrors["bulk-waiver-reason"]}
+                description="Shared by every waiver recorded in this run."
+              >
+                {(control) => (
+                  <textarea
+                    {...control}
+                    value={reason}
+                    onChange={(event) => {
+                      setReason(event.target.value);
+                      setLocalErrors((current) => {
+                        if (!current["bulk-waiver-reason"]) return current;
+                        const next = { ...current };
+                        delete next["bulk-waiver-reason"];
+                        return next;
+                      });
+                      if (mutation.isError) mutation.reset();
+                    }}
+                    maxLength={500}
+                    rows={3}
+                    className={fieldControlClassName}
+                    required
+                  />
+                )}
+              </Field>
               <Button
                 type="submit"
                 disabled={!reason.trim() || mutation.isPending}
@@ -169,7 +207,8 @@ export function ScheduleWaiverDrawer({
 }) {
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
   const [reversalReasons, setReversalReasons] = useState<
     Record<string, string>
   >({});
@@ -180,11 +219,12 @@ export function ScheduleWaiverDrawer({
     onSuccess: async () => {
       setAmount("");
       setReason("");
+      setLocalErrors({});
+      setFormError(null);
       await onChanged();
       await queryClient.invalidateQueries({ queryKey: ["charge-register"] });
       onClose();
     },
-    onError: (cause) => setError(parseApiError(cause).message),
   });
   const reverseMutation = useMutation({
     mutationFn: ({
@@ -198,12 +238,50 @@ export function ScheduleWaiverDrawer({
         reason: reversalReason,
       }),
     onSuccess: async () => {
+      setFormError(null);
       await onChanged();
       await queryClient.invalidateQueries({ queryKey: ["charge-register"] });
       onClose();
     },
-    onError: (cause) => setError(parseApiError(cause).message),
   });
+  const waiverRequestError = mutation.isError
+    ? parseApiError(mutation.error)
+    : null;
+  const mappedWaiverErrors = waiverRequestError
+    ? mapApiFieldErrors(waiverRequestError.fieldErrors, {
+        amount: "schedule-waiver-amount",
+        reason: "schedule-waiver-reason",
+      })
+    : { errors: {}, hasUnmappedErrors: false };
+  const reversalRequestError = reverseMutation.isError
+    ? parseApiError(reverseMutation.error)
+    : null;
+  const reversalReasonFieldId = reverseMutation.variables?.adjustmentId
+    ? `reversal-reason-${reverseMutation.variables.adjustmentId}`
+    : "";
+  const mappedReversalErrors = reversalRequestError
+    ? mapApiFieldErrors(
+        reversalRequestError.fieldErrors,
+        reversalReasonFieldId ? { reason: reversalReasonFieldId } : {},
+      )
+    : { errors: {}, hasUnmappedErrors: false };
+  const fieldErrors = {
+    ...mappedWaiverErrors.errors,
+    ...mappedReversalErrors.errors,
+    ...localErrors,
+  };
+  const requestErrorAlert =
+    (waiverRequestError &&
+    (mappedWaiverErrors.hasUnmappedErrors ||
+      !Object.keys(mappedWaiverErrors.errors).length)
+      ? waiverRequestError.message
+      : null) ??
+    (reversalRequestError &&
+    (mappedReversalErrors.hasUnmappedErrors ||
+      !Object.keys(mappedReversalErrors.errors).length)
+      ? reversalRequestError.message
+      : null);
+  const alert = formError ?? requestErrorAlert;
   const reversedIds = new Set(
     schedule?.adjustments
       .filter((adjustment) => adjustment.kind === "reversal")
@@ -243,9 +321,9 @@ export function ScheduleWaiverDrawer({
             />
           </dl>
 
-          {error ? (
+          {alert ? (
             <InlineAlert tone="danger" title="Adjustment failed">
-              {error}
+              {alert}
             </InlineAlert>
           ) : null}
 
@@ -295,21 +373,36 @@ export function ScheduleWaiverDrawer({
                     adjustment.kind === "waiver" &&
                     !reversedIds.has(adjustment.id) ? (
                       <div className="mt-3 space-y-2 border-t border-[var(--vms-line)] pt-3">
-                        <label className="block space-y-1 text-xs font-medium">
-                          <span>Reason for reversal</span>
-                          <input
-                            value={reversalReasons[adjustment.id] ?? ""}
-                            onChange={(event) =>
-                              setReversalReasons((current) => ({
-                                ...current,
-                                [adjustment.id]: event.target.value,
-                              }))
-                            }
-                            maxLength={500}
-                            className={fieldControlClassName}
-                            placeholder="Explain why the waiver is being reversed"
-                          />
-                        </label>
+                        <Field
+                          id={`reversal-reason-${adjustment.id}`}
+                          label="Reason for reversal"
+                          error={fieldErrors[`reversal-reason-${adjustment.id}`]}
+                        >
+                          {(control) => (
+                            <input
+                              {...control}
+                              value={reversalReasons[adjustment.id] ?? ""}
+                              onChange={(event) => {
+                                setReversalReasons((current) => ({
+                                  ...current,
+                                  [adjustment.id]: event.target.value,
+                                }));
+                                setLocalErrors((current) => {
+                                  const fieldId = `reversal-reason-${adjustment.id}`;
+                                  if (!current[fieldId]) return current;
+                                  const next = { ...current };
+                                  delete next[fieldId];
+                                  return next;
+                                });
+                                if (reverseMutation.isError)
+                                  reverseMutation.reset();
+                              }}
+                              maxLength={500}
+                              className={fieldControlClassName}
+                              placeholder="Explain why the waiver is being reversed"
+                            />
+                          )}
+                        </Field>
                         <Button
                           variant="secondary"
                           size="sm"
@@ -347,22 +440,24 @@ export function ScheduleWaiverDrawer({
               className="space-y-4 border-t border-[var(--vms-line)] pt-4"
               onSubmit={(event) => {
                 event.preventDefault();
-                setError(null);
+                if (mutation.isError) mutation.reset();
+                setFormError(null);
+                const nextErrors: Record<string, string> = {};
                 const numericAmount = Number(amount);
                 if (
                   !Number.isFinite(numericAmount) ||
                   numericAmount <= 0 ||
                   numericAmount > Number(schedule.balance)
                 ) {
-                  setError(
-                    "Enter an amount greater than zero and no more than the remaining balance.",
-                  );
-                  return;
+                  nextErrors["schedule-waiver-amount"] =
+                    "Enter an amount greater than zero and no more than the remaining balance.";
                 }
                 if (!reason.trim()) {
-                  setError("Enter a reason for the waiver.");
-                  return;
+                  nextErrors["schedule-waiver-reason"] =
+                    "Enter a reason for the waiver.";
                 }
+                setLocalErrors(nextErrors);
+                if (Object.keys(nextErrors).length) return;
                 mutation.mutate({
                   amount: numericAmount.toFixed(2),
                   reason: reason.trim(),
@@ -370,31 +465,63 @@ export function ScheduleWaiverDrawer({
               }}
             >
               <h3 className="text-sm font-semibold">Record a waiver</h3>
-              <label className="block space-y-1 text-xs font-medium">
-                <span>Amount</span>
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  min="0.01"
-                  max={schedule.balance}
-                  step="0.01"
-                  value={amount}
-                  onChange={(event) => setAmount(event.target.value)}
-                  className={fieldControlClassName}
-                  required
-                />
-              </label>
-              <label className="block space-y-1 text-xs font-medium">
-                <span>Reason</span>
-                <textarea
-                  value={reason}
-                  onChange={(event) => setReason(event.target.value)}
-                  maxLength={500}
-                  rows={3}
-                  className={fieldControlClassName}
-                  required
-                />
-              </label>
+              <Field
+                id="schedule-waiver-amount"
+                label="Amount"
+                required
+                error={fieldErrors["schedule-waiver-amount"]}
+              >
+                {(control) => (
+                  <input
+                    {...control}
+                    type="number"
+                    inputMode="decimal"
+                    min="0.01"
+                    max={schedule.balance}
+                    step="0.01"
+                    value={amount}
+                    onChange={(event) => {
+                      setAmount(event.target.value);
+                      setLocalErrors((current) => {
+                        if (!current["schedule-waiver-amount"]) return current;
+                        const next = { ...current };
+                        delete next["schedule-waiver-amount"];
+                        return next;
+                      });
+                      if (mutation.isError) mutation.reset();
+                    }}
+                    className={fieldControlClassName}
+                    required
+                  />
+                )}
+              </Field>
+              <Field
+                id="schedule-waiver-reason"
+                label="Reason"
+                required
+                error={fieldErrors["schedule-waiver-reason"]}
+              >
+                {(control) => (
+                  <textarea
+                    {...control}
+                    value={reason}
+                    onChange={(event) => {
+                      setReason(event.target.value);
+                      setLocalErrors((current) => {
+                        if (!current["schedule-waiver-reason"]) return current;
+                        const next = { ...current };
+                        delete next["schedule-waiver-reason"];
+                        return next;
+                      });
+                      if (mutation.isError) mutation.reset();
+                    }}
+                    maxLength={500}
+                    rows={3}
+                    className={fieldControlClassName}
+                    required
+                  />
+                )}
+              </Field>
               <Button
                 type="submit"
                 disabled={mutation.isPending}

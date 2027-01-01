@@ -285,6 +285,7 @@ function AddPartyModal({
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("");
   const [place, setPlace] = useState<{ id: string; name: string } | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const mutation = useMutation({
     mutationFn: () => {
       const body: AddPlacePersonInput = {
@@ -298,6 +299,28 @@ function AddPartyModal({
     onSuccess: () =>
       onSaved("Party attached to the selected Place and onboarding prepared."),
   });
+  const parsedError = mutation.isError ? parseApiError(mutation.error) : null;
+  const serverFieldErrors = parsedError?.fieldErrors ?? {};
+  const knownFields = ["display_name", "email", "place_id", "role"];
+  const hasUnmappedError = Object.keys(serverFieldErrors).some(
+    (field) => !knownFields.includes(field),
+  );
+  const formError =
+    parsedError &&
+    (Object.keys(serverFieldErrors).length === 0 || hasUnmappedError)
+      ? parsedError.message
+      : null;
+  const fieldError = (field: string) =>
+    errors[field] || serverFieldErrors[field];
+  function clearFieldError(...fields: string[]) {
+    setErrors((current) => {
+      if (!fields.some((field) => current[field])) return current;
+      const next = { ...current };
+      fields.forEach((field) => delete next[field]);
+      return next;
+    });
+    if (mutation.isError) mutation.reset();
+  }
   return (
     <Modal
       isOpen={open}
@@ -309,23 +332,49 @@ function AddPartyModal({
       <form
         onSubmit={(event: FormEvent) => {
           event.preventDefault();
-          if (displayName.trim() && email.trim() && place) mutation.mutate();
+          const nextErrors: Record<string, string> = {};
+          if (!displayName.trim()) {
+            nextErrors.display_name = "Enter the party's full name.";
+          }
+          if (!email.trim()) {
+            nextErrors.email = "Enter an email address.";
+          } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+            nextErrors.email = "Enter a valid email address.";
+          }
+          if (!place) nextErrors.place_id = "Choose a Place in this Site.";
+          setErrors(nextErrors);
+          if (Object.keys(nextErrors).length) return;
+          if (mutation.isError) mutation.reset();
+          mutation.mutate();
         }}
         className="space-y-4"
       >
-        <Field id="person-name" label="Full name" required>
+        <Field
+          id="person-name"
+          label="Full name"
+          required
+          error={fieldError("display_name")}
+        >
           {(control) => (
             <input
               {...control}
               className={fieldControlClassName}
               value={displayName}
-              onChange={(event) => setDisplayName(event.target.value)}
+              onChange={(event) => {
+                setDisplayName(event.target.value);
+                clearFieldError("display_name");
+              }}
               autoComplete="name"
               required
             />
           )}
         </Field>
-        <Field id="person-email" label="Email address" required>
+        <Field
+          id="person-email"
+          label="Email address"
+          required
+          error={fieldError("email")}
+        >
           {(control) => (
             <input
               {...control}
@@ -334,27 +383,46 @@ function AddPartyModal({
               inputMode="email"
               autoComplete="email"
               value={email}
-              onChange={(event) => setEmail(event.target.value)}
+              onChange={(event) => {
+                setEmail(event.target.value);
+                clearFieldError("email");
+              }}
               required
             />
           )}
         </Field>
-        <div className="space-y-2">
-          <p className="text-[13px] font-semibold">Place</p>
-          <PlacePicker
-            siteId={siteId!}
-            label="Choose a Place in this Site"
-            value={place}
-            onChange={setPlace}
-          />
-        </div>
-        <Field id="person-role" label="Party role">
+        <Field
+          id="person-place"
+          label="Place"
+          required
+          error={fieldError("place_id")}
+        >
+          {() => (
+            <PlacePicker
+              siteId={siteId!}
+              label="Choose a Place in this Site"
+              value={place}
+              onChange={(value) => {
+                setPlace(value);
+                clearFieldError("place_id");
+              }}
+            />
+          )}
+        </Field>
+        <Field
+          id="person-role"
+          label="Party role"
+          error={fieldError("role")}
+        >
           {(control) => (
             <select
               {...control}
               className={fieldControlClassName}
               value={role}
-              onChange={(event) => setRole(event.target.value)}
+              onChange={(event) => {
+                setRole(event.target.value);
+                clearFieldError("role");
+              }}
             >
               <option value="">Use the Place default</option>
               {roles.map((item) => (
@@ -365,9 +433,13 @@ function AddPartyModal({
             </select>
           )}
         </Field>
-        {mutation.isError ? (
-          <InlineAlert tone="danger" title="Party could not be added">
-            {parseApiError(mutation.error).message}
+        {formError ? (
+          <InlineAlert
+            tone="danger"
+            title="Party could not be added"
+            onDismiss={() => mutation.reset()}
+          >
+            {formError}
           </InlineAlert>
         ) : null}
         <div className="flex justify-end gap-2">
@@ -376,12 +448,7 @@ function AddPartyModal({
           </Button>
           <Button
             type="submit"
-            disabled={
-              mutation.isPending ||
-              !displayName.trim() ||
-              !email.trim() ||
-              !place
-            }
+            disabled={mutation.isPending}
           >
             <Mail className="h-4 w-4" aria-hidden="true" />
             {mutation.isPending ? "Adding…" : "Add and invite"}

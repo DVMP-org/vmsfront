@@ -3,6 +3,7 @@
 import { CalendarDays, Search } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
+import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { formatCalendarDate } from "@/lib/datetime";
 import { nightsBetween } from "../../public-lib";
 
@@ -28,6 +29,8 @@ export function PublicStaySearch({
 }) {
   const nights = nightsBetween(checkIn, checkOut);
   const backwards = checkIn !== "" && checkOut !== "" && nights === 0;
+  const roomsInvalid =
+    rooms !== "" && (Number(rooms) < 1 || Number(rooms) > 10);
   const canSearch =
     nights > 0 && Number(rooms) >= 1 && Number(rooms) <= 10 && !isSearching;
 
@@ -40,45 +43,63 @@ export function PublicStaySearch({
       }}
     >
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-[1fr_1fr_0.65fr_auto] sm:items-end">
-        <label className="block min-w-0 text-xs font-medium text-[var(--vms-ink)]">
-          <span className="mb-1 block">Check-in</span>
-          <input
-            className="h-10 w-full rounded-md border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-sm"
-            name="check_in"
-            type="date"
-            min={formatCalendarDate(new Date())}
-            required
-            value={checkIn}
-            onChange={(event) => onChange("checkIn", event.currentTarget.value)}
-          />
-        </label>
-        <label className="block min-w-0 text-xs font-medium text-[var(--vms-ink)]">
-          <span className="mb-1 block">Check-out</span>
-          <input
-            className="h-10 w-full rounded-md border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-sm"
-            name="check_out"
-            type="date"
-            min={checkIn}
-            required
-            value={checkOut}
-            onChange={(event) =>
-              onChange("checkOut", event.currentTarget.value)
-            }
-          />
-        </label>
-        <label className="block min-w-0 text-xs font-medium text-[var(--vms-ink)]">
-          <span className="mb-1 block">Rooms</span>
-          <input
-            className="h-10 w-full rounded-md border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-sm"
-            name="rooms"
-            type="number"
-            min={1}
-            max={10}
-            required
-            value={rooms}
-            onChange={(event) => onChange("rooms", event.currentTarget.value)}
-          />
-        </label>
+        <Field id="public-stay-check-in" label="Check-in" required>
+          {(control) => (
+            <input
+              {...control}
+              className={fieldControlClassName}
+              name="check_in"
+              type="date"
+              min={formatCalendarDate(new Date())}
+              required
+              value={checkIn}
+              onChange={(event) =>
+                onChange("checkIn", event.currentTarget.value)
+              }
+            />
+          )}
+        </Field>
+        <Field
+          id="public-stay-check-out"
+          label="Check-out"
+          required
+          error={backwards ? "Check-out must be after check-in." : undefined}
+        >
+          {(control) => (
+            <input
+              {...control}
+              className={fieldControlClassName}
+              name="check_out"
+              type="date"
+              min={checkIn}
+              required
+              value={checkOut}
+              onChange={(event) =>
+                onChange("checkOut", event.currentTarget.value)
+              }
+            />
+          )}
+        </Field>
+        <Field
+          id="public-stay-rooms"
+          label="Rooms"
+          required
+          error={roomsInvalid ? "Enter between 1 and 10 rooms." : undefined}
+        >
+          {(control) => (
+            <input
+              {...control}
+              className={fieldControlClassName}
+              name="rooms"
+              type="number"
+              min={1}
+              max={10}
+              required
+              value={rooms}
+              onChange={(event) => onChange("rooms", event.currentTarget.value)}
+            />
+          )}
+        </Field>
         <Button
           type="submit"
           disabled={!canSearch}

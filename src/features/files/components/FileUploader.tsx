@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { AlertCircle, CheckCircle2, RotateCw, Upload, X } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
@@ -52,6 +52,7 @@ export function FileUploader({
   const inputRef = useRef<HTMLInputElement>(null);
   const pickerTriggerRef = useRef<HTMLButtonElement | null>(null);
   const pickerOpenRef = useRef(false);
+  const messageId = useId();
   const [dragging, setDragging] = useState(false);
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [message, setMessage] = useState<string | null>(null);
@@ -145,9 +146,11 @@ export function FileUploader({
       <div
         className={cn(
           "relative rounded-xl border border-dashed px-4 py-5 text-center transition-colors",
-          dragging
-            ? "border-[var(--vms-active-accent)] bg-[var(--vms-coral-soft)]"
-            : "border-[var(--vms-line)] bg-[var(--vms-surface-subtle)]",
+          message
+            ? "border-[var(--vms-danger)] bg-[var(--vms-danger-subtle)]"
+            : dragging
+              ? "border-[var(--vms-active-accent)] bg-[var(--vms-coral-soft)]"
+              : "border-[var(--vms-line)] bg-[var(--vms-surface-subtle)]",
           disabled && "opacity-60",
         )}
         onDragOver={(event) => {
@@ -162,6 +165,8 @@ export function FileUploader({
           type="file"
           aria-hidden="true"
           tabIndex={-1}
+          aria-invalid={message ? true : undefined}
+          aria-describedby={message ? messageId : undefined}
           className="fixed left-0 top-0 size-px opacity-0"
           accept={
             accept ??
@@ -214,7 +219,11 @@ export function FileUploader({
       </div>
 
       {message ? (
-        <p role="alert" className="text-sm text-[var(--vms-danger)]">
+        <p
+          id={messageId}
+          role="alert"
+          className="text-sm font-medium text-[var(--vms-danger)]"
+        >
           {message}
         </p>
       ) : null}

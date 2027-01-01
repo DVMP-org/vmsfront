@@ -120,9 +120,10 @@ export function useCreateOrganization(options?: {
     },
     onError: (err: any) => {
       const parsedError = parseApiError(err);
-      setError(parsedError.message);
+      const hasFieldErrors = Object.keys(parsedError.fieldErrors).length > 0;
+      setError(hasFieldErrors ? null : parsedError.message);
       setFieldErrors(parsedError.fieldErrors);
-      toast.error(parsedError.message);
+      if (!hasFieldErrors) toast.error(parsedError.message);
     },
   });
 

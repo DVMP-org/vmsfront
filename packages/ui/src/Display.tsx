@@ -7,6 +7,7 @@ import {
   IconAlertCircle,
   IconAlertTriangle,
   IconCheckCircle,
+  IconClose,
   IconInfo,
   IconUserRound,
   renderIcon,
@@ -79,12 +80,16 @@ export function InlineAlert({
   title,
   children,
   action,
+  onDismiss,
+  dismissLabel = "Dismiss notification",
   className,
 }: {
   tone?: InlineAlertTone;
   title?: string;
   children?: React.ReactNode;
   action?: React.ReactNode;
+  onDismiss?: () => void;
+  dismissLabel?: string;
   className?: string;
 }) {
   const Icon = alertIcons[tone];
@@ -99,6 +104,16 @@ export function InlineAlert({
         {children ? <div className="vms-ui-alert__copy">{children}</div> : null}
       </div>
       {action ? <div className="vms-ui-alert__action">{action}</div> : null}
+      {onDismiss ? (
+        <button
+          type="button"
+          className="vms-ui-alert__dismiss"
+          aria-label={dismissLabel}
+          onClick={onDismiss}
+        >
+          <IconClose className="vms-ui-icon-sm" />
+        </button>
+      ) : null}
     </div>
   );
 }

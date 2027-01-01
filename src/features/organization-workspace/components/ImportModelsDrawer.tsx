@@ -16,6 +16,7 @@ import { FormDrawer } from "@/components/ui/form/FormDrawer";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { cn } from "@/lib/utils";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 
 import type { OrganizationImportModel, OrganizationImportResult } from "../api";
 import {
@@ -169,9 +170,22 @@ export function ImportModelsDrawer({
   const description = importModelDescriptions[model];
   const canSubmit =
     Boolean((scope === "site" ? siteId : slug) && file) && !mutation.isPending;
-  const errorMessage = mutation.isError
-    ? parseApiError(mutation.error).message
-    : null;
+  const requestError = mutation.isError ? parseApiError(mutation.error) : null;
+  const mappedRequestErrors = requestError
+    ? mapApiFieldErrors(requestError.fieldErrors, {
+        file: "import-file",
+        file_name: "import-file",
+        filename: "import-file",
+      })
+    : { errors: {}, hasUnmappedErrors: false };
+  const errorMessage =
+    requestError &&
+    (mappedRequestErrors.hasUnmappedErrors ||
+      !Object.keys(mappedRequestErrors.errors).length)
+      ? requestError.message
+      : null;
+  const fileFieldError =
+    fileError ?? mappedRequestErrors.errors["import-file"];
 
   const selectedFileSize = useMemo(() => {
     if (!file) return "";
@@ -230,7 +244,10 @@ export function ImportModelsDrawer({
               type="button"
               role="tab"
               aria-selected={selected}
-              onClick={() => setModel(item)}
+              onClick={() => {
+                if (mutation.isError) mutation.reset();
+                setModel(item);
+              }}
               className={cn(
                 "min-h-11 rounded-[var(--vms-radius-control)] px-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]",
                 selected
@@ -276,7 +293,7 @@ export function ImportModelsDrawer({
             id="import-file"
             label={`${label} CSV file`}
             required
-            error={fileError ?? undefined}
+            error={fileFieldError}
             description={
               file
                 ? `${file.name} · ${selectedFileSize}`
@@ -284,7 +301,14 @@ export function ImportModelsDrawer({
             }
           >
             {(control) => (
-              <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[var(--vms-radius-control)] border border-dashed border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-sm text-[var(--vms-ink-muted)] transition-colors hover:bg-[var(--vms-surface-subtle)] focus-within:ring-2 focus-within:ring-[var(--vms-focus)]">
+              <label
+                className={cn(
+                  "flex min-h-11 cursor-pointer items-center gap-3 rounded-[var(--vms-radius-control)] border px-3 text-sm transition-colors focus-within:ring-2",
+                  fileFieldError
+                    ? "border-[var(--vms-danger)] bg-[var(--vms-danger-subtle)] text-[var(--vms-danger)] focus-within:ring-[var(--vms-danger)]"
+                    : "border-dashed border-[var(--vms-line-strong)] bg-[var(--vms-surface)] text-[var(--vms-ink-muted)] hover:bg-[var(--vms-surface-subtle)] focus-within:ring-[var(--vms-focus)]",
+                )}
+              >
                 <Upload className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span className="min-w-0 truncate">
                   {file ? file.name : "Choose a CSV file"}
@@ -306,6 +330,7 @@ export function ImportModelsDrawer({
                       setFileError("Choose a file with the .csv extension.");
                       event.currentTarget.value = "";
                       setResult(null);
+                      if (mutation.isError) mutation.reset();
                       return;
                     }
                     setFile(selected);
@@ -313,6 +338,7 @@ export function ImportModelsDrawer({
                       selected ? null : "Choose a CSV file to continue.",
                     );
                     setResult(null);
+                    if (mutation.isError) mutation.reset();
                   }}
                   disabled={mutation.isPending}
                 />

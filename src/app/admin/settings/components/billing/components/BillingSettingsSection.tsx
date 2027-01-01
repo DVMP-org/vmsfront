@@ -31,7 +31,6 @@ import {
   FileText,
   Plus,
   Save,
-  AlertCircle,
   Globe,
   Hash,
   ShieldCheck,
@@ -583,15 +582,13 @@ export function BillingSettingsSection() {
         </CardHeader>
         <CardContent className="pt-6">
           {error && (
-            <div className="flex items-start gap-3 p-4 rounded-xl bg-red-50 border border-red-200 mb-6">
-              <AlertCircle className="h-5 w-5 text-red-600 flex-shrink-0 mt-0.5" />
-              <div>
-                <p className="text-sm font-medium text-red-800 ">
-                  Error saving settings
-                </p>
-                <p className="text-sm text-red-700 ">{error}</p>
-              </div>
-            </div>
+            <InlineAlert
+              tone="danger"
+              title="Error saving settings"
+              className="mb-6"
+            >
+              {error}
+            </InlineAlert>
           )}
 
           <div className="space-y-8">

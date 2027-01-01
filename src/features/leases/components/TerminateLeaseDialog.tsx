@@ -3,9 +3,11 @@
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { Modal } from "@/components/ui/Modal";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 
 import type { Lease } from "../api";
 import { useTerminateLease } from "../queries";
@@ -38,7 +40,22 @@ export function TerminateLeaseDialog({
   const [reason, setReason] = useState("");
   const [endCharges, setEndCharges] = useState(true);
   const [waivePending, setWaivePending] = useState(false);
+  const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
   const mutation = useTerminateLease(siteId);
+  const requestError = mutation.isError ? parseApiError(mutation.error) : null;
+  const mappedRequestErrors = requestError
+    ? mapApiFieldErrors(requestError.fieldErrors, {
+        terminated_on: "terminate-on",
+        reason: "terminate-reason",
+      })
+    : { errors: {}, hasUnmappedErrors: false };
+  const fieldErrors = { ...mappedRequestErrors.errors, ...localErrors };
+  const requestErrorAlert =
+    requestError &&
+    (mappedRequestErrors.hasUnmappedErrors ||
+      !Object.keys(mappedRequestErrors.errors).length)
+      ? requestError.message
+      : null;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -46,6 +63,7 @@ export function TerminateLeaseDialog({
     setReason("");
     setEndCharges(true);
     setWaivePending(false);
+    setLocalErrors({});
     mutation.reset();
     // Reset only when the dialog opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -57,6 +75,13 @@ export function TerminateLeaseDialog({
     lease.status === "draft" || lease.status === "pending_signature";
 
   function submit() {
+    if (mutation.isError) mutation.reset();
+    const nextErrors: Record<string, string> = {};
+    if (!terminatedOn) {
+      nextErrors["terminate-on"] = "Choose the date the lease ends.";
+    }
+    setLocalErrors(nextErrors);
+    if (Object.keys(nextErrors).length) return;
     mutation.mutate(
       {
         id: lease!.id,
@@ -67,6 +92,16 @@ export function TerminateLeaseDialog({
       },
       { onSuccess: () => onClose() },
     );
+  }
+
+  function clearFieldError(fieldId: string) {
+    setLocalErrors((current) => {
+      if (!current[fieldId]) return current;
+      const next = { ...current };
+      delete next[fieldId];
+      return next;
+    });
+    if (mutation.isError) mutation.reset();
   }
 
   return (
@@ -97,35 +132,55 @@ export function TerminateLeaseDialog({
             : "Charges stop on the date you choose. Anything already invoiced stays outstanding and can still be collected."}
         </p>
 
-        {mutation.isError ? (
-          <p
-            role="alert"
-            className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-danger)] bg-[var(--vms-danger-subtle)] p-3 text-sm text-[var(--vms-danger)]"
+        {requestErrorAlert ? (
+          <InlineAlert
+            tone="danger"
+            title={
+              isDraft
+                ? "Draft could not be cancelled"
+                : "Lease could not be terminated"
+            }
+            onDismiss={() => mutation.reset()}
           >
-            {parseApiError(mutation.error).message}
-          </p>
+            {requestErrorAlert}
+          </InlineAlert>
         ) : null}
 
-        <Field id="terminate-on" label="Ends on" required>
+        <Field
+          id="terminate-on"
+          label="Ends on"
+          required
+          error={fieldErrors["terminate-on"]}
+        >
           {(control) => (
             <input
               {...control}
               type="date"
               className={fieldControlClassName}
               value={terminatedOn}
-              onChange={(event) => setTerminatedOn(event.target.value)}
+              onChange={(event) => {
+                setTerminatedOn(event.target.value);
+                clearFieldError("terminate-on");
+              }}
             />
           )}
         </Field>
 
-        <Field id="terminate-reason" label="Reason">
+        <Field
+          id="terminate-reason"
+          label="Reason"
+          error={fieldErrors["terminate-reason"]}
+        >
           {(control) => (
             <textarea
               {...control}
               className={fieldControlClassName}
               rows={2}
               value={reason}
-              onChange={(event) => setReason(event.target.value)}
+              onChange={(event) => {
+                setReason(event.target.value);
+                clearFieldError("terminate-reason");
+              }}
               placeholder="Tenant handed the space back"
             />
           )}

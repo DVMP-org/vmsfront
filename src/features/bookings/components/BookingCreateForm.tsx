@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { useWorkspaceContext } from "@/features/context/use-workspace-context";
 import { PanelState } from "@/features/dashboard/DashboardPrimitives";
@@ -13,6 +14,7 @@ import {
   toZonedDateTimeInputValue,
 } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { advanceCalendarDate } from "../lib";
 import { useCreateBooking } from "../queries";
 import type { AdminBookingCreateInput } from "../api-types";
@@ -118,6 +120,28 @@ export function BookingCreateForm({
     !hostMissing &&
     name.trim().length >= 2 &&
     Boolean(checkIn && checkOut && checkOut > checkIn);
+  const parsedError = create.isError ? parseApiError(create.error) : null;
+  const mappedErrors = parsedError
+    ? mapApiFieldErrors(parsedError.fieldErrors, {
+        source: "booking-source",
+        kind: "booking-kind",
+        place_id: "booking-place",
+        host_party_id: "booking-host",
+        check_in_at: "booking-check-in",
+        check_out_at: "booking-check-out",
+        guest_count: "booking-guests",
+        requester_name: "booking-name",
+        requester_email: "booking-email",
+        requester_phone: "booking-phone",
+        purpose: "booking-purpose",
+      })
+    : { errors: {}, hasUnmappedErrors: false };
+  const fieldErrors = mappedErrors.errors;
+  const formError =
+    parsedError &&
+    (mappedErrors.hasUnmappedErrors || !Object.keys(mappedErrors.errors).length)
+      ? parsedError.message
+      : "";
 
   useEffect(() => {
     onSubmitStateChange({ canSubmit, isSubmitting: create.isPending });
@@ -202,7 +226,12 @@ export function BookingCreateForm({
         );
       }}
     >
-      <Field id="booking-source" label="How did they reach us?" required>
+      <Field
+        id="booking-source"
+        label="How did they reach us?"
+        error={fieldErrors["booking-source"]}
+        required
+      >
         {(control) => (
           <select
             {...control}
@@ -224,6 +253,7 @@ export function BookingCreateForm({
           id="booking-kind"
           label="Hold or room?"
           description="A reservation holds nothing until a room is assigned."
+          error={fieldErrors["booking-kind"]}
         >
           {(control) => (
             <select
@@ -245,6 +275,7 @@ export function BookingCreateForm({
         <Field
           id="booking-place"
           label={domain === "hospitality" ? "Room" : "Place"}
+          error={fieldErrors["booking-place"]}
           required
         >
           {(control) => (
@@ -277,6 +308,7 @@ export function BookingCreateForm({
               ? "Nobody is registered at that place."
               : undefined
           }
+          error={fieldErrors["booking-host"]}
           required
         >
           {(control) => (
@@ -301,7 +333,7 @@ export function BookingCreateForm({
         <Field
           id="booking-check-in"
           label="Arriving"
-          error={checkInError}
+          error={fieldErrors["booking-check-in"] || checkInError}
           required
         >
           {(control) => (
@@ -322,6 +354,7 @@ export function BookingCreateForm({
           id="booking-check-out"
           label="Leaving"
           error={
+            fieldErrors["booking-check-out"] ||
             checkOutError ||
             (checkIn && checkOut && checkOut <= checkIn
               ? "Leaving must be after arriving."
@@ -361,7 +394,12 @@ export function BookingCreateForm({
         )}
       </p>
 
-      <Field id="booking-guests" label="Guests" required>
+      <Field
+        id="booking-guests"
+        label="Guests"
+        error={fieldErrors["booking-guests"]}
+        required
+      >
         {(control) => (
           <input
             {...control}
@@ -375,7 +413,12 @@ export function BookingCreateForm({
         )}
       </Field>
 
-      <Field id="booking-name" label="Who is it for?" required>
+      <Field
+        id="booking-name"
+        label="Who is it for?"
+        error={fieldErrors["booking-name"]}
+        required
+      >
         {(control) => (
           <input
             {...control}
@@ -388,7 +431,7 @@ export function BookingCreateForm({
       </Field>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field id="booking-email" label="Email">
+        <Field id="booking-email" label="Email" error={fieldErrors["booking-email"]}>
           {(control) => (
             <input
               {...control}
@@ -400,7 +443,7 @@ export function BookingCreateForm({
             />
           )}
         </Field>
-        <Field id="booking-phone" label="Phone">
+        <Field id="booking-phone" label="Phone" error={fieldErrors["booking-phone"]}>
           {(control) => (
             <input
               {...control}
@@ -414,7 +457,12 @@ export function BookingCreateForm({
         </Field>
       </div>
 
-      <Field id="booking-purpose" label="Purpose" description="Optional.">
+      <Field
+        id="booking-purpose"
+        label="Purpose"
+        description="Optional."
+        error={fieldErrors["booking-purpose"]}
+      >
         {(control) => (
           <textarea
             {...control}
@@ -427,13 +475,14 @@ export function BookingCreateForm({
         )}
       </Field>
 
-      {create.isError ? (
-        <p
-          role="alert"
-          className="text-xs font-medium text-[var(--vms-danger)]"
+      {formError ? (
+        <InlineAlert
+          tone="danger"
+          title="Booking could not be created"
+          onDismiss={() => create.reset()}
         >
-          {parseApiError(create.error).message}
-        </p>
+          {formError}
+        </InlineAlert>
       ) : null}
 
       <p className="text-xs text-[var(--vms-ink-muted)]">

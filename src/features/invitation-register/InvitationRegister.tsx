@@ -598,16 +598,13 @@ function CreateInvitationDrawer({
         valid_to: "invite-valid-to",
         max_uses: "invite-max-uses",
         purpose: "invite-purpose",
-        guests: "invite-guests",
       });
-      const guestErrors = Object.entries(parsed.fieldErrors).filter(
-        ([field]) =>
-          field === "display_name" ||
-          field === "email" ||
-          field === "phone" ||
-          field.startsWith("guests."),
-      );
-      const guestErrorKeys = new Set(guestErrors.map(([field]) => field));
+      const isGuestField = (field: string) =>
+        field === "display_name" ||
+        field === "email" ||
+        field === "phone" ||
+        field === "guests" ||
+        field.startsWith("guests.");
       const knownFields = new Set([
         "host_party_id",
         "destination_place_id",
@@ -615,21 +612,31 @@ function CreateInvitationDrawer({
         "valid_to",
         "max_uses",
         "purpose",
-        "guests",
       ]);
       const hasUnmappedErrors = Object.keys(parsed.fieldErrors).some(
-        (field) => !knownFields.has(field) && !guestErrorKeys.has(field),
+        (field) => !knownFields.has(field) && !isGuestField(field),
       );
-      const fieldErrors = {
-        ...mapped.errors,
-        ...(guestErrors.length
-          ? {
-              "invite-guests": guestErrors
-                .map(([, message]) => message)
-                .join(" "),
-            }
-          : {}),
-      };
+      const fieldErrors: Record<string, string> = { ...mapped.errors };
+      const guestFallback: string[] = [];
+      for (const [field, message] of Object.entries(parsed.fieldErrors)) {
+        const indexed = field.match(
+          /^guests\.(\d+)\.(display_name|name|email|phone)$/,
+        );
+        const guest = indexed ? guests[Number(indexed[1])] : undefined;
+        if (guest && indexed) {
+          const subfield = indexed[2];
+          const key =
+            subfield === "display_name" || subfield === "name"
+              ? `invite-guest-${guest.id}`
+              : `invite-guest-${subfield}-${guest.id}`;
+          fieldErrors[key] = message;
+        } else if (isGuestField(field)) {
+          guestFallback.push(message);
+        }
+      }
+      if (guestFallback.length) {
+        fieldErrors["invite-guests"] = guestFallback.join(" ");
+      }
       setErrors({
         ...fieldErrors,
         ...(hasUnmappedErrors || !Object.keys(fieldErrors).length
@@ -689,7 +696,11 @@ function CreateInvitationDrawer({
       const next = { ...current };
       delete next["invite-guests"];
       delete next.form;
-      guests.forEach((guest) => delete next[`invite-guest-${guest.id}`]);
+      guests.forEach((guest) => {
+        delete next[`invite-guest-${guest.id}`];
+        delete next[`invite-guest-email-${guest.id}`];
+        delete next[`invite-guest-phone-${guest.id}`];
+      });
       return next;
     });
   }
@@ -706,7 +717,11 @@ function CreateInvitationDrawer({
     );
     setErrors((current) => {
       const next = { ...current };
-      delete next[`invite-guest-${guestId}`];
+      if (field === "name") {
+        delete next[`invite-guest-${guestId}`];
+      } else {
+        delete next[`invite-guest-${field}-${guestId}`];
+      }
       delete next["invite-guests"];
       delete next.form;
       return next;
@@ -925,7 +940,11 @@ function CreateInvitationDrawer({
                     />
                   )}
                 </Field>
-                <Field id={`invite-guest-email-${guest.id}`} label="Email">
+                <Field
+                  id={`invite-guest-email-${guest.id}`}
+                  label="Email"
+                  error={errors[`invite-guest-email-${guest.id}`]}
+                >
                   {(control) => (
                     <input
                       {...control}
@@ -941,7 +960,11 @@ function CreateInvitationDrawer({
                     />
                   )}
                 </Field>
-                <Field id={`invite-guest-phone-${guest.id}`} label="Phone">
+                <Field
+                  id={`invite-guest-phone-${guest.id}`}
+                  label="Phone"
+                  error={errors[`invite-guest-phone-${guest.id}`]}
+                >
                   {(control) => (
                     <input
                       {...control}
@@ -971,6 +994,8 @@ function CreateInvitationDrawer({
                       setErrors((current) => {
                         const next = { ...current };
                         delete next[`invite-guest-${guest.id}`];
+                        delete next[`invite-guest-email-${guest.id}`];
+                        delete next[`invite-guest-phone-${guest.id}`];
                         delete next["invite-guests"];
                         delete next.form;
                         return next;

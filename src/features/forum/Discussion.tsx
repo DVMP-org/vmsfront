@@ -8,9 +8,12 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
+import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { Badge } from "@/components/ui/Badge";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { cn } from "@/lib/utils";
+import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { ForumStatus } from "./ForumStatus";
 import { field, surface, age, ErrorText, Pagination } from "./ForumPrimitives";
 import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
@@ -119,6 +122,47 @@ export function Discussion({
     setCategory(query.data?.topic.category_id ?? "");
     setAction(next);
   };
+  const sendError = send.isError ? parseApiError(send.error) : null;
+  const mappedSendError = sendError
+    ? mapApiFieldErrors(sendError.fieldErrors, {
+        content: "discussion-reply",
+        text: "discussion-reply",
+        reply: "discussion-reply",
+      })
+    : { errors: {}, hasUnmappedErrors: false };
+  const sendFieldErrors = mappedSendError.errors;
+  const sendAlert =
+    sendError &&
+    (mappedSendError.hasUnmappedErrors || !Object.keys(sendFieldErrors).length)
+      ? sendError.message
+      : null;
+  const changeError = change.isError ? parseApiError(change.error) : null;
+  const changeControlIds: Record<string, string> =
+    action?.type === "edit-topic"
+      ? {
+          title: "discussion-edit-title",
+          category_id: "discussion-edit-category",
+        }
+      : action?.type === "report"
+        ? {
+            reason: "discussion-edit-text",
+            content: "discussion-edit-text",
+            text: "discussion-edit-text",
+          }
+        : {
+            content: "discussion-edit-text",
+            text: "discussion-edit-text",
+          };
+  const mappedChangeError = changeError
+    ? mapApiFieldErrors(changeError.fieldErrors, changeControlIds)
+    : { errors: {}, hasUnmappedErrors: false };
+  const changeFieldErrors = mappedChangeError.errors;
+  const changeAlert =
+    changeError &&
+    (mappedChangeError.hasUnmappedErrors ||
+      !Object.keys(changeFieldErrors).length)
+      ? changeError.message
+      : null;
   if (query.isPending) return <ForumStatus loading />;
   if (query.isError)
     return (
@@ -348,22 +392,33 @@ export function Discussion({
           className={cn(surface, "space-y-4 p-4 sm:p-5")}
           onSubmit={(e) => {
             e.preventDefault();
+            if (send.isError) send.reset();
             send.mutate();
           }}
         >
-          <label className="block space-y-3 text-sm font-semibold">
-            Join the conversation
-            <textarea
-              className={field}
-              rows={5}
-              placeholder="Share your thoughts or ask a question…"
-              required
-              maxLength={20000}
-              value={reply}
-              onChange={(e) => setReply(e.target.value)}
-            />
-          </label>
-          <ErrorText error={send.error} />
+          <Field
+            id="discussion-reply"
+            label="Join the conversation"
+            required
+            error={sendFieldErrors["discussion-reply"]}
+          >
+            {(control) => (
+              <textarea
+                {...control}
+                className={fieldControlClassName}
+                rows={5}
+                placeholder="Share your thoughts or ask a question…"
+                required
+                maxLength={20000}
+                value={reply}
+                onChange={(e) => {
+                  setReply(e.target.value);
+                  if (send.isError) send.reset();
+                }}
+              />
+            )}
+          </Field>
+          {sendAlert ? <ErrorText error={send.error} /> : null}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs text-[var(--vms-ink-muted)]">
               Visible to your Site community. Keep it kind and constructive.
@@ -393,6 +448,7 @@ export function Discussion({
           className="space-y-4"
           onSubmit={(e) => {
             e.preventDefault();
+            if (change.isError) change.reset();
             change.mutate();
           }}
         >
@@ -404,49 +460,74 @@ export function Discussion({
             </p>
           ) : action?.type === "edit-topic" ? (
             <>
-              <label className="block space-y-2 text-sm font-medium">
-                Title
-                <Input
-                  required
-                  minLength={3}
-                  maxLength={256}
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                />
-              </label>
-              <label className="block space-y-2 text-sm font-medium">
-                Category
-                <select
-                  className={field}
-                  required
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                >
-                  {context.categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <Input
+                id="discussion-edit-title"
+                label="Title"
+                required
+                minLength={3}
+                maxLength={256}
+                value={title}
+                error={changeFieldErrors["discussion-edit-title"]}
+                onChange={(e) => {
+                  setTitle(e.target.value);
+                  if (change.isError) change.reset();
+                }}
+              />
+              <Field
+                id="discussion-edit-category"
+                label="Category"
+                required
+                error={changeFieldErrors["discussion-edit-category"]}
+              >
+                {(control) => (
+                  <select
+                    {...control}
+                    className={fieldControlClassName}
+                    required
+                    value={category}
+                    onChange={(e) => {
+                      setCategory(e.target.value);
+                      if (change.isError) change.reset();
+                    }}
+                  >
+                    {context.categories.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
             </>
           ) : (
-            <label className="block space-y-2 text-sm font-medium">
-              {action?.type === "report"
-                ? "What should a moderator review?"
-                : "Message"}
-              <textarea
-                className={field}
-                rows={6}
-                required
-                minLength={action?.type === "report" ? 5 : 1}
-                maxLength={action?.type === "report" ? 1000 : 20000}
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-              />
-            </label>
+            <Field
+              id="discussion-edit-text"
+              label={
+                action?.type === "report"
+                  ? "What should a moderator review?"
+                  : "Message"
+              }
+              required
+              error={changeFieldErrors["discussion-edit-text"]}
+            >
+              {(control) => (
+                <textarea
+                  {...control}
+                  className={fieldControlClassName}
+                  rows={6}
+                  required
+                  minLength={action?.type === "report" ? 5 : 1}
+                  maxLength={action?.type === "report" ? 1000 : 20000}
+                  value={text}
+                  onChange={(e) => {
+                    setText(e.target.value);
+                    if (change.isError) change.reset();
+                  }}
+                />
+              )}
+            </Field>
           )}
-          <ErrorText error={change.error} />
+          {changeAlert ? <ErrorText error={change.error} /> : null}
           <div className="flex justify-end gap-2">
             <Button
               type="button"

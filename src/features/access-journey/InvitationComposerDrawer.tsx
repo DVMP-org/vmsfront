@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Plus, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import {
   fromZonedDateTimeInputValue,
   toZonedDateTimeInputValue,
@@ -12,6 +13,7 @@ import { Button } from "@/components/ui/Button";
 import { FormDrawer, FormRecordSummary } from "@/components/ui/form/FormDrawer";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormSection } from "@/components/ui/form/FormSection";
+import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { type CreateVisitAuthorizationInput } from "./api";
 import { MAX_INVITATION_GUESTS, clampMaxUses } from "./lib";
 import { useCreateInvitation } from "./queries";
@@ -50,20 +52,59 @@ export function InvitationComposer({
   const [validFrom, setValidFrom] = useState("");
   const [validTo, setValidTo] = useState("");
   const [windowTouched, setWindowTouched] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [invalidGuestIds, setInvalidGuestIds] = useState<string[]>([]);
+  const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
   const createInvitation = useCreateInvitation({
     onSuccess: async () => {
       toast.success("Invitation submitted");
       setGuests([createGuestDraft()]);
       setPurpose("");
       setMaxUses("1");
-      setInvalidGuestIds([]);
-      setError(null);
+      setLocalErrors({});
+      setFormError(null);
       await onCreated();
     },
-    onError: (mutationError) => setError(parseApiError(mutationError).message),
   });
+  const requestError = createInvitation.isError
+    ? parseApiError(createInvitation.error)
+    : null;
+  const controlIds: Record<string, string> = {
+    valid_from: "invitation-valid-from",
+    valid_to: "invitation-valid-to",
+    max_uses: "invitation-max-uses",
+    purpose: "invitation-purpose",
+  };
+  guests.forEach((guest, index) => {
+    controlIds[`guests.${index}.display_name`] =
+      `invitation-guest-${guest.id}-name`;
+    controlIds[`guests.${index}.name`] =
+      `invitation-guest-${guest.id}-name`;
+    controlIds[`guests.${index}.email`] =
+      `invitation-guest-${guest.id}-email`;
+    controlIds[`guests.${index}.phone`] =
+      `invitation-guest-${guest.id}-phone`;
+  });
+  const mappedRequestErrors = requestError
+    ? mapApiFieldErrors(requestError.fieldErrors, controlIds)
+    : { errors: {}, hasUnmappedErrors: false };
+  const fieldErrors = { ...mappedRequestErrors.errors, ...localErrors };
+  const requestErrorAlert =
+    requestError &&
+    (mappedRequestErrors.hasUnmappedErrors ||
+      !Object.keys(mappedRequestErrors.errors).length)
+      ? requestError.message
+      : null;
+
+  function clearFieldError(fieldId: string) {
+    setLocalErrors((current) => {
+      if (!current[fieldId]) return current;
+      const next = { ...current };
+      delete next[fieldId];
+      return next;
+    });
+    setFormError(null);
+    if (createInvitation.isError) createInvitation.reset();
+  }
 
   useEffect(() => {
     if (!isOpen) {
@@ -125,51 +166,51 @@ export function InvitationComposer({
     setWindowTouched(true);
     setValidFrom(toZonedDateTimeInputValue(base, siteTimezone));
     setValidTo(toZonedDateTimeInputValue(end, siteTimezone));
+    clearFieldError("invitation-valid-from");
+    clearFieldError("invitation-valid-to");
   }
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setError(null);
+    setFormError(null);
+    if (createInvitation.isError) createInvitation.reset();
     if (!siteId) {
-      setError(
+      setFormError(
         "This workspace is missing its Site reference. Reload the workspace and try again.",
       );
       return;
     }
     if (!siteTimezone) {
-      setError("The Site time zone is unavailable. Retry before submitting.");
+      setFormError("The Site time zone is unavailable. Retry before submitting.");
       return;
     }
-    const missingGuest = guests.findIndex(
-      (guest) => !guest.display_name.trim(),
-    );
-    if (missingGuest !== -1) {
-      setInvalidGuestIds(
-        guests
-          .filter((guest) => !guest.display_name.trim())
-          .map((guest) => guest.id),
-      );
-      setError(`Enter visitor ${missingGuest + 1}’s name.`);
-      return;
-    }
-    setInvalidGuestIds([]);
-    let start: Date;
-    let end: Date;
+    const nextErrors: Record<string, string> = {};
+    guests.forEach((guest, index) => {
+      if (!guest.display_name.trim()) {
+        nextErrors[`invitation-guest-${guest.id}-name`] =
+          `Enter visitor ${index + 1}’s name.`;
+      }
+    });
+    let start: Date | null = null;
+    let end: Date | null = null;
     try {
       start = fromZonedDateTimeInputValue(validFrom, siteTimezone);
+    } catch (error) {
+      nextErrors["invitation-valid-from"] =
+        error instanceof Error ? error.message : "Choose a valid access window.";
+    }
+    try {
       end = fromZonedDateTimeInputValue(validTo, siteTimezone);
     } catch (error) {
-      setError(
-        error instanceof Error
-          ? error.message
-          : "Choose a valid access window.",
-      );
-      return;
+      nextErrors["invitation-valid-to"] =
+        error instanceof Error ? error.message : "Choose a valid access window.";
     }
-    if (end <= start) {
-      setError("The access window must end after it starts.");
-      return;
+    if (start && end && end <= start) {
+      nextErrors["invitation-valid-to"] =
+        "The access window must end after it starts.";
     }
+    setLocalErrors(nextErrors);
+    if (Object.keys(nextErrors).length || !start || !end) return;
     const input: CreateVisitAuthorizationInput = {
       site_id: siteId,
       destination_place_id: destinationPlaceId,
@@ -207,9 +248,12 @@ export function InvitationComposer({
           : "This workspace is missing its Site reference"
       }
       error={
-        timezoneError ? `Site time zone unavailable: ${timezoneError}` : error
+        timezoneError
+          ? `Site time zone unavailable: ${timezoneError}`
+          : formError ?? requestErrorAlert
       }
     >
+      <FormErrorSummary errors={fieldErrors} />
       {!siteId ? (
         <div
           role="alert"
@@ -262,19 +306,28 @@ export function InvitationComposer({
           id="invitation-purpose"
           label="Purpose"
           hint="Shown on the invitation and at the gate."
+          error={fieldErrors["invitation-purpose"]}
         >
           {(control) => (
             <input
               {...control}
               value={purpose}
-              onChange={(event) => setPurpose(event.target.value)}
+              onChange={(event) => {
+                setPurpose(event.target.value);
+                clearFieldError("invitation-purpose");
+              }}
               placeholder="Visit, delivery, meeting…"
               className={fieldControlClassName}
             />
           )}
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field id="invitation-valid-from" label="Access starts" required>
+          <Field
+            id="invitation-valid-from"
+            label="Access starts"
+            required
+            error={fieldErrors["invitation-valid-from"]}
+          >
             {(control) => (
               <input
                 {...control}
@@ -283,13 +336,19 @@ export function InvitationComposer({
                 onChange={(event) => {
                   setWindowTouched(true);
                   setValidFrom(event.target.value);
+                  clearFieldError("invitation-valid-from");
                 }}
                 disabled={!siteTimezone || timezoneLoading}
                 className={fieldControlClassName}
               />
             )}
           </Field>
-          <Field id="invitation-valid-to" label="Access ends" required>
+          <Field
+            id="invitation-valid-to"
+            label="Access ends"
+            required
+            error={fieldErrors["invitation-valid-to"]}
+          >
             {(control) => (
               <input
                 {...control}
@@ -298,6 +357,7 @@ export function InvitationComposer({
                 onChange={(event) => {
                   setWindowTouched(true);
                   setValidTo(event.target.value);
+                  clearFieldError("invitation-valid-to");
                 }}
                 disabled={!siteTimezone || timezoneLoading}
                 className={fieldControlClassName}
@@ -329,6 +389,7 @@ export function InvitationComposer({
           id="invitation-max-uses"
           label="Maximum entries"
           hint="How many times the visitor may pass through a checkpoint."
+          error={fieldErrors["invitation-max-uses"]}
         >
           {(control) => (
             <input
@@ -339,7 +400,10 @@ export function InvitationComposer({
               min={1}
               max={100}
               value={maxUses}
-              onChange={(event) => setMaxUses(event.target.value)}
+              onChange={(event) => {
+                setMaxUses(event.target.value);
+                clearFieldError("invitation-max-uses");
+              }}
               onBlur={() => setMaxUses(String(clampMaxUses(maxUses)))}
               className={fieldControlClassName}
             />
@@ -369,7 +433,10 @@ export function InvitationComposer({
         </div>
         <div className="space-y-3">
           {guests.map((guest, index) => {
-            const invalid = invalidGuestIds.includes(guest.id);
+            const nameFieldId = `invitation-guest-${guest.id}-name`;
+            const emailFieldId = `invitation-guest-${guest.id}-email`;
+            const phoneFieldId = `invitation-guest-${guest.id}-phone`;
+            const invalid = Boolean(fieldErrors[nameFieldId]);
             return (
               <div
                 key={guest.id}
@@ -415,7 +482,7 @@ export function InvitationComposer({
                         : `Additional visitor ${index} name`
                     }
                     required
-                    error={invalid ? "Enter this visitor's name." : undefined}
+                    error={fieldErrors[nameFieldId]}
                   >
                     {(control) => (
                       <input
@@ -428,12 +495,7 @@ export function InvitationComposer({
                             "display_name",
                             event.target.value,
                           );
-                          if (event.target.value.trim()) {
-                            setInvalidGuestIds((current) =>
-                              current.filter((id) => id !== guest.id),
-                            );
-                            setError(null);
-                          }
+                          clearFieldError(nameFieldId);
                         }}
                         placeholder="Full name"
                         autoComplete="name"
@@ -448,20 +510,22 @@ export function InvitationComposer({
                         ? "Email"
                         : `Additional visitor ${index} email`
                     }
+                    error={fieldErrors[emailFieldId]}
                   >
                     {(control) => (
                       <input
                         {...control}
                         type="email"
                         value={guest.email}
-                        onChange={(event) =>
+                        onChange={(event) => {
                           updateGuest(
                             setGuests,
                             guest.id,
                             "email",
                             event.target.value,
-                          )
-                        }
+                          );
+                          clearFieldError(emailFieldId);
+                        }}
                         placeholder="Optional"
                         autoComplete="email"
                         className={fieldControlClassName}
@@ -475,20 +539,22 @@ export function InvitationComposer({
                         ? "Phone"
                         : `Additional visitor ${index} phone`
                     }
+                    error={fieldErrors[phoneFieldId]}
                   >
                     {(control) => (
                       <input
                         {...control}
                         type="tel"
                         value={guest.phone}
-                        onChange={(event) =>
+                        onChange={(event) => {
                           updateGuest(
                             setGuests,
                             guest.id,
                             "phone",
                             event.target.value,
-                          )
-                        }
+                          );
+                          clearFieldError(phoneFieldId);
+                        }}
                         placeholder="Optional"
                         autoComplete="tel"
                         className={fieldControlClassName}

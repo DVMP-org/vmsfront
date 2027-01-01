@@ -13,7 +13,8 @@ import {
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/Button";
-import { fieldControlClassName } from "@/components/ui/form/Field";
+import { Field, fieldControlClassName } from "@/components/ui/form/Field";
+import { ErrorMessage } from "@/components/ui/form/ErrorMessage";
 import {
   DataTable,
   type BulkAction,
@@ -23,6 +24,7 @@ import { InlineAlert } from "@/components/ui/InlineAlert";
 import { MetricStrip } from "@/features/dashboard/MetricStrip";
 import { Modal } from "@/components/ui/Modal";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { formatMoneyWithCode } from "@/lib/currency";
 import { formatCalendarDate, toDateInputValue } from "@/lib/datetime";
 import { humanize } from "@/lib/strings";
@@ -110,6 +112,29 @@ export function ExpenseAllocations() {
   const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState<AllocationForm>(initialForm);
   const [formError, setFormError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  function clearFieldError(field: string) {
+    setFieldErrors((current) => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+  }
+
+  function clearShareErrors(index: number) {
+    setFieldErrors((current) => {
+      const prefix = `expense-share-${index}-`;
+      const next = Object.fromEntries(
+        Object.entries(current).filter(([key]) => !key.startsWith(prefix)),
+      );
+      return Object.keys(next).length === Object.keys(current).length
+        ? current
+        : next;
+    });
+    clearFieldError("expense-shares");
+  }
   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
   const [reviewAllocations, setReviewAllocations] = useState<
     ExpenseAllocation[]
@@ -209,11 +234,38 @@ export function ExpenseAllocations() {
       setFormOpen(false);
       setForm(initialForm());
       setFormError(null);
+      setFieldErrors({});
       void client.invalidateQueries({
         queryKey: ["mixed-use-expense-allocations"],
       });
     },
-    onError: (error) => setFormError(parseApiError(error).message),
+    onError: (error) => {
+      const parsed = parseApiError(error);
+      const controlIds: Record<string, string> = {
+        title: "expense-title",
+        description: "expense-description",
+        period_start: "expense-period-start",
+        period_end: "expense-period-end",
+        total_amount: "expense-total-amount",
+        currency: "expense-currency",
+        shares: "expense-shares",
+      };
+      for (const field of Object.keys(parsed.fieldErrors)) {
+        const match = /^shares\.(\d+)\.(label|percentage|use_case|target_place_id)$/.exec(
+          field,
+        );
+        if (match) {
+          controlIds[field] = `expense-share-${match[1]}-${match[2]}`;
+        }
+      }
+      const mapped = mapApiFieldErrors(parsed.fieldErrors, controlIds);
+      setFieldErrors(mapped.errors);
+      setFormError(
+        mapped.hasUnmappedErrors || !Object.keys(mapped.errors).length
+          ? parsed.message
+          : null,
+      );
+    },
   });
 
   const archive = useMutation({
@@ -402,6 +454,7 @@ export function ExpenseAllocations() {
   function openForm() {
     setForm(initialForm());
     setFormError(null);
+    setFieldErrors({});
     setFormOpen(true);
   }
 
@@ -412,50 +465,52 @@ export function ExpenseAllocations() {
         shareIndex === index ? { ...share, ...changes } : share,
       ),
     }));
+    clearShareErrors(index);
   }
 
   function submit(event: FormEvent) {
     event.preventDefault();
+    const next: Record<string, string> = {};
     if (!form.title.trim()) {
-      setFormError("Enter an expense title.");
-      return;
+      next["expense-title"] = "Enter an expense title.";
     }
-    if (!form.period_start || !form.period_end) {
-      setFormError("Choose the expense period.");
-      return;
+    if (!form.period_start) {
+      next["expense-period-start"] = "Choose the expense period start.";
     }
-    if (form.period_end < form.period_start) {
-      setFormError("The period end must be on or after its start.");
-      return;
+    if (!form.period_end) {
+      next["expense-period-end"] = "Choose the expense period end.";
+    } else if (form.period_end < form.period_start) {
+      next["expense-period-end"] =
+        "The period end must be on or after its start.";
     }
     if (!allocationAmount || allocationAmount <= 0) {
-      setFormError("Enter a total amount greater than zero.");
-      return;
+      next["expense-total-amount"] = "Enter a total amount greater than zero.";
     }
     if (!form.shares.length) {
-      setFormError("Add at least one domain share before creating the draft.");
-      return;
+      next["expense-shares"] =
+        "Add at least one domain share before creating the draft.";
     }
-    if (
-      form.shares.some(
-        (share) =>
-          !share.percentage.trim() ||
-          Number(share.percentage) <= 0 ||
-          Number(share.percentage) > 100,
-      )
-    ) {
-      setFormError("Enter a percentage above 0 and up to 100 for every share.");
-      return;
-    }
-    if (Math.abs(percentageTotal - 100) > 0.001) {
-      setFormError("Allocation percentages must total exactly 100.");
-      return;
-    }
-    if (form.shares.some((share) => !share.label.trim())) {
-      setFormError("Give every allocation share a label.");
-      return;
+    form.shares.forEach((share, index) => {
+      if (
+        !share.percentage.trim() ||
+        Number(share.percentage) <= 0 ||
+        Number(share.percentage) > 100
+      ) {
+        next[`expense-share-${index}-percentage`] =
+          "Enter a percentage above 0 and up to 100.";
+      }
+      if (!share.label.trim()) {
+        next[`expense-share-${index}-label`] =
+          "Give this allocation share a label.";
+      }
+    });
+    if (form.shares.length && Math.abs(percentageTotal - 100) > 0.001) {
+      next["expense-shares"] =
+        "Allocation percentages must total exactly 100.";
     }
     setFormError(null);
+    setFieldErrors(next);
+    if (Object.keys(next).length) return;
     create.mutate({
       title: form.title.trim(),
       description: form.description.trim() || null,
@@ -693,106 +748,154 @@ export function ExpenseAllocations() {
           noValidate
         >
           {formError ? (
-            <InlineAlert tone="danger" title="Allocation was not created">
+            <InlineAlert
+              tone="danger"
+              title="Allocation was not created"
+              onDismiss={() => setFormError(null)}
+            >
               {formError}
             </InlineAlert>
           ) : null}
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="space-y-1.5 text-sm font-medium sm:col-span-2">
-              <span>Expense title</span>
-              <input
-                autoFocus
-                value={form.title}
-                onChange={(event) =>
-                  setForm((current) => ({
-                    ...current,
-                    title: event.currentTarget.value,
-                  }))
-                }
-                className={fieldClass}
-                placeholder="Shared security and landscaping"
-              />
-            </label>
-            <label className="space-y-1.5 text-sm font-medium">
-              <span>Period start</span>
-              <input
-                type="date"
-                value={form.period_start}
-                onChange={(event) =>
-                  setForm((current) => ({
-                    ...current,
-                    period_start: event.currentTarget.value,
-                  }))
-                }
-                className={fieldClass}
-              />
-            </label>
-            <label className="space-y-1.5 text-sm font-medium">
-              <span>Period end</span>
-              <input
-                type="date"
-                min={form.period_start}
-                value={form.period_end}
-                onChange={(event) =>
-                  setForm((current) => ({
-                    ...current,
-                    period_end: event.currentTarget.value,
-                  }))
-                }
-                className={fieldClass}
-              />
-            </label>
-            <label className="space-y-1.5 text-sm font-medium">
-              <span>Total amount</span>
-              <input
-                type="number"
-                min="0.01"
-                step="0.01"
-                inputMode="decimal"
-                value={form.total_amount}
-                onChange={(event) =>
-                  setForm((current) => ({
-                    ...current,
-                    total_amount: event.currentTarget.value,
-                  }))
-                }
-                className={fieldClass}
-                placeholder="120000.00"
-              />
-            </label>
-            <label className="space-y-1.5 text-sm font-medium">
-              <span>Currency</span>
-              <select
-                value={form.currency}
-                onChange={(event) =>
-                  setForm((current) => ({
-                    ...current,
-                    currency: event.currentTarget.value,
-                  }))
-                }
-                className={fieldClass}
-              >
-                <option value="NGN">NGN</option>
-                <option value="USD">USD</option>
-                <option value="GBP">GBP</option>
-                <option value="EUR">EUR</option>
-              </select>
-            </label>
-            <label className="space-y-1.5 text-sm font-medium sm:col-span-2">
-              <span>Description</span>
-              <textarea
-                rows={3}
-                value={form.description}
-                onChange={(event) =>
-                  setForm((current) => ({
-                    ...current,
-                    description: event.currentTarget.value,
-                  }))
-                }
-                className={`${fieldClass} min-h-20 py-3`}
-                placeholder="What the shared expense covers."
-              />
-            </label>
+            <Field
+              id="expense-title"
+              label="Expense title"
+              error={fieldErrors["expense-title"]}
+              className="sm:col-span-2"
+            >
+              {(control) => (
+                <input
+                  {...control}
+                  autoFocus
+                  value={form.title}
+                  onChange={(event) => {
+                    setForm((current) => ({
+                      ...current,
+                      title: event.currentTarget.value,
+                    }));
+                    clearFieldError("expense-title");
+                  }}
+                  className={fieldClass}
+                  placeholder="Shared security and landscaping"
+                />
+              )}
+            </Field>
+            <Field
+              id="expense-period-start"
+              label="Period start"
+              error={fieldErrors["expense-period-start"]}
+            >
+              {(control) => (
+                <input
+                  {...control}
+                  type="date"
+                  value={form.period_start}
+                  onChange={(event) => {
+                    setForm((current) => ({
+                      ...current,
+                      period_start: event.currentTarget.value,
+                    }));
+                    clearFieldError("expense-period-start");
+                  }}
+                  className={fieldClass}
+                />
+              )}
+            </Field>
+            <Field
+              id="expense-period-end"
+              label="Period end"
+              error={fieldErrors["expense-period-end"]}
+            >
+              {(control) => (
+                <input
+                  {...control}
+                  type="date"
+                  min={form.period_start}
+                  value={form.period_end}
+                  onChange={(event) => {
+                    setForm((current) => ({
+                      ...current,
+                      period_end: event.currentTarget.value,
+                    }));
+                    clearFieldError("expense-period-end");
+                  }}
+                  className={fieldClass}
+                />
+              )}
+            </Field>
+            <Field
+              id="expense-total-amount"
+              label="Total amount"
+              error={fieldErrors["expense-total-amount"]}
+            >
+              {(control) => (
+                <input
+                  {...control}
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  inputMode="decimal"
+                  value={form.total_amount}
+                  onChange={(event) => {
+                    setForm((current) => ({
+                      ...current,
+                      total_amount: event.currentTarget.value,
+                    }));
+                    clearFieldError("expense-total-amount");
+                  }}
+                  className={fieldClass}
+                  placeholder="120000.00"
+                />
+              )}
+            </Field>
+            <Field
+              id="expense-currency"
+              label="Currency"
+              error={fieldErrors["expense-currency"]}
+            >
+              {(control) => (
+                <select
+                  {...control}
+                  value={form.currency}
+                  onChange={(event) => {
+                    setForm((current) => ({
+                      ...current,
+                      currency: event.currentTarget.value,
+                    }));
+                    clearFieldError("expense-currency");
+                  }}
+                  className={fieldClass}
+                >
+                  <option value="NGN">NGN</option>
+                  <option value="USD">USD</option>
+                  <option value="GBP">GBP</option>
+                  <option value="EUR">EUR</option>
+                </select>
+              )}
+            </Field>
+            <Field
+              id="expense-description"
+              label="Description"
+              error={fieldErrors["expense-description"]}
+              className="sm:col-span-2"
+            >
+              {(control) => (
+                <textarea
+                  {...control}
+                  rows={3}
+                  value={form.description}
+                  onChange={(event) => {
+                    setForm((current) => ({
+                      ...current,
+                      description: event.currentTarget.value,
+                    }));
+                    clearFieldError("expense-description");
+                  }}
+                  className={`${fieldClass} min-h-20 py-3`}
+                  placeholder="What the shared expense covers."
+                />
+              )}
+            </Field>
           </div>
 
           <section>
@@ -803,6 +906,11 @@ export function ExpenseAllocations() {
                   Add the domains that share this cost. Choose a specific Place
                   only when the share applies to that Place.
                 </p>
+                <ErrorMessage
+                  id="expense-shares-error"
+                  error={fieldErrors["expense-shares"]}
+                  className="mt-2"
+                />
               </div>
               <Button
                 variant="outline"
@@ -869,83 +977,109 @@ export function ExpenseAllocations() {
                   key={`${index}:${share.use_case}`}
                   className="grid gap-3 rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] p-3 sm:grid-cols-[1fr_1fr_1fr_110px_auto]"
                 >
-                  <label className="space-y-1 text-xs font-medium">
-                    <span>Domain</span>
-                    <select
-                      value={share.use_case}
-                      onChange={(event) => {
-                        const nextUseCase = event.currentTarget
-                          .value as AllocationUseCase;
-                        const previousLabel = useCaseLabels.find(
-                          (option) => option.value === share.use_case,
-                        )?.label;
-                        updateShare(index, {
-                          use_case: nextUseCase,
-                          label:
-                            share.label === previousLabel
-                              ? (useCaseLabels.find(
-                                  (option) => option.value === nextUseCase,
-                                )?.label ?? share.label)
-                              : share.label,
-                        });
-                      }}
-                      className={fieldClass}
-                    >
-                      {useCaseLabels.map((option) => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="space-y-1 text-xs font-medium">
-                    <span>Share label</span>
-                    <input
-                      value={share.label}
-                      onChange={(event) =>
-                        updateShare(index, {
-                          label: event.currentTarget.value,
-                        })
-                      }
-                      className={fieldClass}
-                    />
-                  </label>
-                  <label className="space-y-1 text-xs font-medium">
-                    <span>Target scope</span>
-                    <select
-                      value={share.target_place_id}
-                      onChange={(event) =>
-                        updateShare(index, {
-                          target_place_id: event.currentTarget.value,
-                        })
-                      }
-                      className={fieldClass}
-                    >
-                      <option value="">Entire Site</option>
-                      {targetOptions.map((place) => (
-                        <option key={place.id} value={place.id}>
-                          {place.name} · {placeKinds[place.kind]}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="space-y-1 text-xs font-medium">
-                    <span>Percent</span>
-                    <input
-                      type="number"
-                      min="0.01"
-                      max="100"
-                      step="0.01"
-                      inputMode="decimal"
-                      value={share.percentage}
-                      onChange={(event) =>
-                        updateShare(index, {
-                          percentage: event.currentTarget.value,
-                        })
-                      }
-                      className={fieldClass}
-                    />
-                  </label>
+                  <Field
+                    id={`expense-share-${index}-use_case`}
+                    label="Domain"
+                    error={fieldErrors[`expense-share-${index}-use_case`]}
+                  >
+                    {(control) => (
+                      <select
+                        {...control}
+                        value={share.use_case}
+                        onChange={(event) => {
+                          const nextUseCase = event.currentTarget
+                            .value as AllocationUseCase;
+                          const previousLabel = useCaseLabels.find(
+                            (option) => option.value === share.use_case,
+                          )?.label;
+                          updateShare(index, {
+                            use_case: nextUseCase,
+                            label:
+                              share.label === previousLabel
+                                ? (useCaseLabels.find(
+                                    (option) => option.value === nextUseCase,
+                                  )?.label ?? share.label)
+                                : share.label,
+                          });
+                        }}
+                        className={fieldClass}
+                      >
+                        {useCaseLabels.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </Field>
+                  <Field
+                    id={`expense-share-${index}-label`}
+                    label="Share label"
+                    error={fieldErrors[`expense-share-${index}-label`]}
+                  >
+                    {(control) => (
+                      <input
+                        {...control}
+                        value={share.label}
+                        onChange={(event) =>
+                          updateShare(index, {
+                            label: event.currentTarget.value,
+                          })
+                        }
+                        className={fieldClass}
+                      />
+                    )}
+                  </Field>
+                  <Field
+                    id={`expense-share-${index}-target_place_id`}
+                    label="Target scope"
+                    error={
+                      fieldErrors[`expense-share-${index}-target_place_id`]
+                    }
+                  >
+                    {(control) => (
+                      <select
+                        {...control}
+                        value={share.target_place_id}
+                        onChange={(event) =>
+                          updateShare(index, {
+                            target_place_id: event.currentTarget.value,
+                          })
+                        }
+                        className={fieldClass}
+                      >
+                        <option value="">Entire Site</option>
+                        {targetOptions.map((place) => (
+                          <option key={place.id} value={place.id}>
+                            {place.name} · {placeKinds[place.kind]}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </Field>
+                  <Field
+                    id={`expense-share-${index}-percentage`}
+                    label="Percent"
+                    error={fieldErrors[`expense-share-${index}-percentage`]}
+                  >
+                    {(control) => (
+                      <input
+                        {...control}
+                        type="number"
+                        min="0.01"
+                        max="100"
+                        step="0.01"
+                        inputMode="decimal"
+                        value={share.percentage}
+                        onChange={(event) =>
+                          updateShare(index, {
+                            percentage: event.currentTarget.value,
+                          })
+                        }
+                        className={fieldClass}
+                      />
+                    )}
+                  </Field>
                   <div className="flex items-end justify-between gap-2 sm:block">
                     <p className="pb-2 text-xs font-semibold sm:pb-0">
                       {formatMoneyWithCode(

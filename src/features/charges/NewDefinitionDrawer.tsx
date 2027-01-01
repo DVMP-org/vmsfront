@@ -8,6 +8,7 @@ import { FormDrawer } from "@/components/ui/form/FormDrawer";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { formatMoneyWithCode } from "@/lib/currency";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { chargesApi, type Definition } from "./api";
@@ -38,6 +39,7 @@ export function NewDefinition({
   const [endDate, setEndDate] = useState("");
   const [isFlexible, setIsFlexible] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
   const isDirty =
     !!name ||
     !!description ||
@@ -62,6 +64,40 @@ export function NewDefinition({
       }),
     onSuccess: onCreated,
   });
+  const FIELD_IDS = {
+    name: "charge-name",
+    description: "charge-description",
+    amount: "charge-amount",
+    currency: "charge-currency",
+    recurrence: "charge-recurrence",
+    start_date: "charge-start-date",
+    end_date: "charge-end-date",
+  } as const;
+  const requestError = mutation.isError
+    ? parseApiError(mutation.error)
+    : null;
+  const mappedRequestErrors = requestError
+    ? mapApiFieldErrors(requestError.fieldErrors, FIELD_IDS)
+    : { errors: {}, hasUnmappedErrors: false };
+  const fieldErrors = { ...mappedRequestErrors.errors, ...errors };
+  const requestErrorAlert =
+    requestError &&
+    (mappedRequestErrors.hasUnmappedErrors ||
+      !Object.keys(mappedRequestErrors.errors).length)
+      ? requestError.message
+      : null;
+
+  function clearFieldError(fieldId: string) {
+    setErrors((current) => {
+      if (!current[fieldId]) return current;
+      const next = { ...current };
+      delete next[fieldId];
+      return next;
+    });
+    setFormError(null);
+    if (mutation.isError) mutation.reset();
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const nextErrors: Record<string, string> = {};
@@ -79,9 +115,9 @@ export function NewDefinition({
     if (startDate && endDate && endDate < startDate) {
       nextErrors["charge-end-date"] = "End date must be after the start date.";
     }
-    if (!siteId) nextErrors["charge-site"] = "Select a Site first.";
+    setFormError(!siteId ? "Select a Site first." : null);
     setErrors(nextErrors);
-    if (!Object.keys(nextErrors).length) mutation.mutate();
+    if (!Object.keys(nextErrors).length && siteId) mutation.mutate();
   }
 
   function closeDrawer() {
@@ -102,11 +138,11 @@ export function NewDefinition({
           ? `${formatMoneyWithCode(amount, currency)} total · ${recurrenceLabel(recurrence)}`
           : "Set the full-term total, billing cadence and date range."
       }
-      error={mutation.isError ? parseApiError(mutation.error).message : null}
+      error={formError ?? requestErrorAlert}
       size="lg"
     >
       <div className="space-y-6">
-        <FormErrorSummary errors={errors} />
+        <FormErrorSummary errors={fieldErrors} />
         <fieldset className="space-y-4" disabled={mutation.isPending}>
           <FormSection
             title="Charge details"
@@ -116,7 +152,7 @@ export function NewDefinition({
               id="charge-name"
               label="Name"
               description="A short name operators will recognise."
-              error={errors["charge-name"]}
+              error={fieldErrors["charge-name"]}
               required
             >
               {(control) => (
@@ -124,7 +160,10 @@ export function NewDefinition({
                   {...control}
                   maxLength={255}
                   value={name}
-                  onChange={(event) => setName(event.target.value)}
+                  onChange={(event) => {
+                    setName(event.target.value);
+                    clearFieldError("charge-name");
+                  }}
                   placeholder="Monthly service charge"
                   className={fieldControlClassName}
                 />
@@ -134,6 +173,7 @@ export function NewDefinition({
               id="charge-description"
               label="Description"
               description="Optional context shown on the definition."
+              error={fieldErrors["charge-description"]}
             >
               {(control) => (
                 <textarea
@@ -141,7 +181,10 @@ export function NewDefinition({
                   maxLength={500}
                   rows={3}
                   value={description}
-                  onChange={(event) => setDescription(event.target.value)}
+                  onChange={(event) => {
+                    setDescription(event.target.value);
+                    clearFieldError("charge-description");
+                  }}
                   placeholder="What this charge covers"
                   className={fieldControlClassName}
                 />
@@ -157,7 +200,7 @@ export function NewDefinition({
                 id="charge-amount"
                 label="Total for the tenure"
                 description="The amount due across the whole term."
-                error={errors["charge-amount"]}
+                error={fieldErrors["charge-amount"]}
                 required
               >
                 {(control) => (
@@ -168,7 +211,10 @@ export function NewDefinition({
                     min="0.01"
                     step="0.01"
                     value={amount}
-                    onChange={(event) => setAmount(event.target.value)}
+                    onChange={(event) => {
+                      setAmount(event.target.value);
+                      clearFieldError("charge-amount");
+                    }}
                     placeholder="25000.00"
                     className={fieldControlClassName}
                   />
@@ -177,7 +223,7 @@ export function NewDefinition({
               <Field
                 id="charge-currency"
                 label="Currency"
-                error={errors["charge-currency"]}
+                error={fieldErrors["charge-currency"]}
                 required
               >
                 {(control) => (
@@ -189,20 +235,29 @@ export function NewDefinition({
                     minLength={3}
                     maxLength={3}
                     value={currency}
-                    onChange={(event) =>
-                      setCurrency(event.target.value.toUpperCase())
-                    }
+                    onChange={(event) => {
+                      setCurrency(event.target.value.toUpperCase());
+                      clearFieldError("charge-currency");
+                    }}
                     className={fieldControlClassName}
                   />
                 )}
               </Field>
             </div>
-            <Field id="charge-recurrence" label="Recurrence" required>
+            <Field
+              id="charge-recurrence"
+              label="Recurrence"
+              required
+              error={fieldErrors["charge-recurrence"]}
+            >
               {(control) => (
                 <select
                   {...control}
                   value={recurrence}
-                  onChange={(event) => setRecurrence(event.target.value)}
+                  onChange={(event) => {
+                    setRecurrence(event.target.value);
+                    clearFieldError("charge-recurrence");
+                  }}
                   className={fieldControlClassName}
                 >
                   {Object.entries(recurrenceLabels).map(([value, label]) => (
@@ -223,13 +278,18 @@ export function NewDefinition({
               label="Tenure starts"
               description="First day a schedule may fall on."
               required
+              error={fieldErrors["charge-start-date"]}
             >
               {(control) => (
                 <input
                   {...control}
                   type="date"
                   value={startDate}
-                  onChange={(event) => setStartDate(event.target.value)}
+                  onChange={(event) => {
+                    setStartDate(event.target.value);
+                    clearFieldError("charge-start-date");
+                    clearFieldError("charge-end-date");
+                  }}
                   className={fieldControlClassName}
                 />
               )}
@@ -238,7 +298,7 @@ export function NewDefinition({
               id="charge-end-date"
               label="Tenure ends"
               description="Required: the total is split up to this date."
-              error={errors["charge-end-date"]}
+              error={fieldErrors["charge-end-date"]}
               required
             >
               {(control) => (
@@ -247,7 +307,10 @@ export function NewDefinition({
                   type="date"
                   value={endDate}
                   min={startDate || undefined}
-                  onChange={(event) => setEndDate(event.target.value)}
+                  onChange={(event) => {
+                    setEndDate(event.target.value);
+                    clearFieldError("charge-end-date");
+                  }}
                   className={fieldControlClassName}
                 />
               )}

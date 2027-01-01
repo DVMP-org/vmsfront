@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import {
   formatDateRange,
   formatDateTime as formatTimestamp,
@@ -23,6 +24,7 @@ import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
+import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { type VisitAuthorization } from "./api";
 import { clampMaxUses } from "./lib";
 import { VisitorJourneyPanel } from "./VisitorJourneyPanel";
@@ -59,6 +61,23 @@ export function InvitationDetail({
   const checkpointEvents = useInvitationCheckpoints(invitationId);
   const guestCredentials = useInvitationCredentials(invitationId);
   const update = useUpdateInvitation(invitationId);
+  const updateRequestError = update.isError
+    ? parseApiError(update.error)
+    : null;
+  const updateMappedErrors = updateRequestError
+    ? mapApiFieldErrors(updateRequestError.fieldErrors, {
+        valid_from: "edit-invitation-valid-from",
+        valid_to: "edit-invitation-valid-to",
+        max_uses: "edit-invitation-max-uses",
+        purpose: "edit-invitation-purpose",
+      })
+    : { errors: {}, hasUnmappedErrors: false };
+  const updateErrorAlert =
+    updateRequestError &&
+    (updateMappedErrors.hasUnmappedErrors ||
+      !Object.keys(updateMappedErrors.errors).length)
+      ? updateRequestError.message
+      : null;
   const [shareFeedback, setShareFeedback] = useState<{
     tone: "success" | "danger";
     message: string;
@@ -351,7 +370,15 @@ export function InvitationDetail({
                 timezoneError={timezoneError}
                 onRetryTimezone={onRetryTimezone}
                 saving={update.isPending}
-                onSave={(body) => update.mutate(body)}
+                requestFieldErrors={updateMappedErrors.errors}
+                requestErrorAlert={updateErrorAlert}
+                onEdit={() => {
+                  if (update.isError) update.reset();
+                }}
+                onSave={(body) => {
+                  if (update.isError) update.reset();
+                  update.mutate(body);
+                }}
               />
             ) : null}
 
@@ -404,6 +431,9 @@ function InvitationEditForm({
   timezoneError,
   onRetryTimezone,
   saving,
+  requestFieldErrors,
+  requestErrorAlert,
+  onEdit,
   onSave,
 }: {
   invitation: VisitAuthorization;
@@ -411,6 +441,9 @@ function InvitationEditForm({
   timezoneError: string | null;
   onRetryTimezone: () => void;
   saving: boolean;
+  requestFieldErrors: Record<string, string>;
+  requestErrorAlert: string | null;
+  onEdit: () => void;
   onSave: (body: {
     valid_from: string;
     valid_to: string;
@@ -423,7 +456,9 @@ function InvitationEditForm({
   const [validTo, setValidTo] = useState("");
   const [maxUses, setMaxUses] = useState(String(invitation.max_uses ?? 1));
   const [purpose, setPurpose] = useState(invitation.purpose ?? "");
-  const [error, setError] = useState<string | null>(null);
+  const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const fieldErrors = { ...requestFieldErrors, ...localErrors };
 
   useEffect(() => {
     if (!siteTimezone) return;
@@ -433,32 +468,48 @@ function InvitationEditForm({
     setValidTo(toZonedDateTimeInputValue(invitation.valid_to, siteTimezone));
   }, [invitation.id, invitation.valid_from, invitation.valid_to, siteTimezone]);
 
+  function clearFieldError(fieldId: string) {
+    setLocalErrors((current) => {
+      if (!current[fieldId]) return current;
+      const next = { ...current };
+      delete next[fieldId];
+      return next;
+    });
+    setFormError(null);
+    onEdit();
+  }
+
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setFormError(null);
+    onEdit();
     if (!siteTimezone) {
-      setError(
+      setFormError(
         "The Site time zone is unavailable. Retry the workspace before editing.",
       );
       return;
     }
-    let start: Date;
-    let end: Date;
+    const nextErrors: Record<string, string> = {};
+    let start: Date | null = null;
+    let end: Date | null = null;
     try {
       start = fromZonedDateTimeInputValue(validFrom, siteTimezone);
+    } catch (error) {
+      nextErrors["edit-invitation-valid-from"] =
+        error instanceof Error ? error.message : "Choose a valid access window.";
+    }
+    try {
       end = fromZonedDateTimeInputValue(validTo, siteTimezone);
     } catch (error) {
-      setError(
-        error instanceof Error
-          ? error.message
-          : "Choose a valid access window.",
-      );
-      return;
+      nextErrors["edit-invitation-valid-to"] =
+        error instanceof Error ? error.message : "Choose a valid access window.";
     }
-    if (end <= start) {
-      setError("The access window must end after it starts.");
-      return;
+    if (start && end && end <= start) {
+      nextErrors["edit-invitation-valid-to"] =
+        "The access window must end after it starts.";
     }
-    setError(null);
+    setLocalErrors(nextErrors);
+    if (Object.keys(nextErrors).length || !start || !end) return;
     onSave({
       valid_from: start.toISOString(),
       valid_to: end.toISOString(),
@@ -508,26 +559,43 @@ function InvitationEditForm({
           </Button>
         </div>
       ) : null}
+      <FormErrorSummary errors={fieldErrors} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field id="edit-invitation-valid-from" label="Access starts" required>
+        <Field
+          id="edit-invitation-valid-from"
+          label="Access starts"
+          required
+          error={fieldErrors["edit-invitation-valid-from"]}
+        >
           {(control) => (
             <input
               {...control}
               type="datetime-local"
               value={validFrom}
-              onChange={(event) => setValidFrom(event.target.value)}
+              onChange={(event) => {
+                setValidFrom(event.target.value);
+                clearFieldError("edit-invitation-valid-from");
+              }}
               className={fieldControlClassName}
               disabled={!siteTimezone || saving}
             />
           )}
         </Field>
-        <Field id="edit-invitation-valid-to" label="Access ends" required>
+        <Field
+          id="edit-invitation-valid-to"
+          label="Access ends"
+          required
+          error={fieldErrors["edit-invitation-valid-to"]}
+        >
           {(control) => (
             <input
               {...control}
               type="datetime-local"
               value={validTo}
-              onChange={(event) => setValidTo(event.target.value)}
+              onChange={(event) => {
+                setValidTo(event.target.value);
+                clearFieldError("edit-invitation-valid-to");
+              }}
               className={fieldControlClassName}
               disabled={!siteTimezone || saving}
             />
@@ -535,7 +603,11 @@ function InvitationEditForm({
         </Field>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field id="edit-invitation-max-uses" label="Maximum entries">
+        <Field
+          id="edit-invitation-max-uses"
+          label="Maximum entries"
+          error={fieldErrors["edit-invitation-max-uses"]}
+        >
           {(control) => (
             <input
               {...control}
@@ -544,27 +616,37 @@ function InvitationEditForm({
               min={1}
               max={100}
               value={maxUses}
-              onChange={(event) => setMaxUses(event.target.value)}
+              onChange={(event) => {
+                setMaxUses(event.target.value);
+                clearFieldError("edit-invitation-max-uses");
+              }}
               onBlur={() => setMaxUses(String(clampMaxUses(maxUses)))}
               className={fieldControlClassName}
             />
           )}
         </Field>
-        <Field id="edit-invitation-purpose" label="Purpose">
+        <Field
+          id="edit-invitation-purpose"
+          label="Purpose"
+          error={fieldErrors["edit-invitation-purpose"]}
+        >
           {(control) => (
             <input
               {...control}
               value={purpose}
-              onChange={(event) => setPurpose(event.target.value)}
+              onChange={(event) => {
+                setPurpose(event.target.value);
+                clearFieldError("edit-invitation-purpose");
+              }}
               className={fieldControlClassName}
             />
           )}
         </Field>
       </div>
-      {error ? (
-        <p role="alert" className="text-sm text-[var(--vms-danger)]">
-          {error}
-        </p>
+      {formError ?? requestErrorAlert ? (
+        <InlineAlert tone="danger">
+          {formError ?? requestErrorAlert}
+        </InlineAlert>
       ) : null}
       <div className="flex justify-end gap-2">
         <Button

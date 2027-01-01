@@ -854,7 +854,9 @@ export function VisitorsSection() {
       >
         <div className="space-y-4 p-5">
           {cancel.isError ? (
-            <p role="alert">{parseApiError(cancel.error).message}</p>
+            <InlineAlert tone="danger">
+              {parseApiError(cancel.error).message}
+            </InlineAlert>
           ) : null}
           <div className="flex flex-wrap justify-end gap-2">
             <Button

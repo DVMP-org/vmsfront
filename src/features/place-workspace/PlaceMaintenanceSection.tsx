@@ -6,11 +6,13 @@ import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormDrawer, FormRecordSummary } from "@/components/ui/form/FormDrawer";
+import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { qualifiedPlaceName, roleLabel } from "@/features/workspaces/catalog";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { formatDateTime } from "@/lib/datetime";
 import { titleCase } from "@/lib/strings";
 import { cn } from "@/lib/utils";
@@ -109,6 +111,7 @@ export function PlaceMaintenanceSection() {
     queryFn: () => placeWorkspaceApi.maintenance(place.id, page),
     retry: false,
   });
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const save = useMutation({
     mutationFn: () => placeWorkspaceApi.requestMaintenance(place.id, input),
     onSuccess: () => {
@@ -116,9 +119,53 @@ export function PlaceMaintenanceSection() {
         queryKey: ["place-maintenance", place.id],
       });
       setOpen(false);
+      setErrors({});
       setInput({ ...input, title: "", description: "" });
     },
   });
+  const requestError = save.isError ? parseApiError(save.error) : null;
+  const mappedRequestErrors = requestError
+    ? mapApiFieldErrors(requestError.fieldErrors, {
+        title: "request-title",
+        description: "request-description",
+        category: "request-category",
+        priority: "request-priority",
+      })
+    : { errors: {}, hasUnmappedErrors: false };
+  const fieldErrors = { ...mappedRequestErrors.errors, ...errors };
+  const requestErrorAlert =
+    requestError &&
+    (mappedRequestErrors.hasUnmappedErrors ||
+      !Object.keys(mappedRequestErrors.errors).length)
+      ? requestError.message
+      : null;
+
+  function clearFieldError(fieldId: string) {
+    setErrors((current) => {
+      if (!current[fieldId]) return current;
+      const next = { ...current };
+      delete next[fieldId];
+      return next;
+    });
+    if (save.isError) save.reset();
+  }
+
+  function submitMaintenance(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (save.isError) save.reset();
+    const nextErrors: Record<string, string> = {};
+    if (input.title.trim().length < 3) {
+      nextErrors["request-title"] =
+        "Enter a title with at least 3 characters.";
+    }
+    if (input.description.trim().length < 10) {
+      nextErrors["request-description"] =
+        "Describe the issue in at least 10 characters.";
+    }
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length) return;
+    save.mutate();
+  }
   const rows = useMemo(() => query.data?.items ?? [], [query.data]);
   useEffect(() => {
     const requestedId = searchParams.get("maintenance_id");
@@ -371,15 +418,13 @@ export function PlaceMaintenanceSection() {
         }}
         title="New maintenance request"
         description={`Report an issue at ${place.name}. Site management triages every request.`}
-        onSubmit={(event) => {
-          event.preventDefault();
-          save.mutate();
-        }}
+        onSubmit={submitMaintenance}
         submitLabel="Submit request"
         isSubmitting={save.isPending}
-        error={save.isError ? parseApiError(save.error).message : null}
+        error={requestErrorAlert}
         footerNote="You will be notified when the request changes status."
       >
+        <FormErrorSummary errors={fieldErrors} />
         <FormRecordSummary
           title={qualifiedPlaceName(context.place)}
           meta={`Category defaults to ${roleLabel(categories[0] ?? "plumbing")}`}
@@ -393,6 +438,7 @@ export function PlaceMaintenanceSection() {
             label="Title"
             required
             description="A short summary, e.g. “Kitchen tap leaking”."
+            error={fieldErrors["request-title"]}
           >
             {(control) => (
               <input
@@ -402,9 +448,10 @@ export function PlaceMaintenanceSection() {
                 minLength={3}
                 maxLength={180}
                 value={input.title}
-                onChange={(event) =>
-                  setInput({ ...input, title: event.target.value })
-                }
+                onChange={(event) => {
+                  setInput({ ...input, title: event.target.value });
+                  clearFieldError("request-title");
+                }}
               />
             )}
           </Field>
@@ -413,6 +460,7 @@ export function PlaceMaintenanceSection() {
             label="Describe the issue"
             required
             description={`${input.description.length} of 10000 characters`}
+            error={fieldErrors["request-description"]}
           >
             {(control) => (
               <textarea
@@ -423,9 +471,10 @@ export function PlaceMaintenanceSection() {
                 maxLength={10000}
                 rows={5}
                 value={input.description}
-                onChange={(event) =>
-                  setInput({ ...input, description: event.target.value })
-                }
+                onChange={(event) => {
+                  setInput({ ...input, description: event.target.value });
+                  clearFieldError("request-description");
+                }}
               />
             )}
           </Field>
@@ -434,15 +483,21 @@ export function PlaceMaintenanceSection() {
           title="Classification"
           description="Used for routing, response targets and reporting."
         >
-          <Field id="request-category" label="Category" required>
+          <Field
+            id="request-category"
+            label="Category"
+            required
+            error={fieldErrors["request-category"]}
+          >
             {(control) => (
               <select
                 {...control}
                 className={fieldControlClassName}
                 value={input.category}
-                onChange={(event) =>
-                  setInput({ ...input, category: event.target.value })
-                }
+                onChange={(event) => {
+                  setInput({ ...input, category: event.target.value });
+                  clearFieldError("request-category");
+                }}
               >
                 {categories.map((category) => (
                   <option key={category} value={category}>
@@ -457,19 +512,21 @@ export function PlaceMaintenanceSection() {
             label="Priority"
             required
             description="Urgent requests page the on-call caretaker."
+            error={fieldErrors["request-priority"]}
           >
             {(control) => (
               <select
                 {...control}
                 className={fieldControlClassName}
                 value={input.priority}
-                onChange={(event) =>
+                onChange={(event) => {
                   setInput({
                     ...input,
                     priority: event.target
                       .value as MaintenanceInput["priority"],
-                  })
-                }
+                  });
+                  clearFieldError("request-priority");
+                }}
               >
                 {["low", "normal", "high", "urgent"].map((priority) => (
                   <option key={priority} value={priority}>

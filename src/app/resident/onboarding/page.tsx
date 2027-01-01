@@ -13,11 +13,13 @@ import {
 } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Loader2, Home, Plus, ShieldCheck, X } from "lucide-react";
 import { toast } from "sonner";
 import { authService } from "@/services/auth-service";
 import { apiClient } from "@/lib/api-client";
 import { useResidentOnboarding } from "@/hooks/use-resident";
+import { parseApiError } from "@/lib/error-utils";
 import { useAuthStore } from "@/store/auth-store";
 import type { UserProfile } from "@/types";
 import { useAllResidencies } from "@/hooks/use-general";
@@ -51,6 +53,7 @@ export default function ResidentOnboardingPage() {
   const [initializing, setInitializing] = useState(true);
   const [slugInput, setSlugInput] = useState("");
   const [selectedSlugs, setSelectedSlugs] = useState<string[]>([]);
+  const [slugError, setSlugError] = useState("");
 
   const {
     register,
@@ -72,6 +75,30 @@ export default function ResidentOnboardingPage() {
 
   const residenciesQuery = useAllResidencies();
   const onboardingMutation = useResidentOnboarding();
+  const parsedOnboardingError = onboardingMutation.isError
+    ? parseApiError(onboardingMutation.error)
+    : null;
+  const serverFieldErrors = parsedOnboardingError?.fieldErrors ?? {};
+  const knownOnboardingFields = [
+    "first_name",
+    "last_name",
+    "phone",
+    "address",
+    "residency_slugs",
+    "residency_slug",
+  ];
+  const hasUnmappedServerError = Object.keys(serverFieldErrors).some(
+    (field) => !knownOnboardingFields.includes(field),
+  );
+  const formError =
+    parsedOnboardingError &&
+    (Object.keys(serverFieldErrors).length === 0 || hasUnmappedServerError)
+      ? parsedOnboardingError.message
+      : null;
+  const residencySlugError =
+    slugError ||
+    serverFieldErrors.residency_slugs ||
+    serverFieldErrors.residency_slug;
 
   const handleSwitchAccount = () => {
     clearAuth();
@@ -194,14 +221,21 @@ export default function ResidentOnboardingPage() {
   }, [residenciesQuery.data]);
 
   const handleAddSlug = () => {
-    if (!slugInput.trim()) return;
+    if (!slugInput.trim()) {
+      setSlugError("Enter a residency slug.");
+      return;
+    }
     const entries = slugInput
       .split(/[,\n]/)
       .map((value) => value.trim())
       .filter(Boolean);
 
-    if (!entries.length) return;
+    if (!entries.length) {
+      setSlugError("Enter a residency slug.");
+      return;
+    }
 
+    setSlugError("");
     setSelectedSlugs((prev) => {
       const next = [...prev];
       for (const entry of entries) {
@@ -251,7 +285,7 @@ export default function ResidentOnboardingPage() {
         },
       );
     } catch (error) {
-      toast.error(
+      setSlugError(
         error instanceof Error ? error.message : "Invalid residency data.",
       );
     }
@@ -333,6 +367,16 @@ export default function ResidentOnboardingPage() {
               </>
             ) : (
               <form className="space-y-6" onSubmit={handleSubmit(onSubmit)}>
+                {formError ? (
+                  <div className="px-6 pt-6">
+                    <InlineAlert
+                      tone="danger"
+                      title="Onboarding could not be completed"
+                    >
+                      {formError}
+                    </InlineAlert>
+                  </div>
+                ) : null}
                 <CardHeader className="space-y-2">
                   <CardTitle>Link your residencies</CardTitle>
                   <CardDescription>
@@ -344,13 +388,16 @@ export default function ResidentOnboardingPage() {
                 </CardHeader>
                 <CardContent className="space-y-5">
                   <div className="space-y-2">
-                    <label className="text-sm font-medium text-foreground">
-                      Residency slug
-                    </label>
                     <div className="flex flex-col gap-2 sm:flex-row">
                       <Input
+                        id="residency-slug"
+                        label="Residency slug"
                         value={slugInput}
-                        onChange={(event) => setSlugInput(event.target.value)}
+                        error={residencySlugError}
+                        onChange={(event) => {
+                          setSlugInput(event.target.value);
+                          setSlugError("");
+                        }}
                         placeholder="eg. palm-residence"
                       />
                       <Button
@@ -412,6 +459,7 @@ export default function ResidentOnboardingPage() {
                             key={residency.slug}
                             className="min-h-11 rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface)] px-3 py-2 text-left text-sm transition hover:border-[var(--vms-line-strong)]"
                             onClick={() => {
+                              setSlugError("");
                               setSelectedSlugs((prev) => {
                                 const exists = prev.some(
                                   (value) =>
@@ -446,22 +494,30 @@ export default function ResidentOnboardingPage() {
                     <Input
                       label="First name"
                       {...register("first_name")}
-                      error={errors.first_name?.message}
+                      error={
+                        errors.first_name?.message ||
+                        serverFieldErrors.first_name
+                      }
                     />
                     <Input
                       label="Last name"
                       {...register("last_name")}
-                      error={errors.last_name?.message}
+                      error={
+                        errors.last_name?.message ||
+                        serverFieldErrors.last_name
+                      }
                     />
                     <Input
                       label="Phone number"
                       {...register("phone")}
-                      error={errors.phone?.message}
+                      error={errors.phone?.message || serverFieldErrors.phone}
                     />
                     <Input
                       label="Address"
                       {...register("address")}
-                      error={errors.address?.message}
+                      error={
+                        errors.address?.message || serverFieldErrors.address
+                      }
                     />
                   </div>
 

@@ -17,6 +17,7 @@ import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Input } from "@/components/ui/Input";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { useAppStore } from "@/store/app-store";
 import { useWorkspaceContext } from "@/features/context/use-workspace-context";
 import { AttachmentManager } from "@/features/files/components/AttachmentManager";
@@ -158,6 +159,28 @@ function BookingPageSettingsForm({
 
   const dirty = saved !== null && !draftsMatch(draft, saved);
 
+  const requestError = update.isError ? parseApiError(update.error) : null;
+  const mappedRequestErrors = requestError
+    ? mapApiFieldErrors(requestError.fieldErrors, {
+        description: "booking-page-description",
+        contact_email: "contact_email",
+        contact_phone: "booking-page-contact-phone",
+        contact_address: "booking-page-contact-address",
+        primary_color: "primary_color",
+        secondary_color: "secondary_color",
+      })
+    : { errors: {}, hasUnmappedErrors: false };
+  const fieldErrors = { ...mappedRequestErrors.errors, ...errors };
+  const requestErrorAlert =
+    requestError &&
+    (mappedRequestErrors.hasUnmappedErrors ||
+      !Object.keys(mappedRequestErrors.errors).length)
+      ? requestError.message
+      : null;
+  const clearRequestError = () => {
+    if (update.isError) update.reset();
+  };
+
   useEffect(() => {
     if (!selectedSite?.id || loadedSiteId !== siteId || !query.data) {
       onFooterChange(null);
@@ -231,6 +254,7 @@ function BookingPageSettingsForm({
   }
 
   function save() {
+    if (update.isError) update.reset();
     if (!dirty || !validate()) return;
     update.mutate(
       {
@@ -343,6 +367,7 @@ function BookingPageSettingsForm({
                 id="booking-page-description"
                 label="Short description"
                 description={`${draft.description.length}/2000 characters`}
+                error={fieldErrors["booking-page-description"]}
               >
                 {(control) => (
                   <textarea
@@ -350,24 +375,26 @@ function BookingPageSettingsForm({
                     className={`${fieldControlClassName} min-h-24`}
                     maxLength={2000}
                     value={draft.description}
-                    onChange={(event) =>
+                    onChange={(event) => {
                       setDraft((current) => ({
                         ...current,
                         description: event.target.value,
-                      }))
-                    }
+                      }));
+                      clearRequestError();
+                    }}
                     placeholder="A quiet harbour hotel with twelve rooms and a rooftop bar."
                   />
                 )}
               </Field>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Input
+                  id="booking-page-contact-email"
                   label="Contact email"
                   type="email"
                   inputMode="email"
                   autoComplete="email"
                   maxLength={255}
-                  error={errors.contact_email}
+                  error={fieldErrors.contact_email}
                   value={draft.contact_email}
                   onChange={(event) => {
                     setErrors((current) => ({ ...current, contact_email: "" }));
@@ -375,34 +402,41 @@ function BookingPageSettingsForm({
                       ...current,
                       contact_email: event.target.value,
                     }));
+                    clearRequestError();
                   }}
                 />
                 <Input
+                  id="booking-page-contact-phone"
                   label="Contact phone"
                   type="tel"
                   inputMode="tel"
                   autoComplete="tel"
                   maxLength={50}
+                  error={fieldErrors["booking-page-contact-phone"]}
                   value={draft.contact_phone}
-                  onChange={(event) =>
+                  onChange={(event) => {
                     setDraft((current) => ({
                       ...current,
                       contact_phone: event.target.value,
-                    }))
-                  }
+                    }));
+                    clearRequestError();
+                  }}
                 />
               </div>
               <Input
+                id="booking-page-contact-address"
                 label="Contact address"
                 autoComplete="street-address"
                 maxLength={255}
+                error={fieldErrors["booking-page-contact-address"]}
                 value={draft.contact_address}
-                onChange={(event) =>
+                onChange={(event) => {
                   setDraft((current) => ({
                     ...current,
                     contact_address: event.target.value,
-                  }))
-                }
+                  }));
+                  clearRequestError();
+                }}
               />
             </div>
           </section>
@@ -440,19 +474,21 @@ function BookingPageSettingsForm({
               <ColorField
                 label="Primary"
                 value={draft.primary_color}
-                error={errors.primary_color}
+                error={fieldErrors.primary_color}
                 onChange={(primary_color) => {
                   setErrors((current) => ({ ...current, primary_color: "" }));
                   setDraft((current) => ({ ...current, primary_color }));
+                  clearRequestError();
                 }}
               />
               <ColorField
                 label="Secondary"
                 value={draft.secondary_color}
-                error={errors.secondary_color}
+                error={fieldErrors.secondary_color}
                 onChange={(secondary_color) => {
                   setErrors((current) => ({ ...current, secondary_color: "" }));
                   setDraft((current) => ({ ...current, secondary_color }));
+                  clearRequestError();
                 }}
               />
             </div>
@@ -468,14 +504,15 @@ function BookingPageSettingsForm({
                 <Checkbox
                   key={section.key}
                   checked={draft.sections.includes(section.key)}
-                  onChange={(event) =>
+                  onChange={(event) => {
                     setDraft((current) => ({
                       ...current,
                       sections: event.target.checked
                         ? [...current.sections, section.key]
                         : current.sections.filter((key) => key !== section.key),
-                    }))
-                  }
+                    }));
+                    clearRequestError();
+                  }}
                   label={
                     <span>
                       <strong className="block text-sm">{section.label}</strong>
@@ -490,20 +527,21 @@ function BookingPageSettingsForm({
             <div className="mt-4 border-t border-[var(--vms-line)] pt-4">
               <Checkbox
                 checked={draft.is_published}
-                onChange={(event) =>
+                onChange={(event) => {
                   setDraft((current) => ({
                     ...current,
                     is_published: event.target.checked,
-                  }))
-                }
+                  }));
+                  clearRequestError();
+                }}
                 label="Published"
               />
             </div>
           </section>
 
-          {update.isError ? (
+          {requestErrorAlert ? (
             <InlineAlert tone="danger" title="That did not save">
-              {parseApiError(update.error).message}
+              {requestErrorAlert}
             </InlineAlert>
           ) : null}
         </form>

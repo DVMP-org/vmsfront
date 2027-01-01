@@ -46,6 +46,19 @@ export function PaymentGatewaysSection() {
     sandbox_mode: false,
     active: false,
   });
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+
+  function clearFieldError(...fields: string[]) {
+    setFormError(null);
+    if (updateMutation.isError) updateMutation.reset();
+    setFieldErrors((current) => {
+      if (!fields.some((field) => current[field])) return current;
+      const next = { ...current };
+      fields.forEach((field) => delete next[field]);
+      return next;
+    });
+  }
 
   // Get base URL for webhook generation (uses API URL since webhooks go to backend)
   const getBaseUrl = () => {
@@ -111,19 +124,48 @@ export function PaymentGatewaysSection() {
       queryClient.invalidateQueries({
         queryKey: ["admin", "payment-gateways"],
       });
+      setFieldErrors({});
+      setFormError(null);
       setEditModalOpen(false);
       setEditingGateway(null);
       toast.success("Payment gateway updated successfully");
     },
-    onError: (error: any) => {
-      toast.error(
-        error?.response?.data?.message || "Failed to update payment gateway",
+    onError: (error: unknown) => {
+      const parsed = parseApiError(error);
+      const knownFields = [
+        "name",
+        "description",
+        "sandbox_mode",
+        "active",
+        "api_key",
+        "secret_key",
+        "secret_hash",
+        "contract_code",
+        "client_id",
+        "client_secret",
+        "public_key",
+        "base_url",
+      ];
+      const nextFieldErrors: Record<string, string> = {};
+      let hasUnmapped = false;
+      for (const [field, message] of Object.entries(parsed.fieldErrors)) {
+        if (knownFields.includes(field)) nextFieldErrors[field] = message;
+        else hasUnmapped = true;
+      }
+      setFieldErrors(nextFieldErrors);
+      setFormError(
+        Object.keys(parsed.fieldErrors).length === 0 || hasUnmapped
+          ? parsed.message
+          : null,
       );
     },
   });
 
   const handleOpenEditModal = (gateway: PaymentGateway) => {
     setEditingGateway(gateway);
+    setFieldErrors({});
+    setFormError(null);
+    updateMutation.reset();
     // Standard fields - always included
     const initialFormState: UpdatePaymentGatewayRequest = {
       name: gateway.name,
@@ -402,18 +444,26 @@ export function PaymentGatewaysSection() {
           if (!updateMutation.isPending) {
             setEditModalOpen(false);
             setEditingGateway(null);
+            setFieldErrors({});
+            setFormError(null);
           }
         }}
         title="Edit Payment Gateway"
         size="lg"
       >
         <form onSubmit={handleUpdateGateway} className="space-y-4">
+          {formError ? (
+            <InlineAlert tone="danger" title="Gateway could not be updated">
+              {formError}
+            </InlineAlert>
+          ) : null}
           <Input
             label="Gateway Name"
             value={formState.name}
             onChange={(e) =>
               setFormState((prev) => ({ ...prev, name: e.target.value }))
             }
+            error={fieldErrors.name}
             required
             disabled
           />
@@ -421,9 +471,11 @@ export function PaymentGatewaysSection() {
           <Input
             label="Description"
             value={formState.description || ""}
-            onChange={(e) =>
-              setFormState((prev) => ({ ...prev, description: e.target.value }))
-            }
+            onChange={(e) => {
+              clearFieldError("description");
+              setFormState((prev) => ({ ...prev, description: e.target.value }));
+            }}
+            error={fieldErrors.description}
             placeholder="Payment gateway description"
           />
 
@@ -433,12 +485,14 @@ export function PaymentGatewaysSection() {
               label="Sandbox mode"
               description="Use the provider's test environment."
               checked={formState.sandbox_mode}
-              onChange={(e) =>
+              error={fieldErrors.sandbox_mode}
+              onChange={(e) => {
+                clearFieldError("sandbox_mode");
                 setFormState((prev) => ({
                   ...prev,
                   sandbox_mode: e.target.checked,
-                }))
-              }
+                }));
+              }}
               className="h-4 w-4"
             />
             <Checkbox
@@ -446,12 +500,14 @@ export function PaymentGatewaysSection() {
               label="Active"
               description="Allow this gateway to process payments."
               checked={formState.active}
-              onChange={(e) =>
+              error={fieldErrors.active}
+              onChange={(e) => {
+                clearFieldError("active");
                 setFormState((prev) => ({
                   ...prev,
                   active: e.target.checked,
-                }))
-              }
+                }));
+              }}
               className="h-4 w-4"
             />
           </div>
@@ -460,9 +516,11 @@ export function PaymentGatewaysSection() {
             <PasswordInput
               label="API Key"
               value={formState.api_key || ""}
-              onChange={(e) =>
-                setFormState((prev) => ({ ...prev, api_key: e.target.value }))
-              }
+              error={fieldErrors.api_key}
+              onChange={(e) => {
+                clearFieldError("api_key");
+                setFormState((prev) => ({ ...prev, api_key: e.target.value }));
+              }}
               placeholder="Enter API key"
             />
           )}
@@ -471,12 +529,14 @@ export function PaymentGatewaysSection() {
             <PasswordInput
               label="Secret Key"
               value={formState.secret_key || ""}
-              onChange={(e) =>
+              error={fieldErrors.secret_key}
+              onChange={(e) => {
+                clearFieldError("secret_key");
                 setFormState((prev) => ({
                   ...prev,
                   secret_key: e.target.value,
-                }))
-              }
+                }));
+              }}
               placeholder="Enter secret key"
             />
           )}
@@ -485,12 +545,14 @@ export function PaymentGatewaysSection() {
             <PasswordInput
               label="Secret Hash"
               value={formState.secret_hash || ""}
-              onChange={(e) =>
+              error={fieldErrors.secret_hash}
+              onChange={(e) => {
+                clearFieldError("secret_hash");
                 setFormState((prev) => ({
                   ...prev,
                   secret_hash: e.target.value,
-                }))
-              }
+                }));
+              }}
               placeholder="Enter secret hash"
             />
           )}
@@ -499,12 +561,14 @@ export function PaymentGatewaysSection() {
             <PasswordInput
               label="Public Key"
               value={formState.public_key || ""}
-              onChange={(e) =>
+              error={fieldErrors.public_key}
+              onChange={(e) => {
+                clearFieldError("public_key");
                 setFormState((prev) => ({
                   ...prev,
                   public_key: e.target.value,
-                }))
-              }
+                }));
+              }}
               placeholder="Enter public key"
             />
           )}
@@ -513,12 +577,14 @@ export function PaymentGatewaysSection() {
             <PasswordInput
               label="Contract Code"
               value={formState.contract_code || ""}
-              onChange={(e) =>
+              error={fieldErrors.contract_code}
+              onChange={(e) => {
+                clearFieldError("contract_code");
                 setFormState((prev) => ({
                   ...prev,
                   contract_code: e.target.value,
-                }))
-              }
+                }));
+              }}
               placeholder="Enter contract code"
             />
           )}
@@ -527,9 +593,11 @@ export function PaymentGatewaysSection() {
             <Input
               label="Client ID"
               value={formState.client_id || ""}
-              onChange={(e) =>
-                setFormState((prev) => ({ ...prev, client_id: e.target.value }))
-              }
+              error={fieldErrors.client_id}
+              onChange={(e) => {
+                clearFieldError("client_id");
+                setFormState((prev) => ({ ...prev, client_id: e.target.value }));
+              }}
               placeholder="Enter client ID"
             />
           )}
@@ -538,12 +606,14 @@ export function PaymentGatewaysSection() {
             <PasswordInput
               label="Client Secret"
               value={formState.client_secret || ""}
-              onChange={(e) =>
+              error={fieldErrors.client_secret}
+              onChange={(e) => {
+                clearFieldError("client_secret");
                 setFormState((prev) => ({
                   ...prev,
                   client_secret: e.target.value,
-                }))
-              }
+                }));
+              }}
               placeholder="Enter client secret"
             />
           )}
@@ -552,9 +622,11 @@ export function PaymentGatewaysSection() {
             <Input
               label="Base URL"
               value={formState.base_url || ""}
-              onChange={(e) =>
-                setFormState((prev) => ({ ...prev, base_url: e.target.value }))
-              }
+              error={fieldErrors.base_url}
+              onChange={(e) => {
+                clearFieldError("base_url");
+                setFormState((prev) => ({ ...prev, base_url: e.target.value }));
+              }}
               placeholder="https://api.example.com"
               type="url"
             />
@@ -570,6 +642,8 @@ export function PaymentGatewaysSection() {
               onClick={() => {
                 setEditModalOpen(false);
                 setEditingGateway(null);
+                setFieldErrors({});
+                setFormError(null);
               }}
             >
               Cancel

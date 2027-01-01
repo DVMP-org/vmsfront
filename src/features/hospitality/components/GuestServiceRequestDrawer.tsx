@@ -12,8 +12,12 @@ import {
 
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { StatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
+import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { formatMoneyWithCode } from "@/lib/currency";
+import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { formatDateTime } from "@/lib/datetime";
 import { humanize } from "@/lib/strings";
 import { hospitalityApi } from "../api";
@@ -45,10 +49,48 @@ export function GuestServiceRequestDrawer({
   onClose: () => void;
   onAction: (
     body: Parameters<typeof hospitalityApi.serviceRequests.act>[1],
-  ) => void;
+  ) => void | Promise<unknown>;
 }) {
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+
+  async function submitQuote(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const nextErrors: Record<string, string> = {};
+    if (!description.trim()) {
+      nextErrors["guest-request-description"] = "Describe the service.";
+    }
+    const numericAmount = Number(amount);
+    if (!amount.trim() || !Number.isFinite(numericAmount) || numericAmount < 0) {
+      nextErrors["guest-request-amount"] = "Enter an amount of zero or greater.";
+    }
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length) return;
+    setFormError(null);
+    try {
+      await onAction({
+        action: "quote",
+        quote_description: description.trim(),
+        quoted_amount: amount,
+      });
+    } catch (cause) {
+      const parsed = parseApiError(cause);
+      const mapped = mapApiFieldErrors(parsed.fieldErrors, {
+        quote_description: "guest-request-description",
+        quoted_amount: "guest-request-amount",
+        description: "guest-request-description",
+        amount: "guest-request-amount",
+      });
+      setErrors(mapped.errors);
+      setFormError(
+        mapped.hasUnmappedErrors || !Object.keys(mapped.errors).length
+          ? parsed.message
+          : null,
+      );
+    }
+  }
 
   return (
     <Drawer
@@ -139,41 +181,69 @@ export function GuestServiceRequestDrawer({
                 </p>
               </div>
               {canUpdate ? (
-                <form
-                  className="grid gap-3"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    onAction({
-                      action: "quote",
-                      quote_description: description.trim(),
-                      quoted_amount: amount,
-                    });
-                  }}
-                >
-                  <label className="grid gap-1.5 text-xs font-semibold text-[var(--vms-ink)]">
-                    Service details
-                    <input
-                      required
-                      maxLength={255}
-                      value={description}
-                      onChange={(event) => setDescription(event.target.value)}
-                      placeholder="Describe the service"
-                      className="min-h-11 rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-sm font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
-                    />
-                  </label>
-                  <label className="grid gap-1.5 text-xs font-semibold text-[var(--vms-ink)]">
-                    Amount
-                    <input
-                      required
-                      min="0"
-                      step="0.01"
-                      type="number"
-                      value={amount}
-                      onChange={(event) => setAmount(event.target.value)}
-                      placeholder="0.00"
-                      className="min-h-11 rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-sm font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
-                    />
-                  </label>
+                <form className="grid gap-3" onSubmit={submitQuote}>
+                  <Field
+                    id="guest-request-description"
+                    label="Service details"
+                    required
+                    error={errors["guest-request-description"]}
+                  >
+                    {(control) => (
+                      <input
+                        {...control}
+                        maxLength={255}
+                        value={description}
+                        onChange={(event) => {
+                          setDescription(event.target.value);
+                          setErrors((current) => {
+                            if (!current["guest-request-description"])
+                              return current;
+                            const next = { ...current };
+                            delete next["guest-request-description"];
+                            return next;
+                          });
+                        }}
+                        placeholder="Describe the service"
+                        className={fieldControlClassName}
+                      />
+                    )}
+                  </Field>
+                  <Field
+                    id="guest-request-amount"
+                    label="Amount"
+                    required
+                    error={errors["guest-request-amount"]}
+                  >
+                    {(control) => (
+                      <input
+                        {...control}
+                        min="0"
+                        step="0.01"
+                        type="number"
+                        value={amount}
+                        onChange={(event) => {
+                          setAmount(event.target.value);
+                          setErrors((current) => {
+                            if (!current["guest-request-amount"]) return current;
+                            const next = { ...current };
+                            delete next["guest-request-amount"];
+                            return next;
+                          });
+                        }}
+                        placeholder="0.00"
+                        className={fieldControlClassName}
+                      />
+                    )}
+                  </Field>
+                  {formError ? (
+                    <InlineAlert
+                      tone="danger"
+                      title="Quote was not sent"
+                      onDismiss={() => setFormError(null)}
+                    >
+                      {formError}
+                    </InlineAlert>
+                  ) : null}
                   <div className="flex flex-wrap justify-end gap-2 pt-1">
                     <Button
                       type="button"

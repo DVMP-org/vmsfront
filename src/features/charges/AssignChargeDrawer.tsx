@@ -12,6 +12,8 @@ import { FormDrawer } from "@/components/ui/form/FormDrawer";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
+import { ErrorMessage } from "@/components/ui/form/ErrorMessage";
 import { formatMoneyWithCode } from "@/lib/currency";
 import { placeGroupsApi, type PlaceGroup } from "@/features/place-groups/api";
 import { chargesApi, type AssignTargetsResult } from "./api";
@@ -54,6 +56,35 @@ export function AssignCharge({
       }),
     onSuccess: onAssigned,
   });
+  const FIELD_IDS = {
+    target_place_ids: "charge-target",
+    place_group_id: "charge-place-group",
+    responsible_party_id: "charge-responsible",
+  } as const;
+  const requestError = mutation.isError
+    ? parseApiError(mutation.error)
+    : null;
+  const mappedRequestErrors = requestError
+    ? mapApiFieldErrors(requestError.fieldErrors, FIELD_IDS)
+    : { errors: {}, hasUnmappedErrors: false };
+  const fieldErrors = { ...mappedRequestErrors.errors, ...errors };
+  const requestErrorAlert =
+    requestError &&
+    (mappedRequestErrors.hasUnmappedErrors ||
+      !Object.keys(mappedRequestErrors.errors).length)
+      ? requestError.message
+      : null;
+
+  function clearFieldError(fieldId: string) {
+    setErrors((current) => {
+      if (!current[fieldId]) return current;
+      const next = { ...current };
+      delete next[fieldId];
+      return next;
+    });
+    if (mutation.isError) mutation.reset();
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const nextErrors: Record<string, string> = {};
@@ -76,14 +107,14 @@ export function AssignCharge({
       submitLabel="Assign charge"
       isSubmitting={mutation.isPending}
       canSubmit={places.length > 0 || !!placeGroup}
-      error={mutation.isError ? parseApiError(mutation.error).message : null}
+      error={requestErrorAlert}
       footerNote={
         definition.data
           ? `${formatMoneyWithCode(definition.data.amount, definition.data.currency)} · ${recurrenceLabel(definition.data.recurrence)} · schedules open automatically`
           : "Schedules open automatically for every target Place."
       }
     >
-      <FormErrorSummary errors={errors} />
+      <FormErrorSummary errors={fieldErrors} />
       <FormSection
         title="Places"
         description="Search and add as many Places as you need. Selected Places are charged individually."
@@ -91,26 +122,34 @@ export function AssignCharge({
         <PlaceTargetPicker
           contextKey={contextKey}
           selected={places}
-          onChange={setPlaces}
-          error={errors["charge-target"]}
+          onChange={(next) => {
+            setPlaces(next);
+            clearFieldError("charge-target");
+          }}
+          error={fieldErrors["charge-target"]}
         />
       </FormSection>
       <FormSection
         title="Place group"
         description="Optional. Every Place in the group joins the selection when you assign."
       >
-        <Field id="charge-place-group" label="Place group">
+        <Field
+          id="charge-place-group"
+          label="Place group"
+          error={fieldErrors["charge-place-group"]}
+        >
           {(control) => (
             <select
               {...control}
               value={placeGroup?.id || ""}
-              onChange={(event) =>
+              onChange={(event) => {
                 setPlaceGroup(
                   groups.data?.find(
                     (group) => group.id === event.target.value,
                   ) || null,
-                )
-              }
+                );
+                clearFieldError("charge-place-group");
+              }}
               className={fieldControlClassName}
             >
               <option value="">No group</option>
@@ -131,7 +170,10 @@ export function AssignCharge({
           facet="parties"
           label="Responsible person or organization (optional)"
           value={party}
-          onChange={setParty}
+          onChange={(next) => {
+            setParty(next);
+            clearFieldError("charge-responsible");
+          }}
           contextKey={contextKey}
           placeId={places.length === 1 ? places[0].value : undefined}
           description={
@@ -139,7 +181,7 @@ export function AssignCharge({
               ? "Scoped to Parties linked to the selected Place."
               : "Nobody named means every Party at each Place can pay."
           }
-          error={errors["charge-responsible"]}
+          error={fieldErrors["charge-responsible"]}
         />
       </FormSection>
     </FormDrawer>
@@ -209,9 +251,13 @@ function PlaceTargetPicker({
           aria-hidden="true"
         />
         <input
+          id="charge-target"
           type="search"
           value={search}
           aria-label="Search Places"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? "charge-target-error" : undefined}
+          aria-errormessage={error ? "charge-target-error" : undefined}
           placeholder="Search Places"
           onFocus={() => setOpen(true)}
           onChange={(event) => {
@@ -278,9 +324,7 @@ function PlaceTargetPicker({
           )}
         </div>
       ) : null}
-      {error ? (
-        <p className="text-xs font-medium text-[var(--vms-danger)]">{error}</p>
-      ) : null}
+      <ErrorMessage id="charge-target-error" error={error} />
     </div>
   );
 }

@@ -3,8 +3,10 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Input } from "@/components/ui/Input";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { BookingApprovalActions } from "../BookingApprovalActions";
 import { CancelBookingDialog } from "./CancelBookingDialog";
 import { canCancel, canDecide } from "../../api-types";
@@ -39,6 +41,7 @@ export function BookingDetailActions({
   const [declineReason, setDeclineReason] = useState("");
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const needsRoom =
     booking.kind === "reservation" && booking.status === "requested";
@@ -49,12 +52,23 @@ export function BookingDetailActions({
 
   async function run(action: () => Promise<unknown>) {
     setError(null);
+    setFieldErrors({});
     try {
       await action();
       setDeclining(false);
       setDeclineReason("");
     } catch (cause) {
-      setError(parseApiError(cause).message);
+      const parsed = parseApiError(cause);
+      const mapped = mapApiFieldErrors(parsed.fieldErrors, {
+        reason: "booking-decline-reason",
+        decline_reason: "booking-decline-reason",
+      });
+      setFieldErrors(mapped.errors);
+      setError(
+        mapped.hasUnmappedErrors || !Object.keys(mapped.errors).length
+          ? parsed.message
+          : null,
+      );
     }
   }
 
@@ -106,7 +120,11 @@ export function BookingDetailActions({
           <Input
             id="booking-decline-reason"
             value={declineReason}
-            onChange={(event) => setDeclineReason(event.target.value)}
+            error={fieldErrors["booking-decline-reason"]}
+            onChange={(event) => {
+              setDeclineReason(event.target.value);
+              setFieldErrors({});
+            }}
             placeholder="Away that week"
           />
           <div className="flex justify-end gap-2">
@@ -142,12 +160,13 @@ export function BookingDetailActions({
       ) : null}
 
       {error ? (
-        <p
-          role="alert"
-          className="text-xs font-medium text-[var(--vms-danger)]"
+        <InlineAlert
+          tone="danger"
+          title="Booking action was not completed"
+          onDismiss={() => setError(null)}
         >
           {error}
-        </p>
+        </InlineAlert>
       ) : null}
 
       <CancelBookingDialog

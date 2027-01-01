@@ -5,7 +5,10 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
+import { InlineAlert } from "@/components/ui/InlineAlert";
+import { ErrorMessage } from "@/components/ui/form/ErrorMessage";
 import { fieldControlClassName } from "@/components/ui/form/Field";
+import { parseApiError } from "@/lib/error-utils";
 import type { BackendPlugin, PluginConfig } from "@/types/plugin";
 
 import { configurationDraft, configurationFields } from "../lib";
@@ -25,8 +28,22 @@ export function PluginConfigurationForm({
   const disabled = !plugin.can_configure || mutation.isPending;
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
 
-  const setValue = (key: string, value: PluginConfig[string]) =>
+  const parsedError = mutation.isError ? parseApiError(mutation.error) : null;
+  const fieldErrors = parsedError?.fieldErrors ?? {};
+  const knownFields = fields.map((field) => field.key);
+  const hasUnmappedError = Object.keys(fieldErrors).some(
+    (key) => !knownFields.includes(key),
+  );
+  const formError =
+    parsedError &&
+    (Object.keys(fieldErrors).length === 0 || hasUnmappedError)
+      ? parsedError.message
+      : null;
+
+  const setValue = (key: string, value: PluginConfig[string]) => {
+    if (mutation.isError) mutation.reset();
     setDraft((current) => ({ ...current, [key]: value }));
+  };
 
   const submit = () => {
     const payload: PluginConfig = {};
@@ -68,12 +85,10 @@ export function PluginConfigurationForm({
         </p>
       ) : null}
 
-      {mutation.isError ? (
-        <p role="alert" className="text-sm text-[var(--vms-danger)]">
-          {mutation.error instanceof Error
-            ? mutation.error.message
-            : "Settings could not be saved."}
-        </p>
+      {formError ? (
+        <InlineAlert tone="danger" title="Settings could not be saved">
+          {formError}
+        </InlineAlert>
       ) : mutation.isSuccess ? (
         <p role="status" className="text-sm text-[var(--vms-success)]">
           Settings saved.
@@ -84,6 +99,10 @@ export function PluginConfigurationForm({
         const id = `plugin-setting-${field.key}`;
         const help = field.description ?? undefined;
         const value = draft[field.key];
+        const fieldError = fieldErrors[field.key];
+        const describedBy = [help ? `${id}-help` : null, fieldError ? `${id}-error` : null]
+          .filter(Boolean)
+          .join(" ") || undefined;
         return (
           <div key={field.key} className="space-y-1.5">
             <label htmlFor={id} className="block text-sm font-semibold">
@@ -112,6 +131,7 @@ export function PluginConfigurationForm({
                   id={id}
                   checked={value === true}
                   disabled={disabled}
+                  error={fieldError}
                   aria-describedby={help ? `${id}-help` : undefined}
                   onChange={(event) =>
                     setValue(field.key, event.target.checked)
@@ -125,7 +145,8 @@ export function PluginConfigurationForm({
                 className={fieldControlClassName}
                 value={String(value ?? "")}
                 disabled={disabled}
-                aria-describedby={help ? `${id}-help` : undefined}
+                aria-invalid={fieldError ? true : undefined}
+                aria-describedby={describedBy}
                 onChange={(event) => setValue(field.key, event.target.value)}
               >
                 <option value="">Choose an option</option>
@@ -156,7 +177,8 @@ export function PluginConfigurationForm({
                 }
                 value={String(value ?? "")}
                 disabled={disabled}
-                aria-describedby={help ? `${id}-help` : undefined}
+                error={fieldError}
+                aria-describedby={describedBy}
                 onChange={(event) =>
                   setValue(
                     field.key,
@@ -174,6 +196,9 @@ export function PluginConfigurationForm({
               <p className="text-xs text-[var(--vms-ink-muted)]">
                 Allowed range: {field.min ?? "—"} to {field.max ?? "—"}
               </p>
+            ) : null}
+            {field.type === "select" ? (
+              <ErrorMessage id={`${id}-error`} error={fieldError} />
             ) : null}
           </div>
         );

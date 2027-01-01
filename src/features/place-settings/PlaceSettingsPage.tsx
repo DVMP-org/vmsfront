@@ -9,9 +9,11 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormDrawer } from "@/components/ui/form/FormDrawer";
 import { FormSection } from "@/components/ui/form/FormSection";
+import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { usePlaceWorkspace } from "@/features/place-workspace/PlaceWorkspaceShell";
 import { roleLabel } from "@/features/workspaces/catalog";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { cn } from "@/lib/utils";
 import {
   type HouseholdMember,
@@ -326,6 +328,21 @@ function AddMemberDrawer({
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const add = useAddHouseholdMember(placeId);
+  const requestError = add.isError ? parseApiError(add.error) : null;
+  const mappedRequestErrors = requestError
+    ? mapApiFieldErrors(requestError.fieldErrors, {
+        display_name: "member-name",
+        email: "member-email",
+        role: "member-role",
+      })
+    : { errors: {}, hasUnmappedErrors: false };
+  const fieldErrors = { ...mappedRequestErrors.errors, ...errors };
+  const requestErrorAlert =
+    requestError &&
+    (mappedRequestErrors.hasUnmappedErrors ||
+      !Object.keys(mappedRequestErrors.errors).length)
+      ? requestError.message
+      : null;
 
   function update<Key extends keyof typeof values>(
     key: Key,
@@ -333,22 +350,29 @@ function AddMemberDrawer({
   ) {
     setValues((current) => ({ ...current, [key]: value }));
     if (add.isError) add.reset();
+    const fieldId =
+      key === "display_name"
+        ? "member-name"
+        : key === "email"
+          ? "member-email"
+          : "member-role";
     setErrors((current) => {
-      if (!current[key]) return current;
+      if (!current[fieldId]) return current;
       const next = { ...current };
-      delete next[key];
+      delete next[fieldId];
       return next;
     });
   }
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (add.isError) add.reset();
     const next: Record<string, string> = {};
     if (values.display_name.trim().length < 2) {
-      next.display_name = "Enter the person's full name.";
+      next["member-name"] = "Enter the person's full name.";
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) {
-      next.email = "Enter a valid email address.";
+      next["member-email"] = "Enter a valid email address.";
     }
     setErrors(next);
     if (Object.keys(next).length) return;
@@ -371,9 +395,10 @@ function AddMemberDrawer({
       onSubmit={submit}
       submitLabel="Add member"
       isSubmitting={add.isPending}
-      error={add.isError ? parseApiError(add.error).message : null}
+      error={requestErrorAlert}
       footerNote="The person receives an invitation to join this Place."
     >
+      <FormErrorSummary errors={fieldErrors} />
       <FormSection
         title="Person"
         description="We use the email to link their account."
@@ -382,7 +407,7 @@ function AddMemberDrawer({
           id="member-name"
           label="Full name"
           required
-          error={errors.display_name}
+          error={fieldErrors["member-name"]}
         >
           {(control) => (
             <input
@@ -394,7 +419,12 @@ function AddMemberDrawer({
             />
           )}
         </Field>
-        <Field id="member-email" label="Email" required error={errors.email}>
+        <Field
+          id="member-email"
+          label="Email"
+          required
+          error={fieldErrors["member-email"]}
+        >
           {(control) => (
             <input
               {...control}
@@ -412,7 +442,12 @@ function AddMemberDrawer({
         title="Relationship"
         description="Determines which workspace pages the person can open."
       >
-        <Field id="member-role" label="Relationship" required>
+        <Field
+          id="member-role"
+          label="Relationship"
+          required
+          error={fieldErrors["member-role"]}
+        >
           {(control) => (
             <select
               {...control}
