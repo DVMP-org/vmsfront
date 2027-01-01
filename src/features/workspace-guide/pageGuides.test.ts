@@ -46,4 +46,66 @@ describe("page guides", () => {
     expect(pageGuideForPath(null)).toBeNull();
     expect(pageGuideForPath("")).toBeNull();
   });
+
+  it("activates the create control and then guides the opened form and save step", () => {
+    for (const guide of PAGE_GUIDES) {
+      const index = guide.steps.findIndex((step) => step.key === "create");
+      if (index < 0) continue;
+      const create = guide.steps[index];
+      expect(create.activate).toBe(create.target);
+      expect(guide.steps[index + 1]).toMatchObject({
+        key: "form",
+        target: "overlay:form",
+      });
+      expect(guide.steps[index + 2]).toMatchObject({
+        key: "submit",
+        target: "overlay:submit",
+      });
+    }
+  });
+
+  it("adapts copy to the domain and drops guides for disabled modules", () => {
+    const residential = pageGuideForPath("/admin/places", {
+      useCase: "residential",
+      modules: ["properties"],
+    });
+    expect(residential?.title).toBe("Residencies & units");
+    expect(residential?.steps.find((step) => step.key === "create")?.title).toBe(
+      "Add a residence or unit",
+    );
+
+    const hospitality = pageGuideForPath("/admin/hospitality/rooms", {
+      useCase: "hospitality",
+      modules: ["properties", "reservations"],
+    });
+    expect(hospitality?.title).toBe("Rooms");
+    expect(
+      hospitality?.steps.find((step) => step.key === "form")?.title,
+    ).toBe("Enter the room details");
+    expect(
+      pageGuideForPath("/admin/hospitality/room-categories", {
+        useCase: "hospitality",
+        modules: ["properties"],
+      })?.id,
+    ).toBe("room_categories");
+
+    expect(
+      pageGuideForPath("/admin/places", {
+        useCase: "residential",
+        modules: ["people"],
+      }),
+    ).toBeNull();
+    expect(
+      pageGuideForPath("/admin/residential/announcements", {
+        useCase: "commercial",
+        modules: ["communication"],
+      }),
+    ).toBeNull();
+    expect(
+      pageGuideForPath("/admin/commercial/access", {
+        useCase: "residential",
+        modules: ["access_control"],
+      }),
+    ).toBeNull();
+  });
 });

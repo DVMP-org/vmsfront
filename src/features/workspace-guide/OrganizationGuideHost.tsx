@@ -12,6 +12,7 @@ import { useAuthStore } from "@/store/auth-store";
 
 import { buildOrganizationGuide } from "./model";
 import { workspaceGuideKey } from "./state";
+import { useWorkspaceGuideUi } from "./store";
 import { useWorkspaceGuideSession } from "./useWorkspaceGuideSession";
 import { WorkspaceGuideModal } from "./WorkspaceGuideModal";
 
@@ -41,6 +42,7 @@ export function OrganizationGuideHost() {
     userId,
   });
 
+  const activeGuide = useWorkspaceGuideUi((state) => state.activeGuide);
   const activation = useOrganizationActivation(slug, {
     enabled: session.isOpen,
   });
@@ -61,7 +63,7 @@ export function OrganizationGuideHost() {
         })
       : null;
 
-  if (!guide || !key) return null;
+  if (!guide || !key || activeGuide !== "workspace") return null;
 
   return (
     <WorkspaceGuideModal

@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import type { WorkspaceContext } from "@/features/context/api";
+import type { UseCase, WorkspaceContext } from "@/features/context/api";
 import type { SiteModuleList } from "@/features/modules/api";
 import type { OrganizationActivation } from "@/features/organization-workspace/api";
 
 import type { SiteActivation } from "./api";
 import {
-  SITE_ACTIVATION_STEPS,
   buildOrganizationGuide,
   buildSiteGuide,
   groupCapabilities,
@@ -47,30 +46,35 @@ function siteContext({
   ],
   effectivePermissions = [],
   isAdministrator = true,
+  useCase = "residential",
 }: {
   modules?: string[];
   roles?: WorkspaceContext["management"]["roles"];
   effectivePermissions?: string[];
   isAdministrator?: boolean;
+  useCase?: UseCase;
 } = {}): WorkspaceContext {
   const site = {
     id: "site-1",
     name: "Hillcrest Site",
     slug: "hillcrest",
-    use_case: "residential" as const,
+    use_case: useCase,
     parent_site_id: null,
   };
   return {
     contract_version: "vmscore.context/v2",
     organization_id: "org-1",
-    effective_use_case: "residential",
+    effective_use_case: useCase,
     site_id: "site-1",
     site_timezone: "Africa/Lagos",
     place_id: null,
     context_scope: "administration",
     modules,
     module_groups: [],
-    module_details: modules.map((key) => ({ key, ...MODULE_COPY[key] })),
+    module_details: modules.map((key) => ({
+      key,
+      ...(MODULE_COPY[key] ?? { label: key, description: "" }),
+    })),
     active_plugins: [],
     assistant: {
       available: false,
@@ -228,14 +232,16 @@ describe("buildSiteGuide", () => {
     ]);
     expect(guide.steps[0]).toEqual({
       key: "place",
-      label: SITE_ACTIVATION_STEPS.place.label,
-      description: SITE_ACTIVATION_STEPS.place.description,
+      label: "Add residences and units",
+      description:
+        "Create the buildings and units residents live in. Units hold households, charges and maintenance requests.",
       complete: true,
       count: 1,
       firstAt: "2027-01-01T09:00:00Z",
       action: { label: "Residencies", href: "/admin/residential/units" },
     });
     expect(guide.steps[1]).toMatchObject({
+      key: "person",
       complete: false,
       count: 0,
       action: {
@@ -250,6 +256,8 @@ describe("buildSiteGuide", () => {
     expect(guide.completed).toBe(1);
     expect(guide.total).toBe(5);
     expect(guide.nextStep).toBe("person");
+    expect(guide.playbookSummary).toContain("residences");
+    expect(guide.operations).toEqual([]);
   });
 
   it("drops destinations the signed-in manager may not open", () => {
@@ -309,18 +317,104 @@ describe("buildSiteGuide", () => {
       ),
     });
 
-    expect(guide.steps).toEqual([
-      {
-        key: "mystery_step",
-        label: "mystery step",
-        description: "",
-        complete: false,
-        count: 0,
-        firstAt: null,
-        action: null,
-      },
+    expect(guide.steps).toEqual(
+      expect.arrayContaining([
+        {
+          key: "mystery_step",
+          label: "mystery step",
+          description: "",
+          complete: false,
+          count: 0,
+          firstAt: null,
+          action: null,
+        },
+      ]),
+    );
+    expect(guide.nextStep).toBe("place");
+  });
+
+  it("builds a domain playbook for every use case", () => {
+    const useCases: UseCase[] = [
+      "residential",
+      "commercial",
+      "mixed_use",
+      "hospitality",
+    ];
+    for (const useCase of useCases) {
+      const guide = buildSiteGuide({
+        context: siteContext({
+          useCase,
+          modules: [
+            "properties",
+            "people",
+            "billing",
+            "access_control",
+            "maintenance",
+            "reservations",
+            "housekeeping",
+            "service_requests",
+          ],
+        }),
+        activation: siteActivation(allSiteMilestones, "person"),
+      });
+      expect(guide.domain).toBe(useCase);
+      expect(guide.playbookSummary).toBeTruthy();
+      expect(guide.steps).toHaveLength(5);
+      expect(guide.nextStep).toBe("person");
+    }
+  });
+
+  it("uses the hospitality playbook copy, destinations and module-gated operations", () => {
+    const guide = buildSiteGuide({
+      context: siteContext({
+        useCase: "hospitality",
+        modules: [
+          "properties",
+          "reservations",
+          "access_control",
+          "billing",
+          "maintenance",
+          "housekeeping",
+          "service_requests",
+        ],
+      }),
+      activation: siteActivation(allSiteMilestones, "person"),
+    });
+
+    expect(guide.steps.map((step) => step.label)).toEqual([
+      "Create room categories and rooms",
+      "Register guests and take the first booking",
+      "Set up guest access and gate credentials",
+      "Set up charge definitions for guest folios",
+      "Log the first room maintenance request",
     ]);
-    expect(guide.nextStep).toBe("mystery_step");
+    expect(guide.steps[0].action).toEqual({
+      label: "Rooms",
+      href: "/admin/hospitality/rooms",
+    });
+    expect(guide.steps[1].action).toEqual({
+      label: "Bookings",
+      href: "/admin/bookings",
+    });
+    expect(guide.steps[3].action?.href).toBe("/admin/hospitality/billing");
+    expect(guide.operations?.map((operation) => operation.key)).toEqual([
+      "housekeeping",
+      "service_requests",
+    ]);
+
+    const withoutServiceRequests = buildSiteGuide({
+      context: siteContext({
+        useCase: "hospitality",
+        modules: ["properties", "housekeeping"],
+      }),
+      activation: siteActivation([allSiteMilestones[0]], "place"),
+    });
+    expect(
+      withoutServiceRequests.steps.map((step) => step.key),
+    ).toEqual(["place"]);
+    expect(
+      withoutServiceRequests.operations?.map((operation) => operation.key),
+    ).toEqual(["housekeeping"]);
   });
 });
 
