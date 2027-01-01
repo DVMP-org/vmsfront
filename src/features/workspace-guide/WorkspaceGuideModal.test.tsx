@@ -125,6 +125,33 @@ describe("WorkspaceGuideModal", () => {
     expect(screen.getByRole("button", { name: "Skip setup" })).toBeVisible();
   });
 
+  it("shows the domain summary and module-gated operations below the checklist", () => {
+    mount({
+      guide: guideFixture({
+        playbookSummary: "Set up your residences first.",
+        operations: [
+          {
+            key: "communication",
+            label: "Publish resident announcements",
+            description: "Send notices to households.",
+            href: "/admin/residential/announcements",
+          },
+        ],
+      }),
+    });
+
+    expect(screen.getByText("Set up your residences first.")).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Then run day-to-day operations" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: /Publish resident announcements/ }),
+    ).toHaveAttribute(
+      "href",
+      "/admin/residential/announcements?site_id=site-1",
+    );
+  });
+
   it("moves to the capabilities step with Site-scoped links and off modules", () => {
     mount();
 

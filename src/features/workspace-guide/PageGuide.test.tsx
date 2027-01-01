@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -137,5 +138,112 @@ describe("PageGuide", () => {
     expect(
       screen.getByRole("dialog", { name: /Properties.*property list/ }),
     ).toBeVisible();
+  });
+
+  it("clicks the register button on Next and guides the opened create form and save button", async () => {
+    const onComplete = vi.fn();
+    const createGuide: PageGuideSpec = {
+      id: "interactive",
+      module: "properties",
+      title: "Properties",
+      paths: ["/admin/places"],
+      steps: [
+        {
+          key: "overview",
+          title: "Start here",
+          description: "Page overview.",
+          target: "page:header",
+        },
+        {
+          key: "create",
+          title: "Add a property",
+          description: "Open the create form.",
+          target: "page:primary-action",
+          activate: "page:primary-action",
+        },
+        {
+          key: "form",
+          title: "Fill in the form",
+          description: "Complete the opened panel.",
+          target: "overlay:form",
+        },
+        {
+          key: "submit",
+          title: "Save the property",
+          description: "Use the form's save button.",
+          target: "overlay:submit",
+        },
+      ],
+    };
+
+    function Harness() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <div data-guide-target="page:primary-action">
+            <button type="button" onClick={() => setOpen(true)}>
+              Add Place
+            </button>
+          </div>
+          {open ? (
+            <div data-overlay-root="">
+              <section role="dialog" data-guide-target="overlay:form">
+                <form>
+                  <input aria-label="Place name" />
+                  <button type="submit">Save Place</button>
+                </form>
+              </section>
+            </div>
+          ) : null}
+          <PageGuide
+            guide={createGuide}
+            initialStep={1}
+            onDismiss={vi.fn()}
+            onComplete={onComplete}
+          />
+        </>
+      );
+    }
+
+    render(<Harness />);
+    expect(
+      screen.getByRole("dialog", { name: /Properties.*Add a property/ }),
+    ).toBeVisible();
+
+    const rect = {
+      top: 10,
+      left: 10,
+      right: 120,
+      bottom: 50,
+      width: 110,
+      height: 40,
+      x: 10,
+      y: 10,
+      toJSON: () => ({}),
+    } as DOMRect;
+    const primary = document.querySelector(
+      '[data-guide-target="page:primary-action"]',
+    ) as HTMLElement;
+    primary.getBoundingClientRect = () => rect;
+    primary.getClientRects = () => [rect] as unknown as DOMRectList;
+
+    fireEvent.click(screen.getByRole("button", { name: /Next/ }));
+
+    expect(
+      await screen.findByRole("dialog", {
+        name: /Properties.*Fill in the form/,
+      }),
+    ).toBeVisible();
+    expect(screen.getByLabelText("Place name")).toBeVisible();
+    expect(screen.getByText("Step 3 of 4")).toBeVisible();
+
+    fireEvent.click(screen.getByRole("button", { name: /Next/ }));
+    expect(
+      screen.getByRole("dialog", { name: /Properties.*Save the property/ }),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Save Place" })).toBeVisible();
+
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(onComplete).toHaveBeenCalledWith(3);
   });
 });

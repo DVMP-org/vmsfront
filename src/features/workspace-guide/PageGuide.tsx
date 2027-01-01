@@ -29,15 +29,37 @@ function clampIndex(index: number, length: number): number {
 }
 
 function findVisibleTarget(target: string): HTMLElement | null {
-  const nodes = document.querySelectorAll<HTMLElement>(
-    `[data-guide-target="${target}"]`,
-  );
+  const selector =
+    target === "overlay:form"
+      ? '[data-overlay-root] [data-guide-target="overlay:form"], [data-overlay-root] [role="dialog"]'
+      : target === "overlay:submit"
+        ? '[data-overlay-root] button[type="submit"], [data-overlay-root] input[type="submit"]'
+        : `[data-guide-target="${target}"]`;
+  const nodes = document.querySelectorAll<HTMLElement>(selector);
   for (const node of nodes) {
-    if (node.getClientRects().length === 0) continue;
+    if (
+      node.getClientRects().length === 0 ||
+      node.closest("[data-guide-card]")
+    ) {
+      continue;
+    }
     const rect = node.getBoundingClientRect();
     if (rect.width > 0 && rect.height > 0) return node;
   }
   return null;
+}
+
+function activateTarget(target: string) {
+  const node = findVisibleTarget(target);
+  if (!node) return;
+  const control = node.matches(
+    'button, a[href], input, select, textarea, [role="button"]',
+  )
+    ? node
+    : node.querySelector<HTMLElement>(
+        'button, a[href], input, select, textarea, [role="button"]',
+      );
+  (control ?? node).click();
 }
 
 /** Tracks the on-page anchor so the spotlight follows loading and scroll. */
@@ -113,6 +135,7 @@ export function PageGuide({
   initialStep = 0,
   onDismiss,
   onComplete,
+  onStepChange,
 }: {
   guide: PageGuideSpec;
   initialStep?: number;
@@ -120,10 +143,13 @@ export function PageGuide({
   onDismiss: (index: number) => void;
   /** Finished the last step with Done. */
   onComplete: (index: number) => void;
+  /** Keeps the host informed of progress when another guide interrupts this one. */
+  onStepChange?: (index: number) => void;
 }) {
   const steps = guide.steps;
   const [step, setStep] = useState(() => clampIndex(initialStep, steps.length));
   const panelRef = useRef<HTMLElement>(null);
+  const onStepChangeRef = useRef(onStepChange);
   const generatedId = useId().replace(/:/g, "");
   const eyebrowId = `guide-module-${generatedId}`;
   const titleId = `guide-page-title-${generatedId}`;
@@ -133,6 +159,14 @@ export function PageGuide({
   const rect = useTargetRect(current?.target ?? null);
   const close = () => onDismiss(currentIndex);
   const last = currentIndex === steps.length - 1;
+
+  useEffect(() => {
+    onStepChangeRef.current = onStepChange;
+  }, [onStepChange]);
+
+  useEffect(() => {
+    onStepChangeRef.current?.(currentIndex);
+  }, [currentIndex]);
 
   useEffect(() => {
     const node = panelRef.current;
@@ -176,6 +210,7 @@ export function PageGuide({
         aria-labelledby={`${eyebrowId} ${titleId}`}
         aria-describedby={descriptionId}
         tabIndex={-1}
+        data-guide-card=""
         style={cardStyle(rect)}
         className={cn(
           GUIDE_CARD_SURFACE,
@@ -202,7 +237,14 @@ export function PageGuide({
           onBack={
             currentIndex > 0 ? () => setStep(currentIndex - 1) : undefined
           }
-          onNext={last ? undefined : () => setStep(currentIndex + 1)}
+          onNext={
+            last
+              ? undefined
+              : () => {
+                  if (current.activate) activateTarget(current.activate);
+                  setStep(currentIndex + 1);
+                }
+          }
           onDone={() => onComplete(currentIndex)}
           last={last}
         />

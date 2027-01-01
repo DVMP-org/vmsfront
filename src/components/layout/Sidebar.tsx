@@ -351,18 +351,26 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
     [actualType, activeSiteId],
   );
 
+  const guideLookup = useMemo(
+    () => ({
+      useCase: workspaceContext.data?.effective_use_case ?? null,
+      modules: workspaceContext.data?.modules,
+    }),
+    [workspaceContext.data?.effective_use_case, workspaceContext.data?.modules],
+  );
+
   const triggerPageGuideForHref = useCallback(
     (href: string | null | undefined) => {
       if (actualType !== "admin" || !href) return;
       const formatted = formatAdminHref(href);
-      if (!pageGuideForPath(formatted)) return;
+      if (!pageGuideForPath(formatted, guideLookup)) return;
       requestPageGuide(formatted, { auto: true });
     },
-    [actualType, formatAdminHref, requestPageGuide],
+    [actualType, formatAdminHref, requestPageGuide, guideLookup],
   );
 
   const currentPageGuide =
-    actualType === "admin" ? pageGuideForPath(pathname) : null;
+    actualType === "admin" ? pageGuideForPath(pathname, guideLookup) : null;
 
   const workspaceGrants = useMemo(
     () => workspacePermissions(workspaceContext.data),
