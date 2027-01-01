@@ -15,6 +15,8 @@ import { activationStep } from "@/features/organization-workspace/lib";
 import { hasPermissionGrant } from "@/lib/permissions";
 
 import type { SiteActivation } from "./api";
+import { domainPlaybook } from "./domainPlaybooks";
+import { pageGuideForPath } from "./pageGuides";
 
 export type WorkspaceGuideKind = "organization" | "site";
 
@@ -38,6 +40,13 @@ export interface GuideStep {
   action: { label: string; href: string } | null;
 }
 
+export interface GuideOperation {
+  key: string;
+  label: string;
+  description: string;
+  href: string;
+}
+
 export interface WorkspaceGuide {
   workspace: { kind: WorkspaceGuideKind; id: string; label: string };
   domain: UseCase | null;
@@ -48,6 +57,10 @@ export interface WorkspaceGuide {
   completed: number;
   total: number;
   nextStep: string | null;
+  /** Short domain playbook explanation shown at the top of the setup step. */
+  playbookSummary?: string | null;
+  /** Module-gated daily operations that follow the first-value checklist. */
+  operations?: GuideOperation[];
 }
 
 interface SiteActivationCopy {
@@ -143,13 +156,35 @@ export function buildSiteGuide({
     ? context.module_details.map((detail) => detail.key)
     : context.modules;
   const links = permittedAdminLinks(context, context.modules);
+  const permissions = workspacePermissions(context);
+  const isAdministrator = !!context.management?.is_administrator;
+  const linkAllowed = (link: AdminRoute) => {
+    if (link.managementOnly && !isAdministrator) return false;
+    if (!link.permission) return true;
+    return hasPermissionGrant(permissions, link.permission);
+  };
+  const candidateLinks = links.flatMap((link) => [
+    link,
+    ...(link.children ?? []).filter(linkAllowed),
+  ]);
   const firstLinkByModule = new Map<string, AdminRoute>();
+  const createLinkByModule = new Map<string, AdminRoute>();
   const linkOrder = new Map<string, number>();
   links.forEach((link, index) => {
     if (!link.module || firstLinkByModule.has(link.module)) return;
     firstLinkByModule.set(link.module, link);
     linkOrder.set(link.module, index);
   });
+  for (const link of candidateLinks) {
+    if (!link.module || createLinkByModule.has(link.module)) continue;
+    const guide = pageGuideForPath(link.href, {
+      useCase: context.effective_use_case,
+      modules: context.modules,
+    });
+    if (guide?.steps.some((step) => step.key === "create")) {
+      createLinkByModule.set(link.module, link);
+    }
+  }
 
   const capabilities = (context.module_details ?? []).map((detail) => {
     const link = firstLinkByModule.get(detail.key);
@@ -184,21 +219,82 @@ export function buildSiteGuide({
     context.management?.authoritative_site?.name ??
     "This Site";
 
-  const steps: GuideStep[] = activation.milestones.map((milestone) => {
-    const copy = siteActivationCopy(milestone.key);
-    const link = copy.module
-      ? firstLinkByModule.get(copy.module)
-      : undefined;
-    return {
-      key: milestone.key,
-      label: copy.label,
-      description: copy.description,
-      complete: milestone.complete,
-      count: milestone.count,
-      firstAt: milestone.first_at,
-      action: link ? { label: link.label, href: link.href } : null,
-    };
-  });
+  const enabled = new Set(enabledKeys);
+  const playbook = domainPlaybook(context.effective_use_case);
+  const milestoneByKey = new Map(
+    activation.milestones.map((milestone) => [milestone.key, milestone]),
+  );
+  const steps: GuideStep[] = [];
+
+  if (playbook) {
+    const covered = new Set<string>();
+    for (const step of playbook.setup) {
+      if (!enabled.has(step.module)) continue;
+      covered.add(step.milestone);
+      const milestone = milestoneByKey.get(step.milestone);
+      const link =
+        createLinkByModule.get(step.module) ??
+        firstLinkByModule.get(step.module);
+      steps.push({
+        key: step.milestone,
+        label: step.label,
+        description: step.description,
+        complete: milestone?.complete ?? false,
+        count: milestone?.count ?? 0,
+        firstAt: milestone?.first_at ?? null,
+        action: link ? { label: link.label, href: link.href } : null,
+      });
+    }
+    for (const milestone of activation.milestones) {
+      if (covered.has(milestone.key)) continue;
+      const copy = siteActivationCopy(milestone.key);
+      const link = copy.module
+        ? (createLinkByModule.get(copy.module) ??
+          firstLinkByModule.get(copy.module))
+        : undefined;
+      steps.push({
+        key: milestone.key,
+        label: copy.label,
+        description: copy.description,
+        complete: milestone.complete,
+        count: milestone.count,
+        firstAt: milestone.first_at,
+        action: link ? { label: link.label, href: link.href } : null,
+      });
+    }
+  } else {
+    for (const milestone of activation.milestones) {
+      const copy = siteActivationCopy(milestone.key);
+      const link = copy.module
+        ? (createLinkByModule.get(copy.module) ??
+          firstLinkByModule.get(copy.module))
+        : undefined;
+      steps.push({
+        key: milestone.key,
+        label: copy.label,
+        description: copy.description,
+        complete: milestone.complete,
+        count: milestone.count,
+        firstAt: milestone.first_at,
+        action: link ? { label: link.label, href: link.href } : null,
+      });
+    }
+  }
+
+  const operations: GuideOperation[] = [];
+  if (playbook) {
+    for (const operation of playbook.operations) {
+      if (!enabled.has(operation.module)) continue;
+      const link = firstLinkByModule.get(operation.module);
+      if (!link) continue;
+      operations.push({
+        key: operation.key,
+        label: operation.label,
+        description: operation.description,
+        href: link.href,
+      });
+    }
+  }
 
   return {
     workspace: {
@@ -210,12 +306,11 @@ export function buildSiteGuide({
     capabilities: enabledCapabilities,
     availableCapabilities,
     steps,
-    completed: activation.completed,
-    total: activation.total,
-    nextStep:
-      activation.next_step ??
-      activation.milestones.find((milestone) => !milestone.complete)?.key ??
-      null,
+    completed: steps.filter((step) => step.complete).length,
+    total: steps.length,
+    nextStep: steps.find((step) => !step.complete)?.key ?? null,
+    playbookSummary: playbook?.summary ?? null,
+    operations,
   };
 }
 

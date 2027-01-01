@@ -324,10 +324,15 @@ export function PlaceDirectory() {
             </p>
           ) : null}
           {canCreate ? (
-            <Button className="mt-4" onClick={() => setCreateOpen(true)}>
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              Add first Place
-            </Button>
+            <span
+              data-guide-target="page:primary-action"
+              className="mt-4 inline-flex"
+            >
+              <Button onClick={() => setCreateOpen(true)}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Add first Place
+              </Button>
+            </span>
           ) : (
             <p className="mt-3 text-sm text-[var(--vms-ink-muted)]">
               Ask a Site administrator to create the first Place.

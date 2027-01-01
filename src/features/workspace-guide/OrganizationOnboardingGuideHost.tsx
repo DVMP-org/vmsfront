@@ -36,12 +36,16 @@ export function OrganizationOnboardingGuideHost() {
   const clearRequest = useWorkspaceGuideUi(
     (state) => state.clearPageGuideRequest,
   );
+  const activeGuide = useWorkspaceGuideUi((state) => state.activeGuide);
+  const claimGuide = useWorkspaceGuideUi((state) => state.claimGuide);
+  const releaseGuide = useWorkspaceGuideUi((state) => state.releaseGuide);
   const [open, setOpen] = useState<{
     key: string;
     guide: PageGuideSpec;
     start: number;
   } | null>(null);
   const autoOpenedFor = useRef<Record<string, boolean>>({});
+  const lastStepRef = useRef(0);
   const record = useWorkspaceGuideRecorder(open?.key ?? null, userId);
 
   useEffect(() => {
@@ -60,14 +64,20 @@ export function OrganizationOnboardingGuideHost() {
     ) {
       clearRequest();
       autoOpenedFor.current[sessionKey] = true;
-      setOpen({ key, guide, start: storedStart(stored[key]) });
+      const start = storedStart(stored[key]);
+      lastStepRef.current = start;
+      claimGuide("page");
+      setOpen({ key, guide, start });
       return;
     }
 
     if (autoOpenedFor.current[sessionKey]) return;
     autoOpenedFor.current[sessionKey] = true;
     if (!stored[key]?.dismissedAt && !stored[key]?.completedAt) {
-      setOpen({ key, guide, start: storedStart(stored[key]) });
+      const start = storedStart(stored[key]);
+      lastStepRef.current = start;
+      claimGuide("page");
+      setOpen({ key, guide, start });
     }
   }, [
     guide,
@@ -79,11 +89,24 @@ export function OrganizationOnboardingGuideHost() {
     preference.data,
     request,
     clearRequest,
+    claimGuide,
   ]);
 
   useEffect(() => {
     setOpen((current) => (current && current.key !== key ? null : current));
   }, [key]);
+
+  useEffect(() => {
+    if (!open || !activeGuide || activeGuide === "page") return;
+    setOpen(null);
+    record({ lastStep: lastStepRef.current });
+  }, [open, activeGuide, record]);
+
+  useEffect(() => {
+    if (!open) releaseGuide("page");
+  }, [open, releaseGuide]);
+
+  useEffect(() => () => releaseGuide("page"), [releaseGuide]);
 
   const onGuidePage =
     !!open &&
@@ -91,13 +114,18 @@ export function OrganizationOnboardingGuideHost() {
     open.key === key &&
     guidePathname(open.guide.paths[0]) === guidePathname(pathname);
 
-  if (!open || !onGuidePage || !isEligible) return null;
+  if (!open || !onGuidePage || !isEligible || activeGuide !== "page") {
+    return null;
+  }
 
   return (
     <PageGuide
       key={`${open.key}:${open.start}`}
       guide={open.guide}
       initialStep={open.start}
+      onStepChange={(index) => {
+        lastStepRef.current = index;
+      }}
       onDismiss={(index) => {
         setOpen(null);
         record({

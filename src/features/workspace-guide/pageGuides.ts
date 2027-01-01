@@ -1,9 +1,18 @@
+import type { UseCase } from "@/features/context/api";
+
+import { pageGuideOverride } from "./domainPlaybooks";
+
 export interface PageGuideStep {
   key: string;
   title: string;
   description: string;
   /** Value of `data-guide-target` on the real page element to spotlight. */
   target: string;
+  /**
+   * Real control to click when the user presses Next, so a guide step can open
+   * the create drawer or modal before the next step explains the form.
+   */
+  activate?: string;
 }
 
 export interface PageGuideSpec {
@@ -14,7 +23,59 @@ export interface PageGuideSpec {
   title: string;
   /** Admin paths this guide is written for; the first is the module's entry. */
   paths: string[];
+  /** Domains this guide is written for; omitted means every domain. */
+  domains?: UseCase[];
   steps: PageGuideStep[];
+}
+
+export interface PageGuideLookupContext {
+  useCase?: UseCase | null;
+  modules?: readonly string[] | null;
+}
+
+const CREATE_FORM_DESCRIPTION =
+  "The create panel is open. Complete the fields shown here, including any required details, then continue when the record is ready to save.";
+const CREATE_SUBMIT_DESCRIPTION =
+  "Check the details you entered, then select the form's main save button to finish. Cancel or Close leaves nothing saved.";
+
+function createFlowSteps({
+  target = "page:primary-action",
+  createTitle,
+  createDescription,
+  formTitle = "Fill in the create form",
+  formDescription = CREATE_FORM_DESCRIPTION,
+  submitTitle = "Save the new record",
+  submitDescription = CREATE_SUBMIT_DESCRIPTION,
+}: {
+  target?: string;
+  createTitle: string;
+  createDescription: string;
+  formTitle?: string;
+  formDescription?: string;
+  submitTitle?: string;
+  submitDescription?: string;
+}): PageGuideStep[] {
+  return [
+    {
+      key: "create",
+      title: createTitle,
+      description: createDescription,
+      target,
+      activate: target,
+    },
+    {
+      key: "form",
+      title: formTitle,
+      description: formDescription,
+      target: "overlay:form",
+    },
+    {
+      key: "submit",
+      title: submitTitle,
+      description: submitDescription,
+      target: "overlay:submit",
+    },
+  ];
 }
 
 /**
@@ -42,13 +103,11 @@ export const PAGE_GUIDES: PageGuideSpec[] = [
           "This page lists every building, unit, room or space in this Site, with enough detail to see what is already set up.",
         target: "page:header",
       },
-      {
-        key: "create",
-        title: "Add a new property",
-        description:
+      ...createFlowSteps({
+        createTitle: "Add a new property",
+        createDescription:
           "Use the main button in the header to create the next Place, unit or room. Give it a name and type so people, access and billing can attach to it.",
-        target: "page:primary-action",
-      },
+      }),
       {
         key: "manage",
         title: "Work with existing properties",
@@ -75,13 +134,11 @@ export const PAGE_GUIDES: PageGuideSpec[] = [
           "Every resident, tenant, owner, guest and staff member linked to this Site is listed here with their Place and contact details.",
         target: "page:header",
       },
-      {
-        key: "create",
-        title: "Add a new person",
-        description:
+      ...createFlowSteps({
+        createTitle: "Add a new person",
+        createDescription:
           "Use the main button in the header to register a party. Pick their role and link them to a Place so access and charges follow.",
-        target: "page:primary-action",
-      },
+      }),
       {
         key: "manage",
         title: "Work with existing people",
@@ -104,13 +161,11 @@ export const PAGE_GUIDES: PageGuideSpec[] = [
           "Every lease for this Site is listed here with its parties, term and billing schedule.",
         target: "page:header",
       },
-      {
-        key: "create",
-        title: "Draft a lease",
-        description:
+      ...createFlowSteps({
+        createTitle: "Draft a lease",
+        createDescription:
           "Use the main button in the header to start a new agreement. Choose the Place and party, then set the term and rent.",
-        target: "page:primary-action",
-      },
+      }),
       {
         key: "manage",
         title: "Work with existing leases",
@@ -133,13 +188,12 @@ export const PAGE_GUIDES: PageGuideSpec[] = [
           "This page holds the reusable charges for the Site. Each definition sets the amount, schedule and currency used when charging Places and payers.",
         target: "page:header",
       },
-      {
-        key: "create",
-        title: "Create a charge",
-        description:
-          "Select Create charge to define a new amount and schedule. Once it exists you can assign it to Places or groups.",
+      ...createFlowSteps({
         target: "billing:create",
-      },
+        createTitle: "Create a charge",
+        createDescription:
+          "Select Create charge to define a new amount and schedule. Once it exists you can assign it to Places or groups.",
+      }),
       {
         key: "manage",
         title: "Work with existing charges",
@@ -153,6 +207,7 @@ export const PAGE_GUIDES: PageGuideSpec[] = [
     id: "hospitality_billing",
     module: "billing",
     title: "Guest billing",
+    domains: ["hospitality"],
     paths: ["/admin/hospitality/billing"],
     steps: [
       {
@@ -189,13 +244,11 @@ export const PAGE_GUIDES: PageGuideSpec[] = [
           "Requests reported for this Site are listed here with their status, priority and the Place they belong to.",
         target: "page:header",
       },
-      {
-        key: "create",
-        title: "Log a new request",
-        description:
+      ...createFlowSteps({
+        createTitle: "Log a new request",
+        createDescription:
           "Use the main button in the header to record an issue. Choose the Place, add a clear description and set priority so the team can pick it up.",
-        target: "page:primary-action",
-      },
+      }),
       {
         key: "manage",
         title: "Work with existing requests",
@@ -218,13 +271,11 @@ export const PAGE_GUIDES: PageGuideSpec[] = [
           "Gates and access points for this Site are listed here with how they are triggered and whether they are active.",
         target: "page:header",
       },
-      {
-        key: "create",
-        title: "Create a gate",
-        description:
+      ...createFlowSteps({
+        createTitle: "Create a gate",
+        createDescription:
           "Use the main button in the header to add an access point. Set how it opens and who it applies to.",
-        target: "page:primary-action",
-      },
+      }),
       {
         key: "manage",
         title: "Work with existing access",
@@ -238,6 +289,7 @@ export const PAGE_GUIDES: PageGuideSpec[] = [
     id: "commercial_access",
     module: "access_control",
     title: "Employee access",
+    domains: ["commercial"],
     paths: ["/admin/commercial/access"],
     steps: [
       {
@@ -247,13 +299,17 @@ export const PAGE_GUIDES: PageGuideSpec[] = [
           "Employees and their access roles for this Site are listed here, with the state of each invitation or pass.",
         target: "page:header",
       },
-      {
-        key: "create",
-        title: "Invite an employee",
-        description:
-          "Use the main button in the header to invite a staff member. Choose their role and the spaces they may enter.",
-        target: "page:primary-action",
-      },
+      ...createFlowSteps({
+        createTitle: "Assign employee access",
+        createDescription:
+          "Use Assign access to give a staff member time-bound access. Choose their role, the spaces they may enter and when access starts and ends.",
+        formTitle: "Choose the employee and access window",
+        formDescription:
+          "Pick the employee party, set their role and spaces, then add the access period and any conditions.",
+        submitTitle: "Save employee access",
+        submitDescription:
+          "Review the assignment, then select the save button at the bottom of the dialog so the employee can use their access.",
+      }),
       {
         key: "manage",
         title: "Work with existing employees",
@@ -276,13 +332,11 @@ export const PAGE_GUIDES: PageGuideSpec[] = [
           "Contractors who work across this Site are listed here with their trade, contact details and status.",
         target: "page:header",
       },
-      {
-        key: "create",
-        title: "Register a contractor",
-        description:
+      ...createFlowSteps({
+        createTitle: "Register a contractor",
+        createDescription:
           "Use the main button in the header to add a contractor. Record their trade and contact details so work can be assigned to them.",
-        target: "page:primary-action",
-      },
+      }),
       {
         key: "manage",
         title: "Work with existing contractors",
@@ -305,13 +359,11 @@ export const PAGE_GUIDES: PageGuideSpec[] = [
           "Files shared across this Site are organised here by folder, with the most recent activity first.",
         target: "page:header",
       },
-      {
-        key: "create",
-        title: "Add or upload documents",
-        description:
+      ...createFlowSteps({
+        createTitle: "Add or upload documents",
+        createDescription:
           "Use the main button in the header to upload files, or New folder to create somewhere to organise them.",
-        target: "page:primary-action",
-      },
+      }),
       {
         key: "manage",
         title: "Work with existing documents",
@@ -334,13 +386,11 @@ export const PAGE_GUIDES: PageGuideSpec[] = [
           "Discussions shared with residents and staff are listed here, grouped by category.",
         target: "page:header",
       },
-      {
-        key: "create",
-        title: "Start a discussion",
-        description:
+      ...createFlowSteps({
+        createTitle: "Start a discussion",
+        createDescription:
           "Use the main button in the header to open a new topic. Pick a category so the right people see it.",
-        target: "page:primary-action",
-      },
+      }),
       {
         key: "manage",
         title: "Work with existing discussions",
@@ -354,6 +404,7 @@ export const PAGE_GUIDES: PageGuideSpec[] = [
     id: "expense_allocation",
     module: "expense_allocation",
     title: "Expense allocation",
+    domains: ["mixed_use"],
     paths: ["/admin/mixed-use/expenses"],
     steps: [
       {
@@ -363,13 +414,11 @@ export const PAGE_GUIDES: PageGuideSpec[] = [
           "Allocations show how shared costs are split across the buildings and spaces in this Site.",
         target: "page:header",
       },
-      {
-        key: "create",
-        title: "Create a new allocation",
-        description:
+      ...createFlowSteps({
+        createTitle: "Create a new allocation",
+        createDescription:
           "Use the main button in the header to add an allocation. Choose the expense, the spaces it covers and how it is split.",
-        target: "page:primary-action",
-      },
+      }),
       {
         key: "manage",
         title: "Work with existing allocations",
@@ -383,6 +432,7 @@ export const PAGE_GUIDES: PageGuideSpec[] = [
     id: "shared_facilities",
     module: "shared_facilities",
     title: "Shared facilities",
+    domains: ["mixed_use"],
     paths: ["/admin/mixed-use/facilities"],
     steps: [
       {
@@ -392,13 +442,11 @@ export const PAGE_GUIDES: PageGuideSpec[] = [
           "Shared spaces like courts, pools and function rooms are listed here with their availability and booking rules.",
         target: "page:header",
       },
-      {
-        key: "create",
-        title: "Add a facility",
-        description:
+      ...createFlowSteps({
+        createTitle: "Add a facility",
+        createDescription:
           "Use the main button in the header to register a facility. Set where it is, when it is open and how it can be booked.",
-        target: "page:primary-action",
-      },
+      }),
       {
         key: "manage",
         title: "Work with existing facilities",
@@ -412,6 +460,7 @@ export const PAGE_GUIDES: PageGuideSpec[] = [
     id: "reservations",
     module: "reservations",
     title: "Bookings",
+    domains: ["hospitality", "mixed_use"],
     paths: ["/admin/bookings", "/admin/reservations"],
     steps: [
       {
@@ -421,13 +470,11 @@ export const PAGE_GUIDES: PageGuideSpec[] = [
           "Upcoming bookings and reservations for the Site are listed here with their stay dates and status.",
         target: "page:header",
       },
-      {
-        key: "create",
-        title: "Create a booking",
-        description:
+      ...createFlowSteps({
+        createTitle: "Create a booking",
+        createDescription:
           "Use the main button in the header to add a booking. Pick the guest and dates so availability is held.",
-        target: "page:primary-action",
-      },
+      }),
       {
         key: "manage",
         title: "Work with existing bookings",
@@ -441,6 +488,7 @@ export const PAGE_GUIDES: PageGuideSpec[] = [
     id: "housekeeping",
     module: "housekeeping",
     title: "Housekeeping",
+    domains: ["hospitality", "mixed_use"],
     paths: ["/admin/hospitality/housekeeping"],
     steps: [
       {
@@ -463,6 +511,7 @@ export const PAGE_GUIDES: PageGuideSpec[] = [
     id: "service_requests",
     module: "service_requests",
     title: "Guest service requests",
+    domains: ["hospitality"],
     paths: ["/admin/hospitality/service-requests"],
     steps: [
       {
@@ -485,6 +534,7 @@ export const PAGE_GUIDES: PageGuideSpec[] = [
     id: "communication",
     module: "communication",
     title: "Announcements",
+    domains: ["residential"],
     paths: ["/admin/residential/announcements"],
     steps: [
       {
@@ -494,18 +544,67 @@ export const PAGE_GUIDES: PageGuideSpec[] = [
           "Announcements sent to residents of this Site are listed here with when they were published.",
         target: "page:header",
       },
-      {
-        key: "create",
-        title: "Write an announcement",
-        description:
+      ...createFlowSteps({
+        createTitle: "Write an announcement",
+        createDescription:
           "Use the main button in the header to create a message. Give it a title and body, then publish it to the audience.",
-        target: "page:primary-action",
-      },
+      }),
       {
         key: "manage",
         title: "Work with existing announcements",
         description:
           "Open an announcement to edit, resend or archive it.",
+        target: "page:content",
+      },
+    ],
+  },
+  {
+    id: "room_categories",
+    module: "properties",
+    title: "Room categories",
+    domains: ["hospitality"],
+    paths: ["/admin/hospitality/room-categories"],
+    steps: [
+      {
+        key: "overview",
+        title: "Start with room categories",
+        description:
+          "Room categories are the room types this Site sells. Guests book a category and a specific room is assigned later.",
+        target: "page:header",
+      },
+      ...createFlowSteps({
+        createTitle: "Create a room category",
+        createDescription:
+          "Use New category to define a room type. Give it a clear name and description so rooms and rates can be grouped under it.",
+      }),
+      {
+        key: "manage",
+        title: "Work with existing categories",
+        description:
+          "Open a category to rename it or update its description and see how many rooms are assigned to it.",
+        target: "page:content",
+      },
+    ],
+  },
+  {
+    id: "guests",
+    module: "reservations",
+    title: "Guests",
+    domains: ["hospitality"],
+    paths: ["/admin/hospitality/guests"],
+    steps: [
+      {
+        key: "overview",
+        title: "Start with the guest register",
+        description:
+          "People who have stayed or are due to stay at this Site are listed here with their latest stay and contact details.",
+        target: "page:header",
+      },
+      {
+        key: "manage",
+        title: "Open a guest snapshot",
+        description:
+          "Choose a guest to review current stay activity, folio spend, contact details and stay history.",
         target: "page:content",
       },
     ],
@@ -532,10 +631,49 @@ export function guidePathname(href: string | null | undefined): string {
   return trimmed || "/";
 }
 
+function resolveDomainCopy(
+  guide: PageGuideSpec,
+  useCase: PageGuideLookupContext["useCase"],
+): PageGuideSpec {
+  const override = pageGuideOverride(useCase, guide.id);
+  if (!override) return guide;
+  return {
+    ...guide,
+    title: override.title ?? guide.title,
+    steps: guide.steps.map((step) => {
+      const copy = override.steps?.[step.key];
+      return copy
+        ? {
+            ...step,
+            title: copy.title ?? step.title,
+            description: copy.description ?? step.description,
+          }
+        : step;
+    }),
+  };
+}
+
 export function pageGuideForPath(
   href: string | null | undefined,
+  context?: PageGuideLookupContext,
 ): PageGuideSpec | null {
   const path = guidePathname(href);
   if (!path) return null;
-  return GUIDE_BY_PATH.get(path) ?? null;
+  const guide = GUIDE_BY_PATH.get(path);
+  if (!guide) return null;
+  if (
+    context?.useCase &&
+    guide.domains &&
+    !guide.domains.includes(context.useCase)
+  ) {
+    return null;
+  }
+  if (
+    context?.modules !== undefined &&
+    context.modules !== null &&
+    !context.modules.includes(guide.module)
+  ) {
+    return null;
+  }
+  return resolveDomainCopy(guide, context?.useCase);
 }

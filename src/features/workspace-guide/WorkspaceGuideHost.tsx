@@ -46,6 +46,7 @@ export function WorkspaceGuideHost() {
   const requestPageGuide = useWorkspaceGuideUi(
     (state) => state.requestPageGuide,
   );
+  const activeGuide = useWorkspaceGuideUi((state) => state.activeGuide);
 
   const activation = useSiteActivation(siteId, session.isOpen);
   const siteModules = useSiteModuleList(siteId, session.isOpen && isEligible);
@@ -59,7 +60,7 @@ export function WorkspaceGuideHost() {
         })
       : null;
 
-  if (!guide || !key) return null;
+  if (!guide || !key || !context || activeGuide !== "workspace") return null;
 
   return (
     <WorkspaceGuideModal
@@ -68,9 +69,17 @@ export function WorkspaceGuideHost() {
       siteId={siteId}
       onDismiss={session.dismiss}
       onComplete={session.complete}
-      onOpenDestination={(href) => {
-        if (pageGuideForPath(href)) {
-          requestPageGuide(href, { auto: false });
+      onOpenDestination={(href, options) => {
+        if (
+          pageGuideForPath(href, {
+            useCase: context.effective_use_case,
+            modules: context.modules,
+          })
+        ) {
+          requestPageGuide(href, {
+            auto: false,
+            ...(options?.create ? { startAt: "create" as const } : {}),
+          });
         }
       }}
     />
