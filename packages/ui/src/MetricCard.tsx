@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { InfoHint } from "./Form";
 import { cn, renderIcon, type IconComponent } from "./utils";
 
 export interface MetricCardProps {
@@ -24,9 +25,13 @@ export function MetricCard({
         </span>
       ) : null}
       <div className="vms-ui-metric-card__content">
-        <span className="vms-ui-metric-card__label">{label}</span>
+        <div className="vms-ui-metric-card__label-row">
+          <span className="vms-ui-metric-card__label">{label}</span>
+          {hint ? (
+            <InfoHint content={hint} label={`About ${label}`} />
+          ) : null}
+        </div>
         <strong className="vms-ui-metric-card__value">{value}</strong>
-        {hint ? <span className="vms-ui-metric-card__hint">{hint}</span> : null}
       </div>
     </div>
   );

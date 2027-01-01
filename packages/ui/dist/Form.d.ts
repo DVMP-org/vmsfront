@@ -67,6 +67,7 @@ export declare const Select: React.ForwardRefExoticComponent<React.SelectHTMLAtt
 export declare const Checkbox: React.ForwardRefExoticComponent<React.InputHTMLAttributes<HTMLInputElement> & {
     label?: React.ReactNode;
     description?: React.ReactNode;
+    hint?: string;
     compact?: boolean;
 } & React.RefAttributes<HTMLInputElement>>;
 export declare function Switch({ checked, onChange, label, description, disabled, id, }: {

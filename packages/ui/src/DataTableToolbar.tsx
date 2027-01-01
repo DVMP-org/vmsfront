@@ -1,30 +1,22 @@
 "use client";
 
 import { useEffect, useState, type ReactNode, type RefObject } from "react";
-import {
-  Columns3,
-  FilterX,
-  LayoutGrid,
-  List,
-  Rows3,
-  Search,
-  SlidersHorizontal,
-  X,
-} from "lucide-react";
 
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
-import { useMediaQuery } from "@/hooks/use-media-query";
-import { cn } from "@/lib/utils";
-import type { FilterDefinition } from "./DataTable";
+import { Button } from "./Button";
+import type { DataTableFilterChip, FilterDefinition } from "./DataTable.types";
 import { DataTableMobileFilters } from "./DataTableMobileFilters";
-
-export interface DataTableFilterChip {
-  key: string;
-  label: string;
-  value: string;
-  onRemove: () => void;
-}
+import {
+  IconColumns3,
+  IconFilterX,
+  IconLayoutGrid,
+  IconList,
+  IconRows3,
+  IconSearch,
+  IconSlidersHorizontal,
+  IconX,
+} from "./icons";
+import { useMediaQuery } from "./useMediaQuery";
+import { cn } from "./utils";
 
 export function DataTableToolbar({
   tableLabel,
@@ -92,13 +84,13 @@ export function DataTableToolbar({
     additionalFilters.some((filter) => filter.field === chip.key),
   ).length;
   const renderFilters = (className?: string) => (
-    <div className={cn("flex flex-wrap items-center gap-2", className)}>
+    <div className={cn("vms-ui-datatable-toolbar__filters", className)}>
       {primaryFilters.map(renderFilterControl)}
     </div>
   );
 
   return (
-    <div className="space-y-3">
+    <div className="vms-ui-datatable-toolbar">
       {availableFilters.length > 0 ? (
         <DataTableMobileFilters
           isOpen={mobileFiltersOpen}
@@ -114,29 +106,26 @@ export function DataTableToolbar({
       ) : null}
 
       {(searchable || availableFilters.length > 0 || enableViewControls) && (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="vms-ui-datatable-toolbar__row">
           {searchable ? (
-            <div className="relative min-w-[min(100%,13rem)] flex-1 sm:max-w-[22rem]">
-              <Search
-                className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--vms-ink-muted)]"
-                aria-hidden="true"
-              />
-              <Input
+            <div className="vms-ui-datatable-toolbar__search">
+              <IconSearch className="vms-ui-datatable-toolbar__search-icon" />
+              <input
                 ref={searchInputRef}
                 aria-label={searchPlaceholder}
                 placeholder={searchPlaceholder}
                 value={searchValue}
                 onChange={(event) => onSearchChange(event.target.value)}
-                className="h-11 pl-9 pr-10 text-base md:h-9 md:text-sm"
+                className="vms-ui-datatable-toolbar__search-input"
               />
               {searchValue ? (
                 <button
                   type="button"
                   aria-label="Clear search"
                   onClick={() => onSearchChange("")}
-                  className="absolute right-1 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded text-[var(--vms-ink-muted)] hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+                  className="vms-ui-datatable-toolbar__search-clear"
                 >
-                  <X className="h-4 w-4" aria-hidden="true" />
+                  <IconX className="vms-ui-icon" />
                 </button>
               ) : null}
             </div>
@@ -148,7 +137,7 @@ export function DataTableToolbar({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="min-h-11 gap-2 md:hidden"
+                className="vms-ui-datatable-toolbar__filters-toggle"
                 onClick={() => setMobileFiltersOpen(true)}
                 aria-haspopup="dialog"
                 aria-expanded={mobileFiltersOpen}
@@ -158,51 +147,44 @@ export function DataTableToolbar({
                     : "Open filters"
                 }
               >
-                <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+                <IconSlidersHorizontal className="vms-ui-icon" />
                 Filters
                 {activeFilterCount ? (
                   <span
                     aria-hidden="true"
-                    className="grid min-h-5 min-w-5 place-items-center rounded-full bg-[var(--vms-ink)] px-1 text-[10px] text-[var(--vms-surface)]"
+                    className="vms-ui-datatable-toolbar__badge"
                   >
                     {activeFilterCount}
                   </span>
                 ) : null}
               </Button>
-              {renderFilters("hidden md:flex")}
+              {renderFilters("vms-ui-datatable-toolbar__filters--inline")}
               {additionalFilters.length ? (
-                <details className="relative hidden md:block">
-                  <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-sm font-medium text-[var(--vms-ink)] hover:bg-[var(--vms-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] md:min-h-9 [&::-webkit-details-marker]:hidden">
-                    <SlidersHorizontal
-                      className="h-4 w-4 text-[var(--vms-ink-muted)]"
-                      aria-hidden="true"
-                    />
+                <details className="vms-ui-datatable-toolbar__more">
+                  <summary className="vms-ui-datatable-toolbar__more-summary">
+                    <IconSlidersHorizontal className="vms-ui-icon" />
                     More filters
                     {activeAdditionalFilterCount ? (
                       <span
                         aria-label={`${activeAdditionalFilterCount} active additional filters`}
-                        className="grid min-h-5 min-w-5 place-items-center rounded-full bg-[var(--vms-ink)] px-1 text-[10px] text-white"
+                        className="vms-ui-datatable-toolbar__badge"
                       >
                         {activeAdditionalFilterCount}
                       </span>
                     ) : null}
                   </summary>
-                  <div className="absolute left-0 top-full z-30 mt-2 w-[min(36rem,calc(100vw-2rem))] rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)] p-4 shadow-[var(--vms-shadow-overlay)]">
-                    <div className="mb-4 flex items-start justify-between gap-4">
+                  <div className="vms-ui-datatable-toolbar__more-panel">
+                    <div className="vms-ui-datatable-toolbar__more-heading">
                       <div>
-                        <h3 className="text-sm font-semibold">
-                          Additional filters
-                        </h3>
-                        <p className="mt-1 text-xs text-[var(--vms-ink-muted)]">
-                          Narrow the results by less common criteria.
-                        </p>
+                        <h3>Additional filters</h3>
+                        <p>Narrow the results by less common criteria.</p>
                       </div>
                       {activeAdditionalFilterCount ? (
                         <Button
                           type="button"
                           variant="ghost"
                           size="sm"
-                          className="shrink-0"
+                          className="vms-ui-datatable-toolbar__more-clear"
                           onClick={() => {
                             filterChips
                               .filter((chip) =>
@@ -217,7 +199,7 @@ export function DataTableToolbar({
                         </Button>
                       ) : null}
                     </div>
-                    <div className="grid max-h-[60dvh] gap-3 overflow-y-auto sm:grid-cols-2">
+                    <div className="vms-ui-datatable-toolbar__more-grid">
                       {additionalFilters.map((filter) => (
                         <div key={filter.field}>
                           {renderFilterControl(filter)}
@@ -230,9 +212,9 @@ export function DataTableToolbar({
             </>
           ) : null}
 
-          <div className="ml-auto flex items-center gap-1.5">
+          <div className="vms-ui-datatable-toolbar__actions">
             <span
-              className="whitespace-nowrap px-1 text-xs text-[var(--vms-ink-muted)]"
+              className="vms-ui-datatable-toolbar__count"
               aria-live="polite"
             >
               {displayTotal} result{displayTotal === 1 ? "" : "s"}
@@ -244,9 +226,9 @@ export function DataTableToolbar({
                 size="sm"
                 onClick={onClearAll}
                 aria-label="Clear search and filters"
-                className="min-h-11 gap-1.5 px-2 md:min-h-9"
+                className="vms-ui-datatable-toolbar__clear"
               >
-                <FilterX className="h-4 w-4" aria-hidden="true" />
+                <IconFilterX className="vms-ui-icon" />
                 <span>Clear all</span>
               </Button>
             ) : null}
@@ -254,7 +236,7 @@ export function DataTableToolbar({
               <>
                 <details
                   ref={columnPickerRef}
-                  className="relative"
+                  className="vms-ui-datatable-toolbar__columns"
                   onKeyDown={(event) => {
                     if (event.key !== "Escape" || !event.currentTarget.open)
                       return;
@@ -266,26 +248,27 @@ export function DataTableToolbar({
                 >
                   <summary
                     aria-label="Choose visible columns"
-                    className="flex h-11 cursor-pointer list-none items-center gap-1.5 rounded-md border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-2.5 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] md:h-9 [&::-webkit-details-marker]:hidden"
+                    className="vms-ui-datatable-toolbar__columns-summary"
                   >
-                    <Columns3 className="h-4 w-4" aria-hidden="true" />
-                    <span className="hidden sm:inline">Columns</span>
+                    <IconColumns3 className="vms-ui-icon" />
+                    <span className="vms-ui-datatable-toolbar__columns-label">
+                      Columns
+                    </span>
                   </summary>
-                  <fieldset className="absolute right-0 z-30 mt-2 w-60 rounded-md border border-[var(--vms-line)] bg-[var(--vms-surface)] p-3 shadow-xl">
-                    <legend className="mb-2 px-1 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--vms-ink-muted)]">
+                  <fieldset className="vms-ui-datatable-toolbar__columns-panel">
+                    <legend className="vms-ui-datatable-toolbar__columns-legend">
                       Visible columns
                     </legend>
-                    <div className="grid max-h-64 gap-1 overflow-y-auto">
+                    <div className="vms-ui-datatable-toolbar__columns-list">
                       {columns.map((column) => (
                         <label
                           key={column.key}
-                          className="flex min-h-11 cursor-pointer items-center gap-2 rounded px-1.5 text-sm hover:bg-[var(--vms-surface-subtle)] md:min-h-9"
+                          className="vms-ui-datatable-toolbar__column-option"
                         >
                           <input
                             type="checkbox"
                             checked={visibleColumnKeys.has(column.key)}
                             onChange={() => onToggleColumn(column.key)}
-                            className="h-4 w-4 rounded border-[var(--vms-line-strong)]"
                           />
                           {column.header}
                         </label>
@@ -296,7 +279,7 @@ export function DataTableToolbar({
                       variant="ghost"
                       size="sm"
                       onClick={onResetColumns}
-                      className="mt-2 h-8 w-full justify-start px-2 text-xs"
+                      className="vms-ui-datatable-toolbar__columns-reset"
                     >
                       Reset columns
                     </Button>
@@ -308,7 +291,7 @@ export function DataTableToolbar({
                     variant="outline"
                     size="sm"
                     onClick={onViewModeChange}
-                    className="h-11 w-11 p-0 md:h-9 md:w-9"
+                    className="vms-ui-datatable-toolbar__toggle"
                     aria-pressed={viewMode === "cards"}
                     aria-label="Card view"
                     tooltip={
@@ -318,9 +301,9 @@ export function DataTableToolbar({
                     }
                   >
                     {viewMode === "table" ? (
-                      <LayoutGrid className="h-4 w-4" aria-hidden="true" />
+                      <IconLayoutGrid className="vms-ui-icon" />
                     ) : (
-                      <List className="h-4 w-4" aria-hidden="true" />
+                      <IconList className="vms-ui-icon" />
                     )}
                   </Button>
                 ) : null}
@@ -329,7 +312,7 @@ export function DataTableToolbar({
                   variant="outline"
                   size="sm"
                   onClick={onDensityChange}
-                  className="h-11 w-11 p-0 md:h-9 md:w-9"
+                  className="vms-ui-datatable-toolbar__toggle"
                   aria-label={
                     density === "comfortable"
                       ? "Use compact row density"
@@ -341,7 +324,7 @@ export function DataTableToolbar({
                       : "Comfortable density"
                   }
                 >
-                  <Rows3 className="h-4 w-4" aria-hidden="true" />
+                  <IconRows3 className="vms-ui-icon" />
                 </Button>
               </>
             ) : null}
@@ -352,16 +335,13 @@ export function DataTableToolbar({
       {filterChips.length > 0 ? (
         <div
           role="group"
-          className="flex flex-wrap items-center gap-2"
+          className="vms-ui-datatable-toolbar__chips"
           aria-label="Applied filters"
         >
           {filterChips.map((chip) => (
-            <span
-              key={chip.key}
-              className="inline-flex min-h-9 max-w-full items-center gap-1 rounded-full border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] pl-3 pr-1 text-xs text-[var(--vms-ink)]"
-            >
-              <span className="truncate">
-                <span className="font-medium text-[var(--vms-ink-muted)]">
+            <span key={chip.key} className="vms-ui-datatable-toolbar__chip">
+              <span className="vms-ui-datatable-toolbar__chip-label">
+                <span className="vms-ui-datatable-toolbar__chip-key">
                   {chip.label}:
                 </span>{" "}
                 {chip.value}
@@ -370,9 +350,9 @@ export function DataTableToolbar({
                 type="button"
                 aria-label={`Remove ${chip.label} filter`}
                 onClick={chip.onRemove}
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[var(--vms-ink-muted)] hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+                className="vms-ui-datatable-toolbar__chip-remove"
               >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                <IconX className="vms-ui-icon-sm" />
               </button>
             </span>
           ))}

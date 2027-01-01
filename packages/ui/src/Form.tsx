@@ -391,6 +391,7 @@ export const Checkbox = React.forwardRef<
   React.InputHTMLAttributes<HTMLInputElement> & {
     label?: React.ReactNode;
     description?: React.ReactNode;
+    hint?: string;
     compact?: boolean;
   }
 >(
@@ -398,6 +399,7 @@ export const Checkbox = React.forwardRef<
     {
       label,
       description,
+      hint,
       compact = false,
       className,
       id,
@@ -414,22 +416,27 @@ export const Checkbox = React.forwardRef<
       [ariaDescribedBy, description ? descriptionId : undefined]
         .filter(Boolean)
         .join(" ") || undefined;
+    const hintLabel =
+      typeof label === "string" ? `About ${label}` : undefined;
     return (
       <div
         className={cn("vms-ui-checkbox", compact && "vms-ui-checkbox--compact")}
       >
-        <label htmlFor={inputId} className="vms-ui-checkbox__label">
-          <input
-            id={inputId}
-            type="checkbox"
-            ref={ref}
-            aria-invalid={ariaInvalid}
-            aria-describedby={describedBy}
-            className={cn("vms-ui-checkbox__input", className)}
-            {...props}
-          />
-          {label ? <span>{label}</span> : null}
-        </label>
+        <div className="vms-ui-checkbox__row">
+          <label htmlFor={inputId} className="vms-ui-checkbox__label">
+            <input
+              id={inputId}
+              type="checkbox"
+              ref={ref}
+              aria-invalid={ariaInvalid}
+              aria-describedby={describedBy}
+              className={cn("vms-ui-checkbox__input", className)}
+              {...props}
+            />
+            {label ? <span>{label}</span> : null}
+          </label>
+          {hint ? <InfoHint content={hint} label={hintLabel} /> : null}
+        </div>
         {description ? (
           <p id={descriptionId} className="vms-ui-checkbox__description">
             {description}

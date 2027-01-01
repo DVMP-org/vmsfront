@@ -275,7 +275,6 @@ export function ReservationsBoard() {
       />
 
       <DataTable
-        card
         data={rows}
         columns={columns}
         getRowId={(row) => row.id}

@@ -7,6 +7,7 @@ import {
   type AvatarTone,
   type StatusTone,
 } from "./Display";
+import { InfoHint } from "./Form";
 import { cn, renderIcon, type IconComponent } from "./utils";
 
 export function DefinitionList({
@@ -35,13 +36,16 @@ export function DefinitionItem({
   label,
   children,
   icon,
+  tooltip,
   className,
 }: {
   label: React.ReactNode;
   children: React.ReactNode;
   icon?: IconComponent;
+  tooltip?: string;
   className?: string;
 }) {
+  const hintLabel = typeof label === "string" ? `About ${label}` : undefined;
   return (
     <div className={cn("vms-ui-definition", className)}>
       <dt className="vms-ui-definition__label">
@@ -51,6 +55,7 @@ export function DefinitionItem({
           </span>
         ) : null}
         {label}
+        {tooltip ? <InfoHint content={tooltip} label={hintLabel} /> : null}
       </dt>
       <dd className="vms-ui-definition__value">{children}</dd>
     </div>

@@ -372,7 +372,6 @@ export function BookingsRegister() {
       ) : null}
 
       <DataTable
-        card
         data={bookings}
         columns={columns}
         getRowId={(booking) => booking.id}

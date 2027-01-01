@@ -1,7 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Column, FilterConfig, FilterDefinition } from "./DataTable";
+import type {
+  Column,
+  FilterConfig,
+  FilterDefinition,
+} from "./DataTable.types";
 
 export type TableSortDirection = "asc" | "desc" | null;
 export type TableSortState = {
@@ -340,9 +344,8 @@ export function useDataTableUrlState<T>({
     const currentUrl =
       window.location.pathname + window.location.search + window.location.hash;
     if (nextUrl !== currentUrl) {
-      // Passing null lets Next copy its internal history entry onto the new
-      // record and sync router search params; passing window.history.state
-      // carries Next's __NA marker, which makes it skip the router update.
+      // Passing null lets the host framework copy its internal history entry
+      // onto the new record and sync its router search params.
       window.history.replaceState(null, "", nextUrl);
     }
   }, [
