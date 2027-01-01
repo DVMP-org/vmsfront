@@ -8,7 +8,7 @@ import {
   DataTable,
   type Column,
   type FilterConfig,
-} from "@/components/ui/DataTable";
+} from "@dvmp-org/ui";
 import { Drawer } from "@/components/ui/Drawer";
 import { formatDate } from "@/lib/datetime";
 import { HospitalityAdminPage } from "../HospitalityAdminPage";

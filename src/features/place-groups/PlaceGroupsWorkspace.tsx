@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
-import { DataTable, type Column } from "@/components/ui/DataTable";
+import { DataTable, type Column } from "@dvmp-org/ui";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { FormDrawer } from "@/components/ui/form/FormDrawer";

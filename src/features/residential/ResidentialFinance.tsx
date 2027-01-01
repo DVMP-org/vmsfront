@@ -21,7 +21,7 @@ import {
   type BulkAction,
   type Column,
   type FilterDefinition,
-} from "@/components/ui/DataTable";
+} from "@dvmp-org/ui";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { MetricStrip } from "@/features/dashboard/MetricStrip";
 import { formatMoneyWithCode } from "@/lib/currency";

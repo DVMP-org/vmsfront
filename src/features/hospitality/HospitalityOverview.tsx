@@ -15,7 +15,7 @@ import {
   DataTable,
   type BulkAction,
   type Column,
-} from "@/components/ui/DataTable";
+} from "@dvmp-org/ui";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { formatDateTime } from "@/lib/datetime";
 import { useUrlQuerySync } from "@/hooks/use-url-query-sync";

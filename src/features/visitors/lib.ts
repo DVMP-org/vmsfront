@@ -1,4 +1,4 @@
-import type { FilterDefinition } from "@/components/ui/DataTable";
+import type { FilterDefinition } from "@dvmp-org/ui";
 import { humanize } from "@/lib/strings";
 import type { VisitorRegisterItem } from "./api";
 

@@ -1,4 +1,4 @@
-import { type FilterConfig } from "@/components/ui/DataTable";
+import { type FilterConfig } from "@dvmp-org/ui";
 import type { PlaceTreeNode } from "@/features/places/api";
 import { type MaintenanceRequest } from "./api";
 

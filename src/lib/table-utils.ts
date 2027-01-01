@@ -1,4 +1,4 @@
-import { FilterConfig } from "@/components/ui/DataTable";
+import { FilterConfig } from "@dvmp-org/ui";
 
 /**
  * Format filters array to JSON string for API

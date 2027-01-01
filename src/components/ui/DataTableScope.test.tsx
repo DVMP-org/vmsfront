@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { DataTable } from "./DataTable";
+import { DataTable } from "@dvmp-org/ui";
 
 // URL synchronization is exercised by its own hook suite.
 vi.mock("next/navigation", () => ({

@@ -13,7 +13,7 @@ import {
   type Column,
   type FilterConfig,
   type FilterDefinition,
-} from "@/components/ui/DataTable";
+} from "@dvmp-org/ui";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { PageHeader } from "@/components/ui/PageHeader";

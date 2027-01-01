@@ -3,7 +3,7 @@ import { FileText, WalletCards } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
-import { DataTable, type Column } from "@/components/ui/DataTable";
+import { DataTable, type Column } from "@dvmp-org/ui";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import type { Lease } from "@/features/leases/api";
 import { formatDate } from "@/lib/datetime";

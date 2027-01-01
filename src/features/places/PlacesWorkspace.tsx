@@ -12,7 +12,7 @@ import {
   DataTable,
   type BulkAction,
   type Column,
-} from "@/components/ui/DataTable";
+} from "@dvmp-org/ui";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { useAdminProfile } from "@/hooks/use-admin-profile";
 import { useUrlQuerySync } from "@/hooks/use-url-query-sync";

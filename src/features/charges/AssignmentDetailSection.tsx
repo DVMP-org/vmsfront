@@ -8,7 +8,7 @@ import { Ban, CheckCircle2, ReceiptText } from "lucide-react";
 import { FacetPicker, type FacetItem } from "@/components/facets/FacetPicker";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { DataTable, type Column } from "@/components/ui/DataTable";
+import { DataTable, type Column } from "@dvmp-org/ui";
 import {
   FinancialAreaChart,
   type FinancialAreaPoint,

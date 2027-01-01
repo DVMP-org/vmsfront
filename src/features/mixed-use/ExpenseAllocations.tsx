@@ -18,7 +18,7 @@ import {
   DataTable,
   type BulkAction,
   type Column,
-} from "@/components/ui/DataTable";
+} from "@dvmp-org/ui";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { MetricStrip } from "@/features/dashboard/MetricStrip";
 import { Modal } from "@/components/ui/Modal";

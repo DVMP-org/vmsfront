@@ -9,7 +9,7 @@ import {
   DataTable,
   type Column,
   type FilterConfig,
-} from "@/components/ui/DataTable";
+} from "@dvmp-org/ui";
 import { VisitorDetailDrawer } from "./VisitorDetailDrawer";
 import { parseApiError } from "@/lib/error-utils";
 import { formatDateTime } from "@/lib/datetime";

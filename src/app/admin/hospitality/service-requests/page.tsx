@@ -9,7 +9,7 @@ import {
   DataTable,
   type Column,
   type FilterDefinition,
-} from "@/components/ui/DataTable";
+} from "@dvmp-org/ui";
 import { StatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
 import { MetricStrip } from "@/features/dashboard/MetricStrip";
 import { HospitalityAdminPage } from "@/features/hospitality/HospitalityAdminPage";

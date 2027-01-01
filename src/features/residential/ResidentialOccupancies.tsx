@@ -17,7 +17,7 @@ import {
   type BulkAction,
   type Column,
   type FilterDefinition,
-} from "@/components/ui/DataTable";
+} from "@dvmp-org/ui";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { parseApiError } from "@/lib/error-utils";
 import { formatDate } from "@/lib/datetime";

@@ -9,7 +9,7 @@ import {
   DataTable,
   type BulkAction,
   type Column,
-} from "@/components/ui/DataTable";
+} from "@dvmp-org/ui";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { formatMoneyWithCode } from "@/lib/currency";
 import { formatDate } from "@/lib/datetime";

@@ -25,7 +25,7 @@ import {
   type BulkAction,
   type Column,
   type FilterDefinition,
-} from "@/components/ui/DataTable";
+} from "@dvmp-org/ui";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { LocationFields } from "@/features/location/LocationFields";

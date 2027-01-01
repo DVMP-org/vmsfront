@@ -8,7 +8,7 @@ import {
 } from "@testing-library/react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Column, DataTable, type FilterConfig } from "./DataTable";
+import { Column, DataTable, type FilterConfig } from "@dvmp-org/ui";
 import { PaginationBar } from "./PaginationBar";
 
 type Person = { id: string; name: string; role: string };
