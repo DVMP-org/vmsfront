@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { ArrowRight, X } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
@@ -101,6 +102,7 @@ export function GuideFooter({
   onSkip,
   onBack,
   onNext,
+  nextHref,
   onDone,
   last,
 }: {
@@ -108,6 +110,7 @@ export function GuideFooter({
   onSkip?: () => void;
   onBack?: () => void;
   onNext?: () => void;
+  nextHref?: string;
   onDone?: () => void;
   last: boolean;
 }) {
@@ -133,6 +136,13 @@ export function GuideFooter({
         {last ? (
           <Button type="button" size="sm" onClick={onDone}>
             Done
+          </Button>
+        ) : nextHref ? (
+          <Button asChild size="sm">
+            <Link href={nextHref} onClick={onNext}>
+              Next
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
           </Button>
         ) : (
           <Button type="button" size="sm" onClick={onNext}>

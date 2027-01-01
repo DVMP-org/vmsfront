@@ -58,6 +58,7 @@ export function WorkspacePageGuideHost() {
     key: string;
     guide: PageGuideSpec;
     start: number;
+    autoActivate: boolean;
   } | null>(null);
   const lastStepRef = useRef(0);
   const record = useWorkspaceGuideRecorder(open?.key ?? null, userId);
@@ -75,10 +76,19 @@ export function WorkspacePageGuideHost() {
     const stored = preference.isSuccess ? preference.data[key] : undefined;
     clearRequest();
     if (request.auto && moduleGuideAlreadySeen(stored)) return;
-    const start = stored?.completedAt ? 0 : (stored?.lastStep ?? 0);
+    const createIndex =
+      request.startAt === "create"
+        ? guide.steps.findIndex((item) => item.key === "create")
+        : -1;
+    const opensCreate = createIndex >= 0;
+    const start = opensCreate
+      ? createIndex
+      : stored?.completedAt
+        ? 0
+        : (stored?.lastStep ?? 0);
     lastStepRef.current = start;
     claimGuide("page");
-    setOpen({ key, guide, start });
+    setOpen({ key, guide, start, autoActivate: opensCreate });
   }, [
     isEligible,
     siteId,
@@ -126,6 +136,7 @@ export function WorkspacePageGuideHost() {
       key={`${open.key}:${open.start}`}
       guide={open.guide}
       initialStep={open.start}
+      autoActivate={open.autoActivate}
       onStepChange={(index) => {
         lastStepRef.current = index;
       }}

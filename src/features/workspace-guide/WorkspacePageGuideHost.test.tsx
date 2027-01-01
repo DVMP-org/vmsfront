@@ -163,6 +163,27 @@ describe("WorkspacePageGuideHost", () => {
     );
   });
 
+  it("opens directly at the create step for onboarding requests", async () => {
+    mount();
+    await waitFor(() => expect(m.preferenceGet).toHaveBeenCalled());
+
+    act(() => {
+      useWorkspaceGuideUi
+        .getState()
+        .requestPageGuide("/admin/places?site_id=site-1", {
+          auto: false,
+          startAt: "create",
+        });
+    });
+    expect(
+      await screen.findByRole("dialog", {
+        name: /Residencies & units.*Add a residence or unit/,
+      }),
+    ).toBeVisible();
+    expect(screen.getByText("Step 2 of 5")).toBeVisible();
+    expect(useWorkspaceGuideUi.getState().pageGuideRequest).toBeNull();
+  });
+
   it("waits until navigation reaches the requested page", async () => {
     m.pathname = "/admin";
     const { rerender } = mount();

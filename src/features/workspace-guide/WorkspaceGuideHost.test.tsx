@@ -196,7 +196,9 @@ describe("WorkspaceGuideHost", () => {
     );
     expect(m.activation).toHaveBeenCalledWith("site-1");
 
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "See what this workspace can do" }),
+    );
 
     expect(
       screen.getByRole("heading", {
@@ -213,7 +215,9 @@ describe("WorkspaceGuideHost", () => {
     mount();
     await screen.findByRole("dialog");
 
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "See what this workspace can do" }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Skip guide" }));
 
     await waitFor(() =>
@@ -254,7 +258,9 @@ describe("WorkspaceGuideHost", () => {
     mount();
     await screen.findByRole("dialog");
 
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "See what this workspace can do" }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(screen.getByText("Step 3 of 3")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
@@ -274,7 +280,9 @@ describe("WorkspaceGuideHost", () => {
     mount();
     await screen.findByRole("dialog");
 
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "See what this workspace can do" }),
+    );
     fireEvent.click(
       screen.getByRole("link", { name: /Property management/ }),
     );
@@ -282,6 +290,24 @@ describe("WorkspaceGuideHost", () => {
     expect(useWorkspaceGuideUi.getState().pageGuideRequest).toEqual({
       href: "/admin/residential/units?site_id=site-1",
       auto: false,
+    });
+  });
+
+  it("opens the next setup item's real create flow from Next", async () => {
+    mount();
+    await screen.findByRole("dialog");
+
+    const next = screen.getByRole("link", { name: /Next/ });
+    expect(next).toHaveAttribute(
+      "href",
+      "/admin/residential/occupancies?site_id=site-1",
+    );
+    fireEvent.click(next);
+
+    expect(useWorkspaceGuideUi.getState().pageGuideRequest).toEqual({
+      href: "/admin/residential/occupancies?site_id=site-1",
+      auto: false,
+      startAt: "create",
     });
   });
 

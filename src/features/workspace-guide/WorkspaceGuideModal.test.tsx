@@ -155,7 +155,11 @@ describe("WorkspaceGuideModal", () => {
   it("moves to the capabilities step with Site-scoped links and off modules", () => {
     mount();
 
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "See what this workspace can do",
+      }),
+    );
 
     expect(screen.getByText("Step 2 of 3")).toBeVisible();
     expect(
@@ -180,7 +184,11 @@ describe("WorkspaceGuideModal", () => {
   it("summarizes the workspace and completes on the final step", () => {
     const { onComplete } = mount();
 
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "See what this workspace can do",
+      }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
 
     expect(screen.getByText("Step 3 of 3")).toBeVisible();
@@ -225,7 +233,9 @@ describe("WorkspaceGuideModal", () => {
     fireEvent.click(screen.getByRole("button", { name: "Skip setup" }));
     expect(onDismiss).toHaveBeenLastCalledWith(0);
 
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "See what this workspace can do" }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Skip guide" }));
     expect(onDismiss).toHaveBeenLastCalledWith(1);
 
@@ -253,13 +263,33 @@ describe("WorkspaceGuideModal", () => {
     expect(onDismiss).toHaveBeenLastCalledWith(0);
     expect(onOpenDestination).toHaveBeenCalledWith(
       "/admin/residential/occupancies?site_id=site-1",
+      { create: true },
+    );
+  });
+
+  it("opens the next setup item's create flow from Next", () => {
+    const { onDismiss, onOpenDestination } = mount();
+
+    const next = screen.getByRole("link", { name: /Next/ });
+    expect(next).toHaveAttribute(
+      "href",
+      "/admin/residential/occupancies?site_id=site-1",
+    );
+    fireEvent.click(next);
+
+    expect(onDismiss).toHaveBeenLastCalledWith(0);
+    expect(onOpenDestination).toHaveBeenCalledWith(
+      "/admin/residential/occupancies?site_id=site-1",
+      { create: true },
     );
   });
 
   it("returns to the setup step with Back", () => {
     mount();
 
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "See what this workspace can do" }),
+    );
     expect(screen.getByText("Step 2 of 3")).toBeVisible();
 
     fireEvent.click(screen.getByRole("button", { name: "Back" }));

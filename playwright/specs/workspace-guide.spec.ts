@@ -67,12 +67,12 @@ test.describe("@canonical @workspace-guide workspace guide", () => {
 
       const placeStep = dialog
         .getByRole("listitem")
-        .filter({ hasText: "Add your first Place" });
+        .filter({ hasText: "Add buildings, units, rooms and shared areas" });
       await expect(placeStep).toContainText("Done");
 
       const currentStep = dialog
         .getByRole("listitem")
-        .filter({ hasText: "Connect your first person" });
+        .filter({ hasText: "Register residents, tenants and guests" });
       await expect(currentStep).toHaveAttribute("aria-current", "step");
       await expect(
         currentStep.getByRole("link", { name: /People & tenancies/ }),
@@ -83,7 +83,9 @@ test.describe("@canonical @workspace-guide workspace guide", () => {
       const setupDialog = page.getByRole("dialog", {
         name: "Set up Harbour Court",
       });
-      await setupDialog.getByRole("button", { name: "Next" }).click();
+      await setupDialog
+        .getByRole("button", { name: "See what this workspace can do" })
+        .click();
 
       const dialog = page.getByRole("dialog", {
         name: "What you can do in Harbour Court",
@@ -139,6 +141,57 @@ test.describe("@canonical @workspace-guide workspace guide", () => {
     });
   });
 
+  test("onboarding Next opens the real create form for the next setup item", async ({
+    context,
+    page,
+    scenario,
+  }) => {
+    await installCanonicalApi(page, {
+      role: "admin",
+      workspaceGuidePending: true,
+    });
+    const tenant = await seedSession(context);
+
+    await scenario.step("open the Site setup guide", async () => {
+      await page.goto(`${tenant}/admin`);
+      const dialog = page.getByRole("dialog", {
+        name: "Set up Harbour Court",
+      });
+      await expect(dialog).toBeVisible();
+      const next = dialog.getByRole("link", { name: /Next/ });
+      await expect(next).toHaveAttribute(
+        "href",
+        "/admin/people/?site_id=site-harbour",
+      );
+    });
+
+    await scenario.step("follow onboarding Next into the create form", async () => {
+      const dialog = page.getByRole("dialog", {
+        name: "Set up Harbour Court",
+      });
+      await dialog.getByRole("link", { name: /Next/ }).click();
+      await expect(page).toHaveURL(/\/admin\/people\/?(?:\?[^#]*)?$/);
+
+      const guide = page.getByRole("dialog", {
+        name: /People & tenancies.*Enter occupant details/,
+      });
+      const modal = page.getByRole("dialog", {
+        name: "Add a Party to a Place",
+      });
+      await expect(modal).toBeVisible();
+      await expect(guide).toBeVisible();
+      await expect(guide.getByText("Step 3 of 5")).toBeVisible();
+      await expect(
+        page.locator(
+          '[data-overlay-root] [data-guide-target="overlay:form"]',
+        ),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("dialog", { name: "Set up Harbour Court" }),
+      ).toHaveCount(0);
+    });
+  });
+
   test("module page guide opens on module click and walks the Places page", async ({
     context,
     page,
@@ -163,10 +216,10 @@ test.describe("@canonical @workspace-guide workspace guide", () => {
       await expect(page).toHaveURL(/\/admin\/places\/?(?:\?[^#]*)?$/);
 
       const guide = page.getByRole("dialog", {
-        name: /Start with the property list/,
+        name: /Start with the mixed-use property list/,
       });
       await expect(guide).toBeVisible();
-      await expect(guide.getByText("Step 1 of 3")).toBeVisible();
+      await expect(guide.getByText("Step 1 of 5")).toBeVisible();
       await expect(page.locator("[data-guide-spotlight]")).toBeVisible();
       await expect(
         page.locator('[data-guide-target="page:header"]'),
@@ -175,15 +228,15 @@ test.describe("@canonical @workspace-guide workspace guide", () => {
 
     await scenario.step("walk to the create action", async () => {
       const firstStep = page.getByRole("dialog", {
-        name: /Start with the property list/,
+        name: /Start with the mixed-use property list/,
       });
       await firstStep.getByRole("button", { name: /Next/ }).click();
 
       const createStep = page.getByRole("dialog", {
-        name: /Add a new property/,
+        name: /Add a building, unit, room or shared area/,
       });
       await expect(createStep).toBeVisible();
-      await expect(createStep.getByText("Step 2 of 3")).toBeVisible();
+      await expect(createStep.getByText("Step 2 of 5")).toBeVisible();
       await expect(
         page.locator('[data-guide-target="page:primary-action"]'),
       ).toBeVisible();
@@ -192,16 +245,71 @@ test.describe("@canonical @workspace-guide workspace guide", () => {
       ).toBeVisible();
     });
 
-    await scenario.step("finish the guide after the content step", async () => {
+    await scenario.step("open the create modal from the guide step", async () => {
       const createStep = page.getByRole("dialog", {
-        name: /Add a new property/,
+        name: /Add a building, unit, room or shared area/,
       });
       await createStep.getByRole("button", { name: /Next/ }).click();
+
+      const formStep = page.getByRole("dialog", {
+        name: /Enter the Place details/,
+      });
+      await expect(formStep).toBeVisible();
+      await expect(formStep.getByText("Step 3 of 5")).toBeVisible();
+      await expect(
+        page.getByRole("dialog", { name: "Add a Place" }),
+      ).toBeVisible();
+      await expect(
+        page.locator(
+          '[data-overlay-root] [data-guide-target="overlay:form"]',
+        ),
+      ).toBeVisible();
+    });
+
+    await scenario.step("fill the guided form and reach the save step", async () => {
+      const formStep = page.getByRole("dialog", {
+        name: /Enter the Place details/,
+      });
+      const modal = page.getByRole("dialog", { name: "Add a Place" });
+      await modal.getByLabel("Place name").fill("Guided Place");
+      await modal.getByLabel("Address", { exact: true }).fill("14 Guide Way");
+      await formStep.getByRole("button", { name: /Next/ }).click();
+
+      const saveStep = page.getByRole("dialog", { name: /Save the Place/ });
+      await expect(saveStep).toBeVisible();
+      await expect(saveStep.getByText("Step 4 of 5")).toBeVisible();
+      await expect(
+        page.locator(
+          '[data-overlay-root] button[type="submit"]',
+        ),
+      ).toBeVisible();
+      await expect(
+        modal.getByRole("button", { name: "Add Place" }),
+      ).toBeEnabled();
+    });
+
+    await scenario.step("save the Place from the guided form", async () => {
+      const modal = page.getByRole("dialog", { name: "Add a Place" });
+      await modal.getByRole("button", { name: "Add Place" }).click();
+      await expect(modal).toHaveCount(0);
+      await expect(
+        page.getByRole("dialog", { name: /Save the Place/ }),
+      ).toBeVisible();
+      await expect(
+        page
+          .getByRole("region", { name: "Site place inventory" })
+          .getByRole("link", { name: "Guided Place" }),
+      ).toBeVisible();
+    });
+
+    await scenario.step("finish the guide after saving the Place", async () => {
+      const saveStep = page.getByRole("dialog", { name: /Save the Place/ });
+      await saveStep.getByRole("button", { name: /Next/ }).click();
       const manageStep = page.getByRole("dialog", {
         name: /Work with existing properties/,
       });
       await expect(manageStep).toBeVisible();
-      await expect(manageStep.getByText("Step 3 of 3")).toBeVisible();
+      await expect(manageStep.getByText("Step 5 of 5")).toBeVisible();
       await expect(
         page.locator('[data-guide-target="page:content"]'),
       ).toBeVisible();
@@ -224,10 +332,10 @@ test.describe("@canonical @workspace-guide workspace guide", () => {
 
       await openPageGuideFromShell(page);
       const guide = page.getByRole("dialog", {
-        name: /Start with the property list/,
+        name: /Start with the mixed-use property list/,
       });
       await expect(guide).toBeVisible();
-      await expect(guide.getByText("Step 1 of 3")).toBeVisible();
+      await expect(guide.getByText("Step 1 of 5")).toBeVisible();
       await guide.getByRole("button", { name: "Close guide" }).click();
       await expect(page.getByRole("dialog")).toHaveCount(0);
       await expect
@@ -236,6 +344,88 @@ test.describe("@canonical @workspace-guide workspace guide", () => {
         )
         .toMatchObject({
           completedAt: expect.any(String),
+          dismissedAt: expect.any(String),
+          lastStep: 0,
+        });
+    });
+  });
+
+  test("Hospitality setup guide follows the room operations playbook", async ({
+    context,
+    page,
+    scenario,
+  }) => {
+    const api = await installCanonicalApi(page, {
+      role: "admin",
+      workspaceGuidePending: true,
+      useCase: "hospitality",
+    });
+    const tenant = await seedSession(context, { useCase: "hospitality" });
+
+    await scenario.step("open the hospitality Site guide", async () => {
+      await page.goto(`${tenant}/admin`);
+      const dialog = page.getByRole("dialog", {
+        name: "Set up Harbour Court",
+      });
+      await expect(dialog).toBeVisible();
+      await expect(dialog.getByText("Step 1 of 3")).toBeVisible();
+      await expect(
+        dialog.getByText(
+          "Set up room categories and rooms, bookings and guests, guest access, guest billing, housekeeping and maintenance.",
+        ),
+      ).toBeVisible();
+
+      const roomsStep = dialog
+        .getByRole("listitem")
+        .filter({ hasText: "Create room categories and rooms" });
+      await expect(roomsStep).toContainText("Done");
+
+      const guestsStep = dialog
+        .getByRole("listitem")
+        .filter({ hasText: "Register guests and take the first booking" });
+      await expect(guestsStep).toHaveAttribute("aria-current", "step");
+      await expect(
+        guestsStep.getByRole("link", { name: /^Bookings$/ }),
+      ).toHaveAttribute("href", "/admin/bookings/?site_id=site-harbour");
+
+      await expect(
+        dialog.getByRole("heading", {
+          name: "Then run day-to-day operations",
+        }),
+      ).toBeVisible();
+      await expect(
+        dialog.getByRole("link", { name: /Prepare rooms with housekeeping/ }),
+      ).toBeVisible();
+      await expect(
+        dialog.getByRole("link", { name: /Handle guest service requests/ }),
+      ).toBeVisible();
+    });
+
+    await scenario.step("open the booking guide from the hospitality checklist", async () => {
+      const dialog = page.getByRole("dialog", {
+        name: "Set up Harbour Court",
+      });
+      await dialog
+        .getByRole("link", { name: /^Bookings$/ })
+        .click();
+      await expect(page).toHaveURL(/\/admin\/bookings\/?(?:\?[^#]*)?$/);
+
+      const guide = page.getByRole("dialog", {
+        name: /Bookings & reservations.*Fill in the guest and stay details/,
+      });
+      await expect(guide).toBeVisible();
+      await expect(guide.getByText("Step 3 of 5")).toBeVisible();
+      await expect(
+        page.getByRole("dialog", { name: "New booking" }),
+      ).toBeVisible();
+      await expect(
+        page.locator(
+          '[data-overlay-root] [data-guide-target="overlay:form"]',
+        ),
+      ).toBeVisible();
+      await expect
+        .poll(() => guidePreference(api)["site:site-harbour"])
+        .toMatchObject({
           dismissedAt: expect.any(String),
           lastStep: 0,
         });
@@ -259,7 +449,9 @@ test.describe("@canonical @workspace-guide workspace guide", () => {
         name: "Set up Harbour Court",
       });
       await expect(setupDialog).toBeVisible();
-      await setupDialog.getByRole("button", { name: "Next" }).click();
+      await setupDialog
+        .getByRole("button", { name: "See what this workspace can do" })
+        .click();
 
       const capabilities = page.getByRole("dialog", {
         name: "What you can do in Harbour Court",
@@ -280,10 +472,10 @@ test.describe("@canonical @workspace-guide workspace guide", () => {
 
       await expect(page).toHaveURL(/\/admin\/places\/?(?:\?[^#]*)?$/);
       const guide = page.getByRole("dialog", {
-        name: /Start with the property list/,
+        name: /Start with the mixed-use property list/,
       });
       await expect(guide).toBeVisible();
-      await expect(guide.getByText("Step 1 of 3")).toBeVisible();
+      await expect(guide.getByText("Step 1 of 5")).toBeVisible();
       await expect(page.locator("[data-guide-spotlight]")).toBeVisible();
       await expect
         .poll(() => guidePreference(api)["site:site-harbour"]?.lastStep)
@@ -292,7 +484,7 @@ test.describe("@canonical @workspace-guide workspace guide", () => {
 
     await scenario.step("skip the guide and save dismissal", async () => {
       const guide = page.getByRole("dialog", {
-        name: /Start with the property list/,
+        name: /Start with the mixed-use property list/,
       });
       await guide.getByRole("button", { name: "Skip guide" }).click();
       await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -325,7 +517,9 @@ test.describe("@canonical @workspace-guide workspace guide", () => {
         name: "Set up Harbour Court",
       });
       await expect(setupDialog).toBeVisible();
-      await setupDialog.getByRole("button", { name: "Next" }).click();
+      await setupDialog
+        .getByRole("button", { name: "See what this workspace can do" })
+        .click();
       const capabilitiesDialog = page.getByRole("dialog", {
         name: "What you can do in Harbour Court",
       });

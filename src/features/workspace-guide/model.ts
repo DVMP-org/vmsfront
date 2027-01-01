@@ -16,6 +16,7 @@ import { hasPermissionGrant } from "@/lib/permissions";
 
 import type { SiteActivation } from "./api";
 import { domainPlaybook } from "./domainPlaybooks";
+import { pageGuideForPath } from "./pageGuides";
 
 export type WorkspaceGuideKind = "organization" | "site";
 
@@ -155,13 +156,35 @@ export function buildSiteGuide({
     ? context.module_details.map((detail) => detail.key)
     : context.modules;
   const links = permittedAdminLinks(context, context.modules);
+  const permissions = workspacePermissions(context);
+  const isAdministrator = !!context.management?.is_administrator;
+  const linkAllowed = (link: AdminRoute) => {
+    if (link.managementOnly && !isAdministrator) return false;
+    if (!link.permission) return true;
+    return hasPermissionGrant(permissions, link.permission);
+  };
+  const candidateLinks = links.flatMap((link) => [
+    link,
+    ...(link.children ?? []).filter(linkAllowed),
+  ]);
   const firstLinkByModule = new Map<string, AdminRoute>();
+  const createLinkByModule = new Map<string, AdminRoute>();
   const linkOrder = new Map<string, number>();
   links.forEach((link, index) => {
     if (!link.module || firstLinkByModule.has(link.module)) return;
     firstLinkByModule.set(link.module, link);
     linkOrder.set(link.module, index);
   });
+  for (const link of candidateLinks) {
+    if (!link.module || createLinkByModule.has(link.module)) continue;
+    const guide = pageGuideForPath(link.href, {
+      useCase: context.effective_use_case,
+      modules: context.modules,
+    });
+    if (guide?.steps.some((step) => step.key === "create")) {
+      createLinkByModule.set(link.module, link);
+    }
+  }
 
   const capabilities = (context.module_details ?? []).map((detail) => {
     const link = firstLinkByModule.get(detail.key);
@@ -209,7 +232,9 @@ export function buildSiteGuide({
       if (!enabled.has(step.module)) continue;
       covered.add(step.milestone);
       const milestone = milestoneByKey.get(step.milestone);
-      const link = firstLinkByModule.get(step.module);
+      const link =
+        createLinkByModule.get(step.module) ??
+        firstLinkByModule.get(step.module);
       steps.push({
         key: step.milestone,
         label: step.label,
@@ -224,7 +249,8 @@ export function buildSiteGuide({
       if (covered.has(milestone.key)) continue;
       const copy = siteActivationCopy(milestone.key);
       const link = copy.module
-        ? firstLinkByModule.get(copy.module)
+        ? (createLinkByModule.get(copy.module) ??
+          firstLinkByModule.get(copy.module))
         : undefined;
       steps.push({
         key: milestone.key,
@@ -240,7 +266,8 @@ export function buildSiteGuide({
     for (const milestone of activation.milestones) {
       const copy = siteActivationCopy(milestone.key);
       const link = copy.module
-        ? firstLinkByModule.get(copy.module)
+        ? (createLinkByModule.get(copy.module) ??
+          firstLinkByModule.get(copy.module))
         : undefined;
       steps.push({
         key: milestone.key,

@@ -126,6 +126,11 @@ describe("PageGuide", () => {
         expect(spotlight?.getAttribute("style")).toContain("left: 16px");
         expect(spotlight?.getAttribute("style")).toContain("width: 228px");
       });
+
+      anchor.remove();
+      await waitFor(() =>
+        expect(document.querySelector("[data-guide-spotlight]")).toBeNull(),
+      );
     } finally {
       anchor.remove();
     }
@@ -138,6 +143,89 @@ describe("PageGuide", () => {
     expect(
       screen.getByRole("dialog", { name: /Properties.*property list/ }),
     ).toBeVisible();
+  });
+
+  it("opens the create control and advances to the form when auto-activated", async () => {
+    const rect = {
+      top: 10,
+      left: 10,
+      right: 120,
+      bottom: 50,
+      width: 110,
+      height: 40,
+      x: 10,
+      y: 10,
+      toJSON: () => ({}),
+    } as DOMRect;
+    const rectSpy = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue(rect);
+    const rectsSpy = vi
+      .spyOn(HTMLElement.prototype, "getClientRects")
+      .mockReturnValue([rect] as unknown as DOMRectList);
+    const createGuide: PageGuideSpec = {
+      id: "interactive",
+      module: "properties",
+      title: "Properties",
+      paths: ["/admin/places"],
+      steps: [
+        {
+          key: "create",
+          title: "Add a property",
+          description: "Open the create form.",
+          target: "page:primary-action",
+          activate: "page:primary-action",
+        },
+        {
+          key: "form",
+          title: "Fill in the form",
+          description: "Complete the opened panel.",
+          target: "overlay:form",
+        },
+      ],
+    };
+
+    function Harness() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <span data-guide-target="page:primary-action">
+            <button type="button" onClick={() => setOpen(true)}>
+              Add Place
+            </button>
+          </span>
+          {open ? (
+            <div data-overlay-root="">
+              <section role="dialog" data-guide-target="overlay:form">
+                <button type="submit">Save Place</button>
+              </section>
+            </div>
+          ) : null}
+          <PageGuide
+            guide={createGuide}
+            autoActivate
+            onDismiss={vi.fn()}
+            onComplete={vi.fn()}
+          />
+        </>
+      );
+    }
+
+    try {
+      render(<Harness />);
+      expect(
+        await screen.findByRole("dialog", {
+          name: /Properties.*Fill in the form/,
+        }),
+      ).toBeVisible();
+      expect(
+        screen.getByText("Step 2 of 2"),
+      ).toBeVisible();
+      expect(screen.getByText("Save Place")).toBeVisible();
+    } finally {
+      rectSpy.mockRestore();
+      rectsSpy.mockRestore();
+    }
   });
 
   it("clicks the register button on Next and guides the opened create form and save button", async () => {

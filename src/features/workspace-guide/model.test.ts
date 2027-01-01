@@ -396,7 +396,10 @@ describe("buildSiteGuide", () => {
       label: "Bookings",
       href: "/admin/bookings",
     });
-    expect(guide.steps[3].action?.href).toBe("/admin/hospitality/billing");
+    expect(guide.steps[3].action).toEqual({
+      label: "Charge definitions",
+      href: "/admin/charges",
+    });
     expect(guide.operations?.map((operation) => operation.key)).toEqual([
       "housekeeping",
       "service_requests",

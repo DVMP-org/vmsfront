@@ -57,7 +57,10 @@ export function WorkspaceGuideModal({
   onDismiss: (lastStep: number) => void;
   onComplete: () => void;
   /** Called with the Site-scoped destination when a guide link opens a page. */
-  onOpenDestination?: (href: string) => void;
+  onOpenDestination?: (
+    href: string,
+    options?: { create?: boolean },
+  ) => void;
 }) {
   const [step, setStep] = useState(() =>
     Math.min(Math.max(Math.trunc(initialStep), 0), DONE_STEP),
@@ -72,10 +75,22 @@ export function WorkspaceGuideModal({
   const allDone = guide.total > 0 && guide.completed >= guide.total;
   const domainLabel = guide.domain ? operatingTypeLabel(guide.domain) : null;
   const destination = (href: string) => withSite(href, siteId);
-  const openDestination = (href: string) => {
+  const openDestination = (
+    href: string,
+    options?: { create?: boolean },
+  ) => {
     close();
-    onOpenDestination?.(destination(href));
+    if (options) {
+      onOpenDestination?.(destination(href), options);
+    } else {
+      onOpenDestination?.(destination(href));
+    }
   };
+  const nextSetupAction =
+    step === SETUP_STEP && guide.workspace.kind === "site"
+      ? (guide.steps.find((item) => !item.complete && item.action)?.action ??
+        null)
+      : null;
 
   const title =
     step === SETUP_STEP
@@ -137,7 +152,12 @@ export function WorkspaceGuideModal({
             <SetupChecklist
               guide={guide}
               destination={destination}
-              onOpen={openDestination}
+              onOpen={(href) =>
+                openDestination(href, {
+                  create: guide.workspace.kind === "site",
+                })
+              }
+              onShowCapabilities={() => setStep(CAPABILITIES_STEP)}
             />
           ) : null}
           {step === CAPABILITIES_STEP ? (
@@ -176,7 +196,16 @@ export function WorkspaceGuideModal({
           }
           onSkip={close}
           onBack={step > SETUP_STEP ? () => setStep(step - 1) : undefined}
-          onNext={step < DONE_STEP ? () => setStep(step + 1) : undefined}
+          onNext={
+            nextSetupAction
+              ? () => openDestination(nextSetupAction.href, { create: true })
+              : step < DONE_STEP
+                ? () => setStep(step + 1)
+                : undefined
+          }
+          nextHref={
+            nextSetupAction ? destination(nextSetupAction.href) : undefined
+          }
           onDone={onComplete}
           last={step === DONE_STEP}
         />
@@ -217,10 +246,12 @@ function SetupChecklist({
   guide,
   destination,
   onOpen,
+  onShowCapabilities,
 }: {
   guide: WorkspaceGuide;
   destination: (href: string) => string;
   onOpen: (href: string) => void;
+  onShowCapabilities: () => void;
 }) {
   if (!guide.steps.length) {
     return (
@@ -294,6 +325,14 @@ function SetupChecklist({
           );
         })}
       </ol>
+      <button
+        type="button"
+        onClick={onShowCapabilities}
+        className="inline-flex items-center gap-1 text-xs font-medium text-[var(--vms-ink-muted)] underline decoration-[var(--vms-line-strong)] underline-offset-4 transition-colors hover:text-[var(--vms-ink)] hover:decoration-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+      >
+        See what this workspace can do
+        <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+      </button>
       {guide.operations?.length ? (
         <section aria-labelledby="guide-operations-heading">
           <h3

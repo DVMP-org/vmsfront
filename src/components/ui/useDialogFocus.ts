@@ -27,8 +27,10 @@ function isolateTopDialog() {
     )
       continue;
     if (!originalInert.has(child)) originalInert.set(child, child.inert);
+    // The page guide stays interactive so its Next action can drive the overlay.
+    const isGuideCard = child.hasAttribute("data-guide-card");
     child.inert = top
-      ? !child.contains(top)
+      ? !child.contains(top) && !isGuideCard
       : (originalInert.get(child) ?? false);
   }
 }
@@ -99,6 +101,7 @@ export function useDialogFocus(
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
       const active = document.activeElement;
+      if (active?.closest("[data-guide-card]")) return;
       if (
         event.shiftKey &&
         (active === first || active === panel || !panel.contains(active))

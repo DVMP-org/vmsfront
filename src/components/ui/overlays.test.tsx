@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -54,6 +55,29 @@ describe("accessible overlays", () => {
     );
     expect(trigger).toHaveFocus();
     expect(document.body.style.overflow).not.toBe("hidden");
+  });
+
+  it("keeps the page guide interactive while a modal is open", () => {
+    render(
+      <>
+        <Modal isOpen onClose={() => {}} title="Add property">
+          <input aria-label="Property name" />
+        </Modal>
+        {createPortal(
+          <section data-guide-card="" tabIndex={-1}>
+            <button>Next</button>
+          </section>,
+          document.body,
+        )}
+      </>,
+    );
+
+    const guide = document.querySelector<HTMLElement>("[data-guide-card]");
+    expect(guide?.inert).toBe(false);
+    const next = screen.getByRole("button", { name: "Next" });
+    next.focus();
+    fireEvent.keyDown(document, { key: "Tab" });
+    expect(next).toHaveFocus();
   });
 
   it("portals the shared drawer, focuses it and restores its trigger on Escape", async () => {

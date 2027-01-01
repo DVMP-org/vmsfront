@@ -69,14 +69,17 @@ export function WorkspaceGuideHost() {
       siteId={siteId}
       onDismiss={session.dismiss}
       onComplete={session.complete}
-      onOpenDestination={(href) => {
+      onOpenDestination={(href, options) => {
         if (
           pageGuideForPath(href, {
             useCase: context.effective_use_case,
             modules: context.modules,
           })
         ) {
-          requestPageGuide(href, { auto: false });
+          requestPageGuide(href, {
+            auto: false,
+            ...(options?.create ? { startAt: "create" as const } : {}),
+          });
         }
       }}
     />

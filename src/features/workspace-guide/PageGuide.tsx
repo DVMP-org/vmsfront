@@ -83,10 +83,13 @@ function useTargetRect(target: string | null): DOMRect | null {
     };
     measure();
     const timer = window.setInterval(measure, MEASURE_INTERVAL_MS);
+    const observer = new MutationObserver(measure);
+    observer.observe(document.body, { childList: true, subtree: true });
     window.addEventListener("resize", measure);
     window.addEventListener("scroll", measure, true);
     return () => {
       window.clearInterval(timer);
+      observer.disconnect();
       window.removeEventListener("resize", measure);
       window.removeEventListener("scroll", measure, true);
     };
@@ -133,12 +136,15 @@ function cardStyle(rect: DOMRect | null): CSSProperties {
 export function PageGuide({
   guide,
   initialStep = 0,
+  autoActivate = false,
   onDismiss,
   onComplete,
   onStepChange,
 }: {
   guide: PageGuideSpec;
   initialStep?: number;
+  /** Opens the initial create control as soon as its target appears. */
+  autoActivate?: boolean;
   /** Closed early with Skip or Close; keeps the step for next time. */
   onDismiss: (index: number) => void;
   /** Finished the last step with Done. */
@@ -149,6 +155,7 @@ export function PageGuide({
   const steps = guide.steps;
   const [step, setStep] = useState(() => clampIndex(initialStep, steps.length));
   const panelRef = useRef<HTMLElement>(null);
+  const autoActivatedRef = useRef(false);
   const onStepChangeRef = useRef(onStepChange);
   const generatedId = useId().replace(/:/g, "");
   const eyebrowId = `guide-module-${generatedId}`;
@@ -159,6 +166,20 @@ export function PageGuide({
   const rect = useTargetRect(current?.target ?? null);
   const close = () => onDismiss(currentIndex);
   const last = currentIndex === steps.length - 1;
+
+  useEffect(() => {
+    if (
+      !autoActivate ||
+      autoActivatedRef.current ||
+      !current?.activate ||
+      !rect
+    ) {
+      return;
+    }
+    autoActivatedRef.current = true;
+    activateTarget(current.activate);
+    setStep(Math.min(currentIndex + 1, steps.length - 1));
+  }, [autoActivate, current, currentIndex, rect, steps.length]);
 
   useEffect(() => {
     onStepChangeRef.current = onStepChange;
@@ -177,7 +198,7 @@ export function PageGuide({
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || event.defaultPrevented) return;
       event.preventDefault();
       onDismiss(clampIndex(step, steps.length));
     };
