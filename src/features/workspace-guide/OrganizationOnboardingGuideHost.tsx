@@ -21,8 +21,8 @@ function storedStart(
 
 /**
  * First-run guide for the organization onboarding steps. Each onboarding page
- * opens its guide once per user, and the sidebar Page guide control can replay
- * it through the shared account preference.
+ * opens its guide once per user and saves progress or completion when the user
+ * moves on through the flow.
  */
 export function OrganizationOnboardingGuideHost() {
   const pathname = usePathname();
@@ -45,6 +45,7 @@ export function OrganizationOnboardingGuideHost() {
     start: number;
   } | null>(null);
   const autoOpenedFor = useRef<Record<string, boolean>>({});
+  const settledRef = useRef(false);
   const lastStepRef = useRef(0);
   const record = useWorkspaceGuideRecorder(open?.key ?? null, userId);
 
@@ -66,6 +67,7 @@ export function OrganizationOnboardingGuideHost() {
       autoOpenedFor.current[sessionKey] = true;
       const start = storedStart(stored[key]);
       lastStepRef.current = start;
+      settledRef.current = false;
       claimGuide("page");
       setOpen({ key, guide, start });
       return;
@@ -76,6 +78,7 @@ export function OrganizationOnboardingGuideHost() {
     if (!stored[key]?.dismissedAt && !stored[key]?.completedAt) {
       const start = storedStart(stored[key]);
       lastStepRef.current = start;
+      settledRef.current = false;
       claimGuide("page");
       setOpen({ key, guide, start });
     }
@@ -98,9 +101,24 @@ export function OrganizationOnboardingGuideHost() {
 
   useEffect(() => {
     if (!open || !activeGuide || activeGuide === "page") return;
+    settledRef.current = true;
     setOpen(null);
     record({ lastStep: lastStepRef.current });
   }, [open, activeGuide, record]);
+
+  useEffect(() => {
+    if (!open) return;
+    return () => {
+      if (settledRef.current) return;
+      settledRef.current = true;
+      const finalIndex = open.guide.steps.length - 1;
+      record(
+        lastStepRef.current >= finalIndex
+          ? { completedAt: new Date().toISOString(), lastStep: 0 }
+          : { lastStep: lastStepRef.current },
+      );
+    };
+  }, [open, record]);
 
   useEffect(() => {
     if (!open) releaseGuide("page");
@@ -127,6 +145,7 @@ export function OrganizationOnboardingGuideHost() {
         lastStepRef.current = index;
       }}
       onDismiss={(index) => {
+        settledRef.current = true;
         setOpen(null);
         record({
           dismissedAt: new Date().toISOString(),
@@ -134,8 +153,9 @@ export function OrganizationOnboardingGuideHost() {
         });
       }}
       onComplete={() => {
+        settledRef.current = true;
         setOpen(null);
-        record({ completedAt: new Date().toISOString() });
+        record({ completedAt: new Date().toISOString(), lastStep: 0 });
       }}
     />
   );

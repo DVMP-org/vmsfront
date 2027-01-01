@@ -285,7 +285,9 @@ export function buildSiteGuide({
   if (playbook) {
     for (const operation of playbook.operations) {
       if (!enabled.has(operation.module)) continue;
-      const link = firstLinkByModule.get(operation.module);
+      const link =
+        createLinkByModule.get(operation.module) ??
+        firstLinkByModule.get(operation.module);
       if (!link) continue;
       operations.push({
         key: operation.key,

@@ -190,6 +190,103 @@ test.describe("@canonical @workspace-guide workspace guide", () => {
         page.getByRole("dialog", { name: "Set up Harbour Court" }),
       ).toHaveCount(0);
     });
+
+    await scenario.step("close the form from the guide save step", async () => {
+      const formGuide = page.getByRole("dialog", {
+        name: /People & tenancies.*Enter occupant details/,
+      });
+      await formGuide.getByRole("button", { name: /Next/ }).click();
+
+      const saveGuide = page.getByRole("dialog", {
+        name: /People & tenancies.*Save the party relationship/,
+      });
+      await expect(saveGuide).toBeVisible();
+      await expect(saveGuide.getByText("Step 4 of 5")).toBeVisible();
+
+      await saveGuide.getByRole("button", { name: /Next/ }).click();
+      await expect(
+        page.getByRole("dialog", { name: "Add a Party to a Place" }),
+      ).toHaveCount(0);
+
+      const manageGuide = page.getByRole("dialog", {
+        name: /People & tenancies.*Work with existing people/,
+      });
+      await expect(manageGuide).toBeVisible();
+      await expect(manageGuide.getByText("Step 5 of 5")).toBeVisible();
+    });
+  });
+
+  test("lease setup operation opens the draft lease flow and closes on save step Next", async ({
+    context,
+    page,
+    scenario,
+  }) => {
+    await installCanonicalApi(page, {
+      role: "admin",
+      workspaceGuidePending: true,
+      useCase: "residential",
+    });
+    const tenant = await seedSession(context, { useCase: "residential" });
+
+    await scenario.step("open the residential Site setup guide", async () => {
+      await page.goto(`${tenant}/admin`);
+      const dialog = page.getByRole("dialog", {
+        name: "Set up Harbour Court",
+      });
+      await expect(dialog).toBeVisible();
+      await expect(
+        dialog.getByRole("link", {
+          name: /Draft leases and occupancy agreements/,
+        }),
+      ).toBeVisible();
+    });
+
+    await scenario.step("open the draft lease form from the setup operation", async () => {
+      const setup = page.getByRole("dialog", {
+        name: "Set up Harbour Court",
+      });
+      await setup
+        .getByRole("link", {
+          name: /Draft leases and occupancy agreements/,
+        })
+        .click();
+      await expect(page).toHaveURL(
+        /\/admin\/residential\/leases\/?(?:\?[^#]*)?$/,
+      );
+
+      const guide = page.getByRole("dialog", {
+        name: /Residential leases.*Enter the agreement terms/,
+      });
+      await expect(guide).toBeVisible();
+      await expect(guide.getByText("Step 3 of 5")).toBeVisible();
+      await expect(
+        page.getByRole("dialog", { name: "Draft a lease" }),
+      ).toBeVisible();
+    });
+
+    await scenario.step("close the draft lease form from the save step", async () => {
+      const formGuide = page.getByRole("dialog", {
+        name: /Residential leases.*Enter the agreement terms/,
+      });
+      await formGuide.getByRole("button", { name: /Next/ }).click();
+
+      const saveGuide = page.getByRole("dialog", {
+        name: /Residential leases.*Save the agreement/,
+      });
+      await expect(saveGuide).toBeVisible();
+      await expect(saveGuide.getByText("Step 4 of 5")).toBeVisible();
+
+      await saveGuide.getByRole("button", { name: /Next/ }).click();
+      await expect(
+        page.getByRole("dialog", { name: "Draft a lease" }),
+      ).toHaveCount(0);
+
+      const manageGuide = page.getByRole("dialog", {
+        name: /Residential leases.*Work with existing agreements/,
+      });
+      await expect(manageGuide).toBeVisible();
+      await expect(manageGuide.getByText("Step 5 of 5")).toBeVisible();
+    });
   });
 
   test("module page guide opens on module click and walks the Places page", async ({

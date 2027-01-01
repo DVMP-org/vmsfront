@@ -364,6 +364,23 @@ describe("buildSiteGuide", () => {
     }
   });
 
+  it("uses the create-capable guide destination for lease operations", () => {
+    const guide = buildSiteGuide({
+      context: siteContext({
+        useCase: "residential",
+        modules: ["properties", "leases"],
+      }),
+      activation: siteActivation(allSiteMilestones, "person"),
+    });
+
+    expect(
+      guide.operations?.find((operation) => operation.key === "leases"),
+    ).toMatchObject({
+      label: "Draft leases and occupancy agreements",
+      href: "/admin/residential/leases",
+    });
+  });
+
   it("uses the hospitality playbook copy, destinations and module-gated operations", () => {
     const guide = buildSiteGuide({
       context: siteContext({

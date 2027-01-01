@@ -81,7 +81,7 @@ function mount({
   initialStep?: number;
   onDismiss?: (lastStep: number) => void;
   onComplete?: () => void;
-  onOpenDestination?: (href: string) => void;
+  onOpenDestination?: (href: string, options?: { create?: boolean }) => void;
 } = {}) {
   render(
     <WorkspaceGuideModal
@@ -149,6 +149,33 @@ describe("WorkspaceGuideModal", () => {
     ).toHaveAttribute(
       "href",
       "/admin/residential/announcements?site_id=site-1",
+    );
+  });
+
+  it("opens a day-to-day operation at its create flow", () => {
+    const { onDismiss, onOpenDestination } = mount({
+      guide: guideFixture({
+        operations: [
+          {
+            key: "leases",
+            label: "Draft leases and occupancy agreements",
+            description: "Record agreement terms and rent schedules.",
+            href: "/admin/residential/leases",
+          },
+        ],
+      }),
+    });
+
+    fireEvent.click(
+      screen.getByRole("link", {
+        name: /Draft leases and occupancy agreements/,
+      }),
+    );
+
+    expect(onDismiss).toHaveBeenLastCalledWith(0);
+    expect(onOpenDestination).toHaveBeenCalledWith(
+      "/admin/residential/leases?site_id=site-1",
+      { create: true },
     );
   });
 

@@ -74,6 +74,7 @@ function createFlowSteps({
       title: submitTitle,
       description: submitDescription,
       target: "overlay:submit",
+      activate: "overlay:close",
     },
   ];
 }

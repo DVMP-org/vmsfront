@@ -61,6 +61,7 @@ export function WorkspacePageGuideHost() {
     autoActivate: boolean;
   } | null>(null);
   const lastStepRef = useRef(0);
+  const settledRef = useRef(false);
   const record = useWorkspaceGuideRecorder(open?.key ?? null, userId);
 
   useEffect(() => {
@@ -87,6 +88,7 @@ export function WorkspacePageGuideHost() {
         ? 0
         : (stored?.lastStep ?? 0);
     lastStepRef.current = start;
+    settledRef.current = false;
     claimGuide("page");
     setOpen({ key, guide, start, autoActivate: opensCreate });
   }, [
@@ -117,9 +119,19 @@ export function WorkspacePageGuideHost() {
 
   useEffect(() => {
     if (!open || !activeGuide || activeGuide === "page") return;
+    settledRef.current = true;
     setOpen(null);
     record({ lastStep: lastStepRef.current });
   }, [open, activeGuide, record]);
+
+  useEffect(() => {
+    if (!open) return;
+    return () => {
+      if (settledRef.current) return;
+      settledRef.current = true;
+      record({ lastStep: lastStepRef.current });
+    };
+  }, [open, record]);
 
   useEffect(() => {
     if (!open) releaseGuide("page");
@@ -141,6 +153,7 @@ export function WorkspacePageGuideHost() {
         lastStepRef.current = index;
       }}
       onDismiss={(index) => {
+        settledRef.current = true;
         setOpen(null);
         record({
           dismissedAt: new Date().toISOString(),
@@ -148,6 +161,7 @@ export function WorkspacePageGuideHost() {
         });
       }}
       onComplete={() => {
+        settledRef.current = true;
         setOpen(null);
         record({ completedAt: new Date().toISOString() });
       }}

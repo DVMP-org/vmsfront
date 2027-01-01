@@ -87,10 +87,17 @@ export const ORGANIZATION_ONBOARDING_GUIDES: PageGuideSpec[] = [
         target: "onboarding:first-site-operating-type",
       },
       {
+        key: "administrator",
+        title: "Add the first Site administrator",
+        description:
+          "Enter the email for the first person who can manage this Site. We create or reuse that person, grant management authority and email onboarding instructions.",
+        target: "onboarding:first-site-admin",
+      },
+      {
         key: "create",
         title: "Create the Site",
         description:
-          "Add the first Site administrator, then create the Site. We provision the management workspace and email onboarding instructions to that administrator.",
+          "Review the Site details, then create the Site. We provision the management workspace and email onboarding instructions to that administrator.",
         target: "onboarding:first-site-submit",
       },
     ],

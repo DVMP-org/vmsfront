@@ -54,6 +54,7 @@ export function OverlayHeader({
       </div>
       <button
         type="button"
+        data-guide-target="overlay:close"
         onClick={onClose}
         disabled={closeDisabled}
         aria-label={closeLabel}

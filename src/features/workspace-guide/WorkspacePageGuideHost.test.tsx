@@ -293,7 +293,7 @@ describe("WorkspacePageGuideHost", () => {
     );
   });
 
-  it("closes when navigation leaves the guide page", async () => {
+  it("closes and saves progress when navigation leaves the guide page", async () => {
     const { rerender } = mount();
     await waitFor(() => expect(m.preferenceGet).toHaveBeenCalled());
 
@@ -301,10 +301,22 @@ describe("WorkspacePageGuideHost", () => {
       useWorkspaceGuideUi.getState().requestPageGuide("/admin/places");
     });
     expect(await screen.findByRole("dialog")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: /Next/ }));
+    expect(screen.getByText("Step 2 of 5")).toBeVisible();
 
     m.pathname = "/admin/people";
     rerender();
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() =>
+      expect(m.preferenceSet).toHaveBeenLastCalledWith(
+        WORKSPACE_GUIDE_PREFERENCE_KEY,
+        {
+          "site:site-1:module:properties": {
+            lastStep: 1,
+          },
+        },
+      ),
+    );
   });
 
   it("ignores requests for pages without a guide", async () => {

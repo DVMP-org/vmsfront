@@ -49,37 +49,62 @@ function findVisibleTarget(target: string): HTMLElement | null {
   return null;
 }
 
-function activateTarget(target: string) {
-  const node = findVisibleTarget(target);
-  if (!node) return;
-  const control = node.matches(
+function controlForTarget(node: HTMLElement): HTMLElement {
+  return node.matches(
     'button, a[href], input, select, textarea, [role="button"]',
   )
     ? node
-    : node.querySelector<HTMLElement>(
+    : (node.querySelector<HTMLElement>(
         'button, a[href], input, select, textarea, [role="button"]',
-      );
-  (control ?? node).click();
+      ) ?? node);
+}
+
+function isDisabledControl(node: HTMLElement): boolean {
+  const control = controlForTarget(node);
+  if (
+    "disabled" in control &&
+    Boolean((control as HTMLButtonElement).disabled)
+  ) {
+    return true;
+  }
+  return control.getAttribute("aria-disabled") === "true";
+}
+
+function activateTarget(target: string): boolean {
+  const node = findVisibleTarget(target);
+  if (!node) return false;
+  const control = controlForTarget(node);
+  if (isDisabledControl(node)) return false;
+  control.click();
+  return true;
 }
 
 /** Tracks the on-page anchor so the spotlight follows loading and scroll. */
-function useTargetRect(target: string | null): DOMRect | null {
-  const [rect, setRect] = useState<DOMRect | null>(null);
+function useTargetRect(target: string | null): {
+  rect: DOMRect | null;
+  stateKey: string;
+} {
+  const [measured, setMeasured] = useState<{
+    rect: DOMRect;
+    key: string;
+  } | null>(null);
 
   useEffect(() => {
-    setRect(null);
+    setMeasured(null);
     if (!target) return;
     let lastKey = "";
     const measure = () => {
-      const next = findVisibleTarget(target)?.getBoundingClientRect() ?? null;
+      const node = findVisibleTarget(target);
+      const next = node?.getBoundingClientRect() ?? null;
       const key = next
-        ? [next.top, next.left, next.width, next.height]
-            .map(Math.round)
-            .join(",")
+        ? [
+            ...[next.top, next.left, next.width, next.height].map(Math.round),
+            node && isDisabledControl(node) ? "disabled" : "enabled",
+          ].join(",")
         : "";
       if (key === lastKey) return;
       lastKey = key;
-      setRect(next);
+      setMeasured(next ? { rect: next, key } : null);
     };
     measure();
     const timer = window.setInterval(measure, MEASURE_INTERVAL_MS);
@@ -95,7 +120,10 @@ function useTargetRect(target: string | null): DOMRect | null {
     };
   }, [target]);
 
-  return rect;
+  return {
+    rect: measured?.rect ?? null,
+    stateKey: measured?.key ?? "",
+  };
 }
 
 function cardStyle(rect: DOMRect | null): CSSProperties {
@@ -163,7 +191,7 @@ export function PageGuide({
   const descriptionId = `guide-page-description-${generatedId}`;
   const currentIndex = clampIndex(step, steps.length);
   const current = steps[currentIndex];
-  const rect = useTargetRect(current?.target ?? null);
+  const { rect, stateKey } = useTargetRect(current?.target ?? null);
   const close = () => onDismiss(currentIndex);
   const last = currentIndex === steps.length - 1;
 
@@ -176,10 +204,10 @@ export function PageGuide({
     ) {
       return;
     }
+    if (!activateTarget(current.activate)) return;
     autoActivatedRef.current = true;
-    activateTarget(current.activate);
     setStep(Math.min(currentIndex + 1, steps.length - 1));
-  }, [autoActivate, current, currentIndex, rect, steps.length]);
+  }, [autoActivate, current, currentIndex, rect, stateKey, steps.length]);
 
   useEffect(() => {
     onStepChangeRef.current = onStepChange;
