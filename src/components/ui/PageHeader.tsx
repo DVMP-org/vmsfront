@@ -25,6 +25,7 @@ export function PageHeader({
 }: PageHeaderProps) {
   return (
     <header
+      data-guide-target="page:header"
       className={cn(
         "border-b border-[var(--vms-line)] pb-5 text-[var(--vms-ink)]",
         className,
@@ -49,7 +50,10 @@ export function PageHeader({
           {metadata ? <div className="mt-3">{metadata}</div> : null}
         </div>
         {primaryAction || secondaryActions ? (
-          <div className="flex flex-wrap items-center gap-2">
+          <div
+            data-guide-target="page:primary-action"
+            className="flex flex-wrap items-center gap-2"
+          >
             {secondaryActions}
             {primaryAction}
           </div>

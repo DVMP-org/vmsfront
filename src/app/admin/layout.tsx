@@ -3,6 +3,8 @@ import { AdminPermissionGuard } from "@/components/auth/AdminPermissionGuard";
 import { RouteGuard } from "@/components/auth/RouteGuard";
 import { OrganizationMemberGuard } from "@/components/auth/OrganizationMemberGuard";
 import { OrganizationSetupGuard } from "@/components/auth/OrganizationSetupGuard";
+import { WorkspaceGuideHost } from "@/features/workspace-guide/WorkspaceGuideHost";
+import { WorkspacePageGuideHost } from "@/features/workspace-guide/WorkspacePageGuideHost";
 
 export default function AdminLayout({
   children,
@@ -14,7 +16,11 @@ export default function AdminLayout({
       <DashboardLayout type="admin">
         <OrganizationMemberGuard>
           <OrganizationSetupGuard>
-            <AdminPermissionGuard>{children}</AdminPermissionGuard>
+            <AdminPermissionGuard>
+              {children}
+              <WorkspaceGuideHost />
+              <WorkspacePageGuideHost />
+            </AdminPermissionGuard>
           </OrganizationSetupGuard>
         </OrganizationMemberGuard>
       </DashboardLayout>

@@ -313,7 +313,7 @@ function Directory({
             </p>
           </div>
           {allow("create") ? (
-            <Button onClick={onCreate}>
+            <Button data-guide-target="billing:create" onClick={onCreate}>
               <Plus className="h-4 w-4" aria-hidden="true" />
               Create charge
             </Button>

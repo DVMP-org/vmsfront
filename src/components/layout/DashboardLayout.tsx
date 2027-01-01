@@ -249,6 +249,7 @@ export function DashboardLayout({ children, type }: DashboardLayoutProps) {
             )}
           >
             <div
+              data-guide-target="page:content"
               className={cn(
                 "mx-auto flex w-full max-w-[1440px] flex-col",
                 "gap-4 xs:gap-5 sm:gap-5 md:gap-6",

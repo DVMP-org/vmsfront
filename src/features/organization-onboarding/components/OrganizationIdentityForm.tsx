@@ -162,6 +162,7 @@ export function OrganizationIdentityForm() {
   return (
     <section
       aria-labelledby="organization-details-title"
+      data-guide-target="onboarding:organization-form"
       className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]"
     >
       <div className="flex items-start gap-3 border-b border-[var(--vms-line)] p-5 sm:p-7">
@@ -318,6 +319,7 @@ export function OrganizationIdentityForm() {
             </Link>
             <Button
               type="submit"
+              data-guide-target="onboarding:organization-submit"
               isLoading={isLoading}
               loadingLabel="Creating organization…"
               disabled={isLoading || checking || slugAvailable === false}

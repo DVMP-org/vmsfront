@@ -11,6 +11,12 @@ export interface ModuleGroup {
   modules: string[];
 }
 
+export interface ModuleDetail {
+  key: string;
+  label: string;
+  description: string;
+}
+
 export interface ContextCatalog {
   contract_version: "vmscore.context/v2";
   module_groups: ModuleGroup[];
@@ -41,6 +47,7 @@ export interface WorkspaceContext {
   context_scope: "organization" | "administration" | "membership" | "employee";
   modules: string[];
   module_groups: ModuleGroup[];
+  module_details: ModuleDetail[];
   /** Plugin slugs the selected Site has activated. */
   active_plugins: string[];
   assistant: AssistantAvailability;

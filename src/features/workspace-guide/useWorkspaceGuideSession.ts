@@ -1,0 +1,99 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+
+import { workspaceGuidePreferenceKey, useWorkspaceGuidePreference } from "./queries";
+import {
+  shouldAutoOpenGuide,
+  updateWorkspaceGuideRecord,
+  type WorkspaceGuidePreference,
+  type WorkspaceGuideRecord,
+} from "./state";
+import { useWorkspaceGuideUi } from "./store";
+
+/** Merge a record patch into the account preference and the cached copy. */
+export function useWorkspaceGuideRecorder(
+  workspaceKey: string | null,
+  userId: string | null,
+) {
+  const queryClient = useQueryClient();
+  return (patch: WorkspaceGuideRecord) => {
+    if (!workspaceKey) return;
+    void updateWorkspaceGuideRecord(workspaceKey, patch)
+      .then((next) =>
+        queryClient.setQueryData(workspaceGuidePreferenceKey(userId), next),
+      )
+      .catch(() => {
+        // The preference store is best-effort: the guide stays usable and may
+        // offer itself again next visit when saving is unavailable.
+      });
+  };
+}
+
+/**
+ * Shared first-open lifecycle for a workspace guide: auto-open once on the
+ * workspace home for this user and workspace, reopen on sidebar request, and
+ * persist dismissal, resume step and completion to the account preference.
+ */
+export function useWorkspaceGuideSession({
+  workspaceKey,
+  isEligible,
+  isHome,
+  userId,
+}: {
+  workspaceKey: string | null;
+  isEligible: boolean;
+  isHome: boolean;
+  userId: string | null;
+}) {
+  const preference = useWorkspaceGuidePreference(userId, isEligible);
+  const requestedKey = useWorkspaceGuideUi((state) => state.requestedKey);
+  const clearRequest = useWorkspaceGuideUi((state) => state.clearRequest);
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const autoOpenedFor = useRef<string | null>(null);
+  const record = useWorkspaceGuideRecorder(workspaceKey, userId);
+
+  useEffect(() => {
+    if (!workspaceKey || !isHome || !isEligible) return;
+    if (!preference.isSuccess && !preference.isError) return;
+    if (autoOpenedFor.current === workspaceKey) return;
+    autoOpenedFor.current = workspaceKey;
+    const stored: WorkspaceGuidePreference = preference.isSuccess
+      ? preference.data
+      : {};
+    if (shouldAutoOpenGuide(stored, workspaceKey)) {
+      setOpenKey(workspaceKey);
+    }
+  }, [
+    workspaceKey,
+    isHome,
+    isEligible,
+    preference.isSuccess,
+    preference.isError,
+    preference.data,
+  ]);
+
+  useEffect(() => {
+    if (!workspaceKey || !requestedKey || !isEligible) return;
+    if (requestedKey === workspaceKey) {
+      setOpenKey(workspaceKey);
+    }
+    clearRequest();
+  }, [workspaceKey, requestedKey, isEligible, clearRequest]);
+
+  return {
+    isOpen: isEligible && !!workspaceKey && openKey === workspaceKey,
+    lastStep: workspaceKey
+      ? (preference.data?.[workspaceKey]?.lastStep ?? 0)
+      : 0,
+    dismiss: (lastStep: number) => {
+      setOpenKey(null);
+      record({ dismissedAt: new Date().toISOString(), lastStep });
+    },
+    complete: () => {
+      setOpenKey(null);
+      record({ completedAt: new Date().toISOString() });
+    },
+  };
+}

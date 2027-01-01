@@ -1,5 +1,6 @@
 import type { BrowserContext, Page, Route } from "@playwright/test";
 
+import { PAGE_GUIDES } from "../../src/features/workspace-guide/pageGuides";
 import { vmsConfig } from "../configs/vms.config";
 
 type Role = "admin" | "member" | "occupant" | "guest" | "employee";
@@ -43,6 +44,11 @@ export interface FixtureOptions {
   knowledgeDocuments?: Json[];
   invitedEmployee?: boolean;
   loginErrorMessage?: string;
+  /**
+   * Start with no stored workspace-guide preference so the guide opens on the
+   * workspace home. Existing scenarios seed every guide as completed.
+   */
+  workspaceGuidePending?: boolean;
   assistant?: {
     available?: boolean;
     reason?: string | null;
@@ -542,12 +548,211 @@ export function makeOrganization({
   };
 }
 
+const ALL_USE_CASES: FixtureUseCase[] = [
+  "residential",
+  "commercial",
+  "hospitality",
+  "mixed_use",
+];
+
+interface FixtureModuleDefinition {
+  key: string;
+  label: string;
+  description: string;
+  useCases: FixtureUseCase[];
+  defaultEnabled?: boolean;
+}
+
+/** Mirrors `MODULE_DEFINITIONS` so Site module and guide reads stay truthful. */
+const SITE_MODULE_DEFINITIONS: FixtureModuleDefinition[] = [
+  {
+    key: "properties",
+    label: "Property management",
+    description: "Properties, buildings, floors and units or spaces.",
+    useCases: ALL_USE_CASES,
+  },
+  {
+    key: "people",
+    label: "Parties & roles",
+    description: "Owners, managers, tenants, residents, staff and guests.",
+    useCases: ALL_USE_CASES,
+  },
+  {
+    key: "billing",
+    label: "Billing",
+    description: "Charges, invoices, payments and balances.",
+    useCases: ALL_USE_CASES,
+  },
+  {
+    key: "access_control",
+    label: "Access control",
+    description: "Visitors, checkpoints and access records.",
+    useCases: ALL_USE_CASES,
+  },
+  {
+    key: "maintenance",
+    label: "Maintenance",
+    description: "Requests, assignment and status tracking.",
+    useCases: ALL_USE_CASES,
+  },
+  {
+    key: "service_requests",
+    label: "Service requests",
+    description:
+      "Requests from people about a place, with domain-specific review and fulfilment.",
+    useCases: ALL_USE_CASES,
+  },
+  {
+    key: "communication",
+    label: "Communication",
+    description: "Announcements and property notifications.",
+    useCases: ALL_USE_CASES,
+  },
+  {
+    key: "forum",
+    label: "Community forum",
+    description: "Site discussions, replies and community collaboration.",
+    useCases: ALL_USE_CASES,
+  },
+  {
+    key: "documents",
+    label: "Documents",
+    description: "Agreements, receipts and operating records.",
+    useCases: ALL_USE_CASES,
+  },
+  {
+    key: "contractors",
+    label: "Contractors",
+    description: "Time-bound contractor access, permits and on-site records.",
+    useCases: ALL_USE_CASES,
+  },
+  {
+    key: "ai_assistant",
+    label: "AI assistant",
+    description:
+      "Read-only assistant over authorized records and product guidance.",
+    useCases: ALL_USE_CASES,
+    defaultEnabled: false,
+  },
+  {
+    key: "residential",
+    label: "Residential operations",
+    description: "Households, occupancy, leases and residential services.",
+    useCases: ["residential", "mixed_use"],
+  },
+  {
+    key: "commercial",
+    label: "Commercial operations",
+    description: "Business tenants, offices, shops and lease expiries.",
+    useCases: ["commercial", "mixed_use"],
+  },
+  {
+    key: "hospitality",
+    label: "Hospitality operations",
+    description: "Rooms, guests, stays and hotel billing.",
+    useCases: ["hospitality", "mixed_use"],
+  },
+  {
+    key: "leases",
+    label: "Leases",
+    description: "Agreement dates, rent, expiry and renewal state.",
+    useCases: ["residential", "commercial", "mixed_use"],
+  },
+  {
+    key: "reservations",
+    label: "Reservations",
+    description: "Bookings, availability and guest registration.",
+    useCases: ["hospitality", "mixed_use"],
+  },
+  {
+    key: "housekeeping",
+    label: "Housekeeping",
+    description: "Room readiness, cleaning state and assignments.",
+    useCases: ["hospitality", "mixed_use"],
+  },
+  {
+    key: "shared_facilities",
+    label: "Shared facilities",
+    description:
+      "Bookable and maintainable facilities shared across domains.",
+    useCases: ["mixed_use"],
+  },
+  {
+    key: "expense_allocation",
+    label: "Shared expense allocation",
+    description: "Allocate consolidated expenses across mixed-use domains.",
+    useCases: ["mixed_use"],
+  },
+];
+
+const SPECIALIST_MODULES: Record<FixtureUseCase, string[]> = {
+  residential: ["residential", "leases"],
+  commercial: ["commercial", "leases"],
+  hospitality: ["hospitality", "reservations", "housekeeping"],
+  mixed_use: [
+    "residential",
+    "commercial",
+    "hospitality",
+    "leases",
+    "reservations",
+    "housekeeping",
+    "shared_facilities",
+    "expense_allocation",
+  ],
+};
+
+/** Admin context module list, kept in step with `SITE_MODULE_DEFINITIONS`. */
+function fixtureAdministrationModules(useCase: FixtureUseCase): string[] {
+  return Array.from(
+    new Set([
+      "dashboard",
+      "properties",
+      "people",
+      "check_in_out",
+      "charges",
+      "forums",
+      "gates",
+      "plugins",
+      "integrations",
+      "billing",
+      "access_control",
+      "maintenance",
+      "service_requests",
+      "communication",
+      "forum",
+      "documents",
+      "contractors",
+      ...(SPECIALIST_MODULES[useCase] ?? []),
+    ]),
+  );
+}
+
 export async function installCanonicalApi(
   page: Page,
   options: FixtureOptions = {},
 ) {
   const useCase = options.useCase || "mixed_use";
   const sessionUser = resolveSessionUser(options);
+  const seededWorkspaceGuide: Record<string, { completedAt: string }> = {};
+  if (!options.workspaceGuidePending) {
+    const siteIds = new Set<string>(["site-harbour"]);
+    for (const site of options.sites ?? []) {
+      if (site?.id) siteIds.add(String(site.id));
+    }
+    for (const siteId of siteIds) {
+      seededWorkspaceGuide[`site:${siteId}`] = {
+        completedAt: "2026-01-01T00:00:00Z",
+      };
+      for (const guide of PAGE_GUIDES) {
+        seededWorkspaceGuide[`site:${siteId}:module:${guide.id}`] = {
+          completedAt: "2026-01-01T00:00:00Z",
+        };
+      }
+    }
+    seededWorkspaceGuide[
+      `organization:${options.slug || vmsConfig.organizationSlug}`
+    ] = { completedAt: "2026-01-01T00:00:00Z" };
+  }
   const state = {
     authenticated: false,
     hasOrganizations: !options.emptyOrganizationIndex,
@@ -599,7 +804,12 @@ export async function installCanonicalApi(
     plugins: [...(options.plugins || [])],
     integrations: [...(options.integrations || [])],
     knowledgeDocuments: [...(options.knowledgeDocuments || [])],
-    userPreferences: {} as Record<string, unknown>,
+    userPreferences: (options.workspaceGuidePending
+      ? {}
+      : { "workspace-guide.v1": seededWorkspaceGuide }) as Record<
+      string,
+      unknown
+    >,
     mutations: [] as string[],
   };
 
@@ -666,6 +876,141 @@ export async function installCanonicalApi(
             (options.siteAdminIds?.includes(String(site.id)) ??
               state.role === "admin"),
         );
+
+  const siteById = (siteId: string | null) =>
+    state.sites.find((site) => String(site.id) === String(siteId)) ??
+    (String(defaultSite.id) === String(siteId) ? defaultSite : null);
+
+  const siteActivationFor = (site: Json) => {
+    const siteId = String(site.id);
+    const siteUseCase = String(site.use_case ?? useCase) as FixtureUseCase;
+    const enabled = new Set(fixtureAdministrationModules(siteUseCase));
+    const measures: Array<{
+      key: string;
+      required?: string;
+      count: number;
+      firstAt: string | null;
+    }> = [
+      {
+        key: "place",
+        count: state.places.filter(
+          (place) => String(place.site_id) === siteId,
+        ).length,
+        firstAt: "2026-11-08T04:20:00Z",
+      },
+      {
+        key: "person",
+        required: "people",
+        count: state.relationships.length,
+        firstAt: "2026-11-08T05:00:00Z",
+      },
+      {
+        key: "access",
+        required: "access_control",
+        count: state.invitations.length,
+        firstAt: "2026-11-08T06:00:00Z",
+      },
+      {
+        key: "billing",
+        required: "billing",
+        count: state.charges.length,
+        firstAt: "2026-11-01T00:00:00Z",
+      },
+      {
+        key: "maintenance",
+        required: "maintenance",
+        count: state.maintenanceRequests.filter(
+          (request) => String(request.site_id) === siteId,
+        ).length,
+        firstAt: "2026-11-08T07:00:00Z",
+      },
+    ].filter((measure) => !measure.required || enabled.has(measure.required));
+    const milestones = measures.map(({ key, count, firstAt }) => ({
+      key,
+      complete: count > 0,
+      count,
+      first_at: count > 0 ? firstAt : null,
+    }));
+    return {
+      site_id: siteId,
+      site_slug: String(site.slug ?? ""),
+      completed: milestones.filter((milestone) => milestone.complete).length,
+      total: milestones.length,
+      next_step:
+        milestones.find((milestone) => !milestone.complete)?.key ?? null,
+      milestones,
+    };
+  };
+
+  const siteModulesFor = (site: Json) => {
+    const siteUseCase = String(site.use_case ?? useCase) as FixtureUseCase;
+    const enabled = new Set(fixtureAdministrationModules(siteUseCase));
+    return {
+      site_id: String(site.id),
+      effective_use_case: siteUseCase,
+      modules: SITE_MODULE_DEFINITIONS.filter((definition) =>
+        definition.useCases.includes(siteUseCase),
+      ).map((definition) => ({
+        key: definition.key,
+        label: definition.label,
+        description: definition.description,
+        enabled:
+          definition.defaultEnabled === false
+            ? false
+            : enabled.has(definition.key),
+        supported: true,
+      })),
+    };
+  };
+
+  const organizationActivation = () => {
+    const milestones = [
+      {
+        key: "site",
+        count: state.sites.length,
+        firstAt: "2026-01-01T00:00:00Z",
+      },
+      {
+        key: "place",
+        count: state.places.length,
+        firstAt: "2026-01-02T00:00:00Z",
+      },
+      {
+        key: "manager",
+        count: managedSites().length,
+        firstAt: "2026-01-03T00:00:00Z",
+      },
+      {
+        key: "occupant",
+        count: state.people.length,
+        firstAt: "2026-01-04T00:00:00Z",
+      },
+      {
+        key: "invitation",
+        count: state.invitations.length,
+        firstAt: "2026-01-05T00:00:00Z",
+      },
+      {
+        key: "charge",
+        count: state.transactions.length,
+        firstAt: "2026-01-06T00:00:00Z",
+      },
+    ].map(({ key, count, firstAt }) => ({
+      key,
+      complete: count > 0,
+      count,
+      first_at: count > 0 ? firstAt : null,
+    }));
+    return {
+      organization_id: state.organization.id,
+      organization_slug: state.organization.slug,
+      completed: milestones.filter((milestone) => milestone.complete).length,
+      total: milestones.length,
+      next_step:
+        milestones.find((milestone) => !milestone.complete)?.key ?? null,
+      milestones,
+    };
+  };
 
   await page.route(`${vmsConfig.apiOrigin}/**`, async (route) => {
     const request = route.request();
@@ -1062,6 +1407,33 @@ export async function installCanonicalApi(
     ) {
       return fulfill(route, state.organization);
     }
+    if (
+      method === "GET" &&
+      path === `/organizations/${state.organization.slug}/activation`
+    ) {
+      return fulfill(route, organizationActivation());
+    }
+    if (
+      method === "GET" &&
+      path === `/organizations/${state.organization.slug}/sites`
+    ) {
+      return fulfill(
+        route,
+        state.sites.map((site) => ({
+          ...site,
+          organization_id: state.organization.id,
+          parent_site_id: site.parent_site_id ?? null,
+          parent_site_name: null,
+          description: site.description ?? null,
+          place_count: state.places.filter(
+            (place) => String(place.site_id) === String(site.id),
+          ).length,
+          child_site_count: 0,
+          created_at: site.created_at ?? "2026-01-01T00:00:00Z",
+          updated_at: site.updated_at ?? "2026-01-01T00:00:00Z",
+        })),
+      );
+    }
     if (method === "GET" && path === "/organizations/subscription/current") {
       return fulfill(route, state.organization.subscription);
     }
@@ -1148,21 +1520,6 @@ export async function installCanonicalApi(
         ? grants.find((item) => item.id === requestedSiteId)
         : grants[0];
       const management = !!site;
-      const specialistModules: Record<string, string[]> = {
-        residential: ["residential", "leases"],
-        commercial: ["commercial", "leases"],
-        hospitality: ["hospitality", "reservations", "housekeeping"],
-        mixed_use: [
-          "residential",
-          "commercial",
-          "hospitality",
-          "leases",
-          "reservations",
-          "housekeeping",
-          "shared_facilities",
-          "expense_allocation",
-        ],
-      };
       const employee =
         !management && state.role === "employee"
           ? state.employees[0] || defaultEmployee
@@ -1194,29 +1551,21 @@ export async function installCanonicalApi(
           : null;
       const contextSite = site || employeeSite || memberSite;
       const effectiveUseCase = String(contextSite?.use_case ?? useCase);
-      const administrationModules = Array.from(
-        new Set([
-          "dashboard",
-          "properties",
-          "people",
-          "check_in_out",
-          "charges",
-          "forums",
-          "gates",
-          "plugins",
-          "integrations",
-          "billing",
-          "access_control",
-          "maintenance",
-          "service_requests",
-          "communication",
-          "forum",
-          "documents",
-          "contractors",
-          ...(specialistModules[effectiveUseCase] ?? []),
-        ]),
-      );
       const membership = !management && !employee && Boolean(memberSite && memberPlace);
+      const contextModules =
+        management || membership
+          ? fixtureAdministrationModules(effectiveUseCase as FixtureUseCase)
+          : employee
+            ? ["access_control", "maintenance"]
+            : [];
+      const moduleDetails = SITE_MODULE_DEFINITIONS.filter(
+        (definition) =>
+          definition.defaultEnabled !== false &&
+          definition.useCases.includes(effectiveUseCase as FixtureUseCase) &&
+          contextModules.includes(definition.key),
+      )
+        .map(({ key, label, description }) => ({ key, label, description }))
+        .sort((left, right) => left.key.localeCompare(right.key));
       return fulfill(route, {
         contract_version: "vmscore.context/v2",
         organization_id: state.organization.id,
@@ -1233,12 +1582,9 @@ export async function installCanonicalApi(
             : membership
               ? "membership"
               : "organization",
-        modules: management || membership
-          ? administrationModules
-          : employee
-            ? ["access_control", "maintenance"]
-            : [],
+        modules: contextModules,
         module_groups: [],
+        module_details: moduleDetails,
         management: {
           mode: management ? "local" : "none",
           management_required: true,
@@ -1259,6 +1605,20 @@ export async function installCanonicalApi(
         active_plugins: [],
         assistant: assistantAvailability(management),
       });
+    }
+    const siteActivationMatch = path.match(
+      /^\/admin\/sites\/([^/]+)\/activation$/,
+    );
+    if (siteActivationMatch && method === "GET") {
+      const site = siteById(siteActivationMatch[1]);
+      if (!site) return fulfill(route, { detail: "Site not found" }, 404);
+      return fulfill(route, siteActivationFor(site));
+    }
+    const siteModulesMatch = path.match(/^\/admin\/sites\/([^/]+)\/modules$/);
+    if (siteModulesMatch && method === "GET") {
+      const site = siteById(siteModulesMatch[1]);
+      if (!site) return fulfill(route, { detail: "Site not found" }, 404);
+      return fulfill(route, siteModulesFor(site));
     }
     if (method === "GET" && path === "/admin/ai-assistant/availability") {
       return fulfill(route, assistantAvailability(state.role === "admin"));
