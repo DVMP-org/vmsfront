@@ -22,6 +22,8 @@ import {
 } from "@/components/ui/Table";
 import { Modal } from "@/components/ui/Modal";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
+import { InlineAlert } from "@/components/ui/InlineAlert";
+import { parseApiError } from "@/lib/error-utils";
 import {
   BrandingTheme,
   CreateBrandingThemeRequest,
@@ -38,7 +40,6 @@ import {
 import { AttachmentManager } from "@/features/files/components/AttachmentManager";
 import { useAppStore } from "@/store/app-store";
 import { formatDate } from "@/lib/datetime";
-import { toast } from "sonner";
 
 interface ThemeFormState {
   name: string;
@@ -74,6 +75,8 @@ export function BrandingSection() {
   const [deletingTheme, setDeletingTheme] = useState<BrandingTheme | null>(
     null,
   );
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
 
   const { data: themes, isLoading: themesLoading } = useBrandingThemes();
   const { data: activeTheme } = useActiveBrandingTheme();
@@ -82,13 +85,82 @@ export function BrandingSection() {
   const deleteTheme = useDeleteBrandingTheme();
   const activateTheme = useActivateBrandingTheme();
 
+  const knownThemeFields = [
+    "name",
+    "primary_color",
+    "secondary_color",
+    "logo_url",
+    "dark_logo_url",
+    "favicon_url",
+    "custom_css",
+    "custom_js",
+    "active",
+  ];
+
+  function themeErrorState(error: unknown, isError: boolean) {
+    if (!isError) {
+      return { serverFieldErrors: {} as Record<string, string>, formError: null as string | null };
+    }
+    const parsed = parseApiError(error);
+    const serverFieldErrors = parsed.fieldErrors;
+    const hasUnmapped = Object.keys(serverFieldErrors).some(
+      (field) => !knownThemeFields.includes(field),
+    );
+    return {
+      serverFieldErrors,
+      formError:
+        Object.keys(serverFieldErrors).length === 0 || hasUnmapped
+          ? parsed.message
+          : null,
+    };
+  }
+
+  const createErrorState = themeErrorState(
+    createTheme.error,
+    Boolean(createTheme.isError),
+  );
+  const updateErrorState = themeErrorState(
+    updateTheme.error,
+    Boolean(updateTheme.isError),
+  );
+  const fieldError = (
+    serverFieldErrors: Record<string, string>,
+    field: string,
+  ) => fieldErrors[field] || serverFieldErrors[field];
+  const createFieldError = (field: string) =>
+    fieldError(createErrorState.serverFieldErrors, field);
+  const updateFieldError = (field: string) =>
+    fieldError(updateErrorState.serverFieldErrors, field);
+
+  function resetThemeMutations() {
+    createTheme.reset?.();
+    updateTheme.reset?.();
+  }
+
+  function clearError(...fields: string[]) {
+    setFormError(null);
+    setFieldErrors((current) => {
+      if (!fields.some((field) => current[field])) return current;
+      const next = { ...current };
+      fields.forEach((field) => delete next[field]);
+      return next;
+    });
+    resetThemeMutations();
+  }
+
   const handleOpenCreateModal = () => {
     setFormState(initialFormState);
+    setFieldErrors({});
+    setFormError(null);
+    resetThemeMutations();
     setCreateModalOpen(true);
   };
 
   const handleOpenEditModal = (theme: BrandingTheme) => {
     setEditingTheme(theme);
+    setFieldErrors({});
+    setFormError(null);
+    resetThemeMutations();
     setFormState({
       name: theme.name || "",
       primary_color: theme.primary_color || "#213928",
@@ -109,6 +181,8 @@ export function BrandingSection() {
 
   const handleCreateTheme = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setFieldErrors({});
+    setFormError(null);
     const data: CreateBrandingThemeRequest = {
       name: formState.name.trim(),
       primary_color: formState.primary_color,
@@ -124,6 +198,23 @@ export function BrandingSection() {
       onSuccess: () => {
         setCreateModalOpen(false);
         setFormState(initialFormState);
+        setFieldErrors({});
+        setFormError(null);
+      },
+      onError: (error: unknown) => {
+        const parsed = parseApiError(error);
+        const nextFieldErrors: Record<string, string> = {};
+        let hasUnmappedError = false;
+        for (const [field, message] of Object.entries(parsed.fieldErrors)) {
+          if (knownThemeFields.includes(field)) nextFieldErrors[field] = message;
+          else hasUnmappedError = true;
+        }
+        setFieldErrors(nextFieldErrors);
+        setFormError(
+          Object.keys(parsed.fieldErrors).length === 0 || hasUnmappedError
+            ? parsed.message
+            : null,
+        );
       },
     });
   };
@@ -152,6 +243,23 @@ export function BrandingSection() {
           setEditModalOpen(false);
           setEditingTheme(null);
           setFormState(initialFormState);
+          setFieldErrors({});
+          setFormError(null);
+        },
+        onError: (error: unknown) => {
+          const parsed = parseApiError(error);
+          const nextFieldErrors: Record<string, string> = {};
+          let hasUnmappedError = false;
+          for (const [field, message] of Object.entries(parsed.fieldErrors)) {
+            if (knownThemeFields.includes(field)) nextFieldErrors[field] = message;
+            else hasUnmappedError = true;
+          }
+          setFieldErrors(nextFieldErrors);
+          setFormError(
+            Object.keys(parsed.fieldErrors).length === 0 || hasUnmappedError
+              ? parsed.message
+              : null,
+          );
         },
       },
     );
@@ -360,6 +468,7 @@ export function BrandingSection() {
           if (!createTheme.isPending) {
             setCreateModalOpen(false);
             setFormState(initialFormState);
+            resetThemeMutations();
           }
         }}
         title="Create Branding Theme"
@@ -374,6 +483,7 @@ export function BrandingSection() {
               onClick={() => {
                 setCreateModalOpen(false);
                 setFormState(initialFormState);
+                resetThemeMutations();
               }}
             >
               Cancel
@@ -394,13 +504,20 @@ export function BrandingSection() {
           onSubmit={handleCreateTheme}
           className="space-y-4"
         >
+          {createErrorState.formError ? (
+            <InlineAlert tone="danger" title="Theme could not be created">
+              {createErrorState.formError}
+            </InlineAlert>
+          ) : null}
           <Input
             label="Theme Name"
             placeholder="Corporate Theme"
             value={formState.name}
-            onChange={(e) =>
-              setFormState((prev) => ({ ...prev, name: e.target.value }))
-            }
+            error={createFieldError("name")}
+            onChange={(e) => {
+              clearError("name");
+              setFormState((prev) => ({ ...prev, name: e.target.value }));
+            }}
             required
           />
 
@@ -409,30 +526,34 @@ export function BrandingSection() {
               id={`${createFormId}-primary-color`}
               label="Primary color"
               required
+              error={createFieldError("primary_color")}
             >
               {(control) => (
                 <div className="flex gap-2">
                   <input
                     aria-label="Choose primary color"
                     type="color"
+                    aria-invalid={createFieldError("primary_color") ? true : undefined}
                     value={formState.primary_color}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      clearError("primary_color");
                       setFormState((prev) => ({
                         ...prev,
                         primary_color: e.target.value,
-                      }))
-                    }
+                      }));
+                    }}
                     className="h-11 w-14 shrink-0 cursor-pointer rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] p-1"
                   />
                   <Input
                     {...control}
                     value={formState.primary_color}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      clearError("primary_color");
                       setFormState((prev) => ({
                         ...prev,
                         primary_color: e.target.value,
-                      }))
-                    }
+                      }));
+                    }}
                     placeholder="#213928"
                   />
                 </div>
@@ -443,30 +564,34 @@ export function BrandingSection() {
               id={`${createFormId}-secondary-color`}
               label="Secondary color"
               required
+              error={createFieldError("secondary_color")}
             >
               {(control) => (
                 <div className="flex gap-2">
                   <input
                     aria-label="Choose secondary color"
                     type="color"
+                    aria-invalid={createFieldError("secondary_color") ? true : undefined}
                     value={formState.secondary_color}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      clearError("secondary_color");
                       setFormState((prev) => ({
                         ...prev,
                         secondary_color: e.target.value,
-                      }))
-                    }
+                      }));
+                    }}
                     className="h-11 w-14 shrink-0 cursor-pointer rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] p-1"
                   />
                   <Input
                     {...control}
                     value={formState.secondary_color}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      clearError("secondary_color");
                       setFormState((prev) => ({
                         ...prev,
                         secondary_color: e.target.value,
-                      }))
-                    }
+                      }));
+                    }}
                     placeholder="#64748b"
                   />
                 </div>
@@ -478,9 +603,11 @@ export function BrandingSection() {
             label="Logo URL"
             placeholder="https://example.com/logo.png"
             value={formState.logo_url}
-            onChange={(e) =>
-              setFormState((prev) => ({ ...prev, logo_url: e.target.value }))
-            }
+            error={createFieldError("logo_url")}
+            onChange={(e) => {
+              clearError("logo_url");
+              setFormState((prev) => ({ ...prev, logo_url: e.target.value }));
+            }}
             type="url"
           />
 
@@ -488,12 +615,14 @@ export function BrandingSection() {
             label="Dark Mode Logo URL"
             placeholder="https://example.com/logo-dark.png"
             value={formState.dark_logo_url}
-            onChange={(e) =>
+            error={createFieldError("dark_logo_url")}
+            onChange={(e) => {
+              clearError("dark_logo_url");
               setFormState((prev) => ({
                 ...prev,
                 dark_logo_url: e.target.value,
-              }))
-            }
+              }));
+            }}
             type="url"
           />
 
@@ -501,40 +630,52 @@ export function BrandingSection() {
             label="Favicon URL"
             placeholder="https://example.com/favicon.ico"
             value={formState.favicon_url}
-            onChange={(e) =>
-              setFormState((prev) => ({ ...prev, favicon_url: e.target.value }))
-            }
+            error={createFieldError("favicon_url")}
+            onChange={(e) => {
+              clearError("favicon_url");
+              setFormState((prev) => ({ ...prev, favicon_url: e.target.value }));
+            }}
             type="url"
           />
 
-          <Field id={`${createFormId}-custom-css`} label="Custom CSS">
+          <Field
+            id={`${createFormId}-custom-css`}
+            label="Custom CSS"
+            error={createFieldError("custom_css")}
+          >
             {(control) => (
               <textarea
                 {...control}
                 value={formState.custom_css}
-                onChange={(e) =>
+                onChange={(e) => {
+                  clearError("custom_css");
                   setFormState((prev) => ({
                     ...prev,
                     custom_css: e.target.value,
-                  }))
-                }
+                  }));
+                }}
                 placeholder=":root { --custom-var: value; }"
                 className={`${fieldControlClassName} min-h-28 resize-y font-mono`}
               />
             )}
           </Field>
 
-          <Field id={`${createFormId}-custom-js`} label="Custom JavaScript">
+          <Field
+            id={`${createFormId}-custom-js`}
+            label="Custom JavaScript"
+            error={createFieldError("custom_js")}
+          >
             {(control) => (
               <textarea
                 {...control}
                 value={formState.custom_js}
-                onChange={(e) =>
+                onChange={(e) => {
+                  clearError("custom_js");
                   setFormState((prev) => ({
                     ...prev,
                     custom_js: e.target.value,
-                  }))
-                }
+                  }));
+                }}
                 placeholder="console.log('Custom JS');"
                 className={`${fieldControlClassName} min-h-28 resize-y font-mono`}
               />
@@ -551,6 +692,7 @@ export function BrandingSection() {
             setEditModalOpen(false);
             setEditingTheme(null);
             setFormState(initialFormState);
+            resetThemeMutations();
           }
         }}
         title="Edit Branding Theme"
@@ -566,6 +708,7 @@ export function BrandingSection() {
                 setEditModalOpen(false);
                 setEditingTheme(null);
                 setFormState(initialFormState);
+                resetThemeMutations();
               }}
             >
               Cancel
@@ -586,13 +729,20 @@ export function BrandingSection() {
           onSubmit={handleUpdateTheme}
           className="space-y-4"
         >
+          {updateErrorState.formError ? (
+            <InlineAlert tone="danger" title="Theme could not be updated">
+              {updateErrorState.formError}
+            </InlineAlert>
+          ) : null}
           <Input
             label="Theme Name"
             placeholder="Corporate Theme"
             value={formState.name}
-            onChange={(e) =>
-              setFormState((prev) => ({ ...prev, name: e.target.value }))
-            }
+            error={updateFieldError("name")}
+            onChange={(e) => {
+              clearError("name");
+              setFormState((prev) => ({ ...prev, name: e.target.value }));
+            }}
             required
           />
 
@@ -601,30 +751,34 @@ export function BrandingSection() {
               id={`${editFormId}-primary-color`}
               label="Primary color"
               required
+              error={updateFieldError("primary_color")}
             >
               {(control) => (
                 <div className="flex gap-2">
                   <input
                     aria-label="Choose primary color"
                     type="color"
+                    aria-invalid={updateFieldError("primary_color") ? true : undefined}
                     value={formState.primary_color}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      clearError("primary_color");
                       setFormState((prev) => ({
                         ...prev,
                         primary_color: e.target.value,
-                      }))
-                    }
+                      }));
+                    }}
                     className="h-11 w-14 shrink-0 cursor-pointer rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] p-1"
                   />
                   <Input
                     {...control}
                     value={formState.primary_color}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      clearError("primary_color");
                       setFormState((prev) => ({
                         ...prev,
                         primary_color: e.target.value,
-                      }))
-                    }
+                      }));
+                    }}
                     placeholder="#213928"
                   />
                 </div>
@@ -635,30 +789,34 @@ export function BrandingSection() {
               id={`${editFormId}-secondary-color`}
               label="Secondary color"
               required
+              error={updateFieldError("secondary_color")}
             >
               {(control) => (
                 <div className="flex gap-2">
                   <input
                     aria-label="Choose secondary color"
                     type="color"
+                    aria-invalid={updateFieldError("secondary_color") ? true : undefined}
                     value={formState.secondary_color}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      clearError("secondary_color");
                       setFormState((prev) => ({
                         ...prev,
                         secondary_color: e.target.value,
-                      }))
-                    }
+                      }));
+                    }}
                     className="h-11 w-14 shrink-0 cursor-pointer rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] p-1"
                   />
                   <Input
                     {...control}
                     value={formState.secondary_color}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      clearError("secondary_color");
                       setFormState((prev) => ({
                         ...prev,
                         secondary_color: e.target.value,
-                      }))
-                    }
+                      }));
+                    }}
                     placeholder="#64748b"
                   />
                 </div>
@@ -670,9 +828,11 @@ export function BrandingSection() {
             label="Logo URL"
             placeholder="https://example.com/logo.png"
             value={formState.logo_url}
-            onChange={(e) =>
-              setFormState((prev) => ({ ...prev, logo_url: e.target.value }))
-            }
+            error={updateFieldError("logo_url")}
+            onChange={(e) => {
+              clearError("logo_url");
+              setFormState((prev) => ({ ...prev, logo_url: e.target.value }));
+            }}
             type="url"
           />
 
@@ -680,12 +840,14 @@ export function BrandingSection() {
             label="Dark Mode Logo URL"
             placeholder="https://example.com/logo-dark.png"
             value={formState.dark_logo_url}
-            onChange={(e) =>
+            error={updateFieldError("dark_logo_url")}
+            onChange={(e) => {
+              clearError("dark_logo_url");
               setFormState((prev) => ({
                 ...prev,
                 dark_logo_url: e.target.value,
-              }))
-            }
+              }));
+            }}
             type="url"
           />
 
@@ -693,40 +855,52 @@ export function BrandingSection() {
             label="Favicon URL"
             placeholder="https://example.com/favicon.ico"
             value={formState.favicon_url}
-            onChange={(e) =>
-              setFormState((prev) => ({ ...prev, favicon_url: e.target.value }))
-            }
+            error={updateFieldError("favicon_url")}
+            onChange={(e) => {
+              clearError("favicon_url");
+              setFormState((prev) => ({ ...prev, favicon_url: e.target.value }));
+            }}
             type="url"
           />
 
-          <Field id={`${editFormId}-custom-css`} label="Custom CSS">
+          <Field
+            id={`${editFormId}-custom-css`}
+            label="Custom CSS"
+            error={updateFieldError("custom_css")}
+          >
             {(control) => (
               <textarea
                 {...control}
                 value={formState.custom_css}
-                onChange={(e) =>
+                onChange={(e) => {
+                  clearError("custom_css");
                   setFormState((prev) => ({
                     ...prev,
                     custom_css: e.target.value,
-                  }))
-                }
+                  }));
+                }}
                 placeholder=":root { --custom-var: value; }"
                 className={`${fieldControlClassName} min-h-28 resize-y font-mono`}
               />
             )}
           </Field>
 
-          <Field id={`${editFormId}-custom-js`} label="Custom JavaScript">
+          <Field
+            id={`${editFormId}-custom-js`}
+            label="Custom JavaScript"
+            error={updateFieldError("custom_js")}
+          >
             {(control) => (
               <textarea
                 {...control}
                 value={formState.custom_js}
-                onChange={(e) =>
+                onChange={(e) => {
+                  clearError("custom_js");
                   setFormState((prev) => ({
                     ...prev,
                     custom_js: e.target.value,
-                  }))
-                }
+                  }));
+                }}
                 placeholder="console.log('Custom JS');"
                 className={`${fieldControlClassName} min-h-28 resize-y font-mono`}
               />

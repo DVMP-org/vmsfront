@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
+import { ErrorMessage } from "@/components/ui/form/ErrorMessage";
 import { useSiteAccess } from "@/features/context/use-site-access";
 import { useHospitalityRooms } from "@/features/hospitality/queries";
 import { formatDateTime } from "@/lib/datetime";
@@ -44,7 +45,28 @@ export function ReservationActions({
   const release = useReleaseReservation();
 
   const pending = confirm.isPending || allocate.isPending || release.isPending;
-  const error = confirm.error ?? allocate.error ?? release.error;
+  const roomErrorKeys = ["place_id", "room_id", "placeId", "roomId"];
+  const parsedErrors = [
+    confirm.isError ? parseApiError(confirm.error) : null,
+    allocate.isError ? parseApiError(allocate.error) : null,
+    release.isError ? parseApiError(release.error) : null,
+  ].filter((value): value is NonNullable<typeof value> => Boolean(value));
+  const roomError = allocate.isError
+    ? Object.entries(parseApiError(allocate.error).fieldErrors).find(([field]) =>
+        roomErrorKeys.includes(field),
+      )?.[1]
+    : undefined;
+  const alertError =
+    parsedErrors
+      .map((parsed) => {
+        const entries = Object.entries(parsed.fieldErrors);
+        if (!entries.length) return parsed.message;
+        return entries
+          .filter(([field]) => !roomErrorKeys.includes(field))
+          .map(([, message]) => message)
+          .join(" ");
+      })
+      .find(Boolean) || null;
   // A lapsed hold cannot be confirmed: it stopped blocking, so the room may
   // already be sold. The server refuses it too — this only keeps the button off
   // the screen rather than inviting a refusal.
@@ -109,38 +131,52 @@ export function ReservationActions({
         ) : null}
 
         {needsRoom && !confirming && !releasing ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="flex items-center gap-2 text-xs text-[var(--vms-ink-muted)]">
-              <span className="sr-only">Assign a room</span>
-              <select
-                className="min-h-11 rounded-lg border border-[var(--vms-border)] bg-[var(--vms-surface)] px-3 text-sm"
-                value={roomId}
-                onChange={(event) => setRoomId(event.currentTarget.value)}
-                aria-label={`Assign a room for the ${reservation.place_type} hold`}
+          <div className="flex flex-col gap-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="flex items-center gap-2 text-xs text-[var(--vms-ink-muted)]">
+                <span className="sr-only">Assign a room</span>
+                <select
+                  aria-invalid={roomError ? true : undefined}
+                  aria-describedby={
+                    roomError ? "reservation-room-error" : undefined
+                  }
+                  className="min-h-11 rounded-lg border border-[var(--vms-border)] bg-[var(--vms-surface)] px-3 text-sm aria-[invalid=true]:border-[var(--vms-danger)] aria-[invalid=true]:bg-[var(--vms-danger-subtle)]"
+                  value={roomId}
+                  onChange={(event) => {
+                    setRoomId(event.currentTarget.value);
+                    allocate.reset();
+                  }}
+                  aria-label={`Assign a room for the ${reservation.place_type} hold`}
+                >
+                  <option value="">Choose a room…</option>
+                  {(rooms.data ?? []).map((room) => (
+                    <option key={room.id} value={room.id}>
+                      {room.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={pending || !roomId}
+                aria-busy={allocate.isPending}
+                onClick={() =>
+                  allocate.mutate({
+                    reservationId: reservation.id,
+                    placeId: roomId,
+                  })
+                }
               >
-                <option value="">Choose a room…</option>
-                {(rooms.data ?? []).map((room) => (
-                  <option key={room.id} value={room.id}>
-                    {room.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={pending || !roomId}
-              aria-busy={allocate.isPending}
-              onClick={() =>
-                allocate.mutate({
-                  reservationId: reservation.id,
-                  placeId: roomId,
-                })
-              }
-            >
-              Assign
-            </Button>
+                Assign
+              </Button>
+            </div>
+            <ErrorMessage
+              id="reservation-room-error"
+              error={roomError}
+              className="text-xs"
+            />
           </div>
         ) : null}
 
@@ -193,9 +229,7 @@ export function ReservationActions({
         ) : null}
       </div>
 
-      {error ? (
-        <InlineAlert tone="danger">{parseApiError(error).message}</InlineAlert>
-      ) : null}
+      {alertError ? <InlineAlert tone="danger">{alertError}</InlineAlert> : null}
     </div>
   );
 }

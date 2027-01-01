@@ -33,6 +33,7 @@ export function AiAssistant({
   const [input, setInput] = useState("");
   const [conversationId, setConversationId] = useState<string>();
   const [error, setError] = useState<string>();
+  const [inputError, setInputError] = useState<string>();
   const availabilityQuery = useAssistantAvailability(!placeId);
   const chat = useAssistantChat(placeId);
   const availability = placeId ? providedAvailability : availabilityQuery.data;
@@ -57,6 +58,7 @@ export function AiAssistant({
     setMessages((items) => [...items, { role: "user", text: message }]);
     setInput("");
     setError(undefined);
+    setInputError(undefined);
     try {
       const result = await chat.mutateAsync({
         conversation_id: conversationId ?? null,
@@ -68,7 +70,16 @@ export function AiAssistant({
         { role: "assistant", text: result.answer, result },
       ]);
     } catch (cause) {
-      setError(parseApiError(cause).message);
+      const parsed = parseApiError(cause);
+      const fieldErrors = parsed.fieldErrors;
+      const messageError = fieldErrors.message;
+      const hasUnmappedError = Object.keys(fieldErrors).some(
+        (field) => field !== "message",
+      );
+      setInputError(messageError);
+      setError(
+        !messageError || hasUnmappedError ? parsed.message : undefined,
+      );
       if (!placeId) void availabilityQuery.refetch();
     }
   }
@@ -77,6 +88,7 @@ export function AiAssistant({
     setMessages([]);
     setConversationId(undefined);
     setError(undefined);
+    setInputError(undefined);
   }
 
   return (
@@ -203,44 +215,67 @@ export function AiAssistant({
             Checking assistant availability…
           </p>
         ) : null}
-        {error && (
-          <p
-            className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800"
-            role="alert"
+        {error ? (
+          <InlineAlert
+            tone="danger"
+            title="Assistant request failed"
+            onDismiss={() => setError(undefined)}
           >
             {error}
-          </p>
-        )}
+          </InlineAlert>
+        ) : null}
       </section>
 
-      <form
-        onSubmit={send}
-        className="flex shrink-0 gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm"
-      >
-        <label className="sr-only" htmlFor="assistant-message">
-          Message
-        </label>
-        <input
-          id="assistant-message"
-          value={input}
-          onChange={(event) => setInput(event.target.value)}
-          maxLength={2000}
-          placeholder={
-            unavailable
-              ? unavailable.title
-              : "Ask about a workflow or authorized record"
-          }
-          className="min-w-0 flex-1 rounded-xl px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-slate-400"
-          disabled={pending || !available}
-        />
-        <button
-          type="submit"
-          disabled={pending || !available || !input.trim()}
-          className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+      <div className="shrink-0 space-y-1">
+        <form
+          onSubmit={send}
+          className="flex gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm"
         >
-          Send
-        </button>
-      </form>
+          <label className="sr-only" htmlFor="assistant-message">
+            Message
+          </label>
+          <div className="min-w-0 flex-1">
+            <input
+              id="assistant-message"
+              value={input}
+              onChange={(event) => {
+                setInput(event.target.value);
+                if (inputError) setInputError(undefined);
+              }}
+              maxLength={2000}
+              aria-invalid={inputError ? true : undefined}
+              aria-describedby={inputError ? "assistant-message-error" : undefined}
+              placeholder={
+                unavailable
+                  ? unavailable.title
+                  : "Ask about a workflow or authorized record"
+              }
+              className={`w-full rounded-xl border px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 ${
+                inputError
+                  ? "border-rose-500 bg-rose-50 focus:ring-rose-400"
+                  : "border-transparent focus:ring-slate-400"
+              }`}
+              disabled={pending || !available}
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={pending || !available || !input.trim()}
+            className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Send
+          </button>
+        </form>
+        {inputError ? (
+          <p
+            id="assistant-message-error"
+            role="alert"
+            className="px-2 text-sm text-rose-700"
+          >
+            {inputError}
+          </p>
+        ) : null}
+      </div>
       {!hideHeader && (
         <p className="shrink-0 text-xs text-slate-500">
           The assistant can read records only. Use Enfold to take actions or

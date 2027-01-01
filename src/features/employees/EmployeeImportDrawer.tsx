@@ -20,6 +20,7 @@ import { FormDrawer } from "@/components/ui/form/FormDrawer";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { formatDateTime } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { humanize } from "@/lib/strings";
 
 import type { SiteEmployeeImport } from "./api";
@@ -154,11 +155,27 @@ export function EmployeeImportDrawer({
       : `${Math.max(1, Math.round(kilobytes))} KB`;
   }, [file]);
 
-  const errorMessage = startImport.isError
-    ? parseApiError(startImport.error).message
-    : runQuery.isError
-      ? parseApiError(runQuery.error).message
+  const startError = startImport.isError
+    ? parseApiError(startImport.error)
+    : null;
+  const mappedStartErrors = startError
+    ? mapApiFieldErrors(startError.fieldErrors, {
+        file: "employee-import-file",
+        file_name: "employee-import-file",
+        filename: "employee-import-file",
+      })
+    : { errors: {}, hasUnmappedErrors: false };
+  const startErrorAlert =
+    startError &&
+    (mappedStartErrors.hasUnmappedErrors ||
+      !Object.keys(mappedStartErrors.errors).length)
+      ? startError.message
       : null;
+  const errorMessage =
+    startErrorAlert ??
+    (runQuery.isError ? parseApiError(runQuery.error).message : null);
+  const fileFieldError =
+    fileError ?? mappedStartErrors.errors["employee-import-file"];
 
   const canSubmit =
     Boolean(siteId && file) && !importId && !startImport.isPending;
@@ -241,7 +258,7 @@ export function EmployeeImportDrawer({
               id="employee-import-file"
               label="Employee CSV file"
               required
-              error={fileError ?? undefined}
+              error={fileFieldError}
               description={
                 file
                   ? `${file.name} · ${selectedFileSize}`
@@ -249,7 +266,13 @@ export function EmployeeImportDrawer({
               }
             >
               {(control) => (
-                <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[var(--vms-radius-control)] border border-dashed border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-sm text-[var(--vms-ink-muted)] transition-colors hover:bg-[var(--vms-surface-subtle)] focus-within:ring-2 focus-within:ring-[var(--vms-focus)]">
+                <label
+                  className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-[var(--vms-radius-control)] border px-3 text-sm transition-colors focus-within:ring-2 ${
+                    fileFieldError
+                      ? "border-[var(--vms-danger)] bg-[var(--vms-danger-subtle)] text-[var(--vms-danger)] focus-within:ring-[var(--vms-danger)]"
+                      : "border-dashed border-[var(--vms-line-strong)] bg-[var(--vms-surface)] text-[var(--vms-ink-muted)] hover:bg-[var(--vms-surface-subtle)] focus-within:ring-[var(--vms-focus)]"
+                  }`}
+                >
                   <Upload className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span className="min-w-0 truncate">
                     {file ? file.name : "Choose a CSV file"}
@@ -276,6 +299,7 @@ export function EmployeeImportDrawer({
                       setFileError(
                         selected ? null : "Choose a CSV file to continue.",
                       );
+                      if (startImport.isError) startImport.reset();
                     }}
                     disabled={startImport.isPending}
                   />
@@ -315,6 +339,7 @@ export function EmployeeImportDrawer({
                       onClick={() => {
                         setFile(null);
                         setFileError(null);
+                        if (startImport.isError) startImport.reset();
                         setImportId(item.id);
                       }}
                     >

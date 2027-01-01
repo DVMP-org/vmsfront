@@ -5,6 +5,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, Megaphone, Pencil, Pin, Plus, Send } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
+import { Checkbox } from "@/components/ui/Checkbox";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import {
   DataTable,
   type BulkAction,
@@ -17,6 +19,7 @@ import { Modal } from "@/components/ui/Modal";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { MetricStrip } from "@/features/dashboard/MetricStrip";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { formatCalendarDate, formatDate } from "@/lib/datetime";
 import { ResidentialShell, useResidentialAccess } from "./ResidentialShell";
 import { residentialApi } from "./api";
@@ -437,6 +440,17 @@ function AnnouncementModal({
     announcement?.expires_at?.slice(0, 10) || "",
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  function clearError(field: string) {
+    setErrors((current) => {
+      if (!current[field] && !current.form) return current;
+      const next = { ...current };
+      delete next[field];
+      delete next.form;
+      return next;
+    });
+  }
+
   const save = useMutation({
     mutationFn: () => {
       const input = {
@@ -456,7 +470,23 @@ function AnnouncementModal({
         announcement ? "Announcement updated." : "Announcement draft created.",
       );
     },
-    onError: (error) => setErrors({ form: parseApiError(error).message }),
+    onError: (error) => {
+      const parsed = parseApiError(error);
+      const mapped = mapApiFieldErrors(parsed.fieldErrors, {
+        title: "announcement-title",
+        body: "announcement-body",
+        audience: "announcement-audience",
+        priority: "announcement-priority",
+        expires_at: "announcement-expiry",
+        is_pinned: "announcement-pinned",
+      });
+      setErrors({
+        ...mapped.errors,
+        ...(mapped.hasUnmappedErrors || !Object.keys(mapped.errors).length
+          ? { form: parsed.message }
+          : {}),
+      });
+    },
   });
 
   function submit(event: FormEvent) {
@@ -464,9 +494,9 @@ function AnnouncementModal({
     if (readOnly) return;
     const next: Record<string, string> = {};
     if (title.trim().length < 3)
-      next.title = "Enter a clear announcement title.";
+      next["announcement-title"] = "Enter a clear announcement title.";
     if (body.trim().length < 10)
-      next.body = "Write the resident-facing announcement.";
+      next["announcement-body"] = "Write the resident-facing announcement.";
     setErrors(next);
     if (Object.keys(next).length) return;
     save.mutate();
@@ -502,19 +532,35 @@ function AnnouncementModal({
         </article>
       ) : (
         <form className="space-y-4" onSubmit={submit} noValidate>
-          <FormErrorSummary errors={errors} />
+          <FormErrorSummary
+            errors={Object.fromEntries(
+              Object.entries(errors).filter(([field]) => field !== "form"),
+            )}
+          />
+          {errors.form ? (
+            <InlineAlert
+              tone="danger"
+              title="Announcement was not saved"
+              onDismiss={() => clearError("form")}
+            >
+              {errors.form}
+            </InlineAlert>
+          ) : null}
           <Field
             id="announcement-title"
             label="Title"
             required
-            error={errors.title}
+            error={errors["announcement-title"]}
           >
             {(control) => (
               <input
                 {...control}
                 className={fieldControlClassName}
                 value={title}
-                onChange={(event) => setTitle(event.target.value)}
+                onChange={(event) => {
+                  setTitle(event.target.value);
+                  clearError("announcement-title");
+                }}
                 autoComplete="off"
               />
             )}
@@ -523,27 +569,35 @@ function AnnouncementModal({
             id="announcement-body"
             label="Message"
             required
-            error={errors.body}
+            error={errors["announcement-body"]}
           >
             {(control) => (
               <textarea
                 {...control}
                 className={`${fieldControlClassName} min-h-40 py-2`}
                 value={body}
-                onChange={(event) => setBody(event.target.value)}
+                onChange={(event) => {
+                  setBody(event.target.value);
+                  clearError("announcement-body");
+                }}
               />
             )}
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field id="announcement-audience" label="Audience">
+            <Field
+              id="announcement-audience"
+              label="Audience"
+              error={errors["announcement-audience"]}
+            >
               {(control) => (
                 <select
                   {...control}
                   className={fieldControlClassName}
                   value={audience}
-                  onChange={(event) =>
-                    setAudience(event.target.value as AnnouncementAudience)
-                  }
+                  onChange={(event) => {
+                    setAudience(event.target.value as AnnouncementAudience);
+                    clearError("announcement-audience");
+                  }}
                 >
                   {audiences.map((option) => (
                     <option key={option} value={option}>
@@ -553,14 +607,21 @@ function AnnouncementModal({
                 </select>
               )}
             </Field>
-            <Field id="announcement-expiry" label="Expires">
+            <Field
+              id="announcement-expiry"
+              label="Expires"
+              error={errors["announcement-expiry"]}
+            >
               {(control) => (
                 <input
                   {...control}
                   type="date"
                   className={fieldControlClassName}
                   value={expiresAt}
-                  onChange={(event) => setExpiresAt(event.target.value)}
+                  onChange={(event) => {
+                    setExpiresAt(event.target.value);
+                    clearError("announcement-expiry");
+                  }}
                 />
               )}
             </Field>
@@ -569,15 +630,17 @@ function AnnouncementModal({
             id="announcement-priority"
             label="Priority"
             description="Sets the badge and tone residents see on their dashboard."
+            error={errors["announcement-priority"]}
           >
             {(control) => (
               <select
                 {...control}
                 className={fieldControlClassName}
                 value={priority}
-                onChange={(event) =>
-                  setPriority(event.target.value as AnnouncementPriority)
-                }
+                onChange={(event) => {
+                  setPriority(event.target.value as AnnouncementPriority);
+                  clearError("announcement-priority");
+                }}
               >
                 {announcementPriorities.map((option) => (
                   <option key={option} value={option}>
@@ -587,14 +650,16 @@ function AnnouncementModal({
               </select>
             )}
           </Field>
-          <label className="flex min-h-11 items-center gap-3 rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] px-3 text-sm">
-            <input
-              type="checkbox"
-              checked={isPinned}
-              onChange={(event) => setIsPinned(event.target.checked)}
-            />
-            Pin this announcement above other notices
-          </label>
+          <Checkbox
+            id="announcement-pinned"
+            checked={isPinned}
+            error={errors["announcement-pinned"]}
+            onChange={(event) => {
+              setIsPinned(event.target.checked);
+              clearError("announcement-pinned");
+            }}
+            label="Pin this announcement above other notices"
+          />
           <div className="flex flex-col-reverse gap-2 border-t border-[var(--vms-line)] pt-4 sm:flex-row sm:justify-end">
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel

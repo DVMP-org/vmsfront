@@ -5,7 +5,9 @@ import { AlertTriangle, GitBranch } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/form/Field";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Modal } from "@/components/ui/Modal";
+import { parseApiError } from "@/lib/error-utils";
 import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import { useUpdateGate } from "@/hooks/use-admin-gates";
 import type { Gate } from "@/types";
@@ -33,6 +35,18 @@ export function GateDependencyEditorModal({
   }, [gate]);
 
   if (!gate) return null;
+  const parsedError = update.isError ? parseApiError(update.error) : null;
+  const fieldErrors = parsedError?.fieldErrors ?? {};
+  const dependencyError =
+    fieldErrors.dependency_id || fieldErrors.dependencyId;
+  const hasUnmappedError = Object.keys(fieldErrors).some(
+    (field) => field !== "dependency_id" && field !== "dependencyId",
+  );
+  const formError =
+    parsedError &&
+    (Object.keys(fieldErrors).length === 0 || hasUnmappedError)
+      ? parsedError.message
+      : null;
   const options = gates
     .filter(
       (candidate) =>
@@ -51,6 +65,7 @@ export function GateDependencyEditorModal({
         <Field
           id="gate-parent-dependency"
           label="Parent checkpoint"
+          error={dependencyError}
           description="The visitor must pass this checkpoint before the dependent checkpoint."
         >
           {() => (
@@ -60,7 +75,10 @@ export function GateDependencyEditorModal({
               value={parentId}
               isClearable
               placeholder="No parent — root checkpoint"
-              onChange={(value: string | undefined) => setParentId(value)}
+              onChange={(value: string | undefined) => {
+                setParentId(value);
+                if (update.isError) update.reset();
+              }}
             />
           )}
         </Field>
@@ -92,12 +110,10 @@ export function GateDependencyEditorModal({
           </p>
         </section>
 
-        {update.isError ? (
-          <p role="alert" className="text-sm text-[var(--vms-danger)]">
-            {update.error instanceof Error
-              ? update.error.message
-              : "Dependency could not be updated."}
-          </p>
+        {formError ? (
+          <InlineAlert tone="danger" title="Dependency could not be updated">
+            {formError}
+          </InlineAlert>
         ) : null}
 
         <div className="flex flex-col-reverse gap-2 border-t border-[var(--vms-line)] pt-4 sm:flex-row sm:justify-end">

@@ -6,12 +6,14 @@ import { Code2, Monitor, RotateCcw, Smartphone } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
+import { ErrorMessage } from "@/components/ui/form/ErrorMessage";
 import { FormDrawer, FormRecordSummary } from "@/components/ui/form/FormDrawer";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { useConfirmAction } from "@/components/ui/useConfirmAction";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { formatDateTime } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { cn } from "@/lib/utils";
 
 import {
@@ -59,11 +61,28 @@ export function EmailTemplateDrawer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, detail.data?.name]);
 
-  const mutationError = save.isError
-    ? parseApiError(save.error).message
-    : reset.isError
-      ? parseApiError(reset.error).message
+  const saveError = save.isError ? parseApiError(save.error) : null;
+  const mappedSaveErrors = saveError
+    ? mapApiFieldErrors(saveError.fieldErrors, {
+        subject: "email-template-subject",
+        html_body: "email-template-body",
+      })
+    : { errors: {}, hasUnmappedErrors: false };
+  const saveErrorAlert =
+    saveError &&
+    (mappedSaveErrors.hasUnmappedErrors ||
+      !Object.keys(mappedSaveErrors.errors).length)
+      ? saveError.message
       : null;
+  const resetErrorAlert = reset.isError
+    ? parseApiError(reset.error).message
+    : null;
+  const mutationError = saveErrorAlert ?? resetErrorAlert;
+  const subjectError = mappedSaveErrors.errors["email-template-subject"];
+  const bodyError = mappedSaveErrors.errors["email-template-body"];
+  const clearRequestError = () => {
+    if (save.isError) save.reset();
+  };
 
   return (
     <FormDrawer
@@ -160,6 +179,7 @@ export function EmailTemplateDrawer({
               id="email-template-subject"
               label="Subject override"
               description={`${subject.trim().length}/255 characters`}
+              error={subjectError}
             >
               {(control) => (
                 <input
@@ -169,6 +189,7 @@ export function EmailTemplateDrawer({
                   onChange={(event) => {
                     setSubject(event.target.value);
                     setDirty(true);
+                    clearRequestError();
                   }}
                   disabled={!canEdit}
                   maxLength={255}
@@ -224,6 +245,7 @@ export function EmailTemplateDrawer({
                       onClick={() => {
                         setBody(detail.data?.default_html_body ?? "");
                         setDirty(true);
+                        clearRequestError();
                       }}
                     >
                       Restore packaged body
@@ -269,9 +291,17 @@ export function EmailTemplateDrawer({
                   <textarea
                     id="email-template-body"
                     value={body}
+                    aria-invalid={bodyError ? true : undefined}
+                    aria-describedby={
+                      bodyError ? "email-template-body-error" : undefined
+                    }
+                    aria-errormessage={
+                      bodyError ? "email-template-body-error" : undefined
+                    }
                     onChange={(event) => {
                       setBody(event.target.value);
                       setDirty(true);
+                      clearRequestError();
                     }}
                     disabled={!canEdit}
                     rows={18}
@@ -318,6 +348,7 @@ export function EmailTemplateDrawer({
                   </div>
                 </div>
               )}
+              <ErrorMessage id="email-template-body-error" error={bodyError} />
             </div>
           </FormSection>
 

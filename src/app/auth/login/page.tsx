@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { AlertCircle, ArrowRight, Lock, Mail } from "lucide-react";
+import { ArrowRight, Lock, Mail } from "lucide-react";
 
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { SocialLoginButtons } from "@/components/auth/SocialLoginButtons";
 import { Button } from "@/components/ui/Button";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Input } from "@/components/ui/Input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { useAuth } from "@/hooks/use-auth";
@@ -23,6 +24,12 @@ export default function LoginPage() {
   );
   const { login, isLoggingIn, loginError, loginFieldErrors, clearAuthErrors } =
     useAuth();
+  const hasUnmappedLoginError = Object.keys(loginFieldErrors).some(
+    (field) => !["email", "password"].includes(field),
+  );
+  const showLoginAlert =
+    loginError &&
+    (Object.keys(loginFieldErrors).length === 0 || hasUnmappedLoginError);
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -46,17 +53,8 @@ export default function LoginPage() {
       description="Sign in to continue to the workspace that belongs to you."
     >
       <form onSubmit={handleSubmit} className="space-y-5">
-        {loginError ? (
-          <div
-            role="alert"
-            className="flex items-start gap-2.5 rounded-[var(--vms-radius-surface)] border border-[color-mix(in_srgb,var(--vms-danger)_24%,white)] bg-[var(--vms-danger-subtle)] px-3.5 py-3 text-sm leading-5 text-[var(--vms-danger)]"
-          >
-            <AlertCircle
-              className="mt-0.5 h-4 w-4 shrink-0"
-              aria-hidden="true"
-            />
-            {loginError}
-          </div>
+        {showLoginAlert ? (
+          <InlineAlert tone="danger">{loginError}</InlineAlert>
         ) : null}
 
         <div className="space-y-4">
@@ -68,7 +66,11 @@ export default function LoginPage() {
             autoComplete="email"
             icon={Mail}
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              if (errors.email)
+                setErrors((current) => ({ ...current, email: undefined }));
+            }}
             error={errors.email || loginFieldErrors.email}
             className="h-12 bg-[var(--vms-surface)]"
           />
@@ -81,7 +83,11 @@ export default function LoginPage() {
               autoComplete="current-password"
               value={password}
               icon={Lock}
-              onChange={(event) => setPassword(event.target.value)}
+              onChange={(event) => {
+                setPassword(event.target.value);
+                if (errors.password)
+                  setErrors((current) => ({ ...current, password: undefined }));
+              }}
               error={errors.password || loginFieldErrors.password}
               className="h-12 bg-[var(--vms-surface)]"
             />

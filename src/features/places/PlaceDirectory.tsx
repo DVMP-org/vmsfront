@@ -642,9 +642,9 @@ function CreatePlaceModal({
           )}
         />
         {errors.form ? (
-          <p role="alert" className="text-sm text-[var(--vms-danger)]">
+          <InlineAlert tone="danger" title="Place could not be added">
             {errors.form}
-          </p>
+          </InlineAlert>
         ) : null}
         <Field
           id="directory-place-name"

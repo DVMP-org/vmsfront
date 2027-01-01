@@ -3,6 +3,8 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { InlineAlert } from "@/components/ui/InlineAlert";
+import { ErrorMessage } from "@/components/ui/form/ErrorMessage";
 import { PanelState } from "@/features/dashboard/DashboardPrimitives";
 import { useHospitalityRooms } from "@/features/hospitality/queries";
 import { ReservationStatusBadge } from "@/features/reservations/components/ReservationStatusBadge";
@@ -39,17 +41,29 @@ export function BookingRoomsSection({
   );
   const [roomId, setRoomId] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [roomError, setRoomError] = useState<string | null>(null);
 
   const needsRoom =
     booking.kind === "reservation" && booking.status === "requested";
 
   async function assign() {
     setError(null);
+    setRoomError(null);
     try {
       await assignRoom.mutateAsync(roomId);
       setRoomId("");
     } catch (cause) {
-      setError(parseApiError(cause).message);
+      const parsed = parseApiError(cause);
+      const entries = Object.entries(parsed.fieldErrors);
+      const roomKeys = ["place_id", "room_id", "placeId", "roomId"];
+      const mapped = entries.find(([field]) => roomKeys.includes(field))?.[1];
+      const unmapped = entries
+        .filter(([field]) => !roomKeys.includes(field))
+        .map(([, message]) => message);
+      if (mapped) setRoomError(mapped);
+      setError(
+        unmapped.length ? unmapped.join(" ") : mapped ? null : parsed.message,
+      );
     }
   }
 
@@ -70,9 +84,17 @@ export function BookingRoomsSection({
           <div className="flex flex-wrap items-end gap-2">
             <select
               id="booking-assign-room"
+              aria-invalid={roomError ? true : undefined}
+              aria-describedby={
+                roomError ? "booking-assign-room-error" : undefined
+              }
               value={roomId}
-              onChange={(event) => setRoomId(event.target.value)}
-              className="min-h-11 min-w-48 rounded-lg border border-[var(--vms-border)] bg-[var(--vms-surface)] px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-accent)]"
+              onChange={(event) => {
+                setRoomId(event.target.value);
+                setRoomError(null);
+                setError(null);
+              }}
+              className="min-h-11 min-w-48 rounded-lg border border-[var(--vms-border)] bg-[var(--vms-surface)] px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-accent)] aria-[invalid=true]:border-[var(--vms-danger)] aria-[invalid=true]:bg-[var(--vms-danger-subtle)]"
             >
               <option value="">Choose a room…</option>
               {rooms.map((room) => (
@@ -92,14 +114,12 @@ export function BookingRoomsSection({
               Assign room
             </Button>
           </div>
-          {error ? (
-            <p
-              role="alert"
-              className="text-xs font-medium text-[var(--vms-danger)]"
-            >
-              {error}
-            </p>
-          ) : null}
+          <ErrorMessage
+            id="booking-assign-room-error"
+            error={roomError ?? undefined}
+            className="text-xs"
+          />
+          {error ? <InlineAlert tone="danger">{error}</InlineAlert> : null}
         </div>
       ) : null}
 

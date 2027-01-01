@@ -774,10 +774,10 @@ describe("charge routes", () => {
     const drawer = await screen.findByRole("dialog", {
       name: "Schedule adjustments",
     });
-    fireEvent.change(within(drawer).getByLabelText("Amount"), {
+    fireEvent.change(within(drawer).getByLabelText(/^Amount/), {
       target: { value: "2500" },
     });
-    fireEvent.change(within(drawer).getByLabelText("Reason"), {
+    fireEvent.change(within(drawer).getByLabelText(/^Reason/), {
       target: { value: "Approved rent concession" },
     });
     fireEvent.click(
@@ -826,7 +826,7 @@ describe("charge routes", () => {
     const drawer = await screen.findByRole("dialog", {
       name: "Schedule adjustments",
     });
-    fireEvent.change(within(drawer).getByLabelText("Reason for reversal"), {
+    fireEvent.change(within(drawer).getByLabelText(/^Reason for reversal/), {
       target: { value: "Original concession was entered in error" },
     });
     fireEvent.click(

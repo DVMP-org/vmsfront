@@ -4,6 +4,7 @@ import { AlertTriangle, Clock3 } from "lucide-react";
 import { FormEvent, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import {
   formatDateTime,
@@ -13,6 +14,7 @@ import {
   toZonedDateTimeInputValue,
 } from "@/lib/datetime";
 import type { Stay } from "@/features/hospitality/contracts";
+import { parseApiError } from "@/lib/error-utils";
 import { useRequestGuestStayExtension } from "./queries";
 
 const DEPARTURE_WARNING_MS = 24 * 60 * 60 * 1000;
@@ -109,6 +111,7 @@ function DepartureItem({
   const [editing, setEditing] = useState(false);
   const [requestedDeparture, setRequestedDeparture] = useState("");
   const [dateError, setDateError] = useState("");
+  const [formError, setFormError] = useState("");
   const request = useRequestGuestStayExtension(stay.id);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -131,13 +134,22 @@ function DepartureItem({
       return;
     }
     setDateError("");
+    setFormError("");
     try {
       await request.mutateAsync({
         requested_check_out: requested.toISOString(),
       });
       setEditing(false);
-    } catch {
-      // The query mutation reports the API error as a toast.
+    } catch (cause) {
+      const parsed = parseApiError(cause);
+      const message =
+        parsed.fieldErrors.requested_check_out ??
+        parsed.fieldErrors.requested_departure;
+      if (message) {
+        setDateError(message);
+      } else {
+        setFormError(parsed.message);
+      }
     }
   };
 
@@ -188,6 +200,7 @@ function DepartureItem({
             variant="outline"
             onClick={() => {
               setDateError("");
+              setFormError("");
               const defaultDeparture = new Date(
                 Math.max(checkout + 24 * 60 * 60 * 1000, now + 60 * 60 * 1000),
               );
@@ -264,11 +277,25 @@ function DepartureItem({
               type="button"
               size="sm"
               variant="ghost"
-              onClick={() => setEditing(false)}
+              onClick={() => {
+                setEditing(false);
+                setDateError("");
+                setFormError("");
+              }}
             >
               Cancel
             </Button>
           </div>
+          {formError ? (
+            <div className="sm:col-span-2">
+              <InlineAlert
+                tone="danger"
+                title="Extension could not be requested"
+              >
+                {formError}
+              </InlineAlert>
+            </div>
+          ) : null}
         </form>
       ) : null}
     </li>

@@ -12,6 +12,8 @@ import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
+import { InlineAlert } from "@/components/ui/InlineAlert";
+import { parseApiError } from "@/lib/error-utils";
 import { placesApi } from "@/features/places/api";
 import { useAppStore } from "@/store/app-store";
 import { Gate, CreateGateRequest, UpdateGateRequest } from "@/types";
@@ -66,7 +68,8 @@ export function GateFormModal({
 }: GateFormModalProps) {
   const Container = presentation === "drawer" ? Drawer : Modal;
   const isEditing = !!gate;
-  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [placeError, setPlaceError] = useState<string | null>(null);
   const [placeId, setPlaceId] = useState("");
   const selectedSite = useAppStore((state) => state.selectedSite);
   const places = useQuery({
@@ -93,6 +96,8 @@ export function GateFormModal({
     handleSubmit,
     reset,
     formState: { errors },
+    setError,
+    clearErrors,
     setValue,
     watch,
   } = useForm<GateFormValues>({
@@ -128,6 +133,8 @@ export function GateFormModal({
 
   useEffect(() => {
     setPlaceId(gate?.place_id ?? "");
+    setFormError(null);
+    setPlaceError(null);
     if (gate) {
       reset({
         name: gate.name,
@@ -172,7 +179,8 @@ export function GateFormModal({
   const updateGate = useUpdateGate();
 
   const onSubmit = async (data: GateFormValues) => {
-    setSubmitError(null);
+    setFormError(null);
+    setPlaceError(null);
     const { access_days, access_start, access_end, ...gateData } = data;
     const access_schedule =
       access_days.length || access_start || access_end
@@ -184,7 +192,7 @@ export function GateFormModal({
         : null;
     const siteId = selectedSite?.id;
     if (!isEditing && !siteId) {
-      setSubmitError("Select a site workspace before creating a checkpoint.");
+      setFormError("Select a site workspace before creating a checkpoint.");
       return;
     }
     try {
@@ -209,15 +217,59 @@ export function GateFormModal({
       }
       onClose();
     } catch (error) {
-      setSubmitError(
-        error instanceof Error ? error.message : "The gate could not be saved.",
-      );
+      const parsed = parseApiError(error);
+      const fieldMap: Record<string, keyof GateFormValues> = {
+        name: "name",
+        slug: "slug",
+        offline_policy: "offline_policy",
+        allowed_credential_types: "allowed_credential_types",
+        access_days: "access_days",
+        access_start: "access_start",
+        access_end: "access_end",
+        allowed_entry: "allowed_entry",
+        allowed_exit: "allowed_exit",
+        automatic_direction: "automatic_direction",
+        manual_direction_override: "manual_direction_override",
+        is_default: "is_default",
+      };
+      let mapped = 0;
+      let hasUnmapped = false;
+      for (const [key, message] of Object.entries(parsed.fieldErrors)) {
+        if (key === "place_id") {
+          setPlaceError(message);
+          mapped += 1;
+          continue;
+        }
+        const field = fieldMap[key];
+        if (field) {
+          setError(field, { type: "server", message });
+          mapped += 1;
+        } else {
+          hasUnmapped = true;
+        }
+      }
+      if (mapped === 0 || hasUnmapped) {
+        setFormError(parsed.message);
+      }
     }
   };
 
   const fieldErrors = {
     ...(errors.name?.message ? { "gate-name": errors.name.message } : {}),
-    ...(submitError ? { "gate-form-error": submitError } : {}),
+    ...(errors.slug?.message ? { "gate-slug": errors.slug.message } : {}),
+    ...(placeError ? { "gate-place": placeError } : {}),
+    ...(errors.offline_policy?.message
+      ? { "offline-policy": errors.offline_policy.message }
+      : {}),
+    ...(errors.allowed_credential_types?.message
+      ? { "credential-types": errors.allowed_credential_types.message }
+      : {}),
+    ...(errors.access_start?.message
+      ? { "access-start": errors.access_start.message }
+      : {}),
+    ...(errors.access_end?.message
+      ? { "access-end": errors.access_end.message }
+      : {}),
   };
 
   return (
@@ -232,6 +284,11 @@ export function GateFormModal({
         className={presentation === "drawer" ? "space-y-5" : "space-y-5 p-5"}
       >
         <FormErrorSummary errors={fieldErrors} />
+        {formError ? (
+          <InlineAlert tone="danger" title="Gate could not be saved">
+            {formError}
+          </InlineAlert>
+        ) : null}
 
         <Field
           id="gate-name"
@@ -242,7 +299,7 @@ export function GateFormModal({
           {(control) => (
             <input
               {...control}
-              {...register("name")}
+              {...register("name", { onChange: () => clearErrors("name") })}
               placeholder="Main entrance"
               className={fieldControlClassName}
             />
@@ -252,6 +309,7 @@ export function GateFormModal({
         <Field
           id="gate-place"
           label="Place"
+          error={placeError ?? undefined}
           description="Choose the Place this checkpoint controls. Leave it on the whole site for a perimeter or reception gate."
         >
           {() => (
@@ -261,7 +319,10 @@ export function GateFormModal({
               value={placeId}
               isClearable={false}
               isDisabled={places.isPending}
-              onChange={(value?: string) => setPlaceId(value ?? "")}
+              onChange={(value?: string) => {
+                setPlaceId(value ?? "");
+                setPlaceError(null);
+              }}
             />
           )}
         </Field>
@@ -328,11 +389,17 @@ export function GateFormModal({
           </div>
         </fieldset>
 
-        <Field id="offline-policy" label="Offline policy">
+        <Field
+          id="offline-policy"
+          label="Offline policy"
+          error={errors.offline_policy?.message}
+        >
           {(control) => (
             <select
               {...control}
-              {...register("offline_policy")}
+              {...register("offline_policy", {
+                onChange: () => clearErrors("offline_policy"),
+              })}
               className={fieldControlClassName}
             >
               <option value="deny">Deny passages offline</option>
@@ -347,6 +414,7 @@ export function GateFormModal({
         <Field
           id="credential-types"
           label="Accepted credential types"
+          error={errors.allowed_credential_types?.message}
           description="Authorization and membership are still evaluated after credential verification."
         >
           {() => (
@@ -355,11 +423,12 @@ export function GateFormModal({
               isMulti
               options={credentialOptions}
               value={watchCredentialTypes}
-              onChange={(values: string[] | undefined) =>
+              onChange={(values: string[] | undefined) => {
                 setValue("allowed_credential_types", values || [], {
                   shouldValidate: true,
-                })
-              }
+                });
+                clearErrors("allowed_credential_types");
+              }}
             />
           )}
         </Field>
@@ -385,6 +454,7 @@ export function GateFormModal({
                       ? [...watchAccessDays, value]
                       : watchAccessDays.filter((day) => day !== value);
                     setValue("access_days", Array.from(new Set(next)).sort());
+                    clearErrors("access_days");
                   }}
                 />
                 {label}
@@ -392,21 +462,33 @@ export function GateFormModal({
             ))}
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field id="access-start" label="Opens">
+            <Field
+              id="access-start"
+              label="Opens"
+              error={errors.access_start?.message}
+            >
               {(control) => (
                 <input
                   {...control}
-                  {...register("access_start")}
+                  {...register("access_start", {
+                    onChange: () => clearErrors("access_start"),
+                  })}
                   type="time"
                   className={fieldControlClassName}
                 />
               )}
             </Field>
-            <Field id="access-end" label="Closes">
+            <Field
+              id="access-end"
+              label="Closes"
+              error={errors.access_end?.message}
+            >
               {(control) => (
                 <input
                   {...control}
-                  {...register("access_end")}
+                  {...register("access_end", {
+                    onChange: () => clearErrors("access_end"),
+                  })}
                   type="time"
                   className={fieldControlClassName}
                 />

@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/Input";
 import { FormDrawer } from "@/components/ui/form/FormDrawer";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { AttachmentManager } from "@/features/files/components/AttachmentManager";
 import { placeGroupsApi, type PlaceGroup } from "@/features/place-groups/api";
 import { useAppStore } from "@/store/app-store";
@@ -210,11 +211,11 @@ function CategoryDrawer({
 }) {
   const [name, setName] = useState(group?.name ?? "");
   const [description, setDescription] = useState(group?.description ?? "");
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
   const mutation = useMutation({
     mutationFn: async () => {
       const trimmed = name.trim();
-      if (!trimmed) throw new Error("A category needs a name.");
       return group
         ? placeGroupsApi.update(group.id, {
             name: trimmed,
@@ -231,9 +232,40 @@ function CategoryDrawer({
     onSuccess: () =>
       void onSaved(group ? "Category renamed." : "Category created."),
   });
+  const requestError = mutation.isError ? parseApiError(mutation.error) : null;
+  const mappedRequestErrors = requestError
+    ? mapApiFieldErrors(requestError.fieldErrors, {
+        name: "category-name",
+        description: "category-description",
+      })
+    : { errors: {}, hasUnmappedErrors: false };
+  const fieldErrors = { ...mappedRequestErrors.errors, ...errors };
+  const requestErrorAlert =
+    requestError &&
+    (mappedRequestErrors.hasUnmappedErrors ||
+      !Object.keys(mappedRequestErrors.errors).length)
+      ? requestError.message
+      : null;
+
+  function clearFieldError(fieldId: string) {
+    setErrors((current) => {
+      if (!current[fieldId]) return current;
+      const next = { ...current };
+      delete next[fieldId];
+      return next;
+    });
+    if (mutation.isError) mutation.reset();
+  }
 
   function submit(event: FormEvent) {
     event.preventDefault();
+    if (mutation.isError) mutation.reset();
+    const trimmed = name.trim();
+    if (!trimmed) {
+      setErrors({ "category-name": "A category needs a name." });
+      return;
+    }
+    setErrors({});
     mutation.mutate();
   }
 
@@ -251,23 +283,33 @@ function CategoryDrawer({
       submitLabel={group ? "Save category" : "Create category"}
       isSubmitting={mutation.isPending}
       canSubmit={Boolean(name.trim())}
-      error={mutation.isError ? parseApiError(mutation.error).message : null}
+      error={requestErrorAlert}
       size="md"
     >
       <div className="space-y-4">
         <Input
+          id="category-name"
           label="Category name"
           name="name"
           required
+          error={fieldErrors["category-name"]}
           value={name}
-          onChange={(event) => setName(event.currentTarget.value)}
+          onChange={(event) => {
+            setName(event.currentTarget.value);
+            clearFieldError("category-name");
+          }}
           placeholder="Deluxe Super"
         />
         <Input
+          id="category-description"
           label="Description"
           name="description"
+          error={fieldErrors["category-description"]}
           value={description}
-          onChange={(event) => setDescription(event.currentTarget.value)}
+          onChange={(event) => {
+            setDescription(event.currentTarget.value);
+            clearFieldError("category-description");
+          }}
           placeholder="King bed, city view, sleeps two"
         />
         {group ? (

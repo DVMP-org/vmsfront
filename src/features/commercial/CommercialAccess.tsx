@@ -621,7 +621,7 @@ function AssignAccessModal({
           error={errors["access-person"]}
         />
         <div className="grid gap-4 sm:grid-cols-3">
-          <Field id="access-role" label="Role">
+          <Field id="access-role" label="Role" error={errors["access-role"]}>
             {(control) => (
               <select
                 {...control}
@@ -629,7 +629,7 @@ function AssignAccessModal({
                 value={role}
                 onChange={(event) => {
                   setRole(event.target.value);
-                  clearErrors();
+                  clearErrors("access-role");
                 }}
               >
                 {accessRoles.map((option) => (
@@ -640,7 +640,7 @@ function AssignAccessModal({
               </select>
             )}
           </Field>
-          <Field id="access-start" label="Start">
+          <Field id="access-start" label="Start" error={errors["access-start"]}>
             {(control) => (
               <input
                 {...control}

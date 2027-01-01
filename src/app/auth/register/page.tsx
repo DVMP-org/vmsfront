@@ -5,17 +5,10 @@ import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import Link from "next/link";
-import {
-  AlertCircle,
-  ArrowRight,
-  Lock,
-  Mail,
-  Phone,
-  User2Icon,
-} from "lucide-react";
+import { ArrowRight, Lock, Mail, Phone, User2Icon } from "lucide-react";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { PasswordInput } from "@/components/ui/password-input";
 import { AuthLayout } from "@/components/auth/AuthLayout";
-import { motion } from "framer-motion";
 import { SocialLoginButtons } from "@/components/auth/SocialLoginButtons";
 
 export default function RegisterPage() {
@@ -35,6 +28,25 @@ export default function RegisterPage() {
     registerFieldErrors,
     clearAuthErrors,
   } = useAuth();
+  const hasUnmappedRegisterError = Object.keys(registerFieldErrors).some(
+    (field) =>
+      ![
+        "email",
+        "first_name",
+        "last_name",
+        "phone",
+        "password",
+        "confirm_password",
+        "confirmPassword",
+      ].includes(field),
+  );
+  const showRegisterAlert =
+    registerError &&
+    (Object.keys(registerFieldErrors).length === 0 ||
+      hasUnmappedRegisterError);
+  const confirmPasswordError =
+    registerFieldErrors.confirmPassword ||
+    registerFieldErrors.confirm_password;
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -80,17 +92,9 @@ export default function RegisterPage() {
       description="Start with your identity. Organization and Site context comes next."
     >
       <form onSubmit={handleSubmit} className="space-y-5">
-        {registerError && (
-          <motion.div
-            role="alert"
-            initial={{ opacity: 0, y: -4 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="flex items-start gap-2.5 rounded-[var(--vms-radius-surface)] border border-[color-mix(in_srgb,var(--vms-danger)_24%,white)] bg-[var(--vms-danger-subtle)] px-3.5 py-3 text-sm leading-5 text-[var(--vms-danger)]"
-          >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            {registerError}
-          </motion.div>
-        )}
+        {showRegisterAlert ? (
+          <InlineAlert tone="danger">{registerError}</InlineAlert>
+        ) : null}
 
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -162,7 +166,7 @@ export default function RegisterPage() {
               icon={Lock}
               error={
                 errors.confirmPassword ||
-                registerFieldErrors.confirmPassword ||
+                confirmPasswordError ||
                 registerFieldErrors.password
               }
               className="h-11 "

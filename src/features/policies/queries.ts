@@ -69,7 +69,12 @@ export function useSetSitePolicy(siteId?: string | null) {
       ]);
       toast.success("Policy updated for this site");
     },
-    onError: (error) => toast.error(parseApiError(error).message),
+    onError: (error) => {
+      const parsed = parseApiError(error);
+      if (Object.keys(parsed.fieldErrors).length === 0) {
+        toast.error(parsed.message);
+      }
+    },
   });
 }
 
@@ -189,7 +194,12 @@ export function useSetOrganizationSitePolicy(
       await invalidate();
       toast.success("Site policy override saved");
     },
-    onError: (error) => toast.error(parseApiError(error).message),
+    onError: (error) => {
+      const parsed = parseApiError(error);
+      if (Object.keys(parsed.fieldErrors).length === 0) {
+        toast.error(parsed.message);
+      }
+    },
   });
 }
 
@@ -241,7 +251,12 @@ export function useCreatePolicyTemplate(slug?: string | null) {
       await invalidate();
       toast.success(`${template.name} created`);
     },
-    onError: (error) => toast.error(parseApiError(error).message),
+    onError: (error) => {
+      const parsed = parseApiError(error);
+      if (Object.keys(parsed.fieldErrors).length === 0) {
+        toast.error(parsed.message);
+      }
+    },
   });
 }
 
@@ -260,7 +275,12 @@ export function useUpdatePolicyTemplate(slug?: string | null) {
       await invalidate();
       toast.success(`${template.name} updated`);
     },
-    onError: (error) => toast.error(parseApiError(error).message),
+    onError: (error) => {
+      const parsed = parseApiError(error);
+      if (Object.keys(parsed.fieldErrors).length === 0) {
+        toast.error(parsed.message);
+      }
+    },
   });
 }
 
@@ -295,7 +315,12 @@ export function useAssignPolicyTemplate(slug?: string | null) {
         }`,
       );
     },
-    onError: (error) => toast.error(parseApiError(error).message),
+    onError: (error) => {
+      const parsed = parseApiError(error);
+      if (Object.keys(parsed.fieldErrors).length === 0) {
+        toast.error(parsed.message);
+      }
+    },
   });
 }
 

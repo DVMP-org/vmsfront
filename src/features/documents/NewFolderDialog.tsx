@@ -2,13 +2,16 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Modal } from "@/components/ui/Modal";
+import {
+  Field,
+  fieldControlClassName as controlClass,
+} from "@/components/ui/form/Field";
+import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { useCreateDocumentFolder } from "./queries";
 import type { LibraryDocumentFolder } from "./types";
-import {
-  DocumentFormField as Field,
-  documentControlClass as controlClass,
-} from "./DocumentFormField";
 
 export function NewFolderDialog({
   siteId,
@@ -23,6 +26,8 @@ export function NewFolderDialog({
 }) {
   const createFolder = useCreateDocumentFolder(siteId);
   const [folderName, setFolderName] = useState("");
+  const [nameError, setNameError] = useState("");
+  const [formError, setFormError] = useState("");
   return (
     <Modal
       isOpen
@@ -55,21 +60,34 @@ export function NewFolderDialog({
       <form
         id="new-document-folder"
         className="space-y-4"
-        onSubmit={(event) => {
+        onSubmit={async (event) => {
           event.preventDefault();
-          if (!folderName.trim()) return;
-          createFolder.mutate(
-            {
+          if (!folderName.trim()) {
+            setNameError("Enter a folder name.");
+            setFormError("");
+            return;
+          }
+          setNameError("");
+          setFormError("");
+          try {
+            await createFolder.mutateAsync({
               name: folderName.trim(),
               parent_folder_id: activeFolder?.id ?? null,
-            },
-            {
-              onSuccess: () => {
-                setFolderName("");
-                onClose();
-              },
-            },
-          );
+            });
+            setFolderName("");
+            onClose();
+          } catch (cause) {
+            const parsed = parseApiError(cause);
+            const mapped = mapApiFieldErrors(parsed.fieldErrors, {
+              name: "folder-name",
+            });
+            setNameError(mapped.errors["folder-name"] ?? "");
+            setFormError(
+              mapped.hasUnmappedErrors || !Object.keys(mapped.errors).length
+                ? parsed.message
+                : "",
+            );
+          }
         }}
       >
         <div className="rounded-lg bg-[var(--vms-surface-subtle)] px-3 py-2 text-sm text-[var(--vms-ink-muted)]">
@@ -78,16 +96,32 @@ export function NewFolderDialog({
             ? `${activeFolder.parent_folder_id ? `${folders.find((folder) => folder.id === activeFolder.parent_folder_id)?.name} / ` : ""}${activeFolder.name}`
             : "Site root"}
         </div>
-        <Field label="Folder name">
-          <input
-            autoFocus
-            className={controlClass}
-            value={folderName}
-            onChange={(event) => setFolderName(event.target.value)}
-            maxLength={120}
-            placeholder="e.g. Lease agreements"
-          />
+        <Field
+          id="folder-name"
+          label="Folder name"
+          required
+          error={nameError}
+        >
+          {(control) => (
+            <input
+              {...control}
+              autoFocus
+              className={controlClass}
+              value={folderName}
+              onChange={(event) => {
+                setFolderName(event.target.value);
+                setNameError("");
+              }}
+              maxLength={120}
+              placeholder="e.g. Lease agreements"
+            />
+          )}
         </Field>
+        {formError ? (
+          <InlineAlert tone="danger" title="Folder was not created">
+            {formError}
+          </InlineAlert>
+        ) : null}
         {activeFolder?.parent_folder_id ? (
           <p className="text-xs text-[var(--vms-danger)]">
             Folders can be nested one level. Create new folders at the root.

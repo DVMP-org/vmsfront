@@ -13,11 +13,13 @@ export declare function StatusBadge({ tone, children, icon, className, }: {
     className?: string;
 }): import("react/jsx-runtime").JSX.Element;
 export type InlineAlertTone = "info" | "success" | "warning" | "danger";
-export declare function InlineAlert({ tone, title, children, action, className, }: {
+export declare function InlineAlert({ tone, title, children, action, onDismiss, dismissLabel, className, }: {
     tone?: InlineAlertTone;
     title?: string;
     children?: React.ReactNode;
     action?: React.ReactNode;
+    onDismiss?: () => void;
+    dismissLabel?: string;
     className?: string;
 }): import("react/jsx-runtime").JSX.Element;
 export type AvatarSize = "xs" | "sm" | "md" | "lg";

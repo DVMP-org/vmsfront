@@ -12,11 +12,13 @@ import { Input } from "@/components/ui/Input";
 import { DataTable, type Column } from "@dvmp-org/ui";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
+import { ErrorMessage } from "@/components/ui/form/ErrorMessage";
 import { FormDrawer } from "@/components/ui/form/FormDrawer";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { AttachmentManager } from "@/features/files/components/AttachmentManager";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { placesApi } from "@/features/places/api";
 import { useSiteAccess } from "@/features/context/use-site-access";
 import { useAppStore } from "@/store/app-store";
@@ -274,13 +276,42 @@ function PlaceGroupDrawer({
             place_ids: selected,
           }),
     onSuccess: onSaved,
-    onError: () => setErrors({}),
   });
+  const requestError = save.isError ? parseApiError(save.error) : null;
+  const mappedRequestErrors = requestError
+    ? mapApiFieldErrors(requestError.fieldErrors, {
+        name: "place-group-name",
+        description: "place-group-description",
+        place_ids: "place-group-places",
+      })
+    : { errors: {}, hasUnmappedErrors: false };
+  const fieldErrors = { ...mappedRequestErrors.errors, ...errors };
+  const requestErrorAlert =
+    requestError &&
+    (mappedRequestErrors.hasUnmappedErrors ||
+      !Object.keys(mappedRequestErrors.errors).length)
+      ? requestError.message
+      : null;
+
+  function clearFieldError(fieldId: string) {
+    setErrors((current) => {
+      if (!current[fieldId]) return current;
+      const next = { ...current };
+      delete next[fieldId];
+      return next;
+    });
+    if (save.isError) save.reset();
+  }
+
   function submit(event: FormEvent) {
     event.preventDefault();
     const next: Record<string, string> = {};
-    if (name.trim().length < 2) next.name = "Enter a group name.";
-    if (!selected.length) next.places = "Select at least one Place.";
+    if (name.trim().length < 2) {
+      next["place-group-name"] = "Enter a group name.";
+    }
+    if (!selected.length) {
+      next["place-group-places"] = "Select at least one Place.";
+    }
     setErrors(next);
     if (Object.keys(next).length) return;
     save.mutate();
@@ -295,52 +326,65 @@ function PlaceGroupDrawer({
       submitLabel={group ? "Save group" : "Create group"}
       isSubmitting={save.isPending}
       canSubmit={!placesLoading && !placesError}
-      error={save.isError ? parseApiError(save.error).message : null}
+      error={requestErrorAlert}
       size="lg"
     >
       <div className="space-y-4">
-        <FormErrorSummary errors={errors} />
+        <FormErrorSummary errors={fieldErrors} />
         <Input
           id="place-group-name"
           label="Group name"
           showAsterisk
           required
-          error={errors.name}
+          error={fieldErrors["place-group-name"]}
           icon={Layers3}
           value={name}
-          onChange={(event) => setName(event.target.value)}
+          onChange={(event) => {
+            setName(event.target.value);
+            clearFieldError("place-group-name");
+          }}
         />
-        <Field id="place-group-description" label="Description">
+        <Field
+          id="place-group-description"
+          label="Description"
+          error={fieldErrors["place-group-description"]}
+        >
           {(control) => (
             <textarea
               {...control}
               value={description}
-              onChange={(event) => setDescription(event.target.value)}
+              onChange={(event) => {
+                setDescription(event.target.value);
+                clearFieldError("place-group-description");
+              }}
               className={`${fieldControlClassName} min-h-24 py-2`}
             />
           )}
         </Field>
         <fieldset
-          aria-invalid={errors.places ? true : undefined}
+          id="place-group-places"
+          tabIndex={-1}
+          aria-invalid={fieldErrors["place-group-places"] ? true : undefined}
           aria-describedby={
-            errors.places ? "place-group-places-error" : undefined
+            fieldErrors["place-group-places"]
+              ? "place-group-places-error"
+              : undefined
           }
           aria-errormessage={
-            errors.places ? "place-group-places-error" : undefined
+            fieldErrors["place-group-places"]
+              ? "place-group-places-error"
+              : undefined
           }
+          className="rounded-[var(--vms-radius-control)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
         >
           <legend className="text-sm font-semibold">
             Places in this group
           </legend>
-          {errors.places ? (
-            <p
-              id="place-group-places-error"
-              role="alert"
-              className="mt-1 text-xs text-[var(--vms-danger)]"
-            >
-              {errors.places}
-            </p>
-          ) : null}
+          <ErrorMessage
+            id="place-group-places-error"
+            error={fieldErrors["place-group-places"]}
+            className="mt-1"
+          />
           <div className="mt-2 max-h-72 divide-y divide-[var(--vms-line)] overflow-y-auto rounded-[var(--vms-radius-control)] border border-[var(--vms-line)]">
             {placesLoading ? (
               <p
@@ -373,21 +417,28 @@ function PlaceGroupDrawer({
                   className="px-3 hover:bg-[var(--vms-surface-subtle)]"
                 >
                   <Checkbox
-                    aria-invalid={errors.places ? true : undefined}
+                    aria-invalid={
+                      fieldErrors["place-group-places"] ? true : undefined
+                    }
                     aria-describedby={
-                      errors.places ? "place-group-places-error" : undefined
+                      fieldErrors["place-group-places"]
+                        ? "place-group-places-error"
+                        : undefined
                     }
                     aria-errormessage={
-                      errors.places ? "place-group-places-error" : undefined
+                      fieldErrors["place-group-places"]
+                        ? "place-group-places-error"
+                        : undefined
                     }
                     checked={memberIds.has(place.id)}
-                    onChange={(event) =>
+                    onChange={(event) => {
                       setSelected((current) =>
                         event.target.checked
                           ? [...current, place.id]
                           : current.filter((id) => id !== place.id),
-                      )
-                    }
+                      );
+                      clearFieldError("place-group-places");
+                    }}
                     label={
                       <span className="flex items-center gap-3">
                         <Building2 className="h-4 w-4" aria-hidden="true" />

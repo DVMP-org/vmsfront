@@ -9,6 +9,7 @@ import { FormSection } from "@/components/ui/form/FormSection";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { Button } from "@/components/ui/Button";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import type { UseCase } from "@/features/context/api";
 import { LocationFields } from "@/features/location/LocationFields";
 import {
@@ -215,9 +216,32 @@ export function CreateSiteDrawer({
     }
   }
 
-  const errorMessage = mutation.isError
-    ? parseApiError(mutation.error).message
-    : null;
+  const requestError = mutation.isError ? parseApiError(mutation.error) : null;
+  const mappedRequestErrors = requestError
+    ? mapApiFieldErrors(requestError.fieldErrors, {
+        name: "name",
+        use_case: "useCase",
+        parent_site_id: "parentId",
+        address: "address",
+        location: "location",
+        latitude: "location",
+        longitude: "location",
+        country: "locationCountry",
+        country_code: "locationCountry",
+        timezone: "timezone",
+        admin_user_id: "adminUserId",
+        admin_email: "adminEmail",
+        admin_name: "adminName",
+        admin_phone: "adminPhone",
+      })
+    : { errors: {}, hasUnmappedErrors: false };
+  const fieldErrors = { ...mappedRequestErrors.errors, ...errors };
+  const errorMessage =
+    requestError &&
+    (mappedRequestErrors.hasUnmappedErrors ||
+      !Object.keys(mappedRequestErrors.errors).length)
+      ? requestError.message
+      : null;
   const parentName =
     parentSite?.name ||
     parents.find((site) => site.id === draft.parentId)?.name ||
@@ -260,7 +284,7 @@ export function CreateSiteDrawer({
           id="site-name"
           label="Site name"
           required
-          error={errors.name}
+          error={fieldErrors.name}
           description={`${draft.name.trim().length}/255 characters`}
         >
           {(control) => (
@@ -280,7 +304,7 @@ export function CreateSiteDrawer({
           id="site-use-case"
           label="Operating type"
           required
-          error={errors.useCase}
+          error={fieldErrors.useCase}
           description="The Site owns this type. Its Places and child Sites inherit it."
         >
           {(control) => (
@@ -307,7 +331,7 @@ export function CreateSiteDrawer({
         <Field
           id="site-parent"
           label="Parent Site"
-          error={errors.parentId}
+          error={fieldErrors.parentId}
           description={
             parentSite
               ? "This Site is created inside the selected parent."
@@ -341,6 +365,7 @@ export function CreateSiteDrawer({
           idPrefix="site-location"
           value={draft.location}
           onChange={(location) => {
+            if (mutation.isError) mutation.reset();
             setDraft((current) => ({ ...current, location }));
             setErrors((current) => ({
               ...current,
@@ -348,20 +373,22 @@ export function CreateSiteDrawer({
               locationCountry: "",
             }));
           }}
-          coordinateError={errors.location}
-          addressError={errors.address}
-          countryError={errors.locationCountry}
+          coordinateError={fieldErrors.location}
+          addressError={fieldErrors.address}
+          countryError={fieldErrors.locationCountry}
           formattedAddress={draft.address}
-          onFormattedAddressChange={(address) =>
-            setDraft((current) => ({ ...current, address }))
-          }
+          onFormattedAddressChange={(address) => {
+            if (mutation.isError) mutation.reset();
+            setDraft((current) => ({ ...current, address }));
+            setErrors((current) => ({ ...current, address: "" }));
+          }}
         />
 
         <Field
           id="site-timezone"
           label="Time zone"
           required
-          error={errors.timezone}
+          error={fieldErrors.timezone}
           description="Schedules, check-in windows and reports use this time zone."
         >
           {(control) => (
@@ -389,7 +416,7 @@ export function CreateSiteDrawer({
           id="site-authority"
           label="Who manages this Site?"
           required
-          error={errors.authority}
+          error={fieldErrors.authority}
         >
           {(control) => (
             <select
@@ -436,7 +463,7 @@ export function CreateSiteDrawer({
             id="site-existing-manager"
             label="Existing manager"
             required
-            error={errors.adminUserId}
+            error={fieldErrors.adminUserId}
             description="The manager keeps their existing identity and receives the default Site administration role."
           >
             {(control) => (
@@ -465,7 +492,7 @@ export function CreateSiteDrawer({
               id="site-admin-email"
               label="Manager email"
               required
-              error={errors.adminEmail}
+              error={fieldErrors.adminEmail}
               description="We create or reuse the User and grant the default Site administration role."
             >
               {(control) => (
@@ -482,7 +509,11 @@ export function CreateSiteDrawer({
                 />
               )}
             </Field>
-            <Field id="site-admin-name" label="Manager name">
+            <Field
+              id="site-admin-name"
+              label="Manager name"
+              error={fieldErrors.adminName}
+            >
               {(control) => (
                 <input
                   {...control}
@@ -495,7 +526,11 @@ export function CreateSiteDrawer({
                 />
               )}
             </Field>
-            <Field id="site-admin-phone" label="Manager phone">
+            <Field
+              id="site-admin-phone"
+              label="Manager phone"
+              error={fieldErrors.adminPhone}
+            >
               {(control) => (
                 <input
                   {...control}

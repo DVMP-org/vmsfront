@@ -17,6 +17,8 @@ import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { Modal } from "@/components/ui/Modal";
 import { formatMoneyWithCode } from "@/lib/currency";
+import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { formatCalendarDate, formatCalendarMonthYear } from "@/lib/datetime";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { chargesApi, type Assignment, type Schedule } from "./api";
@@ -92,6 +94,31 @@ export function AssignmentDetail({
       });
     },
   });
+  const requestError = mutation.isError
+    ? parseApiError(mutation.error)
+    : null;
+  const mappedRequestErrors = requestError
+    ? mapApiFieldErrors(requestError.fieldErrors, {
+        responsible_party_id: "charge-new-responsible",
+        reason: "charge-transfer-reason",
+      })
+    : { errors: {}, hasUnmappedErrors: false };
+  const fieldErrors = { ...mappedRequestErrors.errors, ...errors };
+  const requestErrorAlert =
+    requestError &&
+    (mappedRequestErrors.hasUnmappedErrors ||
+      !Object.keys(mappedRequestErrors.errors).length)
+      ? requestError.message
+      : null;
+  const clearFieldError = (fieldId: string) => {
+    setErrors((current) => {
+      if (!current[fieldId]) return current;
+      const next = { ...current };
+      delete next[fieldId];
+      return next;
+    });
+    if (mutation.isError) mutation.reset();
+  };
   const scheduleTrend = useMemo<FinancialAreaPoint[]>(() => {
     const buckets = new Map<string, FinancialAreaPoint>();
     for (const schedule of schedules.data?.items ?? []) {
@@ -496,6 +523,7 @@ export function AssignmentDetail({
                 className="space-y-3"
                 onSubmit={(event) => {
                   event.preventDefault();
+                  if (mutation.isError) mutation.reset();
                   const nextErrors: Record<string, string> = {};
                   if (!newParty) {
                     nextErrors["charge-new-responsible"] =
@@ -506,15 +534,19 @@ export function AssignmentDetail({
                     mutation.mutate("assign");
                 }}
               >
-                <FormErrorSummary errors={errors} />
+                <FormErrorSummary errors={fieldErrors} />
                 <FacetPicker
+                  id="charge-new-responsible"
                   facet="parties"
                   label="Responsible person or organization (optional)"
                   value={newParty}
-                  onChange={setNewParty}
+                  onChange={(next) => {
+                    setNewParty(next);
+                    clearFieldError("charge-new-responsible");
+                  }}
                   contextKey={contextKey}
                   placeId={assignment.target_place.id}
-                  error={errors["charge-new-responsible"]}
+                  error={fieldErrors["charge-new-responsible"]}
                 />
                 <p className="text-[11px] leading-4 text-[var(--vms-ink-muted)]">
                   Leaving this empty keeps the charge payable by everyone at{" "}
@@ -542,6 +574,7 @@ export function AssignmentDetail({
                 className="space-y-3"
                 onSubmit={(event) => {
                   event.preventDefault();
+                  if (mutation.isError) mutation.reset();
                   const nextErrors: Record<string, string> = {};
                   if (!newParty) {
                     nextErrors["charge-new-responsible"] =
@@ -557,19 +590,23 @@ export function AssignmentDetail({
                   }
                 }}
               >
-                <FormErrorSummary errors={errors} />
+                <FormErrorSummary errors={fieldErrors} />
                 <FacetPicker
+                  id="charge-new-responsible"
                   facet="parties"
                   label="New responsible person or organization"
                   value={newParty}
-                  onChange={setNewParty}
+                  onChange={(next) => {
+                    setNewParty(next);
+                    clearFieldError("charge-new-responsible");
+                  }}
                   contextKey={contextKey}
-                  error={errors["charge-new-responsible"]}
+                  error={fieldErrors["charge-new-responsible"]}
                 />
                 <Field
                   id="charge-transfer-reason"
                   label="Reason"
-                  error={errors["charge-transfer-reason"]}
+                  error={fieldErrors["charge-transfer-reason"]}
                   required
                 >
                   {(control) => (
@@ -577,7 +614,10 @@ export function AssignmentDetail({
                       {...control}
                       maxLength={255}
                       value={reason}
-                      onChange={(event) => setReason(event.target.value)}
+                      onChange={(event) => {
+                        setReason(event.target.value);
+                        clearFieldError("charge-transfer-reason");
+                      }}
                       placeholder="Why responsibility is changing"
                       className={fieldControlClassName}
                     />
@@ -593,7 +633,9 @@ export function AssignmentDetail({
               </form>
             </ActionPanel>
           ) : null}
-          {mutation.isError ? <InlineError error={mutation.error} /> : null}
+          {requestErrorAlert ? (
+            <InlineError error={mutation.error} />
+          ) : null}
           {mutation.isSuccess ? (
             <div
               role="status"

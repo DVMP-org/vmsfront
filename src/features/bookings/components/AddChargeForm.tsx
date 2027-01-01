@@ -3,9 +3,12 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Input } from "@/components/ui/Input";
+import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { DEFAULT_CURRENCY, formatMoney, toAmount } from "@/lib/currency";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import type { BookingChargeInput } from "../api-types";
 import { useAddBookingCharge } from "../queries";
 
@@ -49,6 +52,16 @@ export function AddChargeForm({
   const [quantity, setQuantity] = useState("1");
   const [unitPrice, setUnitPrice] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  function clearFieldError(field: string) {
+    setFieldErrors((current) => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+  }
 
   const code = currency ?? DEFAULT_CURRENCY;
   const count = toAmount(quantity);
@@ -65,6 +78,18 @@ export function AddChargeForm({
 
   async function submit() {
     setError(null);
+    const nextErrors: Record<string, string> = {};
+    if (!description.trim()) {
+      nextErrors["charge-description"] = "Enter an item or service.";
+    }
+    if (count === null || count <= 0) {
+      nextErrors["charge-quantity"] = "Enter a quantity greater than zero.";
+    }
+    if (price === null || price < 0) {
+      nextErrors["charge-unit-price"] = "Enter a valid unit price.";
+    }
+    setFieldErrors(nextErrors);
+    if (Object.keys(nextErrors).length) return;
     try {
       await addCharge.mutateAsync({
         description: description.trim(),
@@ -74,7 +99,20 @@ export function AddChargeForm({
       });
       onDone?.();
     } catch (cause) {
-      setError(parseApiError(cause).message);
+      const parsed = parseApiError(cause);
+      const mapped = mapApiFieldErrors(parsed.fieldErrors, {
+        description: "charge-description",
+        category: "charge-category",
+        quantity: "charge-quantity",
+        unit_price: "charge-unit-price",
+        amount: "charge-unit-price",
+      });
+      setFieldErrors(mapped.errors);
+      setError(
+        mapped.hasUnmappedErrors || !Object.keys(mapped.errors).length
+          ? parsed.message
+          : null,
+      );
     }
   }
 
@@ -90,6 +128,7 @@ export function AddChargeForm({
             onClick={() => {
               setDescription(item.label);
               setCategory(item.category);
+              clearFieldError("charge-description");
             }}
           >
             {item.label}
@@ -107,7 +146,11 @@ export function AddChargeForm({
         <Input
           id="charge-description"
           value={description}
-          onChange={(event) => setDescription(event.target.value)}
+          error={fieldErrors["charge-description"]}
+          onChange={(event) => {
+            setDescription(event.target.value);
+            clearFieldError("charge-description");
+          }}
           placeholder="Restaurant — dinner for two"
         />
       </div>
@@ -123,8 +166,12 @@ export function AddChargeForm({
           <Input
             id="charge-quantity"
             inputMode="decimal"
+            error={fieldErrors["charge-quantity"]}
             value={quantity}
-            onChange={(event) => setQuantity(event.target.value)}
+            onChange={(event) => {
+              setQuantity(event.target.value);
+              clearFieldError("charge-quantity");
+            }}
           />
         </div>
         <div className="flex flex-col gap-1">
@@ -137,8 +184,12 @@ export function AddChargeForm({
           <Input
             id="charge-unit-price"
             inputMode="decimal"
+            error={fieldErrors["charge-unit-price"]}
             value={unitPrice}
-            onChange={(event) => setUnitPrice(event.target.value)}
+            onChange={(event) => {
+              setUnitPrice(event.target.value);
+              clearFieldError("charge-unit-price");
+            }}
             placeholder="0.00"
           />
         </div>
@@ -149,22 +200,32 @@ export function AddChargeForm({
           >
             Category
           </label>
-          <select
+          <Field
             id="charge-category"
-            value={category}
-            onChange={(event) =>
-              setCategory(
-                event.target.value as NonNullable<
-                  BookingChargeInput["category"]
-                >,
-              )
-            }
-            className="min-h-11 rounded-lg border border-[var(--vms-border)] bg-[var(--vms-surface)] px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-accent)]"
+            label="Category"
+            error={fieldErrors["charge-category"]}
+            className="[&>label]:sr-only"
           >
-            <option value="service">Service</option>
-            <option value="charge">Charge</option>
-            <option value="room">Room</option>
-          </select>
+            {(control) => (
+              <select
+                {...control}
+                value={category}
+                onChange={(event) => {
+                  setCategory(
+                    event.target.value as NonNullable<
+                      BookingChargeInput["category"]
+                    >,
+                  );
+                  clearFieldError("charge-category");
+                }}
+                className={fieldControlClassName}
+              >
+                <option value="service">Service</option>
+                <option value="charge">Charge</option>
+                <option value="room">Room</option>
+              </select>
+            )}
+          </Field>
         </div>
       </div>
 
@@ -174,12 +235,13 @@ export function AddChargeForm({
       </p>
 
       {error ? (
-        <p
-          role="alert"
-          className="text-xs font-medium text-[var(--vms-danger)]"
+        <InlineAlert
+          tone="danger"
+          title="Charge was not added"
+          onDismiss={() => setError(null)}
         >
           {error}
-        </p>
+        </InlineAlert>
       ) : null}
 
       <div className="flex items-center justify-between gap-2">

@@ -21,14 +21,14 @@ restrained brand accents, but never action, focus, data or status semantics.
 | Component            | Canonical export                            | Notes                                                                                                 |
 | -------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | Button / icon button | `Button`                                    | Primary, secondary, tertiary, ghost and destructive; 32/40/44px sizes; forwarded ref and loading text |
-| Text field           | `Input`, `Field`                            | Persistent label, help, error, autofill and 16px mobile text                                          |
+| Text field           | `Input`, `Field`                            | Persistent label, help, error outline and message, autofill and 16px mobile text                      |
 | Search               | `SearchField`                               | Compact 36–40px global/collection search, clear action and shortcut hint                              |
 | Select               | native select, `SearchableSelect`           | Normal and searchable filter controls                                                                 |
-| Checkbox             | `Checkbox`                                  | Native semantics and focus treatment                                                                  |
+| Checkbox             | `Checkbox`                                  | Native semantics, focus treatment and linked error state                                              |
 | Status               | `Badge`, `StatusBadge`                      | Neutral/info/success/warning/danger, always paired with text                                          |
 | Identity             | `Avatar`                                    | Photo with initials/icon fallback, deterministic tone and decorative mode                             |
 | Property media       | `PropertyImage`                             | Fixed ratio, optimized image path and code-native building fallback                                   |
-| Alerts               | `InlineAlert`                               | Contextual info/success/warning/danger with optional action                                           |
+| Alerts               | `InlineAlert`                               | Contextual info/success/warning/danger with optional action and dismiss control                       |
 | Loading              | `Skeleton`, `CardSkeleton`, `TableSkeleton` | Stable geometry and reduced-motion support                                                            |
 
 ## Navigation and chrome
@@ -58,6 +58,7 @@ restrained brand accents, but never action, focus, data or status semantics.
 | ----------------------- | ----------------------------------- | ---------------------------------------------------------------------- |
 | Form section            | `FormSection`                       | Grouped form content and legend                                        |
 | Validation summary      | `FormErrorSummary`                  | Linked summary focused after failed submission                         |
+| Form feedback           | `Field`, `Input`, `InlineAlert`     | Field validation and API field errors render on the affected control; only non-field server failures use alerts/toasts; feedback is dismissible or auto-dismissing |
 | Dialog                  | `Modal`                             | Named, focus-trapped and restored                                      |
 | Drawer                  | `SlideOver`                         | Context-preserving short workflows                                     |
 | Empty / loading / error | `EmptyState`, `PanelState`          | Distinct first-use, filtered-empty, loading and recoverable-error copy |

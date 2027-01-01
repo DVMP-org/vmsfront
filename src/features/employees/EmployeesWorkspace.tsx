@@ -21,8 +21,10 @@ import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormDrawer } from "@/components/ui/form/FormDrawer";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { FormSection } from "@/components/ui/form/FormSection";
+import { ErrorMessage } from "@/components/ui/form/ErrorMessage";
 import { useSiteAccess } from "@/features/context/use-site-access";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { humanize } from "@/lib/strings";
 import { useAppStore } from "@/store/app-store";
 
@@ -204,6 +206,7 @@ export function EmployeesWorkspace() {
   }
 
   function toggleAddRole(roleId: string, checked: boolean) {
+    if (addEmployee.isError) addEmployee.reset();
     setAddDraft((current) => ({
       ...current,
       role_ids: checked
@@ -353,6 +356,22 @@ export function EmployeesWorkspace() {
   const addError = addEmployee.isError
     ? parseApiError(addEmployee.error)
     : null;
+  const mappedAddErrors = addError
+    ? mapApiFieldErrors(addError.fieldErrors, {
+        display_name: "employee-display-name",
+        email: "employee-email",
+        phone: "employee-phone",
+        employee_number: "employee-number",
+        role_ids: "employee-roles",
+      })
+    : { errors: {}, hasUnmappedErrors: false };
+  const addErrorAlert =
+    addError &&
+    (mappedAddErrors.hasUnmappedErrors ||
+      !Object.keys(mappedAddErrors.errors).length)
+      ? addError.message
+      : null;
+  const addRoleError = mappedAddErrors.errors["employee-roles"];
 
   return (
     <main className="space-y-5 pb-10">
@@ -508,24 +527,37 @@ export function EmployeesWorkspace() {
         isSubmitting={addEmployee.isPending}
         canSubmit={addDirty && Boolean(addDraft.email.trim())}
         footerNote="You can change employee roles later."
-        error={addError?.message ?? null}
+        error={addErrorAlert}
       >
-        <FormErrorSummary errors={addError?.fieldErrors ?? {}} />
+        <FormErrorSummary errors={mappedAddErrors.errors} />
         <FormSection title="Employee details">
-          <Field id="employee-display-name" label="Full name">
+          <Field
+            id="employee-display-name"
+            label="Full name"
+            error={mappedAddErrors.errors["employee-display-name"]}
+          >
             {(control) => (
               <input
                 {...control}
                 className={fieldControlClassName}
                 value={addDraft.display_name}
-                onChange={(event) =>
-                  setAddDraft({ ...addDraft, display_name: event.target.value })
-                }
+                onChange={(event) => {
+                  setAddDraft({
+                    ...addDraft,
+                    display_name: event.target.value,
+                  });
+                  if (addEmployee.isError) addEmployee.reset();
+                }}
                 autoComplete="name"
               />
             )}
           </Field>
-          <Field id="employee-email" label="Email" required>
+          <Field
+            id="employee-email"
+            label="Email"
+            required
+            error={mappedAddErrors.errors["employee-email"]}
+          >
             {(control) => (
               <input
                 {...control}
@@ -533,38 +565,49 @@ export function EmployeesWorkspace() {
                 required
                 className={fieldControlClassName}
                 value={addDraft.email}
-                onChange={(event) =>
-                  setAddDraft({ ...addDraft, email: event.target.value })
-                }
+                onChange={(event) => {
+                  setAddDraft({ ...addDraft, email: event.target.value });
+                  if (addEmployee.isError) addEmployee.reset();
+                }}
                 autoComplete="email"
               />
             )}
           </Field>
-          <Field id="employee-phone" label="Phone">
+          <Field
+            id="employee-phone"
+            label="Phone"
+            error={mappedAddErrors.errors["employee-phone"]}
+          >
             {(control) => (
               <input
                 {...control}
                 className={fieldControlClassName}
                 value={addDraft.phone}
-                onChange={(event) =>
-                  setAddDraft({ ...addDraft, phone: event.target.value })
-                }
+                onChange={(event) => {
+                  setAddDraft({ ...addDraft, phone: event.target.value });
+                  if (addEmployee.isError) addEmployee.reset();
+                }}
                 autoComplete="tel"
               />
             )}
           </Field>
-          <Field id="employee-number" label="Employee number">
+          <Field
+            id="employee-number"
+            label="Employee number"
+            error={mappedAddErrors.errors["employee-number"]}
+          >
             {(control) => (
               <input
                 {...control}
                 className={fieldControlClassName}
                 value={addDraft.employee_number}
-                onChange={(event) =>
+                onChange={(event) => {
                   setAddDraft({
                     ...addDraft,
                     employee_number: event.target.value,
-                  })
-                }
+                  });
+                  if (addEmployee.isError) addEmployee.reset();
+                }}
               />
             )}
           </Field>
@@ -574,6 +617,14 @@ export function EmployeesWorkspace() {
           title="Employee roles"
           description="Employee roles control Site access and assigned work. They are separate from Site administrator roles."
         >
+          <div
+            id="employee-roles"
+            tabIndex={-1}
+            aria-invalid={addRoleError ? true : undefined}
+            aria-describedby={addRoleError ? "employee-roles-error" : undefined}
+            aria-errormessage={addRoleError ? "employee-roles-error" : undefined}
+            className="rounded-[var(--vms-radius-control)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+          >
           {canListRoles ? (
             roles.data?.length ? (
               <div className="space-y-2">
@@ -612,6 +663,8 @@ export function EmployeesWorkspace() {
               You do not have permission to assign employee roles.
             </p>
           )}
+          </div>
+          <ErrorMessage id="employee-roles-error" error={addRoleError} />
         </FormSection>
       </FormDrawer>
 

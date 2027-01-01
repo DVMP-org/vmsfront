@@ -130,6 +130,33 @@ describe("@dvmp-org/ui atoms", () => {
     ).toBe(true);
   });
 
+  it("supports checkbox errors and dismissible inline alerts", () => {
+    const onDismiss = vi.fn();
+    render(
+      <div>
+        <Checkbox label="Notify assignee" error="Choose a recipient" />
+        <InlineAlert tone="success" title="Saved" onDismiss={onDismiss}>
+          Changes are live.
+        </InlineAlert>
+      </div>,
+    );
+
+    const checkbox = screen.getByRole("checkbox", {
+      name: "Notify assignee",
+    });
+    expect(checkbox).toHaveAttribute("aria-invalid", "true");
+    expect(checkbox).toHaveAccessibleDescription("Choose a recipient");
+    expect(screen.getByRole("alert")).toHaveAttribute(
+      "id",
+      `${checkbox.id}-error`,
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Dismiss notification" }),
+    );
+    expect(onDismiss).toHaveBeenCalledOnce();
+  });
+
   it("labels a dialog, traps focus, closes on Escape and restores focus", async () => {
     function Harness() {
       const [open, setOpen] = useState(false);

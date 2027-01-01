@@ -141,7 +141,12 @@ export function useAcceptLease(
         "You accepted the lease terms. Any required charges are available in My charges.",
       );
     },
-    onError: (error) => toast.error(parseApiError(error).message),
+    onError: (error) => {
+      const parsed = parseApiError(error);
+      if (Object.keys(parsed.fieldErrors).length === 0) {
+        toast.error(parsed.message);
+      }
+    },
   });
 }
 

@@ -6,6 +6,8 @@ import { useMutation } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
+import { InlineAlert } from "@/components/ui/InlineAlert";
+import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { PanelState } from "@/features/dashboard/DashboardPrimitives";
 import {
   formatDateTime,
@@ -13,6 +15,7 @@ import {
   toZonedDateTimeInputValue,
 } from "@/lib/datetime";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 
 import { hospitalityApi } from "./api";
 import { StayExtensionRequestsPanel } from "./StayExtensionRequestsPanel";
@@ -54,6 +57,7 @@ export function StayReviewDrawer({
   const [departure, setDeparture] = useState("");
   const [notes, setNotes] = useState("");
   const [formError, setFormError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const expiredBeforeCheckIn =
     stay?.status === "reserved" &&
     new Date(stay.planned_check_out).getTime() <= Date.now();
@@ -68,6 +72,7 @@ export function StayReviewDrawer({
     setPendingAction(null);
     setEditing(false);
     setFormError("");
+    setFieldErrors({});
   }, [stay, siteTimezone]);
 
   const transition = useMutation({
@@ -82,7 +87,10 @@ export function StayReviewDrawer({
           : "Hotel check-out complete.",
       );
     },
-    onError: (cause) => setFormError(parseApiError(cause).message),
+    onError: (cause) => {
+      setFieldErrors({});
+      setFormError(parseApiError(cause).message);
+    },
   });
   const update = useMutation({
     mutationFn: (body: {
@@ -95,42 +103,83 @@ export function StayReviewDrawer({
       setFormError("");
       await onChanged(updated, "Stay updated.");
     },
-    onError: (cause) => setFormError(parseApiError(cause).message),
+    onError: (cause) => {
+      const parsed = parseApiError(cause);
+      const mapped = mapApiFieldErrors(parsed.fieldErrors, {
+        planned_check_in: "planned_check_in",
+        planned_check_out: "planned_check_out",
+        notes: "notes",
+      });
+      setFieldErrors(mapped.errors);
+      setFormError(
+        mapped.hasUnmappedErrors || !Object.keys(mapped.errors).length
+          ? parsed.message
+          : "",
+      );
+    },
   });
 
   const close = () => {
     setPendingAction(null);
     setEditing(false);
     setFormError("");
+    setFieldErrors({});
     onClose();
   };
   const save = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!siteTimezone || !stay) {
+      setFormError("Site time zone is unavailable.");
+      return;
+    }
+    let start: Date;
     try {
-      if (!siteTimezone || !stay)
-        throw new Error("Site time zone is unavailable.");
-      const start =
+      start =
         arrival ===
         toZonedDateTimeInputValue(stay.planned_check_in, siteTimezone)
           ? new Date(stay.planned_check_in)
           : fromZonedDateTimeInputValue(arrival, siteTimezone);
-      const end =
+    } catch (cause) {
+      setFieldErrors({
+        planned_check_in:
+          cause instanceof Error
+            ? cause.message
+            : "Enter a valid arrival time.",
+      });
+      setFormError("");
+      return;
+    }
+    let end: Date;
+    try {
+      end =
         departure ===
         toZonedDateTimeInputValue(stay.planned_check_out, siteTimezone)
           ? new Date(stay.planned_check_out)
           : fromZonedDateTimeInputValue(departure, siteTimezone);
-      if (end <= start) throw new Error("Departure must be after arrival.");
-      setFormError("");
-      update.mutate({
-        planned_check_in: start.toISOString(),
-        planned_check_out: end.toISOString(),
-        notes: notes.trim() || null,
-      });
     } catch (cause) {
-      setFormError(
-        cause instanceof Error ? cause.message : "Invalid stay dates.",
-      );
+      setFieldErrors({
+        planned_check_out:
+          cause instanceof Error
+            ? cause.message
+            : "Enter a valid departure time.",
+      });
+      setFormError("");
+      return;
     }
+    if (end <= start) {
+      setFieldErrors({
+        planned_check_out: "Departure must be after arrival.",
+      });
+      setFormError("");
+      return;
+    }
+    setFieldErrors({});
+    setFormError("");
+    update.mutate({
+      planned_check_in: start.toISOString(),
+      planned_check_out: end.toISOString(),
+      notes: notes.trim() || null,
+    });
   };
 
   return (
@@ -257,14 +306,15 @@ export function StayReviewDrawer({
             hideWhileLoading
           />
 
-          {formError && (
-            <p
-              role="alert"
-              className="rounded-lg border border-[var(--vms-danger)] bg-[var(--vms-danger-subtle)] px-3 py-2 text-sm text-[var(--vms-danger)]"
+          {formError ? (
+            <InlineAlert
+              tone="danger"
+              title="Stay could not be updated"
+              onDismiss={() => setFormError("")}
             >
               {formError}
-            </p>
-          )}
+            </InlineAlert>
+          ) : null}
 
           {pendingAction ? (
             <section className="rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] p-4">
@@ -303,36 +353,73 @@ export function StayReviewDrawer({
                 {siteTimezone}).
               </p>
               <div className="grid gap-3 sm:grid-cols-2">
-                <label className="flex flex-col gap-1 text-sm font-medium">
-                  Planned arrival
-                  <input
-                    type="datetime-local"
-                    required
-                    value={arrival}
-                    onChange={(event) => setArrival(event.target.value)}
-                    className="h-10 rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface)] px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
-                  />
-                </label>
-                <label className="flex flex-col gap-1 text-sm font-medium">
-                  Planned departure
-                  <input
-                    type="datetime-local"
-                    required
-                    value={departure}
-                    onChange={(event) => setDeparture(event.target.value)}
-                    className="h-10 rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface)] px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
-                  />
-                </label>
+                <Field
+                  id="planned_check_in"
+                  label="Planned arrival"
+                  required
+                  error={fieldErrors.planned_check_in}
+                >
+                  {(control) => (
+                    <input
+                      {...control}
+                      type="datetime-local"
+                      required
+                      value={arrival}
+                      onChange={(event) => {
+                        setArrival(event.target.value);
+                        setFieldErrors((current) => {
+                          const next = { ...current };
+                          delete next.planned_check_in;
+                          return next;
+                        });
+                      }}
+                      className={fieldControlClassName}
+                    />
+                  )}
+                </Field>
+                <Field
+                  id="planned_check_out"
+                  label="Planned departure"
+                  required
+                  error={fieldErrors.planned_check_out}
+                >
+                  {(control) => (
+                    <input
+                      {...control}
+                      type="datetime-local"
+                      required
+                      value={departure}
+                      onChange={(event) => {
+                        setDeparture(event.target.value);
+                        setFieldErrors((current) => {
+                          const next = { ...current };
+                          delete next.planned_check_out;
+                          return next;
+                        });
+                      }}
+                      className={fieldControlClassName}
+                    />
+                  )}
+                </Field>
               </div>
-              <label className="flex flex-col gap-1 text-sm font-medium">
-                Notes
-                <textarea
-                  rows={3}
-                  value={notes}
-                  onChange={(event) => setNotes(event.target.value)}
-                  className="rounded-lg border border-[var(--vms-line)] bg-[var(--vms-surface)] px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
-                />
-              </label>
+              <Field id="notes" label="Notes" error={fieldErrors.notes}>
+                {(control) => (
+                  <textarea
+                    {...control}
+                    rows={3}
+                    value={notes}
+                    onChange={(event) => {
+                      setNotes(event.target.value);
+                      setFieldErrors((current) => {
+                        const next = { ...current };
+                        delete next.notes;
+                        return next;
+                      });
+                    }}
+                    className={fieldControlClassName}
+                  />
+                )}
+              </Field>
               <div className="flex gap-2">
                 <Button type="submit" size="sm" isLoading={update.isPending}>
                   Save dates and notes

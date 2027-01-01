@@ -5,6 +5,10 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { FormDrawer, FormHint } from "@/components/ui/form/FormDrawer";
+import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
+import { ErrorMessage } from "@/components/ui/form/ErrorMessage";
+import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 
@@ -44,6 +48,26 @@ export function PolicyTemplateDrawer({
   const [description, setDescription] = useState("");
   const [useCases, setUseCases] = useState<string[]>(["residential"]);
   const [values, setValues] = useState<Record<string, PolicyValue>>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const requestError = create.isError
+    ? parseApiError(create.error)
+    : update.isError
+      ? parseApiError(update.error)
+      : null;
+  const mappedRequestErrors = requestError
+    ? mapApiFieldErrors(requestError.fieldErrors, {
+        name: "policy-standard-name",
+        description: "policy-standard-description",
+        use_cases: "policy-standard-contexts",
+      })
+    : { errors: {}, hasUnmappedErrors: false };
+  const fieldErrors = { ...mappedRequestErrors.errors, ...errors };
+  const requestErrorAlert =
+    requestError &&
+    (mappedRequestErrors.hasUnmappedErrors ||
+      !Object.keys(mappedRequestErrors.errors).length)
+      ? requestError.message
+      : null;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -51,6 +75,7 @@ export function PolicyTemplateDrawer({
     setDescription(template?.description ?? "");
     setUseCases(template?.use_cases ?? ["residential"]);
     setValues(template?.values ?? {});
+    setErrors({});
   }, [isOpen, template]);
 
   const groups = useMemo(() => {
@@ -65,15 +90,29 @@ export function PolicyTemplateDrawer({
       .filter((group) => group.policies.length > 0);
   }, [catalog?.groups, useCases]);
 
+  function clearFieldError(fieldId: string) {
+    setErrors((current) => {
+      if (!current[fieldId]) return current;
+      const next = { ...current };
+      delete next[fieldId];
+      return next;
+    });
+    if (create.isError) create.reset();
+    if (update.isError) update.reset();
+  }
+
   const toggleContext = (value: string) => {
     setUseCases((current) =>
       current.includes(value)
         ? current.filter((item) => item !== value)
         : [...current, value],
     );
+    clearFieldError("policy-standard-contexts");
   };
 
   const togglePolicy = (policy: PolicyDefinitionEntry, enabled: boolean) => {
+    if (create.isError) create.reset();
+    if (update.isError) update.reset();
     setValues((current) => {
       const next = { ...current };
       if (enabled) next[policy.key] = policy.default;
@@ -84,17 +123,32 @@ export function PolicyTemplateDrawer({
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!name.trim() || useCases.length === 0) return;
+    if (create.isError) create.reset();
+    if (update.isError) update.reset();
+    const nextErrors: Record<string, string> = {};
+    if (!name.trim()) {
+      nextErrors["policy-standard-name"] = "Enter a name for this standard.";
+    }
+    if (useCases.length === 0) {
+      nextErrors["policy-standard-contexts"] =
+        "Select at least one operating context.";
+    }
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length) return;
     const payload = {
       name: name.trim(),
       description: description.trim() || null,
       use_cases: useCases,
       values,
     };
-    if (template) {
-      await update.mutateAsync({ templateId: template.id, input: payload });
-    } else {
-      await create.mutateAsync(payload);
+    try {
+      if (template) {
+        await update.mutateAsync({ templateId: template.id, input: payload });
+      } else {
+        await create.mutateAsync(payload);
+      }
+    } catch {
+      return;
     }
     onClose();
   };
@@ -111,33 +165,49 @@ export function PolicyTemplateDrawer({
       onSubmit={submit}
       isSubmitting={isPending}
       canSubmit={Boolean(name.trim()) && useCases.length > 0}
-      error={create.error?.message ?? update.error?.message ?? null}
+      error={requestErrorAlert}
       footerNote="Assigning this standard does not overwrite an existing site override."
       size="lg"
     >
+      <FormErrorSummary errors={fieldErrors} />
       <FormSection
         title="Standard"
         description="A name operators will recognise."
       >
-        <Field id="policy-standard-name" label="Name" required>
+        <Field
+          id="policy-standard-name"
+          label="Name"
+          required
+          error={fieldErrors["policy-standard-name"]}
+        >
           {(control) => (
             <input
               {...control}
               className={fieldControlClassName}
               value={name}
-              onChange={(event) => setName(event.target.value)}
+              onChange={(event) => {
+                setName(event.target.value);
+                clearFieldError("policy-standard-name");
+              }}
               placeholder="Estate operations standard"
               maxLength={120}
             />
           )}
         </Field>
-        <Field id="policy-standard-description" label="Description">
+        <Field
+          id="policy-standard-description"
+          label="Description"
+          error={fieldErrors["policy-standard-description"]}
+        >
           {(control) => (
             <textarea
               {...control}
               className={`${fieldControlClassName} min-h-20`}
               value={description}
-              onChange={(event) => setDescription(event.target.value)}
+              onChange={(event) => {
+                setDescription(event.target.value);
+                clearFieldError("policy-standard-description");
+              }}
               placeholder="What this standard is for, and which sites should use it."
               rows={3}
             />
@@ -149,7 +219,22 @@ export function PolicyTemplateDrawer({
         title="Applies to"
         description="A standard can be assigned only to a site whose operating context is selected here."
       >
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div
+          id="policy-standard-contexts"
+          tabIndex={-1}
+          aria-invalid={fieldErrors["policy-standard-contexts"] ? true : undefined}
+          aria-describedby={
+            fieldErrors["policy-standard-contexts"]
+              ? "policy-standard-contexts-error"
+              : undefined
+          }
+          aria-errormessage={
+            fieldErrors["policy-standard-contexts"]
+              ? "policy-standard-contexts-error"
+              : undefined
+          }
+          className="grid gap-2 rounded-[var(--vms-radius-control)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] sm:grid-cols-2"
+        >
           {CONTEXTS.map((context) => (
             <div
               key={context.value}
@@ -165,6 +250,10 @@ export function PolicyTemplateDrawer({
             </div>
           ))}
         </div>
+        <ErrorMessage
+          id="policy-standard-contexts-error"
+          error={fieldErrors["policy-standard-contexts"]}
+        />
         <FormHint>
           Mixed-use sites can use residential, commercial and hospitality
           policies.
@@ -207,12 +296,14 @@ export function PolicyTemplateDrawer({
                       <PolicyValueControl
                         policy={policy}
                         value={values[policy.key]}
-                        onChange={(value) =>
+                        onChange={(value) => {
+                          if (create.isError) create.reset();
+                          if (update.isError) update.reset();
                           setValues((current) => ({
                             ...current,
                             [policy.key]: value,
-                          }))
-                        }
+                          }));
+                        }}
                       />
                       <p className="mt-2 text-xs text-[var(--vms-ink-muted)]">
                         Standard value:{" "}

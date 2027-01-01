@@ -393,6 +393,7 @@ export const Checkbox = React.forwardRef<
     description?: React.ReactNode;
     hint?: string;
     compact?: boolean;
+    error?: string;
   }
 >(
   (
@@ -401,6 +402,7 @@ export const Checkbox = React.forwardRef<
       description,
       hint,
       compact = false,
+      error,
       className,
       id,
       "aria-describedby": ariaDescribedBy,
@@ -412,23 +414,35 @@ export const Checkbox = React.forwardRef<
     const generatedId = React.useId();
     const inputId = id || `checkbox-${generatedId.replace(/:/g, "")}`;
     const descriptionId = `${inputId}-description`;
+    const errorId = error ? `${inputId}-error` : undefined;
     const describedBy =
-      [ariaDescribedBy, description ? descriptionId : undefined]
+      [ariaDescribedBy, description ? descriptionId : undefined, errorId]
         .filter(Boolean)
         .join(" ") || undefined;
     const hintLabel =
       typeof label === "string" ? `About ${label}` : undefined;
+    const invalid =
+      Boolean(error) ||
+      (ariaInvalid !== undefined &&
+        ariaInvalid !== false &&
+        ariaInvalid !== "false");
     return (
       <div
         className={cn("vms-ui-checkbox", compact && "vms-ui-checkbox--compact")}
       >
         <div className="vms-ui-checkbox__row">
-          <label htmlFor={inputId} className="vms-ui-checkbox__label">
+          <label
+            htmlFor={inputId}
+            className={cn(
+              "vms-ui-checkbox__label",
+              invalid && "vms-ui-checkbox__label--error",
+            )}
+          >
             <input
               id={inputId}
               type="checkbox"
               ref={ref}
-              aria-invalid={ariaInvalid}
+              aria-invalid={error ? true : ariaInvalid}
               aria-describedby={describedBy}
               className={cn("vms-ui-checkbox__input", className)}
               {...props}
@@ -442,6 +456,7 @@ export const Checkbox = React.forwardRef<
             {description}
           </p>
         ) : null}
+        <ErrorMessage id={errorId} error={error} />
       </div>
     );
   },

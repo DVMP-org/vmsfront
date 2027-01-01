@@ -6,6 +6,7 @@ import { ArrowLeft, ChevronRight } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { DataTable, type Column } from "@dvmp-org/ui";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Modal } from "@/components/ui/Modal";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { myChargesApi } from "@/features/charges/my-charges/api";
@@ -18,6 +19,7 @@ import { MetricStrip } from "@/features/dashboard/MetricStrip";
 import { qualifiedPlaceName } from "@/features/workspaces/catalog";
 import { useUrlQuerySync } from "@/hooks/use-url-query-sync";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { formatMoney } from "@/lib/currency";
 import { formatCalendarDate, formatCalendarMonthYear } from "@/lib/datetime";
 import { titleCase } from "@/lib/strings";
@@ -962,6 +964,19 @@ function ChargeCadenceModal({
     },
   });
   const changed = cadence !== charge.acknowledged_cadence;
+  const requestError = mutation.isError ? parseApiError(mutation.error) : null;
+  const mappedRequestErrors = requestError
+    ? mapApiFieldErrors(requestError.fieldErrors, {
+        ...(selectable ? { cadence: "charge-cadence" } : {}),
+        note: "charge-cadence-note",
+      })
+    : { errors: {}, hasUnmappedErrors: false };
+  const requestErrorAlert =
+    requestError &&
+    (mappedRequestErrors.hasUnmappedErrors ||
+      !Object.keys(mappedRequestErrors.errors).length)
+      ? requestError.message
+      : null;
   const plan = useQuery({
     queryKey: ["place-charge-plan", placeId, charge.assignment_id],
     queryFn: () =>
@@ -1021,12 +1036,16 @@ function ChargeCadenceModal({
             label="How often will you pay?"
             description="Only the same or a longer cycle than the baseline is allowed."
             required
+            error={mappedRequestErrors.errors["charge-cadence"]}
           >
             {(control) => (
               <select
                 {...control}
                 value={cadence}
-                onChange={(event) => setCadence(event.target.value)}
+                onChange={(event) => {
+                  setCadence(event.target.value);
+                  if (mutation.isError) mutation.reset();
+                }}
                 className={fieldControlClassName}
               >
                 {options.map((option) => (
@@ -1047,6 +1066,7 @@ function ChargeCadenceModal({
           id="charge-cadence-note"
           label="Note"
           description="Optional. Visible to the place administrator."
+          error={mappedRequestErrors.errors["charge-cadence-note"]}
         >
           {(control) => (
             <textarea
@@ -1054,7 +1074,10 @@ function ChargeCadenceModal({
               rows={2}
               maxLength={500}
               value={note}
-              onChange={(event) => setNote(event.target.value)}
+              onChange={(event) => {
+                setNote(event.target.value);
+                if (mutation.isError) mutation.reset();
+              }}
               placeholder="Anything the administrator should know"
               className={fieldControlClassName}
             />
@@ -1066,10 +1089,10 @@ function ChargeCadenceModal({
             frequency can no longer change.
           </p>
         ) : null}
-        {mutation.isError ? (
-          <p role="alert" className="text-xs text-[var(--vms-danger)]">
-            {parseApiError(mutation.error).message}
-          </p>
+        {requestErrorAlert ? (
+          <InlineAlert tone="danger" title="Fee could not be acknowledged">
+            {requestErrorAlert}
+          </InlineAlert>
         ) : null}
         <div className="flex flex-col-reverse gap-2 border-t border-[var(--vms-line)] pt-3 sm:flex-row sm:justify-end">
           <Button type="button" variant="outline" onClick={onClose}>

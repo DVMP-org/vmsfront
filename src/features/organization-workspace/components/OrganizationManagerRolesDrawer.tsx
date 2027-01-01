@@ -9,6 +9,8 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
+import { ErrorMessage } from "@/components/ui/form/ErrorMessage";
 
 import type { OrganizationManager, OrganizationSiteRole } from "../api";
 import { useReplaceOrganizationManagerRoles } from "../queries";
@@ -67,15 +69,26 @@ export function OrganizationManagerRolesDrawer({
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!manager || selected.length === 0) return;
+    if (mutation.isError) mutation.reset();
     mutation.mutate(
       { assignmentId: manager.assignment_id, roleIds: selected },
       { onSuccess: onClose },
     );
   }
 
-  const errorMessage = mutation.isError
-    ? parseApiError(mutation.error).message
-    : null;
+  const requestError = mutation.isError ? parseApiError(mutation.error) : null;
+  const mappedRequestErrors = requestError
+    ? mapApiFieldErrors(requestError.fieldErrors, {
+        role_ids: "organization-manager-roles",
+      })
+    : { errors: {}, hasUnmappedErrors: false };
+  const roleFieldError = mappedRequestErrors.errors["organization-manager-roles"];
+  const errorMessage =
+    requestError &&
+    (mappedRequestErrors.hasUnmappedErrors ||
+      !Object.keys(mappedRequestErrors.errors).length)
+      ? requestError.message
+      : null;
 
   return (
     <FormDrawer
@@ -100,6 +113,18 @@ export function OrganizationManagerRolesDrawer({
         title="Role grants"
         description="Roles control what the manager can read and change inside the Site."
       >
+        <div
+          id="organization-manager-roles"
+          tabIndex={-1}
+          aria-invalid={roleFieldError ? true : undefined}
+          aria-describedby={
+            roleFieldError ? "organization-manager-roles-error" : undefined
+          }
+          aria-errormessage={
+            roleFieldError ? "organization-manager-roles-error" : undefined
+          }
+          className="space-y-2 rounded-[var(--vms-radius-control)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+        >
         {rolesError ? (
           <InlineAlert
             tone={rolesStale ? "warning" : "danger"}
@@ -168,6 +193,11 @@ export function OrganizationManagerRolesDrawer({
             changed until the organization has a role catalog.
           </InlineAlert>
         ) : null}
+        </div>
+        <ErrorMessage
+          id="organization-manager-roles-error"
+          error={roleFieldError}
+        />
         {roles.length > 0 ? (
           <div className="rounded-[var(--vms-radius-control)] border border-[var(--vms-line)] bg-[var(--vms-surface-subtle)] px-3 py-2.5">
             <p className="text-xs font-semibold text-[var(--vms-ink-muted)]">

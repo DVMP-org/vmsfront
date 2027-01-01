@@ -39,6 +39,7 @@ import {
 import { EmptyState } from "@/components/ui/EmptyState";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Input } from "@/components/ui/Input";
+import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { Modal } from "@/components/ui/Modal";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { parseApiError } from "@/lib/error-utils";
@@ -134,38 +135,60 @@ function CommandHistory({ commands }: { commands: AccessCommand[] }) {
 
 function SiteSetupModal({
   isPending,
+  error,
+  onClearError,
   onClose,
   onSave,
 }: {
   isPending: boolean;
+  error: unknown;
+  onClearError: () => void;
   onClose: () => void;
   onSave: (name: string) => void;
 }) {
   const [name, setName] = useState("");
-  const [error, setError] = useState("");
+  const [nameError, setNameError] = useState("");
+  const parsedError = error ? parseApiError(error) : null;
+  const fieldErrors = parsedError?.fieldErrors ?? {};
+  const serverNameError = fieldErrors.name;
+  const hasUnmappedError = Object.keys(fieldErrors).some(
+    (field) => field !== "name",
+  );
+  const formError =
+    parsedError &&
+    (Object.keys(fieldErrors).length === 0 || hasUnmappedError)
+      ? parsedError.message
+      : null;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!name.trim()) {
-      setError("A site name is required.");
+      setNameError("A site name is required.");
       return;
     }
+    setNameError("");
     onSave(name.trim());
   };
 
   return (
     <Modal isOpen onClose={onClose} title="Create a simulated site">
       <form className="space-y-5" onSubmit={submit}>
+        {formError ? (
+          <InlineAlert tone="danger" title="Site could not be created">
+            {formError}
+          </InlineAlert>
+        ) : null}
         <Input
           label="Site name"
           aria-label="Site name"
           showAsterisk
           value={name}
-          error={error}
+          error={nameError || serverNameError}
           placeholder="North Campus"
           onChange={(event) => {
             setName(event.target.value);
-            setError("");
+            setNameError("");
+            onClearError();
           }}
         />
         <p className="text-sm text-muted-foreground">
@@ -189,12 +212,16 @@ function LaneSetupModal({
   sites,
   gates,
   isPending,
+  error,
+  onClearError,
   onClose,
   onSave,
 }: {
   sites: { id: string; name: string }[];
   gates: { id: string; name: string }[];
   isPending: boolean;
+  error: unknown;
+  onClearError: () => void;
   onClose: () => void;
   onSave: (values: {
     siteId: string;
@@ -207,55 +234,96 @@ function LaneSetupModal({
   const [gateId, setGateId] = useState(gates[0]?.id || "");
   const [name, setName] = useState("");
   const [kind, setKind] = useState<"barrier" | "door" | "turnstile">("barrier");
-  const [error, setError] = useState("");
+  const [errors, setErrors] = useState<{
+    siteId?: string;
+    gateId?: string;
+    name?: string;
+    kind?: string;
+  }>({});
+  const parsedError = error ? parseApiError(error) : null;
+  const fieldErrors = parsedError?.fieldErrors ?? {};
+  const knownFields = ["site_id", "gate_id", "name", "kind"];
+  const hasUnmappedError = Object.keys(fieldErrors).some(
+    (field) => !knownFields.includes(field),
+  );
+  const formError =
+    parsedError &&
+    (Object.keys(fieldErrors).length === 0 || hasUnmappedError)
+      ? parsedError.message
+      : null;
+  const siteError = errors.siteId || fieldErrors.site_id;
+  const gateError = errors.gateId || fieldErrors.gate_id;
+  const nameError = errors.name || fieldErrors.name;
+  const kindError = errors.kind || fieldErrors.kind;
+
+  const clearFieldError = (field: keyof typeof errors) => {
+    setErrors((current) => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+    onClearError();
+  };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (!siteId || !gateId || !name.trim()) {
-      setError("Select a site and gate, then enter a lane name.");
-      return;
-    }
+    const next: typeof errors = {};
+    if (!siteId) next.siteId = "Select a site.";
+    if (!gateId) next.gateId = "Select a logical gate.";
+    if (!name.trim()) next.name = "Enter a lane name.";
+    setErrors(next);
+    if (Object.keys(next).length > 0) return;
     onSave({ siteId, gateId, name: name.trim(), kind });
   };
 
   return (
     <Modal isOpen onClose={onClose} title="Add a door or barrier">
       <form className="space-y-5" onSubmit={submit}>
+        {formError ? (
+          <InlineAlert tone="danger" title="Lane could not be added">
+            {formError}
+          </InlineAlert>
+        ) : null}
         <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="mb-2 block text-sm font-medium" htmlFor="site-id">
-              Site
-            </label>
-            <select
-              id="site-id"
-              value={siteId}
-              onChange={(event) => setSiteId(event.target.value)}
-              className="h-10 w-full rounded border bg-background px-3 text-sm"
-            >
-              {sites.map((site) => (
-                <option key={site.id} value={site.id}>
-                  {site.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="mb-2 block text-sm font-medium" htmlFor="gate-id">
-              Logical gate
-            </label>
-            <select
-              id="gate-id"
-              value={gateId}
-              onChange={(event) => setGateId(event.target.value)}
-              className="h-10 w-full rounded border bg-background px-3 text-sm"
-            >
-              {gates.map((gate) => (
-                <option key={gate.id} value={gate.id}>
-                  {gate.name}
-                </option>
-              ))}
-            </select>
-          </div>
+          <Field id="site-id" label="Site" required error={siteError}>
+            {(control) => (
+              <select
+                {...control}
+                value={siteId}
+                onChange={(event) => {
+                  setSiteId(event.target.value);
+                  clearFieldError("siteId");
+                }}
+                className={fieldControlClassName}
+              >
+                {sites.map((site) => (
+                  <option key={site.id} value={site.id}>
+                    {site.name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <Field id="gate-id" label="Logical gate" required error={gateError}>
+            {(control) => (
+              <select
+                {...control}
+                value={gateId}
+                onChange={(event) => {
+                  setGateId(event.target.value);
+                  clearFieldError("gateId");
+                }}
+                className={fieldControlClassName}
+              >
+                {gates.map((gate) => (
+                  <option key={gate.id} value={gate.id}>
+                    {gate.name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
         </div>
         <Input
           label="Lane name"
@@ -263,27 +331,29 @@ function LaneSetupModal({
           showAsterisk
           value={name}
           placeholder="Entry barrier"
-          error={error}
+          error={nameError}
           onChange={(event) => {
             setName(event.target.value);
-            setError("");
+            clearFieldError("name");
           }}
         />
-        <div>
-          <label className="mb-2 block text-sm font-medium" htmlFor="lane-kind">
-            Device type
-          </label>
-          <select
-            id="lane-kind"
-            value={kind}
-            onChange={(event) => setKind(event.target.value as typeof kind)}
-            className="h-10 w-full rounded border bg-background px-3 text-sm"
-          >
-            <option value="barrier">Barrier</option>
-            <option value="door">Door</option>
-            <option value="turnstile">Turnstile</option>
-          </select>
-        </div>
+        <Field id="lane-kind" label="Device type" required error={kindError}>
+          {(control) => (
+            <select
+              {...control}
+              value={kind}
+              onChange={(event) => {
+                setKind(event.target.value as typeof kind);
+                clearFieldError("kind");
+              }}
+              className={fieldControlClassName}
+            >
+              <option value="barrier">Barrier</option>
+              <option value="door">Door</option>
+              <option value="turnstile">Turnstile</option>
+            </select>
+          )}
+        </Field>
         <div className="rounded-lg border bg-muted/30 p-3 text-sm text-muted-foreground">
           The <strong>simulator</strong> driver records commands and
           acknowledgements without operating physical hardware.
@@ -400,7 +470,6 @@ export default function AccessControlSimulatorPage() {
       });
       toast.success(`${site.name} was created.`);
     },
-    onError: (error) => toast.error(parseApiError(error).message),
   });
 
   const createLaneMutation = useMutation({
@@ -422,7 +491,6 @@ export default function AccessControlSimulatorPage() {
       refreshLaneData(lane.id);
       toast.success(`${lane.name} was added.`);
     },
-    onError: (error) => toast.error(parseApiError(error).message),
   });
 
   const decisionMutation = useMutation({
@@ -453,8 +521,32 @@ export default function AccessControlSimulatorPage() {
           : "Access decision denied. No hardware command was created.",
       );
     },
-    onError: (error) => toast.error(parseApiError(error).message),
   });
+
+  const parsedDecisionError = decisionMutation.isError
+    ? parseApiError(decisionMutation.error)
+    : null;
+  const decisionFieldErrors = parsedDecisionError?.fieldErrors ?? {};
+  const reasonCodeError =
+    decisionFieldErrors.reason_code || decisionFieldErrors.reasonCode;
+  const timeoutError =
+    decisionFieldErrors.timeout_seconds ||
+    decisionFieldErrors.timeoutSeconds;
+  const hasUnmappedDecisionError = Object.keys(decisionFieldErrors).some(
+    (field) =>
+      ![
+        "reason_code",
+        "reasonCode",
+        "timeout_seconds",
+        "timeoutSeconds",
+      ].includes(field),
+  );
+  const decisionFormError =
+    parsedDecisionError &&
+    (Object.keys(decisionFieldErrors).length === 0 ||
+      hasUnmappedDecisionError)
+      ? parsedDecisionError.message
+      : null;
 
   const laneStateMutation = useMutation({
     mutationFn: (payload: {
@@ -768,11 +860,23 @@ export default function AccessControlSimulatorPage() {
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4">
+                    {decisionFormError ? (
+                      <InlineAlert
+                        tone="danger"
+                        title="Access decision could not be simulated"
+                      >
+                        {decisionFormError}
+                      </InlineAlert>
+                    ) : null}
                     <Input
                       label="Decision reason code"
                       aria-label="Decision reason code"
                       value={reasonCode}
-                      onChange={(event) => setReasonCode(event.target.value)}
+                      error={reasonCodeError}
+                      onChange={(event) => {
+                        setReasonCode(event.target.value);
+                        if (decisionMutation.isError) decisionMutation.reset();
+                      }}
                     />
                     <Input
                       label="Command timeout (seconds)"
@@ -781,11 +885,13 @@ export default function AccessControlSimulatorPage() {
                       min={1}
                       max={300}
                       value={timeoutSeconds}
-                      onChange={(event) =>
+                      error={timeoutError}
+                      onChange={(event) => {
                         setTimeoutSeconds(
                           Math.max(1, Number(event.target.value) || 1),
-                        )
-                      }
+                        );
+                        if (decisionMutation.isError) decisionMutation.reset();
+                      }}
                     />
                     <div>
                       <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -1018,6 +1124,10 @@ export default function AccessControlSimulatorPage() {
       {showSiteSetup && (
         <SiteSetupModal
           isPending={createSiteMutation.isPending}
+          error={createSiteMutation.isError ? createSiteMutation.error : null}
+          onClearError={() => {
+            if (createSiteMutation.isError) createSiteMutation.reset();
+          }}
           onClose={() => setShowSiteSetup(false)}
           onSave={(name) => createSiteMutation.mutate({ name })}
         />
@@ -1027,6 +1137,10 @@ export default function AccessControlSimulatorPage() {
           sites={sites.map(({ site }) => site)}
           gates={gates}
           isPending={createLaneMutation.isPending}
+          error={createLaneMutation.isError ? createLaneMutation.error : null}
+          onClearError={() => {
+            if (createLaneMutation.isError) createLaneMutation.reset();
+          }}
           onClose={() => setShowLaneSetup(false)}
           onSave={(values) => createLaneMutation.mutate(values)}
         />

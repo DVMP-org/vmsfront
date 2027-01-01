@@ -238,6 +238,12 @@ export function LeaseDetailDrawer({
           ) : null}
         </section>
 
+        {send.isError ? (
+          <p role="alert" className="text-sm text-[var(--vms-danger)]">
+            {parseApiError(send.error).message}
+          </p>
+        ) : null}
+
         {attention.length > 0 ? (
           <ul className="space-y-1.5">
             {attention.map((reason) => (
@@ -468,7 +474,8 @@ export function LeaseDetailDrawer({
 
             {activate.isError ? (
               <p role="alert" className="mt-3 text-sm text-[var(--vms-danger)]">
-                The lease could not be confirmed. Nothing was created.
+                The lease could not be confirmed. Nothing was created.{" "}
+                {parseApiError(activate.error).message}
               </p>
             ) : null}
           </section>

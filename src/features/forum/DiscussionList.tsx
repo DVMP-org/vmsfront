@@ -18,8 +18,11 @@ import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
+import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { Badge } from "@/components/ui/Badge";
 import { cn } from "@/lib/utils";
+import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { ForumStatus } from "./ForumStatus";
 import { field, surface, age, ErrorText, Pagination } from "./ForumPrimitives";
 import { Reports } from "./Reports";
@@ -102,6 +105,28 @@ export function DiscussionList({
       else toast.success("Category created");
     },
   });
+  const createError = create.isError ? parseApiError(create.error) : null;
+  const createControlIds: Record<string, string> =
+    dialog === "category"
+      ? {
+          name: "forum-create-title",
+          description: "forum-create-body",
+        }
+      : {
+          title: "forum-create-title",
+          content: "forum-create-body",
+          category_id: "forum-create-category",
+        };
+  const mappedCreateError = createError
+    ? mapApiFieldErrors(createError.fieldErrors, createControlIds)
+    : { errors: {}, hasUnmappedErrors: false };
+  const createFieldErrors = mappedCreateError.errors;
+  const createAlert =
+    createError &&
+    (mappedCreateError.hasUnmappedErrors ||
+      !Object.keys(createFieldErrors).length)
+      ? createError.message
+      : null;
   const changeCategory = (id: string) => {
     setCategory(id);
     setPage(1);
@@ -426,48 +451,78 @@ export function DiscussionList({
           className="space-y-4"
           onSubmit={(e) => {
             e.preventDefault();
+            if (create.isError) create.reset();
             create.mutate();
           }}
         >
           {dialog === "topic" && (
-            <label className="block space-y-2 text-sm font-medium">
-              Category
-              <select
-                required
-                className={field}
-                value={draftCategory}
-                onChange={(e) => setDraftCategory(e.target.value)}
-              >
-                {context.categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <label className="block space-y-2 text-sm font-medium">
-            {dialog === "category" ? "Category name" : "Discussion title"}
-            <Input
+            <Field
+              id="forum-create-category"
+              label="Category"
               required
-              minLength={dialog === "category" ? 2 : 3}
-              maxLength={dialog === "category" ? 100 : 256}
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-            />
-          </label>
-          <label className="block space-y-2 text-sm font-medium">
-            {dialog === "category" ? "Description (optional)" : "Your message"}
-            <textarea
-              className={field}
-              rows={dialog === "category" ? 3 : 7}
-              required={dialog === "topic"}
-              maxLength={dialog === "category" ? 256 : 20000}
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-            />
-          </label>
-          <ErrorText error={create.error} />
+              error={createFieldErrors["forum-create-category"]}
+            >
+              {(control) => (
+                <select
+                  {...control}
+                  required
+                  className={fieldControlClassName}
+                  value={draftCategory}
+                  onChange={(e) => {
+                    setDraftCategory(e.target.value);
+                    if (create.isError) create.reset();
+                  }}
+                >
+                  {context.categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+          )}
+          <Input
+            id="forum-create-title"
+            label={
+              dialog === "category" ? "Category name" : "Discussion title"
+            }
+            required
+            minLength={dialog === "category" ? 2 : 3}
+            maxLength={dialog === "category" ? 100 : 256}
+            value={title}
+            error={createFieldErrors["forum-create-title"]}
+            onChange={(e) => {
+              setTitle(e.target.value);
+              if (create.isError) create.reset();
+            }}
+          />
+          <Field
+            id="forum-create-body"
+            label={
+              dialog === "category"
+                ? "Description (optional)"
+                : "Your message"
+            }
+            required={dialog === "topic"}
+            error={createFieldErrors["forum-create-body"]}
+          >
+            {(control) => (
+              <textarea
+                {...control}
+                className={fieldControlClassName}
+                rows={dialog === "category" ? 3 : 7}
+                required={dialog === "topic"}
+                maxLength={dialog === "category" ? 256 : 20000}
+                value={body}
+                onChange={(e) => {
+                  setBody(e.target.value);
+                  if (create.isError) create.reset();
+                }}
+              />
+            )}
+          </Field>
+          {createAlert ? <ErrorText error={create.error} /> : null}
           <div className="flex justify-end gap-2">
             <Button
               type="button"

@@ -21,9 +21,11 @@ import {
   type Column,
 } from "@dvmp-org/ui";
 import { InlineAlert } from "@/components/ui/InlineAlert";
+import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { MetricStrip } from "@/features/dashboard/MetricStrip";
 import { Modal } from "@/components/ui/Modal";
 import { parseApiError } from "@/lib/error-utils";
+import { mapApiFieldErrors } from "@/lib/form-errors";
 import { useAppStore } from "@/store/app-store";
 import {
   mixedUseApi,
@@ -74,6 +76,16 @@ export function SharedFacilities() {
   const [editing, setEditing] = useState<SharedFacility | null>(null);
   const [form, setForm] = useState<SharedFacilityInput>(emptyForm);
   const [formError, setFormError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  function clearFieldError(field: string) {
+    setFieldErrors((current) => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+  }
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [search, setSearch] = useState("");
@@ -126,12 +138,28 @@ export function SharedFacilities() {
       setFormOpen(false);
       setEditing(null);
       setForm(emptyForm);
+      setFormError(null);
+      setFieldErrors({});
       void client.invalidateQueries({ queryKey: ["mixed-use-facilities"] });
       void client.invalidateQueries({
         queryKey: ["mixed-use-overview-facilities"],
       });
     },
-    onError: (error) => setFormError(parseApiError(error).message),
+    onError: (error) => {
+      const parsed = parseApiError(error);
+      const mapped = mapApiFieldErrors(parsed.fieldErrors, {
+        name: "facility-name",
+        facility_type: "facility-type",
+        description: "facility-description",
+        capacity: "facility-capacity",
+      });
+      setFieldErrors(mapped.errors);
+      setFormError(
+        mapped.hasUnmappedErrors || !Object.keys(mapped.errors).length
+          ? parsed.message
+          : null,
+      );
+    },
   });
 
   const toggle = useMutation({
@@ -271,6 +299,7 @@ export function SharedFacilities() {
     setEditing(null);
     setForm(emptyForm);
     setFormError(null);
+    setFieldErrors({});
     setFormOpen(true);
   }
 
@@ -283,16 +312,19 @@ export function SharedFacilities() {
       capacity: facility.capacity,
     });
     setFormError(null);
+    setFieldErrors({});
     setFormOpen(true);
   }
 
   function submit(event: FormEvent) {
     event.preventDefault();
     if (!form.name.trim()) {
-      setFormError("Enter a facility name.");
+      setFieldErrors({ "facility-name": "Enter a facility name." });
+      setFormError(null);
       return;
     }
     setFormError(null);
+    setFieldErrors({});
     save.mutate({
       ...form,
       name: form.name.trim(),
@@ -486,80 +518,113 @@ export function SharedFacilities() {
       >
         <form className="space-y-4" onSubmit={submit} noValidate>
           {formError ? (
-            <InlineAlert tone="danger" title="Facility was not saved">
+            <InlineAlert
+              tone="danger"
+              title="Facility was not saved"
+              onDismiss={() => setFormError(null)}
+            >
               {formError}
             </InlineAlert>
           ) : null}
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="space-y-1.5 text-sm font-medium">
-              <span>Facility name</span>
-              <input
-                autoFocus
-                value={form.name}
-                onChange={(event) =>
-                  setForm((current) => ({
-                    ...current,
-                    name: event.currentTarget.value,
-                  }))
-                }
-                className={fieldClass}
-                placeholder="Residents lounge"
-              />
-            </label>
-            <label className="space-y-1.5 text-sm font-medium">
-              <span>Facility type</span>
-              <select
-                value={form.facility_type}
-                onChange={(event) =>
-                  setForm((current) => ({
-                    ...current,
-                    facility_type: event.currentTarget.value as FacilityType,
-                  }))
-                }
-                className={fieldClass}
-              >
-                {facilityTypes.map((type) => (
-                  <option key={type.value} value={type.value}>
-                    {type.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <Field
+              id="facility-name"
+              label="Facility name"
+              error={fieldErrors["facility-name"]}
+            >
+              {(control) => (
+                <input
+                  {...control}
+                  autoFocus
+                  value={form.name}
+                  onChange={(event) => {
+                    setForm((current) => ({
+                      ...current,
+                      name: event.currentTarget.value,
+                    }));
+                    clearFieldError("facility-name");
+                  }}
+                  className={fieldClass}
+                  placeholder="Residents lounge"
+                />
+              )}
+            </Field>
+            <Field
+              id="facility-type"
+              label="Facility type"
+              error={fieldErrors["facility-type"]}
+            >
+              {(control) => (
+                <select
+                  {...control}
+                  value={form.facility_type}
+                  onChange={(event) => {
+                    setForm((current) => ({
+                      ...current,
+                      facility_type: event.currentTarget.value as FacilityType,
+                    }));
+                    clearFieldError("facility-type");
+                  }}
+                  className={fieldClass}
+                >
+                  {facilityTypes.map((type) => (
+                    <option key={type.value} value={type.value}>
+                      {type.label}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
           </div>
-          <label className="space-y-1.5 text-sm font-medium">
-            <span>Operating note</span>
-            <textarea
-              value={form.description ?? ""}
-              onChange={(event) =>
-                setForm((current) => ({
-                  ...current,
-                  description: event.currentTarget.value,
-                }))
-              }
-              rows={4}
-              className={`${fieldClass} min-h-24 py-3`}
-              placeholder="Access rules, booking expectations or shared-use notes."
-            />
-          </label>
-          <label className="block max-w-xs space-y-1.5 text-sm font-medium">
-            <span>Capacity</span>
-            <input
-              type="number"
-              min={1}
-              inputMode="numeric"
-              value={form.capacity ?? ""}
-              onChange={(event) =>
-                setForm((current) => ({
-                  ...current,
-                  capacity: event.currentTarget.value
-                    ? Number(event.currentTarget.value)
-                    : null,
-                }))
-              }
-              className={fieldClass}
-              placeholder="Optional"
-            />
-          </label>
+          <Field
+            id="facility-description"
+            label="Operating note"
+            error={fieldErrors["facility-description"]}
+          >
+            {(control) => (
+              <textarea
+                {...control}
+                value={form.description ?? ""}
+                onChange={(event) => {
+                  setForm((current) => ({
+                    ...current,
+                    description: event.currentTarget.value,
+                  }));
+                  clearFieldError("facility-description");
+                }}
+                rows={4}
+                className={`${fieldClass} min-h-24 py-3`}
+                placeholder="Access rules, booking expectations or shared-use notes."
+              />
+            )}
+          </Field>
+          <Field
+            id="facility-capacity"
+            label="Capacity"
+            error={fieldErrors["facility-capacity"]}
+            className="max-w-xs"
+          >
+            {(control) => (
+              <input
+                {...control}
+                type="number"
+                min={1}
+                inputMode="numeric"
+                value={form.capacity ?? ""}
+                onChange={(event) => {
+                  setForm((current) => ({
+                    ...current,
+                    capacity: event.currentTarget.value
+                      ? Number(event.currentTarget.value)
+                      : null,
+                  }));
+                  clearFieldError("facility-capacity");
+                }}
+                className={fieldClass}
+                placeholder="Optional"
+              />
+            )}
+          </Field>
           <div className="flex flex-wrap justify-end gap-2 border-t border-[var(--vms-line)] pt-4">
             <Button
               variant="secondary"
@@ -582,5 +647,4 @@ export function SharedFacilities() {
   );
 }
 
-const fieldClass =
-  "min-h-11 w-full rounded-[var(--vms-radius-control)] border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-base outline-none focus:border-[var(--vms-ink)] focus:ring-2 focus:ring-[var(--vms-focus)] sm:text-sm";
+const fieldClass = fieldControlClassName;

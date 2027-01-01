@@ -1,9 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { AlertCircle } from "lucide-react";
 
 import { Button } from "../Button";
+import { InlineAlert } from "../InlineAlert";
 import { SlideOver } from "../SlideOver";
 import { cn } from "@/lib/utils";
 
@@ -100,15 +100,7 @@ export function FormDrawer({
       }
     >
       <form id={formId} onSubmit={onSubmit} className="space-y-6" noValidate>
-        {error ? (
-          <div
-            role="alert"
-            className="flex items-start gap-2.5 rounded-[var(--vms-radius-control)] border border-[var(--vms-danger)] bg-[var(--vms-danger-subtle)] px-3 py-2.5 text-sm text-[var(--vms-danger)]"
-          >
-            <AlertCircle aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
-            <p className="min-w-0 flex-1">{error}</p>
-          </div>
-        ) : null}
+        {error ? <InlineAlert tone="danger">{error}</InlineAlert> : null}
         {children}
       </form>
     </SlideOver>

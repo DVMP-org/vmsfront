@@ -63,8 +63,18 @@ export function AccessCredentialDialog({
       });
       setFeedback({ tone: "success", message: "Access credential issued." });
     },
-    onError: (error) =>
-      setFeedback({ tone: "danger", message: parseApiError(error).message }),
+    onError: (error) => {
+      const parsed = parseApiError(error);
+      const knownFields = ["credential_type", "credentialType", "label"];
+      const hasUnmapped = Object.keys(parsed.fieldErrors).some(
+        (field) => !knownFields.includes(field),
+      );
+      setFeedback(
+        Object.keys(parsed.fieldErrors).length === 0 || hasUnmapped
+          ? { tone: "danger", message: parsed.message }
+          : null,
+      );
+    },
   });
   const lifecycle = useMutation({
     mutationFn: ({
@@ -134,6 +144,20 @@ export function AccessCredentialDialog({
   }, [person]);
 
   if (!person) return null;
+  const parsedIssueError = issue.isError ? parseApiError(issue.error) : null;
+  const issueFieldErrors = parsedIssueError?.fieldErrors ?? {};
+  const credentialTypeError =
+    issueFieldErrors.credential_type || issueFieldErrors.credentialType;
+  const labelError = issueFieldErrors.label;
+  const hasUnmappedIssueError = Object.keys(issueFieldErrors).some(
+    (field) =>
+      !["credential_type", "credentialType", "label"].includes(field),
+  );
+  const issueFormError =
+    parsedIssueError &&
+    (Object.keys(issueFieldErrors).length === 0 || hasUnmappedIssueError)
+      ? parsedIssueError.message
+      : null;
   const credentials = query.data ?? [];
   return (
     <>
@@ -146,7 +170,17 @@ export function AccessCredentialDialog({
       >
         <div className="space-y-5">
           {feedback ? (
-            <InlineAlert tone={feedback.tone}>{feedback.message}</InlineAlert>
+            <InlineAlert
+              tone={feedback.tone}
+              onDismiss={() => setFeedback(null)}
+            >
+              {feedback.message}
+            </InlineAlert>
+          ) : null}
+          {issueFormError ? (
+            <InlineAlert tone="danger" title="Credential could not be issued">
+              {issueFormError}
+            </InlineAlert>
           ) : null}
           {issuedSecret ? (
             <section className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-success)] bg-[var(--vms-success-subtle)] p-4 text-sm text-[var(--vms-success)]">
@@ -180,16 +214,21 @@ export function AccessCredentialDialog({
           ) : null}
 
           <section className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
-            <Field id="credential-type" label="Credential type">
+            <Field
+              id="credential-type"
+              label="Credential type"
+              error={credentialTypeError}
+            >
               {(control) => (
                 <select
                   {...control}
                   value={credentialType}
-                  onChange={(event) =>
+                  onChange={(event) => {
                     setCredentialType(
                       event.target.value as AccessCredentialType,
-                    )
-                  }
+                    );
+                    if (issue.isError) issue.reset();
+                  }}
                   className={fieldControlClassName}
                 >
                   <option value="permanent_code">Permanent code</option>
@@ -197,13 +236,20 @@ export function AccessCredentialDialog({
                 </select>
               )}
             </Field>
-            <Field id="credential-label" label="Label">
+            <Field
+              id="credential-label"
+              label="Label"
+              error={labelError}
+            >
               {(control) => (
                 <input
                   {...control}
                   value={label}
                   maxLength={255}
-                  onChange={(event) => setLabel(event.target.value)}
+                  onChange={(event) => {
+                    setLabel(event.target.value);
+                    if (issue.isError) issue.reset();
+                  }}
                   placeholder="Primary staff badge"
                   className={fieldControlClassName}
                 />
@@ -211,7 +257,10 @@ export function AccessCredentialDialog({
             </Field>
             <Button
               className="min-h-11"
-              onClick={() => issue.mutate()}
+              onClick={() => {
+                setFeedback(null);
+                issue.mutate();
+              }}
               isLoading={issue.isPending}
             >
               {credentialType === "badge_qr" ? (

@@ -1,7 +1,11 @@
 "use client";
 
+import { useState } from "react";
+
 import { Button } from "@/components/ui/Button";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Input } from "@/components/ui/Input";
+import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 
 export interface PublicGuestDetails {
   name: string;
@@ -34,6 +38,7 @@ export function PublicGuestDetailsForm({
   onContinue: () => void;
   error: string | null;
 }) {
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const hasContact = Boolean(details.email.trim() || details.phone.trim());
   const guestCountValid =
     !details.guestCount ||
@@ -41,12 +46,39 @@ export function PublicGuestDetailsForm({
   const canContinue =
     details.name.trim().length >= 2 && hasContact && guestCountValid;
 
+  function update(field: keyof PublicGuestDetails, value: string) {
+    onChange(field, value);
+    setFieldErrors((current) => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+  }
+
+  function submit() {
+    const next: Record<string, string> = {};
+    if (details.name.trim().length < 2) {
+      next.name = "Enter the lead guest's full name.";
+    }
+    if (!hasContact) {
+      next.email = "Enter an email address or phone number.";
+      next.phone = "Enter an email address or phone number.";
+    }
+    if (!guestCountValid) {
+      next.guestCount = "Enter between 1 and 50 guests.";
+    }
+    setFieldErrors(next);
+    if (Object.keys(next).length) return;
+    onContinue();
+  }
+
   return (
     <form
       className="flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault();
-        if (canContinue) onContinue();
+        submit();
       }}
     >
       <div>
@@ -64,24 +96,27 @@ export function PublicGuestDetailsForm({
           name="name"
           autoComplete="name"
           required
+          error={fieldErrors.name}
           value={details.name}
-          onChange={(event) => onChange("name", event.currentTarget.value)}
+          onChange={(event) => update("name", event.currentTarget.value)}
         />
         <Input
           label="Email"
           name="email"
           type="email"
           autoComplete="email"
+          error={fieldErrors.email}
           value={details.email}
-          onChange={(event) => onChange("email", event.currentTarget.value)}
+          onChange={(event) => update("email", event.currentTarget.value)}
         />
         <Input
           label="Phone"
           name="phone"
           type="tel"
           autoComplete="tel"
+          error={fieldErrors.phone}
           value={details.phone}
-          onChange={(event) => onChange("phone", event.currentTarget.value)}
+          onChange={(event) => update("phone", event.currentTarget.value)}
         />
         <Input
           label="Number of guests (optional)"
@@ -89,24 +124,25 @@ export function PublicGuestDetailsForm({
           type="number"
           min={1}
           max={50}
+          error={fieldErrors.guestCount}
           value={details.guestCount}
-          onChange={(event) =>
-            onChange("guestCount", event.currentTarget.value)
-          }
+          onChange={(event) => update("guestCount", event.currentTarget.value)}
         />
       </div>
 
-      <label className="flex flex-col gap-1 text-sm font-medium text-[var(--vms-ink)]">
-        Anything we should know?
-        <textarea
-          name="notes"
-          rows={3}
-          value={details.notes}
-          onChange={(event) => onChange("notes", event.currentTarget.value)}
-          placeholder="Late arrival, accessibility needs, special requests"
-          className="rounded-lg border border-[var(--vms-border)] bg-[var(--vms-surface)] px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-accent)]"
-        />
-      </label>
+      <Field id="public-guest-notes" label="Anything we should know?">
+        {(control) => (
+          <textarea
+            {...control}
+            name="notes"
+            rows={3}
+            value={details.notes}
+            onChange={(event) => update("notes", event.currentTarget.value)}
+            placeholder="Late arrival, accessibility needs, special requests"
+            className={fieldControlClassName}
+          />
+        )}
+      </Field>
 
       <p className="text-xs text-[var(--vms-ink-muted)]">
         {hasContact
@@ -115,12 +151,9 @@ export function PublicGuestDetailsForm({
       </p>
 
       {error ? (
-        <p
-          role="alert"
-          className="text-xs font-medium text-[var(--vms-danger)]"
-        >
+        <InlineAlert tone="danger" title="Details could not be saved">
           {error}
-        </p>
+        </InlineAlert>
       ) : null}
 
       <div className="flex flex-wrap justify-between gap-2">

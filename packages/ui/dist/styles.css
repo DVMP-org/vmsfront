@@ -551,6 +551,10 @@ textarea.vms-ui-control {
   accent-color: var(--vms-danger);
 }
 
+.vms-ui-checkbox__label--error {
+  color: var(--vms-danger);
+}
+
 .vms-ui-checkbox__description {
   margin: -0.25rem 0 0.5rem 1.75rem;
   color: var(--vms-ink-muted);
@@ -777,6 +781,32 @@ textarea.vms-ui-control {
 
 .vms-ui-alert__action {
   flex: 0 0 auto;
+}
+
+.vms-ui-alert__dismiss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: currentColor;
+  cursor: pointer;
+  opacity: 0.72;
+}
+
+.vms-ui-alert__dismiss:hover {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  opacity: 1;
+}
+
+.vms-ui-alert__dismiss:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--vms-focus);
 }
 
 .vms-ui-avatar {
