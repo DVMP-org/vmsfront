@@ -4,6 +4,7 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import { OrganizationShell } from "./OrganizationShell";
+import { useWorkspaceGuideUi } from "@/features/workspace-guide/store";
 
 const navigation = vi.hoisted(() => ({
   pathname: "/organization/sites",
@@ -15,8 +16,10 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/store/app-store", () => ({
   useAppStore: (
-    selector: (state: { organization: { name: string } | null }) => unknown,
-  ) => selector({ organization: { name: "Harbour Group" } }),
+    selector: (state: {
+      organization: { name: string; slug: string } | null;
+    }) => unknown,
+  ) => selector({ organization: { name: "Harbour Group", slug: "harbour-group" } }),
 }));
 vi.mock("./Header", () => ({
   Header: () => <header>Organization header</header>,
@@ -138,5 +141,41 @@ describe("OrganizationShell", () => {
       consoleError.mockRestore();
       container.remove();
     }
+  });
+});
+
+describe("OrganizationShell workspace guide entry", () => {
+  it("asks the organization guide host to reopen this organization's guide", () => {
+    navigation.permissions = ["organizations.show"];
+    useWorkspaceGuideUi.setState({ requestedKey: null });
+    try {
+      render(
+        <OrganizationShell>
+          <div>Home</div>
+        </OrganizationShell>,
+      );
+
+      fireEvent.click(
+        screen.getAllByRole("button", { name: "Workspace guide" })[0],
+      );
+
+      expect(useWorkspaceGuideUi.getState().requestedKey).toBe(
+        "organization:harbour-group",
+      );
+    } finally {
+      navigation.permissions = ["places.list"];
+    }
+  });
+
+  it("hides the entry without an organization management grant", () => {
+    render(
+      <OrganizationShell>
+        <div>Home</div>
+      </OrganizationShell>,
+    );
+
+    expect(
+      screen.queryByRole("button", { name: "Workspace guide" }),
+    ).toBeNull();
   });
 });

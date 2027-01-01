@@ -53,11 +53,14 @@ export function useOrganizationActivation(
   });
 }
 
-export function useOrganizationSites(slug?: string | null) {
+export function useOrganizationSites(
+  slug?: string | null,
+  options?: { enabled?: boolean },
+) {
   return useQuery({
     queryKey: organizationWorkspaceKeys.sites(slug ?? "unknown"),
     queryFn: () => organizationWorkspaceApi.sites(slug as string),
-    enabled: Boolean(slug),
+    enabled: Boolean(slug) && (options?.enabled ?? true),
     staleTime: 30_000,
   });
 }

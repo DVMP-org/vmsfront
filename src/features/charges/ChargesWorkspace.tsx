@@ -14,7 +14,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { DataTable, type Column } from "@dvmp-org/ui";
+import { DataTable, type Column } from "@/components/ui/DataTable";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { MetricStrip } from "@/features/dashboard/MetricStrip";
 import { parseApiError } from "@/lib/error-utils";
@@ -313,7 +313,7 @@ function Directory({
             </p>
           </div>
           {allow("create") ? (
-            <Button onClick={onCreate}>
+            <Button data-guide-target="billing:create" onClick={onCreate}>
               <Plus className="h-4 w-4" aria-hidden="true" />
               Create charge
             </Button>

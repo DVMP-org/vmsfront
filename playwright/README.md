@@ -144,6 +144,7 @@ with `--grep @wallet`, `--grep @modules`, `--grep @assignments` or
 - Place create, read, update, archive and activate
 - Party assignment to a Place and confirmation in the Site people register
 - invalid Place input and the empty wallet trend for a timezone-aware date range
+- workspace guide Site activation, module-gated context copy, disabled-module removal and saved guide preference
 
 The suite rejects non-local API targets unless you explicitly set
 `E2E_API_ALLOW_REMOTE_WRITES=1`; only use that opt-in with an isolated test

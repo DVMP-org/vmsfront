@@ -80,6 +80,7 @@ vi.mock("framer-motion", async () => {
   };
 });
 
+import { useWorkspaceGuideUi } from "@/features/workspace-guide/store";
 import { Sidebar } from "./Sidebar";
 
 const plugin: LoadedPlugin = {
@@ -174,5 +175,92 @@ describe("Sidebar plugin navigation", () => {
     await waitFor(() => expect(m.loadPlugins).toHaveBeenCalled());
     expect(screen.queryByText("Work Management")).toBeNull();
     expect(screen.queryByRole("button", { name: "Operations" })).toBeNull();
+  });
+});
+
+describe("Sidebar workspace guide entry", () => {
+  it("asks the guide host to reopen the current Site's guide", async () => {
+    useWorkspaceGuideUi.setState({
+      requestedKey: null,
+      pageGuideRequest: null,
+    });
+    render(<Sidebar type="admin" />);
+    await waitFor(() => expect(m.loadPlugins).toHaveBeenCalled());
+
+    fireEvent.click(screen.getByRole("button", { name: "Workspace guide" }));
+
+    expect(useWorkspaceGuideUi.getState().requestedKey).toBe(
+      "site:site-harbour",
+    );
+  });
+
+  it("requests the Page guide for the page the user is on", async () => {
+    m.pathname = "/admin/places";
+    useWorkspaceGuideUi.setState({
+      requestedKey: null,
+      pageGuideRequest: null,
+    });
+    render(<Sidebar type="admin" />);
+    await waitFor(() => expect(m.loadPlugins).toHaveBeenCalled());
+
+    fireEvent.click(screen.getByRole("button", { name: "Page guide" }));
+
+    expect(useWorkspaceGuideUi.getState().pageGuideRequest).toEqual({
+      href: "/admin/places",
+      auto: false,
+    });
+  });
+
+  it("hides the Page guide entry on a page without a guide", async () => {
+    m.pathname = "/admin";
+    useWorkspaceGuideUi.setState({
+      requestedKey: null,
+      pageGuideRequest: null,
+    });
+    render(<Sidebar type="admin" />);
+    await waitFor(() => expect(m.loadPlugins).toHaveBeenCalled());
+
+    expect(screen.queryByRole("button", { name: "Page guide" })).toBeNull();
+  });
+
+  it("requests the page guide when a module link is followed", async () => {
+    const modules = m.workspace.data.modules;
+    m.workspace.data.modules = ["people"];
+    useWorkspaceGuideUi.setState({
+      requestedKey: null,
+      pageGuideRequest: null,
+    });
+    try {
+      render(<Sidebar type="admin" />);
+      await waitFor(() => expect(m.loadPlugins).toHaveBeenCalled());
+
+      fireEvent.click(
+        screen.getByRole("link", { name: "Residents & households" }),
+      );
+
+      expect(useWorkspaceGuideUi.getState().pageGuideRequest).toEqual({
+        href: "/admin/residential/occupancies?site_id=site-harbour",
+        auto: true,
+      });
+    } finally {
+      m.workspace.data.modules = modules;
+    }
+  });
+
+  it("hides the entry from a user who is not a Site administrator", async () => {
+    const management = m.workspace.data.management as {
+      is_administrator: boolean;
+    };
+    const original = management.is_administrator;
+    management.is_administrator = false;
+    try {
+      render(<Sidebar type="admin" />);
+      await waitFor(() => expect(m.loadPlugins).toHaveBeenCalled());
+      expect(
+        screen.queryByRole("button", { name: "Workspace guide" }),
+      ).toBeNull();
+    } finally {
+      management.is_administrator = original;
+    }
   });
 });

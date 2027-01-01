@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Building2,
+  Compass,
   Home,
   BookOpen,
   LayoutGrid,
@@ -25,6 +26,8 @@ import { cn } from "@/lib/utils";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useAdminProfile } from "@/hooks/use-admin-profile";
 import { hasAdminPermission } from "@/lib/permissions";
+import { workspaceGuideKey } from "@/features/workspace-guide/state";
+import { useWorkspaceGuideUi } from "@/features/workspace-guide/store";
 import { useAppStore } from "@/store/app-store";
 
 // Keep anchor attributes stable when the surrounding host editor annotates
@@ -120,10 +123,12 @@ function OrganizationNavigation({
   groups,
   pathname,
   onNavigate,
+  onOpenGuide,
 }: {
   groups: typeof navigationGroups;
   pathname: string | null;
   onNavigate?: () => void;
+  onOpenGuide?: () => void;
 }) {
   return (
     <>
@@ -161,6 +166,19 @@ function OrganizationNavigation({
         ))}
       </nav>
       <div className="mx-3 mt-4 border-t border-[var(--vms-line)] pt-3">
+        {onOpenGuide ? (
+          <button
+            type="button"
+            onClick={() => {
+              onOpenGuide();
+              onNavigate?.();
+            }}
+            className="flex min-h-11 w-full items-center gap-3 rounded-[var(--vms-radius-control)] px-3 text-sm font-medium text-[var(--vms-ink-muted)] transition-colors duration-[var(--vms-motion)] hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+          >
+            <Compass className="h-4 w-4 shrink-0" aria-hidden="true" />
+            Workspace guide
+          </button>
+        ) : null}
         <Link
           href="/?lobby=1"
           prefetch={false}
@@ -192,6 +210,17 @@ export function OrganizationShell({ children }: { children: React.ReactNode }) {
   const isDesktop = useMediaQuery("(min-width: 1024px)");
   const organization = useAppStore((state) => state.organization);
   const profile = useAdminProfile();
+  const requestOpenWorkspaceGuide = useWorkspaceGuideUi(
+    (state) => state.requestOpen,
+  );
+  const guideKey = organization?.slug
+    ? workspaceGuideKey("organization", organization.slug)
+    : null;
+  const openGuide =
+    guideKey &&
+    hasAdminPermission(profile.data, ["organizations.show", "admins.list"])
+      ? () => requestOpenWorkspaceGuide(guideKey)
+      : undefined;
   const visibleGroups = navigationGroups
     .map((group) => ({
       ...group,
@@ -228,7 +257,11 @@ export function OrganizationShell({ children }: { children: React.ReactNode }) {
               {organization?.name || "Current organization"}
             </p>
           </div>
-          <OrganizationNavigation groups={visibleGroups} pathname={pathname} />
+          <OrganizationNavigation
+            groups={visibleGroups}
+            pathname={pathname}
+            onOpenGuide={openGuide}
+          />
         </aside>
 
         <main className="min-w-0 flex-1">
@@ -266,6 +299,7 @@ export function OrganizationShell({ children }: { children: React.ReactNode }) {
           groups={visibleGroups}
           pathname={pathname}
           onNavigate={() => setMobileNavOpen(false)}
+          onOpenGuide={openGuide}
         />
       </SlideOver>
     </div>

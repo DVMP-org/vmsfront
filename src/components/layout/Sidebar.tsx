@@ -21,6 +21,8 @@ import {
   Puzzle,
   Palette,
   FolderTree,
+  Compass,
+  Map as MapIcon,
 } from "lucide-react";
 import { Button } from "../ui/Button";
 import { Skeleton } from "../ui/Skeleton";
@@ -44,6 +46,9 @@ import {
   pluginSectionIcon,
 } from "@/features/plugin-contributions/plugin-icons";
 import { canOpenManagementDashboard } from "@/features/workspaces/catalog";
+import { pageGuideForPath } from "@/features/workspace-guide/pageGuides";
+import { workspaceGuideKey } from "@/features/workspace-guide/state";
+import { useWorkspaceGuideUi } from "@/features/workspace-guide/store";
 import { contextualAdminLinks } from "@/config/admin-routes";
 import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
 
@@ -186,6 +191,12 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
   >(null);
   const { selectedResidency, selectedSite, organization } = useAppStore();
   const workspaceContext = useWorkspaceContext();
+  const requestOpenWorkspaceGuide = useWorkspaceGuideUi(
+    (state) => state.requestOpen,
+  );
+  const requestPageGuide = useWorkspaceGuideUi(
+    (state) => state.requestPageGuide,
+  );
   const preferenceKey = organization?.id
     ? `vms.sidebar.preferences:${organization.id}:${type}`
     : null;
@@ -339,6 +350,19 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
     },
     [actualType, activeSiteId],
   );
+
+  const triggerPageGuideForHref = useCallback(
+    (href: string | null | undefined) => {
+      if (actualType !== "admin" || !href) return;
+      const formatted = formatAdminHref(href);
+      if (!pageGuideForPath(formatted)) return;
+      requestPageGuide(formatted, { auto: true });
+    },
+    [actualType, formatAdminHref, requestPageGuide],
+  );
+
+  const currentPageGuide =
+    actualType === "admin" ? pageGuideForPath(pathname) : null;
 
   const workspaceGrants = useMemo(
     () => workspacePermissions(workspaceContext.data),
@@ -635,7 +659,10 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
                     ) : null}
                     <Link
                       href={formatAdminHref(link.href)}
-                      onClick={handleLinkClick}
+                      onClick={() => {
+                        triggerPageGuideForHref(link.href);
+                        handleLinkClick();
+                      }}
                       aria-current={isActive ? "page" : undefined}
                       title={collapsed && !isMobile ? link.label : undefined}
                       className={cn(
@@ -702,7 +729,10 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
                             <li key={child.href} className="pl-3 py-0.5">
                               <Link
                                 href={formatAdminHref(child.href)}
-                                onClick={handleLinkClick}
+                                onClick={() => {
+                                  triggerPageGuideForHref(child.href);
+                                  handleLinkClick();
+                                }}
                                 className={cn(
                                   "flex min-h-11 px-2 items-center text-[13px] font-medium transition-colors duration-[var(--vms-motion)] lg:min-h-10",
                                   "gap-3",
@@ -743,7 +773,10 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
                   collapsed={collapsed}
                   isMobile={isMobile}
                   isAdmin={actualType === "admin"}
-                  onClick={handleLinkClick}
+                  onClick={() => {
+                    triggerPageGuideForHref(link.href);
+                    handleLinkClick();
+                  }}
                 />
               </div>
             );
@@ -944,6 +977,39 @@ export const Sidebar: React.FC<SidebarProps> = memo(function Sidebar({
 
       {actualType === "admin" && (isMobile || !collapsed) ? (
         <div className="border-t border-[var(--vms-line)] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          {workspaceContext.data?.management?.is_administrator ? (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  const guideSiteId =
+                    workspaceContext.data?.site_id ?? activeSiteId;
+                  if (!guideSiteId) return;
+                  requestOpenWorkspaceGuide(
+                    workspaceGuideKey("site", guideSiteId),
+                  );
+                  handleLinkClick();
+                }}
+                className="flex min-h-11 w-full items-center gap-2 rounded-[var(--vms-radius-control)] px-2 text-xs font-medium text-[var(--vms-ink-muted)] transition-colors duration-[var(--vms-motion)] hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+              >
+                <Compass className="h-4 w-4 shrink-0" aria-hidden="true" />
+                Workspace guide
+              </button>
+              {currentPageGuide ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    requestPageGuide(pathname, { auto: false });
+                    handleLinkClick();
+                  }}
+                  className="flex min-h-11 w-full items-center gap-2 rounded-[var(--vms-radius-control)] px-2 text-xs font-medium text-[var(--vms-ink-muted)] transition-colors duration-[var(--vms-motion)] hover:bg-[var(--vms-surface-subtle)] hover:text-[var(--vms-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
+                >
+                  <MapIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  Page guide
+                </button>
+              ) : null}
+            </>
+          ) : null}
           <Link
             href="/?lobby=1"
             prefetch={false}
