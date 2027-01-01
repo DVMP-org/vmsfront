@@ -14,7 +14,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { DataTable, type Column } from "@/components/ui/DataTable";
+import { DataTable, type Column } from "@dvmp-org/ui";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { MetricStrip } from "@/features/dashboard/MetricStrip";
 import { parseApiError } from "@/lib/error-utils";
