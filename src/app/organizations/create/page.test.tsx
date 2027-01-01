@@ -2,6 +2,10 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import CreateOrganizationPage from "./page";
 
+vi.mock("@/features/workspace-guide/OrganizationOnboardingGuideHost", () => ({
+  OrganizationOnboardingGuideHost: () => null,
+}));
+
 const mocks = vi.hoisted(() => ({
   createOrganization: vi.fn(),
   checkSlug: vi.fn(),

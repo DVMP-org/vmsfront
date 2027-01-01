@@ -165,7 +165,7 @@ export function PlanStep({ mode }: { mode: "setup" | "standalone" }) {
   const popularPlanIndex = Math.floor(activePlans.length / 2);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" data-guide-target="onboarding:plan">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div
           role="group"
@@ -305,6 +305,7 @@ export function PlanStep({ mode }: { mode: "setup" | "standalone" }) {
                 </div>
                 <Button
                   type="button"
+                  data-guide-target="onboarding:plan-activate"
                   onClick={handleActivate}
                   isLoading={isSubscribing || organizationPending}
                   loadingLabel="Activating…"

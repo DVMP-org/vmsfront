@@ -6,6 +6,7 @@ import { ArrowLeft, Sparkles } from "lucide-react";
 
 import { Header } from "@/components/layout/Header";
 import { SetupProgress } from "@/components/onboarding/SetupProgress";
+import { OrganizationOnboardingGuideHost } from "@/features/workspace-guide/OrganizationOnboardingGuideHost";
 
 import type { OnboardingStepId } from "../lib";
 
@@ -57,7 +58,9 @@ export function OnboardingShell({
           </div>
         </header>
 
-        <SetupProgress currentStep={step} />
+        <div data-guide-target="onboarding:progress">
+          <SetupProgress currentStep={step} />
+        </div>
 
         <div className="mt-6 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
           <div className="min-w-0 space-y-5">{children}</div>
@@ -66,6 +69,7 @@ export function OnboardingShell({
           ) : null}
         </div>
       </main>
+      <OrganizationOnboardingGuideHost />
     </div>
   );
 }

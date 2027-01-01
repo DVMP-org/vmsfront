@@ -3,6 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 
 import FirstSiteSetupPage from "./page";
 
+vi.mock("@/features/workspace-guide/OrganizationOnboardingGuideHost", () => ({
+  OrganizationOnboardingGuideHost: () => null,
+}));
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn() }),
 }));

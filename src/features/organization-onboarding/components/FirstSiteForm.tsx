@@ -172,6 +172,7 @@ export function FirstSiteForm({
 
       <section
         aria-labelledby="first-site-identity-title"
+        data-guide-target="onboarding:first-site-identity"
         className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]"
       >
         <div className="flex items-start gap-3 border-b border-[var(--vms-line)] p-5 sm:p-7">
@@ -268,6 +269,7 @@ export function FirstSiteForm({
 
       <section
         aria-labelledby="first-site-operating-title"
+        data-guide-target="onboarding:first-site-operating-type"
         className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]"
       >
         <div className="flex items-start gap-3 border-b border-[var(--vms-line)] p-5 sm:p-7">
@@ -448,6 +450,7 @@ export function FirstSiteForm({
           </Button>
           <Button
             type="submit"
+            data-guide-target="onboarding:first-site-submit"
             disabled={
               submitting ||
               !draft.name.trim() ||

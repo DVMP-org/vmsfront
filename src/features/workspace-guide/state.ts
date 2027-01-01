@@ -31,6 +31,11 @@ export function workspaceModuleGuideKey(
   return `site:${siteId}:module:${guideId}`;
 }
 
+/** One page guide record per new-organization onboarding page. */
+export function organizationOnboardingGuideKey(guideId: string): string {
+  return `onboarding:${guideId}`;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
