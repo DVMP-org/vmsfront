@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+
+import { Modal } from "@/components/ui/Modal";
 
 import type { PageGuideSpec } from "./pageGuides";
 import { PageGuide } from "./PageGuide";
@@ -228,6 +230,100 @@ describe("PageGuide", () => {
     }
   });
 
+  it("waits for a disabled create control before auto-activating", async () => {
+    const rect = {
+      top: 10,
+      left: 10,
+      right: 120,
+      bottom: 50,
+      width: 110,
+      height: 40,
+      x: 10,
+      y: 10,
+      toJSON: () => ({}),
+    } as DOMRect;
+    const rectSpy = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue(rect);
+    const rectsSpy = vi
+      .spyOn(HTMLElement.prototype, "getClientRects")
+      .mockReturnValue([rect] as unknown as DOMRectList);
+    const createGuide: PageGuideSpec = {
+      id: "interactive",
+      module: "leases",
+      title: "Leases",
+      paths: ["/admin/leases"],
+      steps: [
+        {
+          key: "create",
+          title: "Draft a lease",
+          description: "Open the draft lease form.",
+          target: "page:primary-action",
+          activate: "page:primary-action",
+        },
+        {
+          key: "form",
+          title: "Fill in the form",
+          description: "Complete the opened panel.",
+          target: "overlay:form",
+        },
+      ],
+    };
+    let enableCreate: (() => void) | undefined;
+
+    function Harness() {
+      const [open, setOpen] = useState(false);
+      const [enabled, setEnabled] = useState(false);
+      enableCreate = () => setEnabled(true);
+      return (
+        <>
+          <span data-guide-target="page:primary-action">
+            <button
+              type="button"
+              disabled={!enabled}
+              onClick={() => setOpen(true)}
+            >
+              Draft a lease
+            </button>
+          </span>
+          {open ? (
+            <div data-overlay-root="">
+              <section role="dialog" data-guide-target="overlay:form">
+                <button type="submit">Save draft</button>
+              </section>
+            </div>
+          ) : null}
+          <PageGuide
+            guide={createGuide}
+            autoActivate
+            onDismiss={vi.fn()}
+            onComplete={vi.fn()}
+          />
+        </>
+      );
+    }
+
+    try {
+      render(<Harness />);
+      expect(
+        screen.getByRole("dialog", { name: /Leases.*Draft a lease/ }),
+      ).toBeVisible();
+      expect(screen.queryByRole("dialog", { name: /Fill in the form/ })).toBeNull();
+
+      act(() => enableCreate?.());
+
+      expect(
+        await screen.findByRole("dialog", {
+          name: /Leases.*Fill in the form/,
+        }),
+      ).toBeVisible();
+      expect(screen.getByText("Save draft")).toBeVisible();
+    } finally {
+      rectSpy.mockRestore();
+      rectsSpy.mockRestore();
+    }
+  });
+
   it("clicks the register button on Next and guides the opened create form and save button", async () => {
     const onComplete = vi.fn();
     const createGuide: PageGuideSpec = {
@@ -333,5 +429,123 @@ describe("PageGuide", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(onComplete).toHaveBeenCalledWith(3);
+  });
+
+  it("closes the open form when Next leaves the save step", async () => {
+    const rect = {
+      top: 10,
+      left: 10,
+      right: 120,
+      bottom: 50,
+      width: 110,
+      height: 40,
+      x: 10,
+      y: 10,
+      toJSON: () => ({}),
+    } as DOMRect;
+    const rectSpy = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue(rect);
+    const rectsSpy = vi
+      .spyOn(HTMLElement.prototype, "getClientRects")
+      .mockReturnValue([rect] as unknown as DOMRectList);
+
+    const createGuide: PageGuideSpec = {
+      id: "interactive",
+      module: "properties",
+      title: "Properties",
+      paths: ["/admin/places"],
+      steps: [
+        {
+          key: "create",
+          title: "Add a property",
+          description: "Open the create form.",
+          target: "page:primary-action",
+          activate: "page:primary-action",
+        },
+        {
+          key: "form",
+          title: "Fill in the form",
+          description: "Complete the opened panel.",
+          target: "overlay:form",
+        },
+        {
+          key: "submit",
+          title: "Save the property",
+          description: "Use the form's save button.",
+          target: "overlay:submit",
+          activate: "overlay:close",
+        },
+        {
+          key: "manage",
+          title: "Work with existing properties",
+          description: "The form is out of the way now.",
+          target: "page:content",
+        },
+      ],
+    };
+
+    function Harness() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button
+            type="button"
+            data-guide-target="page:primary-action"
+            onClick={() => setOpen(true)}
+          >
+            Add Place
+          </button>
+          <div data-guide-target="page:content">Places</div>
+          <Modal
+            isOpen={open}
+            onClose={() => setOpen(false)}
+            title="Add a Place"
+          >
+            <form>
+              <input aria-label="Place name" />
+              <button type="submit">Save Place</button>
+            </form>
+          </Modal>
+          <PageGuide
+            guide={createGuide}
+            onDismiss={vi.fn()}
+            onComplete={vi.fn()}
+          />
+        </>
+      );
+    }
+
+    try {
+      render(<Harness />);
+      fireEvent.click(screen.getByRole("button", { name: /Next/ }));
+      expect(
+        screen.getByRole("dialog", { name: "Add a Place" }),
+      ).toBeVisible();
+      expect(
+        screen.getByRole("dialog", { name: /Properties.*Fill in the form/ }),
+      ).toBeVisible();
+
+      fireEvent.click(screen.getByRole("button", { name: /Next/ }));
+      expect(
+        screen.getByRole("dialog", { name: /Properties.*Save the property/ }),
+      ).toBeVisible();
+
+      fireEvent.click(screen.getByRole("button", { name: /Next/ }));
+
+      await waitFor(() =>
+        expect(
+          screen.queryByRole("dialog", { name: "Add a Place" }),
+        ).toBeNull(),
+      );
+      expect(
+        screen.getByRole("dialog", {
+          name: /Properties.*Work with existing properties/,
+        }),
+      ).toBeVisible();
+    } finally {
+      rectSpy.mockRestore();
+      rectsSpy.mockRestore();
+    }
   });
 });

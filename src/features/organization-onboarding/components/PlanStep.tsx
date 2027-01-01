@@ -261,7 +261,10 @@ export function PlanStep({ mode }: { mode: "setup" | "standalone" }) {
 
           {selectedPlan ? (
             paymentReference ? (
-              <div className="flex flex-col items-center gap-4 rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-warning-subtle)] p-6 text-center">
+              <div
+                data-guide-target="onboarding:plan-activate"
+                className="flex flex-col items-center gap-4 rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-warning-subtle)] p-6 text-center"
+              >
                 <div className="flex items-center gap-3">
                   <Clock
                     className="h-5 w-5 text-[var(--vms-warning)]"

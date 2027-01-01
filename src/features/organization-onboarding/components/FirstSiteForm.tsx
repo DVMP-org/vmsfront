@@ -325,6 +325,7 @@ export function FirstSiteForm({
 
       <section
         aria-labelledby="first-site-admin-title"
+        data-guide-target="onboarding:first-site-admin"
         className="rounded-[var(--vms-radius-surface)] border border-[var(--vms-line)] bg-[var(--vms-surface)]"
       >
         <div className="flex items-start gap-3 border-b border-[var(--vms-line)] p-5 sm:p-7">

@@ -32,6 +32,15 @@ describe("organization onboarding guides", () => {
     );
     expect(onboardingGuideForPath("/plans?setup=first-site")?.id).toBe("plan");
     expect(onboardingGuideForPath("/setup/first-site/")?.id).toBe("first-site");
+    expect(
+      onboardingGuideForPath("/setup/first-site")?.steps.map((step) => step.key),
+    ).toEqual([
+      "progress",
+      "identity",
+      "operating-type",
+      "administrator",
+      "create",
+    ]);
   });
 
   it("returns null for pages outside organization onboarding", () => {

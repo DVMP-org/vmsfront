@@ -250,7 +250,7 @@ function SetupChecklist({
 }: {
   guide: WorkspaceGuide;
   destination: (href: string) => string;
-  onOpen: (href: string) => void;
+  onOpen: (href: string, options?: { create?: boolean }) => void;
   onShowCapabilities: () => void;
 }) {
   if (!guide.steps.length) {
@@ -349,7 +349,7 @@ function SetupChecklist({
               >
                 <Link
                   href={destination(operation.href)}
-                  onClick={() => onOpen(operation.href)}
+                  onClick={() => onOpen(operation.href, { create: true })}
                   className="flex items-start justify-between gap-2 text-sm font-medium leading-5 text-[var(--vms-ink)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)]"
                 >
                   <span>{operation.label}</span>

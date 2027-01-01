@@ -135,13 +135,66 @@ describe("OrganizationOnboardingGuideHost", () => {
         name: /First Site.*Finish with the first Site/,
       }),
     ).toBeVisible();
-    expect(screen.getByText("Step 1 of 4")).toBeVisible();
+    expect(screen.getByText("Step 1 of 5")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: /Next/ }));
     expect(
       screen.getByRole("dialog", {
         name: /First Site.*Name and locate the Site/,
       }),
     ).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: /Next/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Next/ }));
+    expect(
+      screen.getByRole("dialog", {
+        name: /First Site.*Add the first Site administrator/,
+      }),
+    ).toBeVisible();
+    expect(screen.getByText("Step 4 of 5")).toBeVisible();
+  });
+
+  it("persists the current step when navigation unmounts the guide", async () => {
+    const { view } = mount();
+    await screen.findByRole("dialog", {
+      name: /Create organization.*Follow three setup steps/,
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /Next/ }));
+    view.unmount();
+
+    await waitFor(() =>
+      expect(m.preferenceSet).toHaveBeenLastCalledWith(
+        WORKSPACE_GUIDE_PREFERENCE_KEY,
+        { "onboarding:organization": { lastStep: 1 } },
+      ),
+    );
+  });
+
+  it("marks the onboarding guide complete when leaving the final step", async () => {
+    m.pathname = "/setup/first-site";
+    const { view } = mount();
+    await screen.findByRole("dialog", {
+      name: /First Site.*Finish with the first Site/,
+    });
+
+    for (let index = 0; index < 4; index += 1) {
+      fireEvent.click(screen.getByRole("button", { name: /Next/ }));
+    }
+    expect(
+      screen.getByRole("dialog", { name: /First Site.*Create the Site/ }),
+    ).toBeVisible();
+    view.unmount();
+
+    await waitFor(() =>
+      expect(m.preferenceSet).toHaveBeenLastCalledWith(
+        WORKSPACE_GUIDE_PREFERENCE_KEY,
+        {
+          "onboarding:first-site": {
+            completedAt: expect.any(String),
+            lastStep: 0,
+          },
+        },
+      ),
+    );
   });
 
   it("does not open organization-step guides without a signed-in user", async () => {

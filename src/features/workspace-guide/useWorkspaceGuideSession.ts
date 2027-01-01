@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { workspaceGuidePreferenceKey, useWorkspaceGuidePreference } from "./queries";
@@ -18,17 +18,20 @@ export function useWorkspaceGuideRecorder(
   userId: string | null,
 ) {
   const queryClient = useQueryClient();
-  return (patch: WorkspaceGuideRecord) => {
-    if (!workspaceKey) return;
-    void updateWorkspaceGuideRecord(workspaceKey, patch)
-      .then((next) =>
-        queryClient.setQueryData(workspaceGuidePreferenceKey(userId), next),
-      )
-      .catch(() => {
-        // The preference store is best-effort: the guide stays usable and may
-        // offer itself again next visit when saving is unavailable.
-      });
-  };
+  return useCallback(
+    (patch: WorkspaceGuideRecord) => {
+      if (!workspaceKey) return;
+      void updateWorkspaceGuideRecord(workspaceKey, patch)
+        .then((next) =>
+          queryClient.setQueryData(workspaceGuidePreferenceKey(userId), next),
+        )
+        .catch(() => {
+          // The preference store is best-effort: the guide stays usable and may
+          // offer itself again next visit when saving is unavailable.
+        });
+    },
+    [queryClient, userId, workspaceKey],
+  );
 }
 
 /**
@@ -105,11 +108,12 @@ export function useWorkspaceGuideSession({
 
   useEffect(() => () => releaseGuide("workspace"), [releaseGuide]);
 
+  const stored = workspaceKey ? preference.data?.[workspaceKey] : undefined;
+  const lastStep = stored?.completedAt ? 0 : (stored?.lastStep ?? 0);
+
   return {
     isOpen,
-    lastStep: workspaceKey
-      ? (preference.data?.[workspaceKey]?.lastStep ?? 0)
-      : 0,
+    lastStep,
     dismiss: (lastStep: number) => {
       setOpenKey(null);
       record({ dismissedAt: new Date().toISOString(), lastStep });

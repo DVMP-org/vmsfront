@@ -311,6 +311,36 @@ describe("WorkspaceGuideHost", () => {
     });
   });
 
+  it("opens a lease setup operation at the draft-lease flow", async () => {
+    const base = siteContext() as ReturnType<typeof siteContext>;
+    m.workspace.data = {
+      ...base,
+      modules: [...base.modules, "leases"],
+      module_details: [
+        ...base.module_details,
+        {
+          key: "leases",
+          label: "Leases",
+          description: "Agreement dates, rent, expiry and renewal state.",
+        },
+      ],
+    };
+    mount();
+    await screen.findByRole("dialog");
+
+    fireEvent.click(
+      screen.getByRole("link", {
+        name: /Draft leases and occupancy agreements/,
+      }),
+    );
+
+    expect(useWorkspaceGuideUi.getState().pageGuideRequest).toEqual({
+      href: "/admin/residential/leases?site_id=site-1",
+      auto: false,
+      startAt: "create",
+    });
+  });
+
   it("does not request a page guide when the wizard is skipped", async () => {
     mount();
     await screen.findByRole("dialog");

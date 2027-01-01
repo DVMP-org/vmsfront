@@ -60,6 +60,7 @@ describe("page guides", () => {
       expect(guide.steps[index + 2]).toMatchObject({
         key: "submit",
         target: "overlay:submit",
+        activate: "overlay:close",
       });
     }
   });
@@ -107,5 +108,30 @@ describe("page guides", () => {
         modules: ["access_control"],
       }),
     ).toBeNull();
+  });
+
+  it("gives the lease register a full interactive guide in every domain", () => {
+    const cases = [
+      ["residential", "/admin/residential/leases"],
+      ["commercial", "/admin/leases"],
+      ["mixed_use", "/admin/leases"],
+    ] as const;
+    for (const [useCase, path] of cases) {
+      const leaseGuide = pageGuideForPath(path, {
+        useCase,
+        modules: ["leases"],
+      });
+      expect(leaseGuide?.id).toBe("leases");
+      expect(leaseGuide?.steps.map((step) => step.key)).toEqual([
+        "overview",
+        "create",
+        "form",
+        "submit",
+        "manage",
+      ]);
+      expect(
+        leaseGuide?.steps.find((step) => step.key === "create")?.activate,
+      ).toBe("page:primary-action");
+    }
   });
 });

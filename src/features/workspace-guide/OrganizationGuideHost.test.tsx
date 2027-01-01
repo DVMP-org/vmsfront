@@ -201,6 +201,31 @@ describe("OrganizationGuideHost", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("reopens a completed guide from the first step even with a saved step", async () => {
+    m.preferenceGet.mockResolvedValue(
+      storedPreference({
+        "organization:harbour-group": {
+          completedAt: "2027-01-01T10:00:00Z",
+          lastStep: 1,
+        },
+      }),
+    );
+    mount();
+
+    await waitFor(() => expect(m.preferenceGet).toHaveBeenCalled());
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    act(() => {
+      useWorkspaceGuideUi.getState().requestOpen("organization:harbour-group");
+    });
+    expect(
+      await screen.findByRole("dialog", {
+        name: "Set up Harbour Group",
+      }),
+    ).toBeVisible();
+    expect(screen.getByText("Step 1 of 3")).toBeVisible();
+  });
+
   it("renders nothing for a different organization's preference key", async () => {
     m.preferenceGet.mockResolvedValue(
       storedPreference({

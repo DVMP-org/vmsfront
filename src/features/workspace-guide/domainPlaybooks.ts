@@ -184,6 +184,11 @@ const RESIDENTIAL: DomainPlaybook = {
           description:
             "Review the terms, then select the save button at the bottom of the form. The agreement stays draft until confirmed.",
         },
+        manage: {
+          title: "Work with existing agreements",
+          description:
+            "Open an agreement to review its term, rent plan and parties, or confirm a draft so its charges begin.",
+        },
       },
     },
     billing: {
@@ -412,6 +417,11 @@ const COMMERCIAL: DomainPlaybook = {
     leases: {
       title: "Commercial leases",
       steps: {
+        overview: {
+          title: "Start with the commercial lease register",
+          description:
+            "Every lease for this Site is listed here with its space, tenant, term and planned charges.",
+        },
         create: {
           title: "Draft a commercial lease",
           description:
@@ -426,6 +436,11 @@ const COMMERCIAL: DomainPlaybook = {
           title: "Save the lease",
           description:
             "Review the terms, then select the save button at the bottom of the form. The lease stays draft until confirmed.",
+        },
+        manage: {
+          title: "Work with existing commercial leases",
+          description:
+            "Open a lease to review its terms, confirm a draft or manage renewals and expiries.",
         },
       },
     },
@@ -610,6 +625,11 @@ const MIXED_USE: DomainPlaybook = {
     leases: {
       title: "Leases & agreements",
       steps: {
+        overview: {
+          title: "Start with the lease register",
+          description:
+            "Every lease and occupancy agreement for this Site is listed here with its Place, party, term and planned charges.",
+        },
         create: {
           title: "Draft an agreement",
           description:
@@ -624,6 +644,11 @@ const MIXED_USE: DomainPlaybook = {
           title: "Save the agreement",
           description:
             "Review the terms, then select the save button at the bottom of the form. The agreement stays draft until confirmed.",
+        },
+        manage: {
+          title: "Work with existing agreements",
+          description:
+            "Open an agreement to review its term, rent plan and parties, or confirm a draft so its charges begin.",
         },
       },
     },
