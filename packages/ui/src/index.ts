@@ -67,3 +67,21 @@ export type { ActionMenuItem, ActionMenuProps } from "./ActionMenu";
 export type { ModalProps, SlideOverProps, TooltipProps } from "./Overlay";
 export { useDialogFocus, useOverlayPresence } from "./overlay-hooks";
 export type { IconComponent } from "./utils";
+export { DataTable } from "./DataTable";
+export { DataTableBulkActions } from "./DataTableBulkActions";
+export { DataTableMobileFilters } from "./DataTableMobileFilters";
+export { DataTablePagination } from "./DataTablePagination";
+export { DataTableResults } from "./DataTableResults";
+export { DataTableToolbar } from "./DataTableToolbar";
+export { useDataTableUrlState } from "./useDataTableUrlState";
+export type {
+  BulkAction,
+  Column,
+  DataTableFilterChip,
+  DataTableHierarchy,
+  DataTableProps,
+  FilterConfig,
+  FilterDefinition,
+  FilterOperator,
+  FilterOption,
+} from "./DataTable.types";

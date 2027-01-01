@@ -1,10 +1,9 @@
 "use client";
 
 import type { ReactNode } from "react";
-
-import { Button } from "@/components/ui/Button";
-import { Drawer } from "@/components/ui/Drawer";
-import type { FilterDefinition } from "./DataTable";
+import { Button } from "./Button";
+import { Drawer } from "./Overlay";
+import type { FilterDefinition } from "./DataTable.types";
 
 export function DataTableMobileFilters({
   isOpen,
@@ -33,14 +32,13 @@ export function DataTableMobileFilters({
       onClose={onClose}
       title={`${tableLabel} filters`}
       description="Filter the records shown in this register. Changes apply immediately."
-      className="max-w-md"
       footer={
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs text-[var(--vms-ink-muted)]" aria-live="polite">
+        <div className="vms-ui-datatable-mobile-filters__footer">
+          <p aria-live="polite">
             {displayTotal} result{displayTotal === 1 ? "" : "s"} · changes apply
             immediately
           </p>
-          <div className="flex items-center justify-between gap-3 sm:justify-end">
+          <div className="vms-ui-datatable-mobile-filters__actions">
             <Button
               type="button"
               variant="ghost"
@@ -56,12 +54,12 @@ export function DataTableMobileFilters({
         </div>
       }
     >
-      <p className="mb-4 text-xs text-[var(--vms-ink-muted)]">
+      <p className="vms-ui-datatable-mobile-filters__status">
         {activeFilterCount
           ? `${activeFilterCount} filter${activeFilterCount === 1 ? "" : "s"} applied`
           : "No filters applied"}
       </p>
-      <div className="grid gap-3">
+      <div className="vms-ui-datatable-mobile-filters__grid">
         {availableFilters.map((filter) => (
           <div key={filter.field}>{renderFilterControl(filter)}</div>
         ))}

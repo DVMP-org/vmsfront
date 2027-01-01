@@ -117,9 +117,17 @@ describe("@dvmp-org/ui atoms", () => {
     expect(screen.getByText("First response after intake")).toBeVisible();
     expect(screen.getByText("Summary")).toBeVisible();
     expect(screen.getByRole("textbox", { name: "Target date" })).toBeVisible();
-    expect(screen.getByRole("tooltip")).toHaveTextContent(
-      "Explains the status",
-    );
+    const tooltips = screen.getAllByRole("tooltip");
+    expect(
+      tooltips.some((tooltip) =>
+        tooltip.textContent?.includes("Explains the status"),
+      ),
+    ).toBe(true);
+    expect(
+      tooltips.some((tooltip) =>
+        tooltip.textContent?.includes("First response after intake"),
+      ),
+    ).toBe(true);
   });
 
   it("supports checkbox errors and dismissible inline alerts", () => {

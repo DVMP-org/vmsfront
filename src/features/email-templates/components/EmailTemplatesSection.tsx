@@ -6,7 +6,7 @@ import { ArrowUpRight, Mail, Pencil, Plug } from "lucide-react";
 
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { DataTable, type Column } from "@/components/ui/DataTable";
+import { DataTable, type Column } from "@dvmp-org/ui";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { useAdminProfile } from "@/hooks/use-admin-profile";
 import { useCurrentOrganization } from "@/hooks/use-organization";

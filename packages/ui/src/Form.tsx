@@ -391,6 +391,7 @@ export const Checkbox = React.forwardRef<
   React.InputHTMLAttributes<HTMLInputElement> & {
     label?: React.ReactNode;
     description?: React.ReactNode;
+    hint?: string;
     compact?: boolean;
     error?: string;
   }
@@ -399,6 +400,7 @@ export const Checkbox = React.forwardRef<
     {
       label,
       description,
+      hint,
       compact = false,
       error,
       className,
@@ -417,6 +419,8 @@ export const Checkbox = React.forwardRef<
       [ariaDescribedBy, description ? descriptionId : undefined, errorId]
         .filter(Boolean)
         .join(" ") || undefined;
+    const hintLabel =
+      typeof label === "string" ? `About ${label}` : undefined;
     const invalid =
       Boolean(error) ||
       (ariaInvalid !== undefined &&
@@ -426,24 +430,27 @@ export const Checkbox = React.forwardRef<
       <div
         className={cn("vms-ui-checkbox", compact && "vms-ui-checkbox--compact")}
       >
-        <label
-          htmlFor={inputId}
-          className={cn(
-            "vms-ui-checkbox__label",
-            invalid && "vms-ui-checkbox__label--error",
-          )}
-        >
-          <input
-            id={inputId}
-            type="checkbox"
-            ref={ref}
-            aria-invalid={error ? true : ariaInvalid}
-            aria-describedby={describedBy}
-            className={cn("vms-ui-checkbox__input", className)}
-            {...props}
-          />
-          {label ? <span>{label}</span> : null}
-        </label>
+        <div className="vms-ui-checkbox__row">
+          <label
+            htmlFor={inputId}
+            className={cn(
+              "vms-ui-checkbox__label",
+              invalid && "vms-ui-checkbox__label--error",
+            )}
+          >
+            <input
+              id={inputId}
+              type="checkbox"
+              ref={ref}
+              aria-invalid={error ? true : ariaInvalid}
+              aria-describedby={describedBy}
+              className={cn("vms-ui-checkbox__input", className)}
+              {...props}
+            />
+            {label ? <span>{label}</span> : null}
+          </label>
+          {hint ? <InfoHint content={hint} label={hintLabel} /> : null}
+        </div>
         {description ? (
           <p id={descriptionId} className="vms-ui-checkbox__description">
             {description}

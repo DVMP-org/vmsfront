@@ -7,7 +7,7 @@ import { Plus } from "lucide-react";
 
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { DataTable, type Column } from "@/components/ui/DataTable";
+import { DataTable, type Column } from "@dvmp-org/ui";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Modal } from "@/components/ui/Modal";
 import { OrganizationAdminHeader } from "@/features/organization-admin/OrganizationAdminHeader";

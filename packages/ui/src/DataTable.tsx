@@ -6,29 +6,24 @@ import {
   useCallback,
   useEffect,
   useRef,
-  type ReactNode,
 } from "react";
-import { Button } from "./Button";
-import {
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
-  Calendar as CalendarIcon,
-} from "lucide-react";
-import DatePicker from "react-datepicker";
-import { format } from "date-fns/format";
-import { parseISO } from "date-fns/parseISO";
-import { isValid } from "date-fns/isValid";
-import { cn } from "@/lib/utils";
-import { SearchableSelect } from "./SearchableSelect";
-import { useConfirmAction } from "./useConfirmAction";
-import { useMediaQuery } from "@/hooks/use-media-query";
-import { DataTableToolbar, type DataTableFilterChip } from "./DataTableToolbar";
-import { DataTableResults } from "./DataTableResults";
 import { DataTableBulkActions } from "./DataTableBulkActions";
 import { DataTablePagination } from "./DataTablePagination";
+import { DataTableResults } from "./DataTableResults";
+import { DataTableToolbar } from "./DataTableToolbar";
+import type {
+  BulkAction,
+  Column,
+  DataTableFilterChip,
+  DataTableProps,
+  FilterConfig,
+  FilterDefinition,
+} from "./DataTable.types";
+import { InfoHint } from "./Form";
+import { useConfirmAction } from "./Overlay";
 import { useDataTableUrlState } from "./useDataTableUrlState";
+import { useMediaQuery } from "./useMediaQuery";
+import { cn } from "./utils";
 
 /**
  * A React key must be a primitive. Tables whose rows carry no `id` used to fall
@@ -59,149 +54,6 @@ function stableRowId(row: unknown, explicit: unknown): string {
     return generated;
   }
   return toRowId(row);
-}
-
-export interface Column<T> {
-  key: string;
-  header: string;
-  accessor?: (row: T) => ReactNode;
-  /** Canonical value for sorting and search when the accessor renders formatted text. */
-  sortValue?: (row: T) => string | number;
-  sortable?: boolean;
-  className?: string;
-  /** Hide column at this breakpoint and below: 'sm' = <640px, 'md' = <768px, 'lg' = <1024px */
-  responsiveHide?: "sm" | "md" | "lg" | "xl";
-  /** Minimum width for this column (prevents squishing) */
-  minWidth?: number;
-  /** Keep this column visible while the comparison table scrolls horizontally. */
-  sticky?: boolean;
-  /** Keep utility/action columns out of the generated mobile summary. */
-  mobileHide?: boolean;
-  /** Render this hidden column in the mobile summary's Actions row. */
-  mobileAction?: boolean;
-  /** Start hidden in the column chooser; users can opt back in. */
-  hiddenByDefault?: boolean;
-}
-
-export interface FilterConfig {
-  field: string;
-  operator:
-    | "eq"
-    | "ne"
-    | "gt"
-    | "gte"
-    | "lt"
-    | "lte"
-    | "like"
-    | "ilike"
-    | "in"
-    | "not_in";
-  value: string | number | boolean | string[];
-}
-
-export interface FilterDefinition {
-  /** Order by frequency: first two stay inline; remaining filters go in More filters. */
-  field: string;
-  label: string;
-  type: "select" | "date" | "date-range";
-  options?: Array<{ value: string; label: string }>;
-  operator?: FilterConfig["operator"];
-  isSearchable?: boolean;
-}
-
-export interface BulkAction {
-  label: string;
-  icon?: React.ComponentType<{ className?: string }>;
-  onClick: (selectedIds: string[]) => void;
-  variant?: "primary" | "destructive" | "outline" | "secondary" | "ghost";
-  requiresConfirmation?: boolean;
-  confirmationMessage?: string;
-}
-
-interface DataTableProps<T> {
-  data: T[];
-  columns: Column<T>[];
-  searchable?: boolean;
-  searchPlaceholder?: string;
-  pageSize?: number;
-  pageSizeOptions?: number[];
-  onPageSizeChange?: (pageSize: number) => void;
-  showPagination?: boolean;
-  emptyMessage?: string;
-  /** Valid create/setup action shown only when the unfiltered collection is empty. */
-  emptyAction?: ReactNode;
-  className?: string;
-  // Multi-select support
-  selectable?: boolean;
-  getRowId?: (row: T) => string;
-  selectedRows?: Set<string>;
-  onSelectionChange?: (selected: Set<string>) => void;
-  // Server-side pagination support
-  serverSide?: boolean;
-  total?: number;
-  currentPage?: number;
-  onPageChange?: (page: number) => void;
-  // Search - now fully managed internally
-  initialSearch?: string;
-  onSearchChange?: (search: string) => void;
-  // Filters - now fully managed internally
-  availableFilters?: FilterDefinition[];
-  initialFilters?: FilterConfig[];
-  onFiltersChange?: (filters: FilterConfig[]) => void;
-  // Sort - now fully managed internally
-  initialSort?: string | null;
-  onSortChange?: (sort: string | null) => void;
-  disableClientSideFiltering?: boolean;
-  disableClientSideSorting?: boolean;
-  // Bulk actions
-  bulkActions?: BulkAction[];
-  isLoading?: boolean | null;
-  /** Disable pagination controls while the active page request is in flight. */
-  isFetching?: boolean;
-  /** Optional mobile representation. When provided, the desktop table becomes a labelled row-summary list below md. */
-  mobileSummary?: (row: T) => ReactNode;
-  /** Optional card content for the card view. Falls back to the row summary. */
-  renderCard?: (row: T) => ReactNode;
-  /** Activate a row without making it a second interactive element. */
-  onRowClick?: (row: T) => void;
-  /** Show the table/card view toggle beside the column chooser. Defaults to true; pass false for table-only registers. */
-  enableCardView?: boolean;
-  /** Keep the first visible data column sticky while the table scrolls horizontally. */
-  stickyFirstColumn?: boolean;
-  /** Accessible name for the desktop comparison region. */
-  tableLabel?: string;
-  /** Stable URL namespace for this register. Set false when the page already owns URL state. */
-  urlStateKey?: string | false;
-  scrollHint?: string;
-  /** Existing data can remain visible while a failed refresh is retried. */
-  isStale?: boolean;
-  staleMessage?: string;
-  onRetry?: () => void;
-  /** Error copy for a failed collection load. Data may still be visible when stale. */
-  errorMessage?: string | null;
-  // Row styling
-  rowClassName?: (row: T) => string;
-  enableRowStriping?: boolean;
-  /** Show the shared columns and density controls. */
-  enableViewControls?: boolean;
-  /** Set the initial density for registers that need a tighter default. */
-  initialDensity?: "compact" | "comfortable";
-  /**
-   * @deprecated Registers use the full page content column. Kept for caller
-   * compatibility while older feature wrappers are migrated.
-   */
-  card?: boolean;
-  /**
-   * Optional tree rendering. `data` must already be in depth-first tree order.
-   * Descendants of collapsed rows are hidden; a search or a filter keeps its
-   * matches together with the ancestor rows that give them context, so a match
-   * is never lost behind a collapsed parent. Client-side sorting is skipped
-   * while a hierarchy is supplied, because reordering would break the tree.
-   */
-  hierarchy?: {
-    parentId: (row: T) => string | null | undefined;
-    isExpanded: (id: string) => boolean;
-  };
 }
 
 type SortDirection = "asc" | "desc" | null;
@@ -279,7 +131,6 @@ export function DataTable<T extends Record<string, any>>({
     [getRowId],
   );
 
-  // Use new props if provided, fall back to legacy props for backward compatibility
   const effectiveInitialSearch = propInitialSearch || "";
   const effectiveInitialFilters = propInitialFilters;
   const initialVisibleColumnKeys = useMemo(
@@ -290,7 +141,6 @@ export function DataTable<T extends Record<string, any>>({
     [safeColumns],
   );
 
-  // Internal state for search
   const [localSearchTerm, setLocalSearchTerm] = useState(
     effectiveInitialSearch,
   );
@@ -891,13 +741,8 @@ export function DataTable<T extends Record<string, any>>({
     setFilterValues({});
     setCurrentPage(1);
   };
-  const clearFilters = () => {
-    setFilterValues({});
-    setCurrentPage(1);
-  };
 
   const hasActiveFilters = currentFilters.length > 0 || localSearchTerm;
-  const hasSelectedRows = selected.size > 0;
 
   const activeFilterChips: DataTableFilterChip[] = availableFilters.flatMap(
     (filter) => {
@@ -974,109 +819,90 @@ export function DataTable<T extends Record<string, any>>({
   };
 
   const renderFilterControl = (filterDef: FilterDefinition) => {
+    const hint = filterDef.hint ? (
+      <InfoHint content={filterDef.hint} label={`About ${filterDef.label}`} />
+    ) : null;
+
     if (filterDef.type === "select") {
-      return filterDef.isSearchable ? (
-        <SearchableSelect
-          key={filterDef.field}
-          aria-label={`Filter by ${filterDef.label}`}
-          options={filterDef.options || []}
-          value={filterValues[filterDef.field] || ""}
-          onChange={(value) => handleFilterChange(filterDef.field, value || "")}
-          placeholder={`All ${filterDef.label}`}
-          className="w-full md:w-[180px]"
-        />
-      ) : (
-        <select
-          key={filterDef.field}
-          aria-label={`Filter by ${filterDef.label}`}
-          value={filterValues[filterDef.field] || ""}
-          onChange={(event) =>
-            handleFilterChange(filterDef.field, event.target.value)
-          }
-          className="h-11 w-full rounded-md border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] md:h-9 md:w-[150px]"
-        >
-          <option value="">All {filterDef.label.toLowerCase()}</option>
-          {filterDef.options?.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
+      return (
+        <div className="vms-ui-datatable-filter" key={filterDef.field}>
+          <select
+            aria-label={`Filter by ${filterDef.label}`}
+            value={filterValues[filterDef.field] || ""}
+            onChange={(event) =>
+              handleFilterChange(filterDef.field, event.target.value)
+            }
+            className="vms-ui-datatable-filter__select"
+          >
+            <option value="">All {filterDef.label.toLowerCase()}</option>
+            {filterDef.options?.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          {hint}
+        </div>
       );
     }
 
     if (filterDef.type === "date") {
       return (
-        <div className="relative w-full md:w-[170px]" key={filterDef.field}>
-          <DatePicker
-            selected={
-              filterValues[filterDef.field]
-                ? parseISO(filterValues[filterDef.field])
-                : null
-            }
-            onChange={(date: Date | null) => {
-              handleFilterChange(
-                filterDef.field,
-                date && isValid(date) ? format(date, "yyyy-MM-dd") : "",
-              );
-            }}
-            dateFormat="yyyy-MM-dd"
-            isClearable
-            portalId="root"
+        <div
+          className="vms-ui-datatable-filter vms-ui-datatable-filter--date"
+          key={filterDef.field}
+        >
+          <input
+            type="date"
             aria-label={`Filter by ${filterDef.label}`}
-            placeholderText={filterDef.label}
-            className="h-11 w-full rounded-md border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 pr-9 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] md:h-9"
+            value={filterValues[filterDef.field] || ""}
+            onChange={(event) =>
+              handleFilterChange(filterDef.field, event.target.value)
+            }
+            className="vms-ui-datatable-filter__date"
           />
-          <CalendarIcon
-            className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--vms-ink-muted)]"
-            aria-hidden="true"
-          />
+          {hint}
         </div>
       );
     }
 
     return (
-      <div className="relative w-full md:w-[260px]" key={filterDef.field}>
-        <DatePicker
-          selectsRange
-          startDate={
-            filterValues[`${filterDef.field}_from`]
-              ? parseISO(filterValues[`${filterDef.field}_from`])
-              : undefined
+      <fieldset
+        className="vms-ui-datatable-filter vms-ui-datatable-filter--date-range"
+        key={filterDef.field}
+        aria-label={`Filter by ${filterDef.label} range`}
+      >
+        <input
+          type="date"
+          aria-label={`${filterDef.label} from`}
+          value={filterValues[`${filterDef.field}_from`] || ""}
+          onChange={(event) =>
+            handleFilterChange(`${filterDef.field}_from`, event.target.value)
           }
-          endDate={
-            filterValues[`${filterDef.field}_to`]
-              ? parseISO(filterValues[`${filterDef.field}_to`])
-              : undefined
-          }
-          onChange={(update: [Date | null, Date | null]) => {
-            const [start, end] = update;
-            handleFilterChange(
-              `${filterDef.field}_from`,
-              start && isValid(start) ? format(start, "yyyy-MM-dd") : "",
-            );
-            handleFilterChange(
-              `${filterDef.field}_to`,
-              end && isValid(end) ? format(end, "yyyy-MM-dd") : "",
-            );
-          }}
-          isClearable
-          portalId="root"
-          aria-label={`Filter by ${filterDef.label} range`}
-          dateFormat="MMM d, yyyy"
-          placeholderText={filterDef.label}
-          className="h-11 w-full rounded-md border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-3 pr-9 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] md:h-9"
+          className="vms-ui-datatable-filter__date"
         />
-        <CalendarIcon
-          className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--vms-ink-muted)]"
+        <span
           aria-hidden="true"
+          className="vms-ui-datatable-filter__date-separator"
+        >
+          –
+        </span>
+        <input
+          type="date"
+          aria-label={`${filterDef.label} to`}
+          value={filterValues[`${filterDef.field}_to`] || ""}
+          onChange={(event) =>
+            handleFilterChange(`${filterDef.field}_to`, event.target.value)
+          }
+          className="vms-ui-datatable-filter__date"
         />
-      </div>
+        {hint}
+      </fieldset>
     );
   };
 
   return (
-    <div className={cn("w-full space-y-4", className)}>
+    <div className={cn("vms-ui-datatable", className)}>
       {confirmationDialog}
       <DataTableToolbar
         tableLabel={tableLabel}
@@ -1166,10 +992,7 @@ export function DataTable<T extends Record<string, any>>({
       />
 
       {selectable && selected.size > 0 ? (
-        <p
-          className="border-t border-[var(--vms-line)] pt-3 text-xs text-[var(--vms-ink-muted)]"
-          aria-live="polite"
-        >
+        <p className="vms-ui-datatable__selection-count" aria-live="polite">
           {selected.size} row{selected.size !== 1 ? "s" : ""} selected
         </p>
       ) : null}

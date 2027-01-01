@@ -16,7 +16,7 @@ import {
   type Column,
   type FilterConfig,
   type FilterDefinition,
-} from "@/components/ui/DataTable";
+} from "@dvmp-org/ui";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { MetricStrip } from "@/features/dashboard/MetricStrip";
 import { domainExperience, type DomainUseCase } from "@/config/domains";

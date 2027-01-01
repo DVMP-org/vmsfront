@@ -7,7 +7,7 @@ import {
   DataTable,
   type Column,
   type FilterConfig,
-} from "@/components/ui/DataTable";
+} from "@dvmp-org/ui";
 import { Button } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Drawer } from "@/components/ui/Drawer";
@@ -275,7 +275,6 @@ export function ReservationsBoard() {
       />
 
       <DataTable
-        card
         data={rows}
         columns={columns}
         getRowId={(row) => row.id}

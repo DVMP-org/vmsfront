@@ -1,13 +1,12 @@
 "use client";
 
+import { Button } from "./Button";
 import {
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
-} from "lucide-react";
-
-import { Button } from "@/components/ui/Button";
+  IconChevronLeft,
+  IconChevronRight,
+  IconChevronsLeft,
+  IconChevronsRight,
+} from "./icons";
 
 export function DataTablePagination({
   page,
@@ -34,7 +33,7 @@ export function DataTablePagination({
 }) {
   if (!showPagination) {
     return (
-      <div className="text-center text-xs text-[var(--vms-ink-muted)] sm:text-sm">
+      <div className="vms-ui-datatable-pagination__only-total">
         Showing {total} result{total !== 1 ? "s" : ""}
       </div>
     );
@@ -52,17 +51,14 @@ export function DataTablePagination({
   );
 
   return (
-    <nav
-      aria-label="Register pagination"
-      className="flex flex-col gap-3 border-t border-[var(--vms-line)] pt-3 xs:flex-row xs:items-center xs:justify-between"
-    >
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[var(--vms-ink-muted)] sm:text-sm">
-        <label className="flex items-center gap-2">
-          <span className="whitespace-nowrap">Rows per page</span>
+    <nav aria-label="Register pagination" className="vms-ui-datatable-pagination">
+      <div className="vms-ui-datatable-pagination__controls">
+        <label className="vms-ui-datatable-pagination__size">
+          <span>Rows per page</span>
           <select
             value={pageSize}
             onChange={(event) => onPageSizeChange?.(Number(event.target.value))}
-            className="h-11 w-[76px] rounded-md border border-[var(--vms-line-strong)] bg-[var(--vms-surface)] px-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vms-focus)] sm:h-9 sm:w-[70px]"
+            className="vms-ui-datatable-pagination__size-select"
             disabled={!onPageSizeChange || isFetching}
           >
             {pageSizeOptions.map((size) => (
@@ -72,37 +68,37 @@ export function DataTablePagination({
             ))}
           </select>
         </label>
-        <span className="tabular-nums" aria-live="polite">
-          <span className="hidden sm:inline">
+        <span className="vms-ui-datatable-pagination__summary" aria-live="polite">
+          <span className="vms-ui-datatable-pagination__summary-wide">
             Showing {total === 0 ? 0 : (page - 1) * pageSize + 1} to{" "}
             {Math.min(page * pageSize, total)} of {total} results
           </span>
-          <span className="sm:hidden">
+          <span className="vms-ui-datatable-pagination__summary-narrow">
             Page {total === 0 ? 0 : page} of {total === 0 ? 0 : safeTotalPages}
           </span>
         </span>
       </div>
 
-      <div className="flex items-center justify-center gap-1 sm:justify-end">
+      <div className="vms-ui-datatable-pagination__pages">
         <Button
           variant="outline"
           size="sm"
           onClick={() => onPageChange(1)}
           disabled={page <= 1 || isFetching}
-          className="hidden h-11 w-11 p-0 xs:flex sm:h-9 sm:w-9"
+          className="vms-ui-datatable-pagination__page-first"
           aria-label="First page"
         >
-          <ChevronsLeft className="h-4 w-4" />
+          <IconChevronsLeft className="vms-ui-icon" />
         </Button>
         <Button
           variant="outline"
           size="sm"
           onClick={() => onPageChange(Math.max(1, page - 1))}
           disabled={page <= 1 || isFetching}
-          className="h-11 w-11 p-0 sm:h-9 sm:w-9"
+          className="vms-ui-datatable-pagination__page-prev"
           aria-label="Previous page"
         >
-          <ChevronLeft className="h-4 w-4" />
+          <IconChevronLeft className="vms-ui-icon" />
         </Button>
         {pageNumbers.map((pageNumber) => (
           <Button
@@ -111,7 +107,7 @@ export function DataTablePagination({
             size="sm"
             onClick={() => onPageChange(pageNumber)}
             disabled={isFetching}
-            className="min-h-11 min-w-11 px-2 text-xs sm:min-h-9 sm:min-w-9"
+            className="vms-ui-datatable-pagination__page-number"
             aria-label={`Page ${pageNumber}`}
             aria-current={page === pageNumber ? "page" : undefined}
           >
@@ -123,20 +119,20 @@ export function DataTablePagination({
           size="sm"
           onClick={() => onPageChange(Math.min(safeTotalPages, page + 1))}
           disabled={page >= safeTotalPages || isFetching}
-          className="h-11 w-11 p-0 sm:h-9 sm:w-9"
+          className="vms-ui-datatable-pagination__page-next"
           aria-label="Next page"
         >
-          <ChevronRight className="h-4 w-4" />
+          <IconChevronRight className="vms-ui-icon" />
         </Button>
         <Button
           variant="outline"
           size="sm"
           onClick={() => onPageChange(safeTotalPages)}
           disabled={page >= safeTotalPages || isFetching}
-          className="hidden h-11 w-11 p-0 xs:flex sm:h-9 sm:w-9"
+          className="vms-ui-datatable-pagination__page-last"
           aria-label="Last page"
         >
-          <ChevronsRight className="h-4 w-4" />
+          <IconChevronsRight className="vms-ui-icon" />
         </Button>
       </div>
     </nav>

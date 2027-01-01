@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ArrowRight, Building2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { DataTable, type Column } from "@/components/ui/DataTable";
+import { DataTable, type Column } from "@dvmp-org/ui";
 import { ReportPanel } from "@/features/dashboard/DashboardPrimitives";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { titleCase } from "@/lib/strings";

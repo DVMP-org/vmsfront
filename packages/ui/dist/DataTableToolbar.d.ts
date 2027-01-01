@@ -1,0 +1,31 @@
+import { type ReactNode, type RefObject } from "react";
+import type { DataTableFilterChip, FilterDefinition } from "./DataTable.types";
+export declare function DataTableToolbar({ tableLabel, searchable, searchPlaceholder, searchValue, searchInputRef, onSearchChange, availableFilters, activeFilterCount, filterChips, renderFilterControl, onClearAll, hasActiveFilters, displayTotal, enableViewControls, columnPickerRef, columns, visibleColumnKeys, onToggleColumn, onResetColumns, cardViewEnabled, viewMode, onViewModeChange, density, onDensityChange, }: {
+    tableLabel: string;
+    searchable: boolean;
+    searchPlaceholder: string;
+    searchValue: string;
+    searchInputRef: RefObject<HTMLInputElement>;
+    onSearchChange: (value: string) => void;
+    availableFilters: FilterDefinition[];
+    activeFilterCount: number;
+    filterChips: DataTableFilterChip[];
+    renderFilterControl: (filter: FilterDefinition) => ReactNode;
+    onClearAll: () => void;
+    hasActiveFilters: boolean;
+    displayTotal: number;
+    enableViewControls: boolean;
+    columnPickerRef: RefObject<HTMLDetailsElement>;
+    columns: Array<{
+        key: string;
+        header: string;
+    }>;
+    visibleColumnKeys: Set<string>;
+    onToggleColumn: (key: string) => void;
+    onResetColumns: () => void;
+    cardViewEnabled: boolean;
+    viewMode: "table" | "cards";
+    onViewModeChange: () => void;
+    density: "compact" | "comfortable";
+    onDensityChange: () => void;
+}): import("react/jsx-runtime").JSX.Element;

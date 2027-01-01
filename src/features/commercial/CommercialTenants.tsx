@@ -23,7 +23,7 @@ import {
   type BulkAction,
   type Column,
   type FilterDefinition,
-} from "@/components/ui/DataTable";
+} from "@dvmp-org/ui";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { FormErrorSummary } from "@/components/ui/form/FormErrorSummary";
 import { InlineAlert } from "@/components/ui/InlineAlert";

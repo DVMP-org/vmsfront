@@ -9,7 +9,7 @@ import {
   Column,
   FilterConfig,
   FilterDefinition,
-} from "@/components/ui/DataTable";
+} from "@dvmp-org/ui";
 import {
   GitBranch,
   GitGraph,

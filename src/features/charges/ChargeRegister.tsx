@@ -10,7 +10,7 @@ import {
   DataTable,
   type Column,
   type FilterConfig,
-} from "@/components/ui/DataTable";
+} from "@dvmp-org/ui";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";

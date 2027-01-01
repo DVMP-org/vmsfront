@@ -6,10 +6,11 @@ export declare function DefinitionList({ children, columns, className, }: {
     columns?: 1 | 2;
     className?: string;
 }): import("react/jsx-runtime").JSX.Element;
-export declare function DefinitionItem({ label, children, icon, className, }: {
+export declare function DefinitionItem({ label, children, icon, tooltip, className, }: {
     label: React.ReactNode;
     children: React.ReactNode;
     icon?: IconComponent;
+    tooltip?: string;
     className?: string;
 }): import("react/jsx-runtime").JSX.Element;
 export declare function Timeline({ children, ariaLabel, className, }: {

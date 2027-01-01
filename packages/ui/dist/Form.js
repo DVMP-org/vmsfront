@@ -60,7 +60,7 @@ export const Select = React.forwardRef(({ className, label, error, description, 
     return (_jsxs("div", { className: "vms-ui-field", children: [label ? (_jsxs("div", { className: "vms-ui-field__label-row", children: [_jsx(FormLabel, { htmlFor: selectId, showAsterisk: showAsterisk, error: Boolean(error), children: label }), hint ? _jsx(InfoHint, { content: hint, label: `About ${label}` }) : null] })) : null, control, description ? (_jsx("p", { id: descriptionId, className: "vms-ui-field__description", children: description })) : null, _jsx(ErrorMessage, { id: errorId, error: error })] }));
 });
 Select.displayName = "Select";
-export const Checkbox = React.forwardRef(({ label, description, compact = false, error, className, id, "aria-describedby": ariaDescribedBy, "aria-invalid": ariaInvalid, ...props }, ref) => {
+export const Checkbox = React.forwardRef(({ label, description, hint, compact = false, error, className, id, "aria-describedby": ariaDescribedBy, "aria-invalid": ariaInvalid, ...props }, ref) => {
     const generatedId = React.useId();
     const inputId = id || `checkbox-${generatedId.replace(/:/g, "")}`;
     const descriptionId = `${inputId}-description`;
@@ -68,11 +68,12 @@ export const Checkbox = React.forwardRef(({ label, description, compact = false,
     const describedBy = [ariaDescribedBy, description ? descriptionId : undefined, errorId]
         .filter(Boolean)
         .join(" ") || undefined;
+    const hintLabel = typeof label === "string" ? `About ${label}` : undefined;
     const invalid = Boolean(error) ||
         (ariaInvalid !== undefined &&
             ariaInvalid !== false &&
             ariaInvalid !== "false");
-    return (_jsxs("div", { className: cn("vms-ui-checkbox", compact && "vms-ui-checkbox--compact"), children: [_jsxs("label", { htmlFor: inputId, className: cn("vms-ui-checkbox__label", invalid && "vms-ui-checkbox__label--error"), children: [_jsx("input", { id: inputId, type: "checkbox", ref: ref, "aria-invalid": error ? true : ariaInvalid, "aria-describedby": describedBy, className: cn("vms-ui-checkbox__input", className), ...props }), label ? _jsx("span", { children: label }) : null] }), description ? (_jsx("p", { id: descriptionId, className: "vms-ui-checkbox__description", children: description })) : null, _jsx(ErrorMessage, { id: errorId, error: error })] }));
+    return (_jsxs("div", { className: cn("vms-ui-checkbox", compact && "vms-ui-checkbox--compact"), children: [_jsxs("div", { className: "vms-ui-checkbox__row", children: [_jsxs("label", { htmlFor: inputId, className: cn("vms-ui-checkbox__label", invalid && "vms-ui-checkbox__label--error"), children: [_jsx("input", { id: inputId, type: "checkbox", ref: ref, "aria-invalid": error ? true : ariaInvalid, "aria-describedby": describedBy, className: cn("vms-ui-checkbox__input", className), ...props }), label ? _jsx("span", { children: label }) : null] }), hint ? _jsx(InfoHint, { content: hint, label: hintLabel }) : null] }), description ? (_jsx("p", { id: descriptionId, className: "vms-ui-checkbox__description", children: description })) : null, _jsx(ErrorMessage, { id: errorId, error: error })] }));
 });
 Checkbox.displayName = "Checkbox";
 export function Switch({ checked, onChange, label, description, disabled = false, id, }) {

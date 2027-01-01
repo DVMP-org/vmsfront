@@ -9,8 +9,8 @@ import {
   type Column,
   type FilterConfig,
   type FilterDefinition,
-} from "./DataTable";
-import { DataTableMobileFilters } from "./DataTableMobileFilters";
+} from "@dvmp-org/ui";
+import { DataTableMobileFilters } from "@dvmp-org/ui";
 
 type ChargeRow = {
   id: string;

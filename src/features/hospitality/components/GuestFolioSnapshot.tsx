@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
-import { DataTable, type Column } from "@/components/ui/DataTable";
+import { DataTable, type Column } from "@dvmp-org/ui";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { formatDateTime } from "@/lib/datetime";
 import { formatMoneyWithCode } from "@/lib/currency";

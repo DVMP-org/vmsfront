@@ -10,7 +10,7 @@ import {
   type Column,
   type FilterConfig,
   type FilterDefinition,
-} from "@/components/ui/DataTable";
+} from "@dvmp-org/ui";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";

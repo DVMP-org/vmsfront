@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { DataTable, type Column } from "@/components/ui/DataTable";
+import { DataTable, type Column } from "@dvmp-org/ui";
 import type { Passage } from "@/features/checkpoints/api";
 import type { PartyDocumentAcknowledgement } from "@/features/documents/types";
 import type { GuestServiceRequest } from "@/features/hospitality/contracts";

@@ -12,7 +12,7 @@ import {
   DataTable,
   type Column,
   type FilterConfig,
-} from "@/components/ui/DataTable";
+} from "@dvmp-org/ui";
 import { formatMoneyWithCode } from "@/lib/currency";
 import { formatCalendarDate } from "@/lib/datetime";
 import { humanize } from "@/lib/strings";

@@ -19,7 +19,7 @@ import {
   DataTable,
   type BulkAction,
   type Column,
-} from "@/components/ui/DataTable";
+} from "@dvmp-org/ui";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Field, fieldControlClassName } from "@/components/ui/form/Field";
 import { MetricStrip } from "@/features/dashboard/MetricStrip";

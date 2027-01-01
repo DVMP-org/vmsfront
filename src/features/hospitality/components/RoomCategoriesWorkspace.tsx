@@ -7,7 +7,7 @@ import { Layers3, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/Button";
-import { DataTable, type Column } from "@/components/ui/DataTable";
+import { DataTable, type Column } from "@dvmp-org/ui";
 import { Input } from "@/components/ui/Input";
 import { FormDrawer } from "@/components/ui/form/FormDrawer";
 import { InlineAlert } from "@/components/ui/InlineAlert";

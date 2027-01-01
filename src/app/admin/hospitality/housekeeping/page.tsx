@@ -9,7 +9,7 @@ import {
   DataTable,
   type BulkAction,
   type Column,
-} from "@/components/ui/DataTable";
+} from "@dvmp-org/ui";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { ErrorMessage } from "@/components/ui/form/ErrorMessage";
 import { formatDateTime } from "@/lib/datetime";

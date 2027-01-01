@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DataTable } from "@dvmp-org/ui";
 
 import * as Kit from "./index";
 
@@ -12,7 +13,6 @@ describe("Enfold UI kit entry point", () => {
       "Button",
       "Card",
       "Checkbox",
-      "DataTable",
       "EmptyState",
       "FilterBar",
       "InlineAlert",
@@ -29,5 +29,6 @@ describe("Enfold UI kit entry point", () => {
     ]) {
       expect(Kit[name as keyof typeof Kit]).toBeDefined();
     }
+    expect(DataTable).toBeDefined();
   });
 });

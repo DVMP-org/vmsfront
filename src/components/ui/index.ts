@@ -12,7 +12,6 @@ export {
   CardTitle,
 } from "./Card";
 export { Checkbox } from "./Checkbox";
-export { DataTable } from "./DataTable";
 export { EmptyState } from "./EmptyState";
 export { FilterBar } from "./FilterBar";
 export { InlineAlert } from "./InlineAlert";
@@ -29,12 +28,6 @@ export { StatusBadge } from "./StatusBadge";
 export { WorkflowTimeline } from "./WorkflowTimeline";
 export type { AvatarProps } from "./Avatar";
 export type { BreadcrumbItem } from "./Breadcrumbs";
-export type {
-  BulkAction,
-  Column,
-  FilterConfig,
-  FilterDefinition,
-} from "./DataTable";
 export type { InlineAlertTone } from "./InlineAlert";
 export type { StatusTone } from "./StatusBadge";
 export type { WorkflowState, WorkflowStep } from "./WorkflowTimeline";

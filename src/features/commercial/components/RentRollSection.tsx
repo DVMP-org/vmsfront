@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import type { Column } from "@/components/ui/DataTable";
-import { DataTable } from "@/components/ui/DataTable";
+import type { Column } from "@dvmp-org/ui";
+import { DataTable } from "@dvmp-org/ui";
 import { StatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
 import { formatMoneyWithCode } from "@/lib/currency";
 import { formatDate } from "@/lib/datetime";

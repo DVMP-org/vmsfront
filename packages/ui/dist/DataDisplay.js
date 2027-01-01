@@ -1,12 +1,14 @@
 "use client";
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { Avatar, } from "./Display";
+import { InfoHint } from "./Form";
 import { cn, renderIcon } from "./utils";
 export function DefinitionList({ children, columns = 1, className, }) {
     return (_jsx("dl", { className: cn("vms-ui-definition-list", columns === 2 && "vms-ui-definition-list--two", className), children: children }));
 }
-export function DefinitionItem({ label, children, icon, className, }) {
-    return (_jsxs("div", { className: cn("vms-ui-definition", className), children: [_jsxs("dt", { className: "vms-ui-definition__label", children: [icon ? (_jsx("span", { className: "vms-ui-definition__icon", "aria-hidden": "true", children: renderIcon(icon, "vms-ui-icon-sm") })) : null, label] }), _jsx("dd", { className: "vms-ui-definition__value", children: children })] }));
+export function DefinitionItem({ label, children, icon, tooltip, className, }) {
+    const hintLabel = typeof label === "string" ? `About ${label}` : undefined;
+    return (_jsxs("div", { className: cn("vms-ui-definition", className), children: [_jsxs("dt", { className: "vms-ui-definition__label", children: [icon ? (_jsx("span", { className: "vms-ui-definition__icon", "aria-hidden": "true", children: renderIcon(icon, "vms-ui-icon-sm") })) : null, label, tooltip ? _jsx(InfoHint, { content: tooltip, label: hintLabel }) : null] }), _jsx("dd", { className: "vms-ui-definition__value", children: children })] }));
 }
 export function Timeline({ children, ariaLabel, className, }) {
     return (_jsx("ol", { className: cn("vms-ui-timeline", className), "aria-label": ariaLabel, children: children }));

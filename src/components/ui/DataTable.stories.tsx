@@ -6,7 +6,7 @@ import { Building2, Download, Ellipsis, UserRound } from "lucide-react";
 import { Avatar } from "./Avatar";
 import { Badge } from "./Badge";
 import { Button } from "./Button";
-import { DataTable, type Column } from "./DataTable";
+import { DataTable, type Column } from "@dvmp-org/ui";
 import { StatusBadge } from "./StatusBadge";
 
 type PlaceRecord = {
